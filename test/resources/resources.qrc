@@ -1,0 +1,9 @@
+<RCC>
+    <qresource prefix="/test_resources">
+        <file>smev3_data.xml</file>
+        <file>broken.xml</file>
+        <file>smev3_data_2.xml</file>
+        <file>smev3_after_transformation.xml</file>
+        <file>smev3_before_transformation.xml</file>
+    </qresource>
+</RCC>

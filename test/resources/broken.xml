@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:ns="urn://x-artefacts-smev-gov-ru/services/message-exchange/types/1.1" xmlns:m0="urn://x-artefacts-smev-gov-ru/services/message-exchange/types/1.2" xmlns:m1="urn://x-artefacts-smev-gov-ru/services/message-exchange/types/basic/1.2">
+  <soap:Body>
+    <m0:SendRequestRequest>
+      </m0:CallerInformationSystemSignature>
+    </m0:SendRequestRequest>
+  </soap:Body>
+</soap:Envelope>

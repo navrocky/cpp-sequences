@@ -13,6 +13,6 @@ add_executable(${TARGET}
   main.cpp
   ${TS_FILES}
 )
-target_link_libraries(${TARGET} Qt5::Core)
+target_link_libraries(${TARGET} Qt5::Core signer-xml)
 
 qt5_create_translation(QM_FILES ${CMAKE_SOURCE_DIR} ${TS_FILES})

@@ -1,0 +1,5 @@
+/build
+/ci/build.sh
+/ci/smolensk.Dockerfile
+/ci/alpine.Dockerfile
+/README.md
