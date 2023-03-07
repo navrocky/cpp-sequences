@@ -7,6 +7,8 @@ set(SOURCES
     exception.cpp
     implicit_shareable.h
     finalize.h
+    config.h
+    config.cpp
 )
 
 add_library(${TARGET} ${SOURCES})

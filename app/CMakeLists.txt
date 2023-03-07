@@ -1,18 +1,41 @@
 set(TARGET signer)
+
 set(CMAKE_INCLUDE_CURRENT_DIR ON)
+include_directories(${CMAKE_CURRENT_BINARY_DIR})
 
 set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 
-find_package(Qt5 REQUIRED COMPONENTS Core LinguistTools)
+find_package(Qt5 REQUIRED COMPONENTS Core LinguistTools Concurrent)
 
 set(TS_FILES signer_ru_RU.ts)
 
+set(SOURCES
+    main.cpp
+    config_loader.h
+    config_loader.cpp
+    request_handler.h
+    request_handler.cpp
+    banner.h
+    banner.cpp
+)
+
+set(DEPS
+  signer-xml
+  yaml-cpp
+  http-server
+)
+
+if(USE_CRYPTOPRO)
+  set(DEPS ${DEPS} signer-crypto-cryptopro)
+  add_definitions(-DUSE_CRYPTOPRO)
+endif()
+
 add_executable(${TARGET}
-  main.cpp
+  ${SOURCES}
   ${TS_FILES}
 )
-target_link_libraries(${TARGET} Qt5::Core signer-xml)
+target_link_libraries(${TARGET} Qt5::Core Qt5::Concurrent ${DEPS})
 
 qt5_create_translation(QM_FILES ${CMAKE_SOURCE_DIR} ${TS_FILES})

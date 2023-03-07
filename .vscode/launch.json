@@ -1,0 +1,18 @@
+{
+    // Используйте IntelliSense, чтобы узнать о возможных атрибутах.
+    // Наведите указатель мыши, чтобы просмотреть описания существующих атрибутов.
+    // Для получения дополнительной информации посетите: https://go.microsoft.com/fwlink/?linkid=830387
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Debug tests",
+            "type": "cppdbg",
+            "request": "launch",
+            "program": "${workspaceRoot}/build/test/signer-test",
+            // "visualizerFile": "${workspaceRoot}/.devcontainer/qt5.natvis.xml",
+            "visualizerFile": "${workspaceRoot}/.devcontainer/stl.natvis.xml",
+            "showDisplayString": true,
+            "cwd": "${workspaceRoot}/build/test/"
+        }
+    ]
+}

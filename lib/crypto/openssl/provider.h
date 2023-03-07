@@ -2,7 +2,7 @@
 
 #include <memory>
 
-#include "../definitions.h"
+#include "../provider.h"
 
 namespace Crypto {
 namespace OpenSSL {
@@ -11,10 +11,7 @@ class Provider : public Crypto::Provider {
 private:
     Provider();
 
-    SignerPtr getSigner() override;
-
 private:
-    SignerPtr signer;
 };
 
 }

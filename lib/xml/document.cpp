@@ -5,12 +5,14 @@
 #include <lib/core/exception.h>
 #include <lib/core/finalize.h>
 
+// this header must appears before any other libxml headers due to bug in libxml
 #include <libxml/xmlversion.h>
+
+#include <libxml/c14n.h>
 #include <libxml/encoding.h>
 #include <libxml/parser.h>
 #include <libxml/xmlsave.h>
 #include <libxml/xpath.h>
-#include <libxml/c14n.h>
 
 #include <libxml/xpathInternals.h>
 
@@ -91,10 +93,8 @@ QString Document::canonicalize(const Element& element) const
 
     xmlOutputBufferFlush(xmlOutBuffer);
 
-    auto content = QString::fromUtf8(
+    return QString::fromUtf8(
         reinterpret_cast<const char*>(xmlOutputBufferGetContent(xmlOutBuffer)), xmlOutputBufferGetSize(xmlOutBuffer));
-//    qCInfo(logger) << content.toLocal8Bit().data();
-    return content;
 }
 
 QByteArray Document::toByteArray(SerializeOptions opts) const
