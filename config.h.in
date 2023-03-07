@@ -1,0 +1,5 @@
+#pragma once
+
+#define APP_VERSION "@APP_VERSION@"
+#define GIT_COMMIT_NUMBER "@GIT_COMMIT_NUMBER@"
+#define GIT_REVISION "@GIT_REVISION@"

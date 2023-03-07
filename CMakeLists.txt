@@ -1,5 +1,17 @@
+cmake_policy(SET CMP0048 NEW)
+
 project(signer LANGUAGES CXX)
 cmake_minimum_required(VERSION 3.7)
+
+include(cmake/git.cmake)
+get_git_info("GIT_REVISION" "GIT_COMMIT_NUMBER")
+
+# read version
+file(READ "version" VERSION_FILE_CONTENT)
+string(REGEX REPLACE "^.+SIGNER_VERSION=([0-9.]+).*$" "\\1" APP_VERSION ${VERSION_FILE_CONTENT})
+message(STATUS "Signer version: " ${APP_VERSION})
+
+configure_file(config.h.in config.h)
 
 set(CMAKE_CXX_STANDARD 14)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -8,6 +20,8 @@ set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wall -Werror=return-type")
 set(CMAKE_MODULE_PATH ${CMAKE_MODULE_PATH} "${CMAKE_SOURCE_DIR}/cmake")
 
 include_directories(${CMAKE_CURRENT_SOURCE_DIR})
+
+option(USE_CRYPTOPRO "Compile with CryptoPro CSP" FALSE)
 
 add_subdirectory(app)
 add_subdirectory(lib)
