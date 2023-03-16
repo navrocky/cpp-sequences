@@ -1,0 +1,8 @@
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:ns="urn://x-artefacts-smev-gov-ru/services/message-exchange/types/1.1" xmlns:m0="urn://x-artefacts-smev-gov-ru/services/message-exchange/types/1.2" xmlns:m1="urn://x-artefacts-smev-gov-ru/services/message-exchange/types/basic/1.2"><soap:Body><m0:SendRequestRequest>
+<m0:SenderProvidedRequestData Id="SIGNED_BY_CALLER">
+<m0:MessageID>f113368c-9199-11ed-85d2-309c23099aca</m0:MessageID>
+<m1:MessagePrimaryContent>
+  <Request xmlns="http://example.com"><value></value></Request>
+</m1:MessagePrimaryContent>
+</m0:SenderProvidedRequestData>
+<m0:CallerInformationSystemSignature></m0:CallerInformationSystemSignature></m0:SendRequestRequest></soap:Body></soap:Envelope>

@@ -2,5 +2,7 @@
 BasedOnStyle: WebKit
 ---
 Language: Cpp
+NamespaceIndentation: None
+ColumnLimit: 120
+AllowShortEnumsOnASingleLine: No
 ...
-

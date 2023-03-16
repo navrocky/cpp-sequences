@@ -1,0 +1,30 @@
+set(TARGET signer-crypto-cryptopro)
+
+find_package(Qt5 REQUIRED COMPONENTS Core)
+find_package(CAPILite REQUIRED)
+
+set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -DUNIX -DHAVE_LIMITS_H -D_COMPACT -DHAVE_STDINT_H -DSIZEOF_VOID_P=8")
+
+include_directories(${CAPILite_INCLUDE_DIR})
+
+set(SOURCES
+    provider.h
+    provider.cpp
+    impl/digest.h
+    impl/digest.cpp
+    impl/signer.h
+    impl/signer.cpp
+    impl/tools.h
+    impl/tools.cpp
+    impl/config.h
+    impl/config.cpp
+)
+
+add_library(${TARGET} ${SOURCES})
+
+target_link_libraries(${TARGET}
+    Qt5::Core
+    signer-core
+    signer-crypto
+    ${CAPILite_LIBRARIES}
+)

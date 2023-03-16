@@ -1,2 +1,4 @@
 /build
 /CMakeLists.txt.user
+/**/linux-amd64_deb.tgz
+/.cache

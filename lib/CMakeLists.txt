@@ -1,14 +1,5 @@
-set(TARGET signer-lib)
+add_subdirectory(3rdparty)
+add_subdirectory(core)
+add_subdirectory(crypto)
+add_subdirectory(xml)
 
-find_package(Qt5 REQUIRED COMPONENTS Core)
-
-find_package(LibXml2 REQUIRED)
-include_directories(${LIBXML2_INCLUDE_DIR})
-
-set(SOURCES
-    canonicalize.h
-    canonicalize.cpp
-)
-
-add_library(${TARGET} ${SOURCES})
-target_link_libraries(${TARGET} Qt5::Core)

@@ -1,0 +1,29 @@
+username: ${vault://secret/jigner#user:-admin}
+password: "123456"
+port: 8505
+#provider: ${PROVIDER:-openssl}
+provider: csp
+
+# CryptoPro CSP
+csp:
+  # Хранилище контейнеров
+  keystore: HDImage
+  # Настройки доступа к контейнерам в хранилище
+  keys:
+    - name: Septem
+      pin: 123456
+
+  # Хранилище сертификатов
+  certStore:
+    # Путь к файлу хранилища
+    path: /path/to/certstore
+    # Пароль к файлу хранилища
+    password: 123456
+
+openssl:
+  keysDir: /tmp/keys
+
+log:
+  level: debug
+  dir: ./logs
+  max_size: 1048576

@@ -1,0 +1,25 @@
+#pragma once
+
+#include <lib/core/config.h>
+
+#include "../provider.h"
+
+namespace Crypto {
+namespace CryptoPro {
+
+class Provider : public Crypto::Provider {
+public:
+    Provider(const Core::Config& config);
+
+    static QString name() { return "csp"; }
+
+    DigestPtr getDigest() const override { return digest; }
+    SignerPtr getSigner() const override { return signer; }
+
+private:
+    DigestPtr digest;
+    SignerPtr signer;
+};
+
+}
+}

@@ -1,0 +1,21 @@
+#pragma once
+
+#include <memory>
+
+#include <QByteArray>
+
+namespace Crypto {
+
+/// @brief Данные (массив байт)
+using Data = QByteArray;
+
+class Provider;
+using ProviderPtr = std::shared_ptr<const Provider>;
+
+class Digest;
+using DigestPtr = std::shared_ptr<const Digest>;
+
+class Signer;
+using SignerPtr = std::shared_ptr<const Signer>;
+
+}

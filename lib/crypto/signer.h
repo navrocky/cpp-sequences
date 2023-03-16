@@ -1,0 +1,25 @@
+#pragma once
+
+#include "definitions.h"
+
+namespace Crypto {
+
+/// RAW подпись
+class Signer {
+public:
+    /// @brief Подписать данные
+    /// @param data данные для подписи
+    /// @param certAlias имя сертификата
+    /// @return данные подписи
+    virtual Data sign(const Data& data, const QString& certAlias) const = 0;
+
+    /// @brief Проверить подпись данных
+    /// @param data данные
+    /// @param signature подпись
+    /// @param certAlias имя сертификата
+    /// @return true, если подпись верная
+    virtual bool verify(const Data& data, const Data& signature, const QString& certAlias) const = 0;
+};
+using SignerPtr = std::shared_ptr<const Signer>;
+
+}
