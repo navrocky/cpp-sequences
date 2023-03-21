@@ -24,6 +24,7 @@ public:
     ~Wrapper() { deleter(value); }
 
     const Value& getValue() const { return value; }
+    const Value& operator*() const { return value; }
 
 private:
     Value value;

@@ -35,3 +35,23 @@
 * Работа с сертификатами
   - CertFindCertificateInStore
   - CertSerializeCertificateStoreElement
+
+### Полезная информация
+
+Документация по КриптоПро CSP доступна для скачивания на официальном сайте: https://cryptopro.ru/products/csp/downloads 
+в разделе "Документация".
+
+Хранилища ключевых контейнеров: `/var/opt/cprocsp/keys/<username>`
+Хранилища сертификатов: `/var/opt/cprocsp/users/stores`, `/var/opt/cprocsp/users/<username>/stores`
+
+Запуск графической панели управления КриптоПро осуществляется командой:
+
+```
+/opt/cprocsp/bin/amd64/cptools
+```
+
+Инструкция по утилите certmgr находится в документации "Приложение командной строки
+для работы с сертификатами (certmgr) ЖТЯИ.00102-02 93 02".
+
+Хорошая статья по изготовлению тестового контейнера с ключом для подписи: 
+http://blog.pws.ru/2014/05/15/crypto-pro-test-cert/
