@@ -20,6 +20,5 @@ public:
     /// @return true, если подпись верная
     virtual bool verify(const Data& data, const Data& signature, const QString& certAlias) const = 0;
 };
-using SignerPtr = std::shared_ptr<const Signer>;
 
 }

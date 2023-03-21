@@ -1,6 +1,6 @@
 FROM alpine:3.17.2 AS BUILDER
 
-RUN apk add --no-cache g++ cmake ninja libxml2-dev qt5-qtbase-dev qt5-qttools-dev
+RUN apk add --no-cache g++ cmake ninja libxml2-dev qt5-qtbase-dev qt5-qttools-dev git
 
 COPY . /app/
 
