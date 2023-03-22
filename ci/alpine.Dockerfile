@@ -13,3 +13,7 @@ FROM alpine:3.17.2 AS RESULT
 RUN apk add --no-cache libxml2 qt5-qtbase
 
 COPY --from=BUILDER /app/build/app/signer /usr/local/bin/signer
+
+EXPOSE 8505
+
+ENTRYPOINT ["/usr/local/bin/signer"]

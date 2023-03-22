@@ -3,6 +3,7 @@
 #include <QTextCodec>
 
 #include <cpcsp/CSP_WinDef.h>
+#include <cpcsp/WinCryptEx.h>
 
 #include <lib/core/finalize.h>
 
@@ -25,6 +26,35 @@ QString getLastErrorMsg()
 CPCSPException::CPCSPException(const QString& msg)
     : Core::Exception(QString("%1: %2 (%3)").arg(msg, getLastErrorMsg()).arg(GetLastError()))
 {
+}
+
+QString getContainerName(const QString& keyStore, const QString& certAlias)
+{
+    return QString("\\\\.\\%1\\%2").arg(keyStore, certAlias);
+}
+
+Wrapper<HCRYPTPROV> createContext(const ConfigPtr &config, const QString &certAlias)
+{
+    // By now provType seems to be ignored by CryptoPro, so for example we can open a container with GOST_2012_256 keys
+    // by PROV_RSA_AES provider
+    auto provType = PROV_GOST_2012_256;
+
+    auto key = config->getKey(certAlias);
+
+    HCRYPTPROV hProv;
+    auto name = getContainerName(config->keyStore, certAlias).toUtf8();
+
+    if (!CryptAcquireContext(&hProv, name.data(), nullptr, provType, 0))
+        throw CPCSPException("<84a00695> Cannot acquire context");
+
+    auto wrapped = wrap(hProv, [](const auto& h) { CryptReleaseContext(h, 0); });
+
+    if (key) {
+        auto pin = key->pin.toUtf8();
+        CryptSetProvParam(hProv, PP_SIGNATURE_PIN, (const BYTE*)pin.data(), 0);
+    }
+
+    return wrapped;
 }
 
 }

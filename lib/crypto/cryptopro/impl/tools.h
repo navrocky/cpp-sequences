@@ -2,7 +2,12 @@
 
 #include <QString>
 
+#include <cpcsp/CSP_WinCrypt.h>
+
 #include <lib/core/exception.h>
+#include <lib/core/wrapper.h>
+
+#include "config.h"
 
 namespace Crypto {
 namespace CryptoPro {
@@ -15,7 +20,10 @@ public:
 
 QString getLastErrorMsg();
 
-}
-}
-}
+QString getContainerName(const QString& keyStore, const QString& certAlias);
 
+Wrapper<HCRYPTPROV> createContext(const ConfigPtr& config, const QString& certAlias);
+
+}
+}
+}

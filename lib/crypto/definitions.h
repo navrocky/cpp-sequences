@@ -18,4 +18,7 @@ using DigestPtr = std::shared_ptr<const Digest>;
 class Signer;
 using SignerPtr = std::shared_ptr<const Signer>;
 
+class CMSSigner;
+using CMSSignerPtr = std::shared_ptr<const CMSSigner>;
+
 }

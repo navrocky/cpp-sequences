@@ -4,6 +4,7 @@
 #include <test/tools.h>
 
 #include <lib/core/config.h>
+#include <lib/crypto/cms_signer.h>
 #include <lib/crypto/cryptopro/provider.h>
 #include <lib/crypto/digest.h>
 #include <lib/crypto/signer.h>
@@ -60,7 +61,7 @@ TEST_CASE("Calc hash", "[cryptopro]")
     }
 }
 
-TEST_CASE("Sign", "[cryptopro]")
+TEST_CASE("Sign RAW", "[cryptopro]")
 {
     auto config = createConfig();
     auto signer = Crypto::CryptoPro::Provider(config).getSigner();
@@ -88,4 +89,34 @@ TEST_CASE("Sign", "[cryptopro]")
     test("GOST 2012-512", 128, KEY_ALIAS_GOST_512);
     test("RSA-2048", 256, KEY_ALIAS_RSA_2048);
     test("RSA-4096", 512, KEY_ALIAS_RSA_4096);
+}
+
+TEST_CASE("Sign CMS", "[cryptopro]")
+{
+    auto config = createConfig();
+    auto signer = Crypto::CryptoPro::Provider(config).getCMSSigner();
+    auto data = readResource("smev3_data.xml");
+
+    auto test = [&](const char* sectionName, int signatureSize, const QString& keyAlias) {
+        SECTION(sectionName)
+        {
+            SECTION("sign data with private key alias test")
+            {
+                auto signature = signer->sign(data, keyAlias);
+                REQUIRE(signature.size() == signatureSize);
+            }
+
+            SECTION("verify signature")
+            {
+                auto signature = signer->sign(data, keyAlias);
+                bool result = signer->verify(data, signature, keyAlias);
+                REQUIRE(result);
+            }
+        }
+    };
+
+    test("GOST 2012-256", 1072, KEY_ALIAS_GOST_256);
+    test("GOST 2012-512", 1334, KEY_ALIAS_GOST_512);
+    test("RSA-2048", 1356, KEY_ALIAS_RSA_2048);
+    test("RSA-4096", 2124, KEY_ALIAS_RSA_4096);
 }

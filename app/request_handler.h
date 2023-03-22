@@ -20,6 +20,8 @@ private:
     HttpPromise handleV2CalcDigest(HttpDataPtr data);
     HttpPromise handleV2RawSign(HttpDataPtr data);
     HttpPromise handleV2RawSignVerify(HttpDataPtr data);
+    HttpPromise handleV2CMSSign(HttpDataPtr data);
+    HttpPromise handleV2SMCSignVerify(HttpDataPtr data);
 
     HttpRequestRouter router;
     Crypto::ProviderPtr provider;

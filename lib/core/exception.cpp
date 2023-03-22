@@ -7,4 +7,14 @@ Exception::Exception(const QString& message)
 {
 }
 
+Exception::Exception(const Exception& e)
+    : std::runtime_error(e.what())
+{
+}
+
+TODOException::TODOException(const QString& uid)
+    : Core::Exception(QString("%1 Not implemented").arg(uid))
+{
+}
+
 }
