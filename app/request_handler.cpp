@@ -4,6 +4,7 @@
 
 #include <QJsonObject>
 #include <QLoggingCategory>
+#include <QStringList>
 #include <QtConcurrent>
 
 #include <lib/core/exception.h>
@@ -14,6 +15,7 @@
 
 namespace {
 Q_LOGGING_CATEGORY(logger, "RequestHandler")
+
 }
 
 RequestHandler::RequestHandler(const Crypto::ProviderPtr& provider)
@@ -26,54 +28,11 @@ RequestHandler::RequestHandler(const Crypto::ProviderPtr& provider)
     router.addRoute("POST", "^/v2/cms_sign_verify$", this, &RequestHandler::handleV2SMCSignVerify);
 }
 
-HttpPromise handleAsync(HttpDataPtr data, const std::function<HttpDataPtr()>& block)
-{
-    static QRegularExpression re("\\s*<([0-9a-f]+)>\\s*");
-    return QtPromise::resolve(QtConcurrent::run([data, block]() {
-        try {
-            return block();
-        } catch (const std::exception& e) {
-            auto message = QString::fromUtf8(e.what());
-            QString uid;
-
-            auto match = re.match(message);
-            if (match.hasMatch()) {
-                uid = match.captured(1);
-                message.remove(match.capturedStart(0), match.capturedLength(0));
-            }
-
-            QJsonObject o;
-            o["error"] = message;
-            o["error_uid"] = uid;
-            data->response->setStatus(HttpStatus::InternalServerError, QJsonDocument(o));
-            return data;
-        }
-    }));
-}
-
-HttpPromise RequestHandler::handle(HttpDataPtr data)
-{
-    bool foundRoute;
-    HttpPromise promise = router.route(data, &foundRoute);
-    if (foundRoute)
-        return promise;
-    return handleNotFound(data);
-}
-
-HttpPromise RequestHandler::handleNotFound(HttpDataPtr data)
-{
-    QString page = "<html><head></head><body><h1>Page not found</h1></body></html>";
-    data->response->setStatus(HttpStatus::NotFound, page, "text/html");
-    return HttpPromise::resolve(data);
-}
-
 HttpPromise RequestHandler::handleV2CalcDigest(HttpDataPtr data)
 {
     auto digest = provider->getDigest();
-    return handleAsync(data, [data, digest]() {
-        throw Core::Exception("<c11e8252> Error");
-        //        throw std::runtime_error("<c11e8252> Error");
-        auto algorithmName = data->request->parameter("algorithm");
+    return handleAsync(data, [this, data, digest]() {
+        auto algorithmName = requireParameter(data, "algorithm");
         auto dataToProcess = data->request->body();
 
         if (logger().isDebugEnabled()) {
@@ -90,13 +49,11 @@ HttpPromise RequestHandler::handleV2CalcDigest(HttpDataPtr data)
     });
 }
 
-template <typename T> HttpPromise sign(const T& signer, const HttpDataPtr& data, const QString& type)
+template <typename T>
+HttpPromise sign(BaseRequestHandler* handler, const T& signer, const HttpDataPtr& data, const QString& type)
 {
-    return handleAsync(data, [data, signer, type]() {
-        auto certAlias = data->request->parameter("cert");
-        if (certAlias.isEmpty())
-            throw Core::Exception("<5ea3c122> \"cert\" parameter required");
-
+    return handler->handleAsync(data, [handler, data, signer, type]() {
+        auto certAlias = handler->requireParameter(data, "cert");
         auto dataToProcess = data->request->body();
 
         if (logger().isDebugEnabled()) {
@@ -113,10 +70,11 @@ template <typename T> HttpPromise sign(const T& signer, const HttpDataPtr& data,
     });
 }
 
-template <typename T> HttpPromise verify(const T& signer, const HttpDataPtr& data, const QString& type)
+template <typename T>
+HttpPromise verify(BaseRequestHandler* handler, const T& signer, const HttpDataPtr& data, const QString& type)
 {
-    return  handleAsync(data, [data, signer, type]() {
-        auto certAlias = data->request->parameter("cert");
+    return handler->handleAsync(data, [handler, data, signer, type]() {
+        auto certAlias = handler->requireParameter(data, "cert");
         if (certAlias.isEmpty())
             throw Core::Exception("<00659873> \"cert\" parameter required");
 
@@ -141,16 +99,19 @@ template <typename T> HttpPromise verify(const T& signer, const HttpDataPtr& dat
     });
 }
 
-HttpPromise RequestHandler::handleV2RawSign(HttpDataPtr data) { return sign(provider->getSigner(), data, "RAW"); }
+HttpPromise RequestHandler::handleV2RawSign(HttpDataPtr data) { return sign(this, provider->getSigner(), data, "RAW"); }
 
 HttpPromise RequestHandler::handleV2RawSignVerify(HttpDataPtr data)
 {
-    return verify(provider->getSigner(), data, "RAW");
+    return verify(this, provider->getSigner(), data, "RAW");
 }
 
-HttpPromise RequestHandler::handleV2CMSSign(HttpDataPtr data) { return sign(provider->getCMSSigner(), data, "CMS"); }
+HttpPromise RequestHandler::handleV2CMSSign(HttpDataPtr data)
+{
+    return sign(this, provider->getCMSSigner(), data, "CMS");
+}
 
 HttpPromise RequestHandler::handleV2SMCSignVerify(HttpDataPtr data)
 {
-    return verify(provider->getCMSSigner(), data, "CMS");
+    return verify(this, provider->getCMSSigner(), data, "CMS");
 }

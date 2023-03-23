@@ -15,6 +15,8 @@ set(SOURCES
     main.cpp
     config_loader.h
     config_loader.cpp
+    base_request_handler.h
+    base_request_handler.cpp
     request_handler.h
     request_handler.cpp
     banner.h
