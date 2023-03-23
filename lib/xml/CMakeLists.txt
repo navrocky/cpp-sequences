@@ -1,5 +1,7 @@
 set(TARGET signer-xml)
 
+set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Werror=suggest-override")
+
 find_package(Qt5 REQUIRED COMPONENTS Core)
 
 find_package(LibXml2 REQUIRED)
