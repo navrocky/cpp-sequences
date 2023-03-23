@@ -1,0 +1,308 @@
+variables:
+  IMAGE: rnds.harbor.rnds.pro/rnds/signer-cpp
+  BUILD_IMAGE: rnds.harbor.rnds.pro/build-cache/signer-cpp
+  BASE_TAG: $CI_COMMIT_SHORT_SHA
+  BASE_BRANCH_TAG: $CI_COMMIT_REF_SLUG
+  DOCKER_IMAGE: harbor.rnds.pro/dockerhub/library/docker:20.10.23-alpine3.17
+  ANSIBLE_IMAGE: rnds.harbor.rnds.pro/rnds/ansible:91-2d5dd644
+
+before_script:
+  # Использование ssh в пайплайне. Взято из https://docs.gitlab.com/ee/ci/ssh_keys/
+  - |
+    alpine_init_ssh()
+    {
+      which ssh-agent || apk add --no-cache openssh
+      which ssh-add
+      eval $(ssh-agent -s)
+      ssh-add <(echo "$SSH_PRIVATE_KEY")
+      mkdir -p ~/.ssh
+      [[ -f /.dockerenv ]] && echo -e "Host *\n\tStrictHostKeyChecking no\n\n" > ~/.ssh/config
+    }
+
+  # Авторизация в Docker
+  - |
+    docker_auth() 
+    {
+      mkdir -p ~/.docker && echo ${DOCKER_AUTH_CONFIG} > ~/.docker/config.json
+    }
+
+  # Получение номера задачи
+  - TASK_NUM=$(echo ${CI_COMMIT_REF_NAME} | sed -E '/[/-][A-Z]+-[0-9]+/!{s/.+//};s/.+[/-][A-Z]+-([0-9]+).+/\1/')
+  - export TASK_NUM_WITH_MR=$([ -z "$TASK_NUM" ] && echo "${CI_COMMIT_REF_SLUG}" || echo "mr${TASK_NUM}")
+
+stages:
+  - prepare
+  - tests
+  - build
+#  - styleguide
+#  - deploy
+#  - shutdown
+
+include:
+  - project: 'aggredator/support/composer'
+    file: '/templates/publish-readme-to-harbor.yml'
+
+# PREPARE STAGE
+
+.prepare:
+  image: ${DOCKER_IMAGE}
+  stage: prepare
+  interruptible: true
+  script:
+    - docker_auth
+    - export TAG=${BASE_TAG}-${BUILD_VARIANT}
+    - export BRANCH_TAG=${BASE_BRANCH_TAG}-${BUILD_VARIANT}
+    - export LATEST_TAG=${BUILD_VARIANT}
+    - >
+      docker build
+      --build-arg BUILDKIT_INLINE_CACHE=1
+      --cache-from ${BUILD_IMAGE}:${TAG}
+      --cache-from ${BUILD_IMAGE}:${BRANCH_TAG}
+      --cache-from ${BUILD_IMAGE}:${LATEST_TAG}
+      --build-arg CRYPTOPRO_LOGIN=${CRYPTOPRO_LOGIN}
+      --build-arg CRYPTOPRO_PASSWORD=${CRYPTOPRO_PASSWORD}
+      --tag ${BUILD_IMAGE}:${TAG}
+      --tag ${BUILD_IMAGE}:${BRANCH_TAG}
+      --tag ${BUILD_IMAGE}:${LATEST_TAG}
+      -f ${DOCKER_FILE} .
+    - docker push ${BUILD_IMAGE}:${TAG}
+    - docker push ${BUILD_IMAGE}:${BRANCH_TAG}
+    - '[ "${CI_DEFAULT_BRANCH}" == "${CI_COMMIT_REF_NAME}" ] && docker push ${BUILD_IMAGE}:${LATEST_TAG} || true'
+  only:
+    - master
+    - merge_requests
+
+prepare:smolensk:
+  extends: .prepare  
+  variables:
+    BUILD_VARIANT: smolensk
+    DOCKER_FILE: ./ci/smolensk-build.Dockerfile
+
+# COMPILE STAGE
+
+.compile:
+  image: ${BUILD_IMAGE_WITH_TAG}
+  stage: build
+  interruptible: true
+  script:
+    - mkdir -p build 
+    - cd build 
+    - cmake -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_VARIANT=${BUILD_VARIANT} ${ADDITIONAL_DEFINITIONS} ..
+    - ninja signer
+    - cd ..
+    - cp build/app/signer .
+  only:
+    - master
+    - merge_requests
+  artifacts:
+    paths:
+      - "signer"
+
+compile:smolensk:
+  extends: .compile
+  needs: ["prepare:smolensk"]
+  variables:
+    BUILD_VARIANT: smolensk
+    BUILD_IMAGE_WITH_TAG: ${BUILD_IMAGE}:${BASE_TAG}-smolensk
+
+compile:smolensk-csp:
+  extends: .compile
+  needs: ["prepare:smolensk"]
+  variables:
+    BUILD_VARIANT: smolensk-csp
+    ADDITIONAL_DEFINITIONS: -DUSE_CRYPTOPRO=yes
+    BUILD_IMAGE_WITH_TAG: ${BUILD_IMAGE}:${BASE_TAG}-smolensk
+
+# TESTS STAGE
+
+.test:
+  image: ${BUILD_IMAGE_WITH_TAG}
+  stage: tests
+  interruptible: true
+  script:
+    - mkdir -p build 
+    - cd build 
+    - cmake -G Ninja -DCMAKE_BUILD_TYPE=Release ${ADDITIONAL_DEFINITIONS} ..
+    - ninja signer-test
+    - cd ..
+    - build/test/signer-test -r junit -o junit.xml
+  artifacts:
+    when: always
+    paths:
+      - junit.xml
+    reports:
+      junit: junit.xml
+  only:
+    - master
+    - merge_requests
+
+tests:units:smolensk:
+  extends: .test
+  needs: ["prepare:smolensk"]
+  variables:
+    BUILD_IMAGE_WITH_TAG: ${BUILD_IMAGE}:${BASE_TAG}-smolensk
+
+tests:units:smolensk-csp:
+  extends: .test
+  needs: ["prepare:smolensk"]
+  variables:
+    ADDITIONAL_DEFINITIONS: -DUSE_CRYPTOPRO=yes
+    BUILD_IMAGE_WITH_TAG: ${BUILD_IMAGE}:${BASE_TAG}-smolensk
+
+# BUILD STAGE
+
+.build:
+  image: ${DOCKER_IMAGE}
+  stage: build
+  interruptible: true
+  script:
+    - docker_auth
+    - export TAG=${BASE_TAG}-${BUILD_VARIANT}
+    - export BRANCH_TAG=${BASE_BRANCH_TAG}-${BUILD_VARIANT}
+    - export LATEST_TAG=${BUILD_VARIANT}
+    - >
+      docker build
+      --build-arg BUILDKIT_INLINE_CACHE=1
+      --build-arg IMAGE=${BUILD_IMAGE_WITH_TAG}
+      --cache-from ${IMAGE}:${TAG}
+      --cache-from ${IMAGE}:${BRANCH_TAG}
+      --cache-from ${IMAGE}:${LATEST_TAG}
+      --build-arg CRYPTOPRO_LOGIN=${CRYPTOPRO_LOGIN}
+      --build-arg CRYPTOPRO_PASSWORD=${CRYPTOPRO_PASSWORD}
+      --tag ${IMAGE}:${TAG}
+      --tag ${IMAGE}:${BRANCH_TAG}
+      --tag ${IMAGE}:${LATEST_TAG}
+      -f ${DOCKER_FILE} .
+    - docker push ${IMAGE}:${TAG}
+    - docker push ${IMAGE}:${BRANCH_TAG}
+    - '[ "${CI_DEFAULT_BRANCH}" == "${CI_COMMIT_REF_NAME}" ] && docker push ${IMAGE}:${LATEST_TAG} || true'
+  only:
+    - master
+    - merge_requests
+
+build:smolensk:
+  extends: .build
+  needs: ["compile:smolensk", "tests:units:smolensk"]
+  variables:
+    BUILD_VARIANT: smolensk
+    DOCKER_FILE: ./ci/smolensk.Dockerfile
+
+build:smolensk-csp:
+  extends: .build
+  needs: ["compile:smolensk-csp", "tests:units:smolensk-csp"]
+  variables:
+    BUILD_IMAGE_WITH_TAG: ${BUILD_IMAGE}:${BASE_TAG}-smolensk
+    BUILD_VARIANT: smolensk-csp
+    DOCKER_FILE: ./ci/smolensk-csp.Dockerfile
+
+# STYLE GUIDES STAGE
+
+#.styleguide:
+#  stage: styleguide
+#  needs: ['build']
+#  interruptible: true
+#  only:
+#    - master
+#    - merge_requests
+
+#styleguide:clang-tidy:
+#  extends: .styleguide
+#  image: ${IMAGE}:${TAG}
+#  script:
+#    - echo ok
+
+
+# DEPLOY STAGE
+
+#.ansible_deploy:
+#  image: ${ANSIBLE_IMAGE}
+#  stage: deploy
+#  script:
+#    - alpine_init_ssh
+#    # Получаем из DOCKER_AUTH_CONFIG логин и пароль
+#    - apk add jq
+#    - REGISTRY=$(echo ${IMAGE} | sed -E 's/([^/]+).+/\1/')
+#    - AUTH=$(echo ${DOCKER_AUTH_CONFIG} | jq -r ".[\"auths\"] | .[\"${REGISTRY}\"] | .auth" | base64 -d)
+#    - DOCKER_LOGIN=$(echo $AUTH | sed -E 's/([^:]+):.+/\1/')
+#    - DOCKER_PASSWORD=$(echo $AUTH | sed -E 's/[^:]+:(.+)/\1/')
+
+#    - SCHEMA=https
+#    - "[[ $INSTANCE == 'MR' ]] && SCHEMA=http"
+#    - "[[ $INSTANCE == 'MR' ]] && export INSTANCE=${TASK_NUM_WITH_MR}"
+#    - '[ -z "$DYNAMIC_ENVIRONMENT_URL" ] && export DYNAMIC_ENVIRONMENT_URL="${SCHEMA}://${INSTANCE}.signer.rnds.local"'
+#    - echo "DYNAMIC_ENVIRONMENT_URL=$DYNAMIC_ENVIRONMENT_URL" >> deploy.env
+#    - echo "INVENTORY=$INVENTORY" >> deploy.env
+#    - echo "INSTANCE=$INSTANCE"   >> deploy.env
+#    - cd ansible
+#    - >
+#      ansible-playbook -D
+#      -i inventory/${INVENTORY}.yml
+#      -e instance=${INSTANCE}
+#      -e signer_deploy_tag=${TAG}
+#      -e signer_app_domain=${INSTANCE}.signer.rnds.local
+#      -e docker_hub_login=${DOCKER_LOGIN}
+#      -e docker_hub_password=${DOCKER_PASSWORD}
+#      playbook/signer-nomad.yml
+#  artifacts:
+#    reports:
+#      dotenv: deploy.env
+
+#deploy:mr:smolensk:
+#  extends: .ansible_deploy
+#  when: manual
+#  needs: ['build:smolensk']
+#  variables:
+#    INSTANCE: MR
+#    INVENTORY: dev
+#  environment:
+#    deployment_tier: testing
+#    name: deploy/${CI_COMMIT_REF_NAME}
+#    url: $DYNAMIC_ENVIRONMENT_URL
+#    on_stop: stop_mr_deploy
+#    auto_stop_in: 5 days
+#  rules:
+#    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
+
+#deploy:test:smolensk:
+#  extends: .ansible_deploy
+#  needs: ['build:smolensk']
+#  variables:
+#    INSTANCE: test
+#    INVENTORY: dev
+#  environment:
+#    deployment_tier: testing
+#    name: deploy/${CI_COMMIT_REF_NAME}
+#    url: $DYNAMIC_ENVIRONMENT_URL
+#  only:
+#    - master
+
+## SHUTDOWN STAGE
+
+#.ansible_stop:
+#  image: ${ANSIBLE_IMAGE}
+#  stage: shutdown
+#  script:
+#    - alpine_init_ssh
+#    - "[[ $INSTANCE == 'MR' ]] && export INSTANCE=${TASK_NUM_WITH_MR}"
+#    - cd ansible
+#    - >
+#      ansible-playbook -D
+#      -i inventory/${INVENTORY}.yml
+#      -e instance=${INSTANCE}
+#      -t signer-remove
+#      playbook/signer-nomad.yml
+#  when: manual
+#  environment:
+#    name: deploy/${CI_COMMIT_REF_NAME}
+#    action: stop
+
+#stop_mr_deploy:
+#  extends: .ansible_stop
+#  variables:
+#    INSTANCE: MR
+#    INVENTORY: dev
+#  environment:
+#    name: deploy/${CI_COMMIT_REF_NAME}
+#    action: stop
+#  rules:
+#    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'

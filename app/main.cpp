@@ -39,12 +39,22 @@ Crypto::ProviderPtr buildProvider(const Config& config, const Crypto::ProviderFa
     return providers.build(provider, providerConfig);
 }
 
+QString getAppVersion()
+{
+    QStringList sl;
+    sl << APP_VERSION << GIT_COMMIT_NUMBER << GIT_REVISION;
+    QString buildVariant = BUILD_VARIANT;
+    if (!buildVariant.isEmpty())
+        sl << buildVariant;
+    return sl.join("-");
+}
+
 int main(int argc, char* argv[])
 {
     try {
         QCoreApplication app(argc, argv);
         QCoreApplication::setApplicationName("Signer");
-        QCoreApplication::setApplicationVersion(QString("%1-%2-%3").arg(APP_VERSION, GIT_COMMIT_NUMBER, GIT_REVISION));
+        QCoreApplication::setApplicationVersion(getAppVersion());
 
         QTranslator translator;
         const QStringList uiLanguages = QLocale::system().uiLanguages();

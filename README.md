@@ -38,7 +38,7 @@
   
 Перед unit-тестированием необходимо установить в систему контейнеры с ключами и сертификатами:
 ```
-sudo cp -r envs/dev_qtcreator/keys/* /var/opt/cprocsp/keys/$USER/
+sudo cp -r scripts/keys/* /var/opt/cprocsp/keys/$USER/
 ```
 
 ### Полезная информация
