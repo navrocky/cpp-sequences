@@ -1,0 +1,3 @@
+consul_port: 8500
+signer_image: rnds.harbor.rnds.pro/rnds/signer-cpp
+lookbook_enabled: false

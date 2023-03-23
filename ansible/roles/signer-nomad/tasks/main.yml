@@ -1,0 +1,48 @@
+- name: Deploy Signer
+  block:
+    - name: Create directory structure
+      file: path={{ item }} state=directory mode=755
+      with_items:
+        - '{{ service_config_path }}'
+        - '{{ service_config_path }}/keys'
+        - '{{ service_config_path }}/config'
+      tags:
+        - init
+        - signer
+        - signer-init
+
+    - name: Configure
+      template: src={{ item.src }} dest={{ service_config_path }}/{{ item.dest }} mode={{ item.mode }}
+      with_items:
+        - { src: signer.nomad.j2, dest: signer.nomad, mode: 644 }
+        - { src: config-openssl.yml.j2, dest: config-openssl.yml, mode: 644 }
+      tags:
+        - conf
+        - signer
+        - signer-conf
+
+    - name: Run
+      shell: nomad job run -detach -no-color ./signer.nomad
+      args:
+        chdir: '{{ service_config_path }}'
+      tags:
+        - up
+        - signer
+        - signer-up
+
+    - name: Stop
+      shell: nomad job stop -purge -no-color -yes signer-{{ instance }}
+      args:
+        chdir: '{{ service_config_path }}'
+      tags:
+        - never
+        - signer-down
+        - signer-remove
+
+    - name: Remove
+      ansible.builtin.file:
+        path: '{{ service_config_path }}'
+        state: absent
+      tags:
+        - never
+        - signer-remove

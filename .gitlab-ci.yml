@@ -35,8 +35,8 @@ stages:
   - tests
   - build
 #  - styleguide
-#  - deploy
-#  - shutdown
+  - deploy
+  - shutdown
 
 include:
   - project: 'aggredator/support/composer'
@@ -214,95 +214,97 @@ build:smolensk-csp:
 
 # DEPLOY STAGE
 
-#.ansible_deploy:
-#  image: ${ANSIBLE_IMAGE}
-#  stage: deploy
-#  script:
-#    - alpine_init_ssh
-#    # Получаем из DOCKER_AUTH_CONFIG логин и пароль
-#    - apk add jq
-#    - REGISTRY=$(echo ${IMAGE} | sed -E 's/([^/]+).+/\1/')
-#    - AUTH=$(echo ${DOCKER_AUTH_CONFIG} | jq -r ".[\"auths\"] | .[\"${REGISTRY}\"] | .auth" | base64 -d)
-#    - DOCKER_LOGIN=$(echo $AUTH | sed -E 's/([^:]+):.+/\1/')
-#    - DOCKER_PASSWORD=$(echo $AUTH | sed -E 's/[^:]+:(.+)/\1/')
+.ansible_deploy:
+ image: ${ANSIBLE_IMAGE}
+ stage: deploy
+ script:
+   - alpine_init_ssh
+   # Получаем из DOCKER_AUTH_CONFIG логин и пароль
+   - apk add jq
+   - REGISTRY=$(echo ${IMAGE} | sed -E 's/([^/]+).+/\1/')
+   - AUTH=$(echo ${DOCKER_AUTH_CONFIG} | jq -r ".[\"auths\"] | .[\"${REGISTRY}\"] | .auth" | base64 -d)
+   - DOCKER_LOGIN=$(echo $AUTH | sed -E 's/([^:]+):.+/\1/')
+   - DOCKER_PASSWORD=$(echo $AUTH | sed -E 's/[^:]+:(.+)/\1/')
 
-#    - SCHEMA=https
-#    - "[[ $INSTANCE == 'MR' ]] && SCHEMA=http"
-#    - "[[ $INSTANCE == 'MR' ]] && export INSTANCE=${TASK_NUM_WITH_MR}"
-#    - '[ -z "$DYNAMIC_ENVIRONMENT_URL" ] && export DYNAMIC_ENVIRONMENT_URL="${SCHEMA}://${INSTANCE}.signer.rnds.local"'
-#    - echo "DYNAMIC_ENVIRONMENT_URL=$DYNAMIC_ENVIRONMENT_URL" >> deploy.env
-#    - echo "INVENTORY=$INVENTORY" >> deploy.env
-#    - echo "INSTANCE=$INSTANCE"   >> deploy.env
-#    - cd ansible
-#    - >
-#      ansible-playbook -D
-#      -i inventory/${INVENTORY}.yml
-#      -e instance=${INSTANCE}
-#      -e signer_deploy_tag=${TAG}
-#      -e signer_app_domain=${INSTANCE}.signer.rnds.local
-#      -e docker_hub_login=${DOCKER_LOGIN}
-#      -e docker_hub_password=${DOCKER_PASSWORD}
-#      playbook/signer-nomad.yml
-#  artifacts:
-#    reports:
-#      dotenv: deploy.env
+   - SCHEMA=https
+   - "[[ $INSTANCE == 'MR' ]] && SCHEMA=http"
+   - "[[ $INSTANCE == 'MR' ]] && export INSTANCE=${TASK_NUM_WITH_MR}"
+   - '[ -z "$DYNAMIC_ENVIRONMENT_URL" ] && export DYNAMIC_ENVIRONMENT_URL="${SCHEMA}://${INSTANCE}.signer.rnds.local"'
+   - echo "DYNAMIC_ENVIRONMENT_URL=$DYNAMIC_ENVIRONMENT_URL" >> deploy.env
+   - echo "INVENTORY=$INVENTORY" >> deploy.env
+   - echo "INSTANCE=$INSTANCE"   >> deploy.env
+   - cd ansible
+   - >
+     ansible-playbook -D
+     -i inventory/${INVENTORY}.yml
+     -e instance=${INSTANCE}
+     -e signer_deploy_tag=${TAG}
+     -e signer_app_domain=${INSTANCE}.signer.rnds.local
+     -e docker_hub_login=${DOCKER_LOGIN}
+     -e docker_hub_password=${DOCKER_PASSWORD}
+     playbook/signer-nomad.yml
+ artifacts:
+   reports:
+     dotenv: deploy.env
 
-#deploy:mr:smolensk:
-#  extends: .ansible_deploy
-#  when: manual
-#  needs: ['build:smolensk']
-#  variables:
-#    INSTANCE: MR
-#    INVENTORY: dev
-#  environment:
-#    deployment_tier: testing
-#    name: deploy/${CI_COMMIT_REF_NAME}
-#    url: $DYNAMIC_ENVIRONMENT_URL
-#    on_stop: stop_mr_deploy
-#    auto_stop_in: 5 days
-#  rules:
-#    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
+deploy:mr:smolensk-csp:
+ extends: .ansible_deploy
+ when: manual
+ needs: ['build:smolensk-csp']
+ variables:
+   INSTANCE: MR
+   INVENTORY: dev
+   TAG: ${BASE_TAG}-smolensk-csp
+ environment:
+   deployment_tier: testing
+   name: deploy/${CI_COMMIT_REF_NAME}
+   url: $DYNAMIC_ENVIRONMENT_URL
+   on_stop: stop_mr_deploy
+   auto_stop_in: 5 days
+ rules:
+   - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
 
-#deploy:test:smolensk:
-#  extends: .ansible_deploy
-#  needs: ['build:smolensk']
-#  variables:
-#    INSTANCE: test
-#    INVENTORY: dev
-#  environment:
-#    deployment_tier: testing
-#    name: deploy/${CI_COMMIT_REF_NAME}
-#    url: $DYNAMIC_ENVIRONMENT_URL
-#  only:
-#    - master
+deploy:test:smolensk-csp:
+ extends: .ansible_deploy
+ needs: ['build:smolensk-csp']
+ variables:
+   INSTANCE: test
+   INVENTORY: dev
+   TAG: ${BASE_TAG}-smolensk-csp
+ environment:
+   deployment_tier: testing
+   name: deploy/${CI_COMMIT_REF_NAME}
+   url: $DYNAMIC_ENVIRONMENT_URL
+ only:
+   - master
 
 ## SHUTDOWN STAGE
 
-#.ansible_stop:
-#  image: ${ANSIBLE_IMAGE}
-#  stage: shutdown
-#  script:
-#    - alpine_init_ssh
-#    - "[[ $INSTANCE == 'MR' ]] && export INSTANCE=${TASK_NUM_WITH_MR}"
-#    - cd ansible
-#    - >
-#      ansible-playbook -D
-#      -i inventory/${INVENTORY}.yml
-#      -e instance=${INSTANCE}
-#      -t signer-remove
-#      playbook/signer-nomad.yml
-#  when: manual
-#  environment:
-#    name: deploy/${CI_COMMIT_REF_NAME}
-#    action: stop
+.ansible_stop:
+ image: ${ANSIBLE_IMAGE}
+ stage: shutdown
+ script:
+   - alpine_init_ssh
+   - "[[ $INSTANCE == 'MR' ]] && export INSTANCE=${TASK_NUM_WITH_MR}"
+   - cd ansible
+   - >
+     ansible-playbook -D
+     -i inventory/${INVENTORY}.yml
+     -e instance=${INSTANCE}
+     -t signer-remove
+     playbook/signer-nomad.yml
+ when: manual
+ environment:
+   name: deploy/${CI_COMMIT_REF_NAME}
+   action: stop
 
-#stop_mr_deploy:
-#  extends: .ansible_stop
-#  variables:
-#    INSTANCE: MR
-#    INVENTORY: dev
-#  environment:
-#    name: deploy/${CI_COMMIT_REF_NAME}
-#    action: stop
-#  rules:
-#    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
+stop_mr_deploy:
+ extends: .ansible_stop
+ variables:
+   INSTANCE: MR
+   INVENTORY: dev
+ environment:
+   name: deploy/${CI_COMMIT_REF_NAME}
+   action: stop
+ rules:
+   - if: $CI_PIPELINE_SOURCE == 'merge_request_event'

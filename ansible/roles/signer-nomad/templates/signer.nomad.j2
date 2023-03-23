@@ -1,0 +1,142 @@
+job "signer-{{ instance }}" {
+  datacenters = ["{{ nomad_datacenter }}"]
+  namespace   = "default"
+
+  spread {
+    attribute = "${attr.unique.hostname}"
+  }
+
+  {% for attr in signer_meta_constraints -%}
+  constraint {
+    attribute = "${meta.{{ attr }}}"
+    value = "true"
+  }
+
+  {% endfor -%}
+
+  migrate {
+    max_parallel     = 1
+    health_check     = "checks"
+    min_healthy_time = "10s"
+    healthy_deadline = "5m"
+  }
+
+  reschedule {
+    attempts       = 3
+    interval       = "5m"
+    delay          = "5s"
+    delay_function = "exponential"
+    max_delay      = "60s"
+    unlimited      = false
+  }
+
+  update {
+    max_parallel      = 1
+    health_check      = "checks"
+    min_healthy_time  = "10s"
+    healthy_deadline  = "3m"
+    progress_deadline = "6m"
+    auto_revert       = true
+    auto_promote      = false
+    canary            = 0
+  }
+
+  type = "service"
+
+  group "app" {
+    count = {{ signer_app_count }}
+
+    network {
+      port "http" {
+        to = 8505
+      }
+    }
+
+    shutdown_delay = "30s"
+
+    task "signer-{{ instance }}-app" {
+      driver = "docker"
+      kill_timeout = "30s"
+      leader = true
+
+      template {
+        destination = "local/configs/config.yml"
+        data        = file("./config-openssl.yml")
+        change_mode = "restart"
+      }
+
+      env {
+        CONSUL_PREFIX    = "signer/{{ instance }}"
+        CONSUL_PORT      = "{{ consul_port }}"
+        CONSUL_HOST      = "http://${meta.CONSUL_HOST}:{{ consul_port }}"
+        CONSUL_HTTP_ADDR = "http://${meta.CONSUL_HOST}:{{ consul_port }}"
+      }
+
+      restart {
+        attempts  = 3
+        interval  = "5m"
+        delay     = "15s"
+        mode      = "fail"
+      }
+
+      config {
+        image = "{{ signer_image }}:{{ signer_deploy_tag }}"
+        force_pull = true
+        ports = ["http"]
+        args  = ["--config", "/local/configs/config.yml"]
+
+        extra_hosts = [
+          "consul:${meta.CONSUL_HOST}", 
+        ]
+
+        mount {
+          type = "tmpfs"
+          target = "/tmp"
+          readonly = false
+          tmpfs_options {
+            size = 100000000
+          }
+        }
+
+        auth {
+          username = "{{ docker_hub_login }}"
+          password = "{{ docker_hub_password }}"
+        }
+      }
+
+      service {
+        name = "{{instance}}-signer-app"
+        tags = [ "web", "rails", "{{ instance }}", "signer", "monitoring", "traefik.enable=true",
+          "traefik.http.routers.signer-{{ instance }}.rule=Host(`{{ signer_app_domain }}`)",
+          "traefik.http.routers.signer-{{ instance }}.entrypoints=web"
+        ]
+
+        port = "http"
+
+        check {
+          type  = "http"
+          name  = "healthcheck"
+          port		= "http"
+          path		= "/healthcheck"
+          interval 	= "20s"
+          timeout  	= "5s"
+        }
+
+        check_restart {
+          grace = "1m"
+          ignore_warnings = false
+        }
+      }
+
+      logs {
+        max_files     = 5
+        max_file_size = 50
+      }
+
+      resources {
+        memory = 50
+        memory_max = 200
+      }
+    }
+  }
+}

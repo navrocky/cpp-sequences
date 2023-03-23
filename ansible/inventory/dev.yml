@@ -1,0 +1,23 @@
+all:
+  hosts:
+    nomad_host:
+      ansible_host: 172.22.14.99
+
+  vars:
+    instance: test
+    nomad_datacenter: dev
+
+    # Signer
+    signer_app_count: 1
+    signer_jobs_count: 1
+    # signer_deploy_tag:
+    signer_meta_constraints:
+      - rnds
+      - mrs
+    signer_app_domain: signer.rnds.local
+
+    docker_hub_login: rnds
+
+managers:
+  hosts:
+    nomad_host:
