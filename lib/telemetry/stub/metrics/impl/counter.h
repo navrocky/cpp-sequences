@@ -1,0 +1,21 @@
+#pragma once
+
+#include "../../../core/metrics/counter.h"
+
+
+namespace Telemetry {
+namespace Stub {
+namespace Metrics {
+namespace Impl {
+
+class Counter : public Telemetry::Metrics::Counter
+{
+public:
+    void add(int d) override;
+};
+
+}
+}
+}
+}
+

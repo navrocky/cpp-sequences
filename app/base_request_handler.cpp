@@ -3,8 +3,12 @@
 #include <QtConcurrent>
 
 #include <lib/core/exception.h>
+#include <lib/telemetry/core/metrics/counter.h>
+#include <lib/telemetry/core/metrics/provider.h>
 
 BaseRequestHandler::BaseRequestHandler()
+    : totalRequests(Telemetry::Metrics::Provider::instance()->createCounter(
+        "total_requests", tr("Total requests count"), tr("Unit")))
 {
     router.addRoute("GET", "^/healthcheck$", this, &BaseRequestHandler::handleHealthcheck);
     router.addRoute("GET", "^/$", this, &BaseRequestHandler::handleMainPage);
@@ -37,6 +41,8 @@ HttpPromise BaseRequestHandler::handleAsync(HttpDataPtr data, const std::functio
 
 HttpPromise BaseRequestHandler::handle(HttpDataPtr data)
 {
+    totalRequests->inc();
+
     bool foundRoute;
     HttpPromise promise = router.route(data, &foundRoute);
     if (foundRoute)

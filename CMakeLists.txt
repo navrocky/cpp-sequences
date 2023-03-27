@@ -22,6 +22,11 @@ set(CMAKE_MODULE_PATH ${CMAKE_MODULE_PATH} "${CMAKE_SOURCE_DIR}/cmake")
 include_directories(${CMAKE_CURRENT_SOURCE_DIR})
 
 option(USE_CRYPTOPRO "Compile with CryptoPro CSP" FALSE)
+option(USE_OPENTELEMETRY "Compile with open telemetry" FALSE)
+
+if(USE_OPENTELEMETRY)
+    add_definitions(-DUSE_OPENTELEMETRY)
+endif()
 
 add_subdirectory(app)
 add_subdirectory(lib)

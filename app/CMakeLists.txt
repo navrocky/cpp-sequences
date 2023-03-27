@@ -2,6 +2,9 @@ set(TARGET signer)
 
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Werror=suggest-override")
 
+# strip binary when release
+set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} -s")
+
 set(CMAKE_INCLUDE_CURRENT_DIR ON)
 include_directories(${CMAKE_CURRENT_BINARY_DIR})
 
@@ -23,22 +26,31 @@ set(SOURCES
     request_handler.cpp
     banner.h
     banner.cpp
+    telemetry.h
+    telemetry.cpp
 )
 
 set(DEPS
-  signer-xml
-  yaml-cpp
-  http-server
+    signer-xml
+    yaml-cpp
+    http-server
+    telemetry-core
 )
 
 if(USE_CRYPTOPRO)
-  set(DEPS ${DEPS} signer-crypto-cryptopro)
-  add_definitions(-DUSE_CRYPTOPRO)
+    set(DEPS ${DEPS} signer-crypto-cryptopro)
+    add_definitions(-DUSE_CRYPTOPRO)
+endif()
+
+if(USE_OPENTELEMETRY)
+    set(DEPS ${DEPS} telemetry-opentelemetry)
+else()
+    set(DEPS ${DEPS} telemetry-stub)
 endif()
 
 add_executable(${TARGET}
-  ${SOURCES}
-  ${TS_FILES}
+    ${SOURCES}
+    ${TS_FILES}
 )
 target_link_libraries(${TARGET} Qt5::Core Qt5::Concurrent ${DEPS})
 

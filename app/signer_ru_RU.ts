@@ -43,6 +43,14 @@
         <source>Signer</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Total requests count</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Unit</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>

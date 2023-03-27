@@ -25,6 +25,7 @@
 #include "banner.h"
 #include "config_loader.h"
 #include "request_handler.h"
+#include "telemetry.h"
 
 using namespace std;
 using namespace Core;
@@ -103,8 +104,13 @@ int main(int argc, char* argv[])
         serverConfig.requestTimeout = 20;
         serverConfig.verbosity = HttpServerConfig::Verbose::Info;
 
-        RequestHandler handler(provider);
-        HttpServer server(serverConfig, &handler);
+        TelemetryConfiguration telemetryConfiguration;
+
+        RequestHandler requestHandler(provider);
+
+        telemetryConfiguration.configureRequestHandler(requestHandler);
+
+        HttpServer server(serverConfig, &requestHandler);
         if (!server.listen())
             throw Core::Exception(QString("<0499f9b8> Cannot start server on port: %1").arg(port));
 
