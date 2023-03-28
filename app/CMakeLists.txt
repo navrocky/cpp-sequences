@@ -1,6 +1,6 @@
 set(TARGET signer)
 
-set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Werror=suggest-override")
+#set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Werror=suggest-override")
 
 # strip binary when release
 set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} -s")
@@ -16,18 +16,26 @@ find_package(Qt5 REQUIRED COMPONENTS Core LinguistTools Concurrent)
 
 set(TS_FILES signer_ru_RU.ts)
 
+include_directories(${CMAKE_CURRENT_SOURCE_DIR})
+
 set(SOURCES
     main.cpp
     config_loader.h
     config_loader.cpp
-    base_request_handler.h
-    base_request_handler.cpp
-    request_handler.h
-    request_handler.cpp
     banner.h
     banner.cpp
     telemetry.h
     telemetry.cpp
+    common/request_handler.h
+    common/request_handler.cpp
+    common/http_controller.h
+    common/http_controller.cpp
+    controllers/main_page_controller.h
+    controllers/main_page_controller.cpp
+    controllers/api_v2_controller.h
+    controllers/api_v2_controller.cpp
+    controllers/healthcheck_controller.h
+    controllers/healthcheck_controller.cpp
 )
 
 set(DEPS

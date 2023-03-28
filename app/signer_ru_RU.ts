@@ -51,6 +51,22 @@
         <source>Unit</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Enabled options:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>OpenSSL provider</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>CSP provider (CryproPro)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>metrics (OpenTelemetry)</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>

@@ -37,11 +37,11 @@ TelemetryConfiguration::~TelemetryConfiguration()
     delete d;
 }
 
-void TelemetryConfiguration::configureRequestHandler(BaseRequestHandler& requestHandler)
+void TelemetryConfiguration::configureRequestHandler(RequestHandler& requestHandler)
 {
 #ifdef USE_OPENTELEMETRY
     auto prometheusExporter = d->prometheusExporter;
-    requestHandler.router.addRoute("GET", "^/metrics$", [prometheusExporter](HttpDataPtr data) {
+    requestHandler.addRoute("GET", "^/metrics$", [prometheusExporter](HttpDataPtr data) {
         auto metrics = prometheusExporter->getMetricsAsText();
         data->response->setStatus(HttpStatus::Ok, metrics, "text/plain");
         return HttpPromise::resolve(data);

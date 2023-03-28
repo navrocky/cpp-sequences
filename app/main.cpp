@@ -21,10 +21,15 @@
 #include <lib/crypto/cryptopro/provider.h>
 #endif
 
+#include "common/request_handler.h"
+
+#include "controllers/api_v2_controller.h"
+#include "controllers/healthcheck_controller.h"
+#include "controllers/main_page_controller.h"
+
 #include "../config.h"
 #include "banner.h"
 #include "config_loader.h"
-#include "request_handler.h"
 #include "telemetry.h"
 
 using namespace std;
@@ -106,7 +111,11 @@ int main(int argc, char* argv[])
 
         TelemetryConfiguration telemetryConfiguration;
 
-        RequestHandler requestHandler(provider);
+        RequestHandler requestHandler;
+
+        HealthcheckController healthcheckController(&requestHandler);
+        MainPageController mainPageController(&requestHandler);
+        ApiV2Controller apiV2Controller(provider, &requestHandler);
 
         telemetryConfiguration.configureRequestHandler(requestHandler);
 

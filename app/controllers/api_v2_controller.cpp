@@ -1,4 +1,4 @@
-#include "request_handler.h"
+#include "api_v2_controller.h"
 
 #include <functional>
 
@@ -14,24 +14,24 @@
 #include <lib/crypto/signer.h>
 
 namespace {
-Q_LOGGING_CATEGORY(logger, "RequestHandler")
-
+Q_LOGGING_CATEGORY(logger, "ApiV2Controller")
 }
 
-RequestHandler::RequestHandler(const Crypto::ProviderPtr& provider)
-    : provider(provider)
+ApiV2Controller::ApiV2Controller(const Crypto::ProviderPtr& provider, RequestHandler* requestHandler, QObject* parent)
+    : HttpController(requestHandler, parent)
+    , provider(provider)
 {
-    router.addRoute("POST", "^/v2/calc_digest$", this, &RequestHandler::handleV2CalcDigest);
-    router.addRoute("POST", "^/v2/raw_sign$", this, &RequestHandler::handleV2RawSign);
-    router.addRoute("POST", "^/v2/raw_sign_verify$", this, &RequestHandler::handleV2RawSignVerify);
-    router.addRoute("POST", "^/v2/cms_sign$", this, &RequestHandler::handleV2CMSSign);
-    router.addRoute("POST", "^/v2/cms_sign_verify$", this, &RequestHandler::handleV2SMCSignVerify);
+    addRoute(Method::POST, "^/v2/calc_digest$", this, &ApiV2Controller::calcDigest);
+    addRoute(Method::POST, "^/v2/raw_sign$", this, &ApiV2Controller::rawSign);
+    addRoute(Method::POST, "^/v2/raw_sign_verify$", this, &ApiV2Controller::rawSignVerify);
+    addRoute(Method::POST, "^/v2/cms_sign$", this, &ApiV2Controller::cmsSign);
+    addRoute(Method::POST, "^/v2/cms_sign_verify$", this, &ApiV2Controller::cmsSignVerify);
 }
 
-HttpPromise RequestHandler::handleV2CalcDigest(HttpDataPtr data)
+HttpPromise ApiV2Controller::calcDigest(HttpDataPtr data)
 {
     auto digest = provider->getDigest();
-    return handleAsync(data, [this, data, digest]() {
+    return handleAsync(data, [data, digest]() {
         auto algorithmName = requireParameter(data, "algorithm");
         auto dataToProcess = data->request->body();
 
@@ -50,7 +50,7 @@ HttpPromise RequestHandler::handleV2CalcDigest(HttpDataPtr data)
 }
 
 template <typename T>
-HttpPromise sign(BaseRequestHandler* handler, const T& signer, const HttpDataPtr& data, const QString& type)
+HttpPromise sign(ApiV2Controller* handler, const T& signer, const HttpDataPtr& data, const QString& type)
 {
     return handler->handleAsync(data, [handler, data, signer, type]() {
         auto certAlias = handler->requireParameter(data, "cert");
@@ -71,7 +71,7 @@ HttpPromise sign(BaseRequestHandler* handler, const T& signer, const HttpDataPtr
 }
 
 template <typename T>
-HttpPromise verify(BaseRequestHandler* handler, const T& signer, const HttpDataPtr& data, const QString& type)
+HttpPromise verify(ApiV2Controller* handler, const T& signer, const HttpDataPtr& data, const QString& type)
 {
     return handler->handleAsync(data, [handler, data, signer, type]() {
         auto certAlias = handler->requireParameter(data, "cert");
@@ -99,19 +99,16 @@ HttpPromise verify(BaseRequestHandler* handler, const T& signer, const HttpDataP
     });
 }
 
-HttpPromise RequestHandler::handleV2RawSign(HttpDataPtr data) { return sign(this, provider->getSigner(), data, "RAW"); }
+HttpPromise ApiV2Controller::rawSign(HttpDataPtr data) { return sign(this, provider->getSigner(), data, "RAW"); }
 
-HttpPromise RequestHandler::handleV2RawSignVerify(HttpDataPtr data)
+HttpPromise ApiV2Controller::rawSignVerify(HttpDataPtr data)
 {
     return verify(this, provider->getSigner(), data, "RAW");
 }
 
-HttpPromise RequestHandler::handleV2CMSSign(HttpDataPtr data)
-{
-    return sign(this, provider->getCMSSigner(), data, "CMS");
-}
+HttpPromise ApiV2Controller::cmsSign(HttpDataPtr data) { return sign(this, provider->getCMSSigner(), data, "CMS"); }
 
-HttpPromise RequestHandler::handleV2SMCSignVerify(HttpDataPtr data)
+HttpPromise ApiV2Controller::cmsSignVerify(HttpDataPtr data)
 {
     return verify(this, provider->getCMSSigner(), data, "CMS");
 }

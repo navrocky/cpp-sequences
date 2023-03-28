@@ -1,0 +1,33 @@
+#include "main_page_controller.h"
+
+MainPageController::MainPageController(RequestHandler* requestHandler, QObject* parent)
+    : HttpController(requestHandler, parent)
+{
+    addRoute(Method::GET, "^/$", this, &MainPageController::mainPage);
+}
+
+HttpPromise MainPageController::mainPage(HttpDataPtr data)
+{
+    QStringList sl;
+    sl << "<p>" << tr("This is a cryptographic service with the following features:") << "</p>"
+       << "<ul>"
+       << "<li>" << tr("sign binary and text data") << "</li>"
+       << "<li>" << tr("verify signature of signed data") << "</li>"
+       << "<li>" << tr("calculate digest (hash)") << "</li>"
+       << "<li>" << tr("sign XML with XMLDSig algorithm and SMEV specific") << "</li>"
+       << "<li>" << tr("getting certificate info") << "</li>"
+       << "</ul>"
+       << "<p>" << tr("Enabled options:") << "</p>"
+       << "<ul>"
+       << "<li>" << tr("OpenSSL provider") << "</li>"
+#ifdef USE_CRYPTOPRO
+       << "<li>" << tr("CSP provider (CryproPro)") << "</li>"
+#endif
+#ifdef USE_OPENTELEMETRY
+       << "<li>" << tr("metrics (OpenTelemetry)") << "</li>"
+#endif
+       << "</ul>";
+
+    data->response->setStatus(HttpStatus::Ok, renderStatusPage(tr("Signer"), sl.join("")), "text/html");
+    return HttpPromise::resolve(data);
+}
