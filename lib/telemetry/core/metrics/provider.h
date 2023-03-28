@@ -15,6 +15,10 @@ public:
     virtual CounterPtr createCounter(
         const QString& name, const QString& description = "", const QString& unit = "") const
         = 0;
+
+    virtual HistogramPtr<double> createDoubleHistogram(
+        const QString& name, const QString& description = "", const QString& unit = "") const
+        = 0;
 };
 
 }

@@ -5,7 +5,7 @@ namespace Stub {
 namespace Metrics {
 namespace Impl {
 
-void Counter::add(int d) { }
+void Counter::add(int d, const Telemetry::Metrics::Attrs &attrs) { }
 
 }
 }

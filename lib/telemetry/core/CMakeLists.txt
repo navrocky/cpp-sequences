@@ -4,6 +4,7 @@ find_package(Qt5 REQUIRED COMPONENTS Core)
 
 set(SOURCES
     metrics/definitions.h
+    metrics/attrs.h
     metrics/provider.h
     metrics/provider.cpp
     metrics/counter.h

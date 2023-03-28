@@ -2,19 +2,14 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="ru_RU">
 <context>
-    <name>BaseRequestHandler</name>
+    <name>HealthcheckController</name>
     <message>
         <source>Everything is fine</source>
         <translation type="unfinished"></translation>
     </message>
-    <message>
-        <source>Specified URL not found:</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Not found</source>
-        <translation type="unfinished"></translation>
-    </message>
+</context>
+<context>
+    <name>MainPageController</name>
     <message>
         <source>This is a cryptographic service with the following features:</source>
         <translation type="unfinished"></translation>
@@ -40,18 +35,6 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Signer</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Total requests count</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Unit</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Enabled options:</source>
         <translation type="unfinished"></translation>
     </message>
@@ -67,11 +50,34 @@
         <source>metrics (OpenTelemetry)</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Signer</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
     <message>
         <source>&lt;4939e784&gt; &quot;%1&quot; parameter required</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>RequestHandler</name>
+    <message>
+        <source>Total requests count</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Unit</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Specified URL not found:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Not found</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

@@ -3,7 +3,7 @@
 namespace Telemetry {
 namespace Metrics {
 
-void Counter::inc() { add(1); }
+void Counter::inc(const Attrs& attrs) { add(1, attrs); }
 
 }
 }

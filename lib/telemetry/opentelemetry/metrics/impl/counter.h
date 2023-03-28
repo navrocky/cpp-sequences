@@ -13,7 +13,7 @@ class Counter : public Telemetry::Metrics::Counter {
 public:
     Counter(opentelemetry::nostd::unique_ptr<opentelemetry::metrics::Counter<uint64_t>>&& counter);
 
-    void add(int d) override;
+    void add(int d, const Telemetry::Metrics::Attrs& attrs) override;
 
 private:
     opentelemetry::nostd::unique_ptr<opentelemetry::metrics::Counter<uint64_t>> counter;

@@ -19,6 +19,9 @@ public:
     Telemetry::Metrics::CounterPtr createCounter(
         const QString& name, const QString& description, const QString& unit) const override;
 
+    Telemetry::Metrics::HistogramPtr<double> createDoubleHistogram(
+        const QString& name, const QString& description = "", const QString& unit = "") const override;
+
 private:
     struct Impl;
     Impl* d;

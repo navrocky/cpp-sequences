@@ -1,11 +1,13 @@
 #include "request_handler.h"
 
+#include <QElapsedTimer>
 #include <QLoggingCategory>
 #include <QTimer>
 #include <QtConcurrent>
 
 #include <lib/core/exception.h>
 #include <lib/telemetry/core/metrics/counter.h>
+#include <lib/telemetry/core/metrics/histogram.h>
 #include <lib/telemetry/core/metrics/provider.h>
 
 #include <common/http_controller.h>
@@ -16,7 +18,9 @@ Q_LOGGING_CATEGORY(logger, "RequestHandler");
 
 RequestHandler::RequestHandler()
     : totalRequests(Telemetry::Metrics::Provider::instance()->createCounter(
-        "total_requests", tr("Total requests count"), tr("Unit")))
+        "http_server_requests_total", tr("Total requests count"), tr("Unit")))
+    , requestDurations(Telemetry::Metrics::Provider::instance()->createDoubleHistogram(
+          "http_server_request_duration_seconds", tr("Histogram of request latencies"), tr("Seconds")))
 {
     if (logger().isDebugEnabled()) {
         QTimer::singleShot(0, this, &RequestHandler::logRoutes);
@@ -32,8 +36,28 @@ void RequestHandler::addRoute(
 
 HttpPromise RequestHandler::handle(HttpDataPtr data)
 {
-    totalRequests->inc();
+    auto timer = std::make_shared<QElapsedTimer>();
+    timer->start();
 
+    return handleImpl(data).then([this, timer](std::shared_ptr<HttpData> data) {
+        totalRequests->inc({
+            { "code", (int)data->response->status() },
+            { "method", data->request->method() },
+            { "path", data->request->uriStr() },
+        });
+
+        requestDurations->record((double)timer->nsecsElapsed() / 1000'000'000.0,
+            {
+                { "method", data->request->method() },
+                { "path", data->request->uriStr() },
+            });
+
+        return data;
+    });
+}
+
+HttpPromise RequestHandler::handleImpl(HttpDataPtr data)
+{
     bool foundRoute;
     HttpPromise promise = router.route(data, &foundRoute);
     if (foundRoute)

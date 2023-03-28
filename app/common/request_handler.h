@@ -19,10 +19,12 @@ public:
 
 private:
     HttpPromise handle(HttpDataPtr data) override;
+    HttpPromise handleImpl(HttpDataPtr data);
     HttpPromise handleNotFound(HttpDataPtr data);
     void logRoutes();
 
     Telemetry::Metrics::CounterPtr totalRequests;
+    Telemetry::Metrics::HistogramPtr<double> requestDurations;
     HttpRequestRouter router;
 
     struct Route {

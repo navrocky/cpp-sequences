@@ -7,6 +7,7 @@
 #include <lib/core/exception.h>
 
 #include "impl/counter.h"
+#include "impl/histogram.h"
 #include "impl/prometheus_exporter.h"
 
 namespace MetricsApi = opentelemetry::metrics;
@@ -21,6 +22,11 @@ struct Provider::Impl {
     QString version;
     std::shared_ptr<MetricsApi::MeterProvider> provider;
     PrometheusExporterPtr prometheusExporter;
+
+    opentelemetry::nostd::shared_ptr<opentelemetry::metrics::Meter> getMeter() const
+    {
+        return provider->GetMeter(appName.toStdString(), version.toStdString());
+    }
 };
 
 Provider::Provider(const QString& appName, const QString& version)
@@ -49,9 +55,17 @@ PrometheusExporterPtr Provider::getProtheusExporter() const { return d->promethe
 Telemetry::Metrics::CounterPtr Provider::createCounter(
     const QString& name, const QString& description, const QString& unit) const
 {
-    auto meter = d->provider->GetMeter(d->appName.toStdString(), d->version.toStdString());
+    auto meter = d->getMeter();
+
     return std::make_shared<OpenTelemetry::Metrics::Impl::Counter>(
         meter->CreateUInt64Counter(name.toStdString(), description.toStdString(), unit.toStdString()));
+}
+
+Telemetry::Metrics::HistogramPtr<double> Provider::createDoubleHistogram(
+    const QString& name, const QString& description, const QString& unit) const
+{
+    return std::make_shared<OpenTelemetry::Metrics::Impl::Histogram<double>>(
+        d->getMeter()->CreateDoubleHistogram(name.toStdString(), description.toStdString(), unit.toStdString()));
 }
 
 }
