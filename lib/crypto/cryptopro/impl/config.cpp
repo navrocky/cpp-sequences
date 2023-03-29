@@ -26,6 +26,7 @@ const Key* Config::getKey(const QString& name) const
 Key::Key(const Core::Config& config)
 {
     name = requireString(config, "name");
+    alias = optionalString(config, "alias");
     pin = optionalString(config, "pin");
 }
 

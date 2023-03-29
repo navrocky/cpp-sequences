@@ -41,4 +41,5 @@ target_link_libraries(${TARGET}
     Qt5::Core
     Qt5::Network
     qtpromise
+    z
 )

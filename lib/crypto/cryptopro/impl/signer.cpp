@@ -17,30 +17,6 @@ namespace Impl {
 
 namespace {
 
-QString getContainerName(const QString& keyStore, const QString& certAlias)
-{
-    return QString("\\\\.\\%1\\%2").arg(keyStore, certAlias);
-}
-
-Wrapper<HCRYPTPROV> createContext(DWORD provType, const ConfigPtr& config, const QString& certAlias)
-{
-    HCRYPTPROV hProv;
-    auto name = getContainerName(config->keyStore, certAlias).toUtf8();
-
-    if (!CryptAcquireContext(&hProv, name.data(), nullptr, provType, 0))
-        throw CPCSPException("<84a00695> Cannot acquire context");
-
-    auto wrapped = wrap(hProv, [](const auto& h) { CryptReleaseContext(h, 0); });
-
-    auto key = config->getKey(certAlias);
-    if (key) {
-        auto pin = key->pin.toUtf8();
-        CryptSetProvParam(hProv, PP_SIGNATURE_PIN, (const BYTE*)pin.data(), 0);
-    }
-
-    return wrapped;
-}
-
 Wrapper<HCRYPTHASH> calcHash(HCRYPTPROV hProv, ALG_ID algId, const Data& data)
 {
     HCRYPTHASH hHash;
@@ -70,15 +46,13 @@ QString getAlgorithmOfPubKey(HCRYPTPROV ctx)
     return QString::fromLatin1(pubKeyInfo->Algorithm.pszObjId);
 }
 
-#define szOID_RSA_SHA256RSA "1.2.840.113549.1.1.1"
-
 ALG_ID getHashAlgForKeyAlg(const QString& pubKeyAlg)
 {
     if (pubKeyAlg == szOID_CP_GOST_R3410_12_256)
         return CALG_GR3411_2012_256;
     if (pubKeyAlg == szOID_CP_GOST_R3410_12_512)
         return CALG_GR3411_2012_512;
-    if (pubKeyAlg == szOID_RSA_SHA256RSA)
+    if (pubKeyAlg == szOID_RSA_RSA)
         return CALG_SHA;
     throw Core::Exception(QString("<5f2cf842> Unsupported public key algorithm: %1").arg(pubKeyAlg));
 }
@@ -92,10 +66,7 @@ Signer::Signer(const ConfigPtr& config)
 
 Data Signer::sign(const Data& data, const QString& certAlias) const
 {
-    // By now provType seems to be ignored by CryptoPro, so for example we can open a container with GOST_2012_256 keys
-    // by PROV_RSA_AES provider
-    auto ctx = createContext(PROV_GOST_2012_256, config, certAlias);
-
+    auto ctx = createContext(config, certAlias);
     auto hashAlgId = getHashAlgForKeyAlg(getAlgorithmOfPubKey(*ctx));
     auto hash = calcHash(*ctx, hashAlgId, data);
 
@@ -113,9 +84,7 @@ Data Signer::sign(const Data& data, const QString& certAlias) const
 
 bool Signer::verify(const Data& data, const Data& signature, const QString& certAlias) const
 {
-    // By now provType seems to be ignored by CryptoPro, so for example we can open a container with GOST_2012_256 keys
-    // by PROV_RSA_AES provider
-    auto ctx = createContext(PROV_GOST_2012_256, config, certAlias);
+    auto ctx = createContext(config, certAlias);
 
     auto hashAlgId = getHashAlgForKeyAlg(getAlgorithmOfPubKey(*ctx));
     auto hash = calcHash(*ctx, hashAlgId, data);

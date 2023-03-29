@@ -12,6 +12,9 @@ public:
 
     /// @brief Получение класса, отвечающего за вычисление RAW подписи
     virtual SignerPtr getSigner() const = 0;
+
+    /// @brief Получение класса, отвечающего за вычисление CMS подписи
+    virtual CMSSignerPtr getCMSSigner() const = 0;
 };
 
 }

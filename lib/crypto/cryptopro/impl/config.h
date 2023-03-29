@@ -15,6 +15,7 @@ struct Key {
     Key(const Core::Config& config);
 
     QString name;
+    QString alias;
     QString pin;
 };
 
