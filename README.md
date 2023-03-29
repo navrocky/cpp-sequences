@@ -1,5 +1,7 @@
 # Signer
 
+[![pipeline status](https://br.rnds.pro/smev/signer-cpp/badges/master/pipeline.svg)](https://br.rnds.pro/smev/signer-cpp/-/commits/master)
+
 Криптографический сервис, реализующий следующие функции:
 
 - подписание бинарных данных в форматах RAW, CMS, алгоритмами RSA256, ГОСТ 34.10-2012-256, ГОСТ 3410-2012-512;
