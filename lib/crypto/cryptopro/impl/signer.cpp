@@ -55,6 +55,34 @@ Wrapper<HCRYPTHASH> calcHash(HCRYPTPROV hProv, ALG_ID algId, const Data& data)
     return wrapped;
 }
 
+QString getAlgorithmOfPubKey(HCRYPTPROV ctx)
+{
+    DWORD pubKeyInfoSize;
+    if (!CryptExportPublicKeyInfo(ctx, AT_SIGNATURE, X509_ASN_ENCODING | PKCS_7_ASN_ENCODING, nullptr, &pubKeyInfoSize))
+        throw CPCSPException("<b081ffd8>");
+    auto pubKeyInfo = (PCERT_PUBLIC_KEY_INFO)malloc(pubKeyInfoSize);
+    if (!pubKeyInfo)
+        throw std::bad_alloc();
+    finalize { free(pubKeyInfo); };
+    if (!CryptExportPublicKeyInfo(
+            ctx, AT_SIGNATURE, X509_ASN_ENCODING | PKCS_7_ASN_ENCODING, pubKeyInfo, &pubKeyInfoSize))
+        throw CPCSPException("<6dd39052>");
+    return QString::fromLatin1(pubKeyInfo->Algorithm.pszObjId);
+}
+
+#define szOID_RSA_SHA256RSA "1.2.840.113549.1.1.1"
+
+ALG_ID getHashAlgForKeyAlg(const QString& pubKeyAlg)
+{
+    if (pubKeyAlg == szOID_CP_GOST_R3410_12_256)
+        return CALG_GR3411_2012_256;
+    if (pubKeyAlg == szOID_CP_GOST_R3410_12_512)
+        return CALG_GR3411_2012_512;
+    if (pubKeyAlg == szOID_RSA_SHA256RSA)
+        return CALG_SHA;
+    throw Core::Exception(QString("<5f2cf842> Unsupported public key algorithm: %1").arg(pubKeyAlg));
+}
+
 }
 
 Signer::Signer(const ConfigPtr& config)
@@ -64,17 +92,20 @@ Signer::Signer(const ConfigPtr& config)
 
 Data Signer::sign(const Data& data, const QString& certAlias) const
 {
-    // TODO detect prov type and alg id from private key
+    // By now provType seems to be ignored by CryptoPro, so for example we can open a container with GOST_2012_256 keys
+    // by PROV_RSA_AES provider
     auto ctx = createContext(PROV_GOST_2012_256, config, certAlias);
-    auto hash = calcHash(ctx.getValue(), CALG_GR3411_2012_256, data);
+
+    auto hashAlgId = getHashAlgForKeyAlg(getAlgorithmOfPubKey(*ctx));
+    auto hash = calcHash(*ctx, hashAlgId, data);
 
     DWORD dwSigLen = 0;
-    if (!CryptSignHash(hash.getValue(), AT_SIGNATURE, nullptr, 0, nullptr, &dwSigLen))
+    if (!CryptSignHash(*hash, AT_SIGNATURE, nullptr, 0, nullptr, &dwSigLen))
         throw CPCSPException("<b0ec6c5b> Error during CryptSignHash");
 
     Data signature(dwSigLen, 0);
 
-    if (!CryptSignHash(hash.getValue(), AT_SIGNATURE, nullptr, 0, (BYTE*)signature.data(), &dwSigLen))
+    if (!CryptSignHash(*hash, AT_SIGNATURE, nullptr, 0, (BYTE*)signature.data(), &dwSigLen))
         throw CPCSPException("<212ea350> Error during CryptSignHash");
 
     return signature;
@@ -82,16 +113,19 @@ Data Signer::sign(const Data& data, const QString& certAlias) const
 
 bool Signer::verify(const Data& data, const Data& signature, const QString& certAlias) const
 {
-    // TODO detect prov type and alg id from private key
+    // By now provType seems to be ignored by CryptoPro, so for example we can open a container with GOST_2012_256 keys
+    // by PROV_RSA_AES provider
     auto ctx = createContext(PROV_GOST_2012_256, config, certAlias);
-    auto hash = calcHash(ctx.getValue(), CALG_GR3411_2012_256, data);
+
+    auto hashAlgId = getHashAlgForKeyAlg(getAlgorithmOfPubKey(*ctx));
+    auto hash = calcHash(*ctx, hashAlgId, data);
 
     HCRYPTKEY hPubKey;
-    if (!CryptGetUserKey(ctx.getValue(), AT_SIGNATURE, &hPubKey))
+    if (!CryptGetUserKey(*ctx, AT_SIGNATURE, &hPubKey))
         throw CPCSPException("<0eb19c9e> Cannot get public key");
     finalize { CryptDestroyKey(hPubKey); };
 
-    if (!CryptVerifySignature(hash.getValue(), (const BYTE*)signature.data(), signature.size(), hPubKey, nullptr, 0)) {
+    if (!CryptVerifySignature(*hash, (const BYTE*)signature.data(), signature.size(), hPubKey, nullptr, 0)) {
         if (GetLastError() == (DWORD)NTE_BAD_SIGNATURE)
             return false;
         throw CPCSPException("<a3880c27> Cannot verify signature");

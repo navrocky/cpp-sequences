@@ -12,7 +12,10 @@ using namespace std;
 using namespace Catch;
 
 static const QString STORE = "HDIMAGE";
-static const QString KEY_ALIAS = "test";
+static const QString KEY_ALIAS_GOST_256 = "test_gost12_256";
+static const QString KEY_ALIAS_GOST_512 = "test_gost12_512";
+static const QString KEY_ALIAS_RSA_2048 = "test_rsa_2048";
+static const QString KEY_ALIAS_RSA_4096 = "test_rsa_4096";
 
 Core::Config createConfig()
 {
@@ -21,11 +24,17 @@ Core::Config createConfig()
 
     QList<QVariant> keys;
 
-    Core::Config key;
-    key["name"] = KEY_ALIAS;
-    key["pin"] = "123456";
+    auto createKey = [&](const QString& keyAlias) {
+        Core::Config key;
+        key["name"] = keyAlias;
+        key["pin"] = "123456";
+        keys.append(key);
+    };
 
-    keys.append(key);
+    createKey(KEY_ALIAS_GOST_256);
+    createKey(KEY_ALIAS_GOST_512);
+    createKey(KEY_ALIAS_RSA_2048);
+    createKey(KEY_ALIAS_RSA_4096);
 
     config["keys"] = keys;
 
@@ -49,30 +58,34 @@ TEST_CASE("Calc hash", "[cryptopro]")
         auto hash = digest->calc(Crypto::Digest::Algorithm::GOST_3411_2012_512, data);
         REQUIRE(hash.size() == 64);
     }
-
-    //    SECTION("GOST 3411-94")
-    //    {
-    //        auto hash = digest->calc(Crypto::Digest::Algorithm::GOST_3411_94, data);
-    //        REQUIRE(hash.size() == 32);
-    //    }
 }
 
 TEST_CASE("Sign", "[cryptopro]")
 {
     auto config = createConfig();
-    auto data = readResource("smev3_data.xml");
     auto signer = Crypto::CryptoPro::Provider(config).getSigner();
+    auto data = readResource("smev3_data.xml");
 
-    SECTION("sign data with private key alias test")
-    {
-        auto signature = signer->sign(data, KEY_ALIAS);
-        REQUIRE(signature.size() == 64);
-    }
+    auto test = [&](const char* sectionName, int signatureSize, const QString& keyAlias) {
+        SECTION(sectionName)
+        {
+            SECTION("sign data with private key alias test")
+            {
+                auto signature = signer->sign(data, keyAlias);
+                REQUIRE(signature.size() == signatureSize);
+            }
 
-    SECTION("verify signature")
-    {
-        auto signature = signer->sign(data, KEY_ALIAS);
-        bool result = signer->verify(data, signature, KEY_ALIAS);
-        REQUIRE(result);
-    }
+            SECTION("verify signature")
+            {
+                auto signature = signer->sign(data, keyAlias);
+                bool result = signer->verify(data, signature, keyAlias);
+                REQUIRE(result);
+            }
+        }
+    };
+
+    test("GOST 2012-256", 64, KEY_ALIAS_GOST_256);
+    test("GOST 2012-512", 128, KEY_ALIAS_GOST_512);
+    test("RSA-2048", 256, KEY_ALIAS_RSA_2048);
+    test("RSA-4096", 512, KEY_ALIAS_RSA_4096);
 }
