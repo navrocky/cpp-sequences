@@ -12,6 +12,8 @@
 #include <lib/crypto/digest.h>
 #include <lib/crypto/provider.h>
 #include <lib/crypto/signer.h>
+#include <lib/telemetry/core/metrics/counter.h>
+#include <lib/telemetry/core/metrics/provider.h>
 
 namespace {
 Q_LOGGING_CATEGORY(logger, "ApiV2Controller")
@@ -20,6 +22,16 @@ Q_LOGGING_CATEGORY(logger, "ApiV2Controller")
 ApiV2Controller::ApiV2Controller(const Crypto::ProviderPtr& provider, RequestHandler* requestHandler, QObject* parent)
     : HttpController(requestHandler, parent)
     , provider(provider)
+    , calcDigestRequests(Telemetry::Metrics::Provider::instance()->createUIntCounter(
+          "api_v2_calc_digest_requests", tr("API V2: Number of calc digest requests")))
+    , rawSignRequests(Telemetry::Metrics::Provider::instance()->createUIntCounter(
+          "api_v2_raw_sign_requests", tr("API V2: Number of raw sign requests")))
+    , rawSignVerifyRequests(Telemetry::Metrics::Provider::instance()->createUIntCounter(
+          "api_v2_raw_sign_verify_requests", tr("API V2: Number of raw sign verify requests")))
+    , cmsSignRequests(Telemetry::Metrics::Provider::instance()->createUIntCounter(
+          "api_v2_cms_sign_requests", tr("API V2: Number of CMS sign requests")))
+    , cmsSignVerifyRequests(Telemetry::Metrics::Provider::instance()->createUIntCounter(
+          "api_v2_cms_sign_verify_requests", tr("API V2: Number of cms sign verify requests")))
 {
     addRoute(Method::POST, "^/v2/calc_digest$", this, &ApiV2Controller::calcDigest);
     addRoute(Method::POST, "^/v2/raw_sign$", this, &ApiV2Controller::rawSign);
@@ -31,9 +43,13 @@ ApiV2Controller::ApiV2Controller(const Crypto::ProviderPtr& provider, RequestHan
 HttpPromise ApiV2Controller::calcDigest(HttpDataPtr data)
 {
     auto digest = provider->getDigest();
-    return handleAsync(data, [data, digest]() {
+    return handleAsync(data, [this, data, digest]() {
         auto algorithmName = requireParameter(data, "algorithm");
         auto dataToProcess = data->request->body();
+
+        calcDigestRequests->inc({
+            { "algorithm", algorithmName },
+        });
 
         if (logger().isDebugEnabled()) {
             qCDebug(logger).noquote().nospace() << "<be87ef63> Calc digest: algorithm=" << algorithmName
@@ -50,11 +66,16 @@ HttpPromise ApiV2Controller::calcDigest(HttpDataPtr data)
 }
 
 template <typename T>
-HttpPromise sign(ApiV2Controller* handler, const T& signer, const HttpDataPtr& data, const QString& type)
+HttpPromise sign(ApiV2Controller* handler, const T& signer, const HttpDataPtr& data, const QString& type,
+    Telemetry::Metrics::CounterPtr<uint64_t> counter)
 {
-    return handler->handleAsync(data, [handler, data, signer, type]() {
+    return handler->handleAsync(data, [handler, data, signer, type, counter]() {
         auto certAlias = handler->requireParameter(data, "cert");
         auto dataToProcess = data->request->body();
+
+        counter->inc({
+            { "cert", certAlias },
+        });
 
         if (logger().isDebugEnabled()) {
             qCDebug(logger).noquote().nospace() << "<76e305bd> " << type << " sign: cert=" << certAlias
@@ -71,16 +92,16 @@ HttpPromise sign(ApiV2Controller* handler, const T& signer, const HttpDataPtr& d
 }
 
 template <typename T>
-HttpPromise verify(ApiV2Controller* handler, const T& signer, const HttpDataPtr& data, const QString& type)
+HttpPromise verify(ApiV2Controller* handler, const T& signer, const HttpDataPtr& data, const QString& type,
+    Telemetry::Metrics::CounterPtr<uint64_t> counter)
 {
-    return handler->handleAsync(data, [handler, data, signer, type]() {
+    return handler->handleAsync(data, [handler, data, signer, type, counter]() {
         auto certAlias = handler->requireParameter(data, "cert");
-        if (certAlias.isEmpty())
-            throw Core::Exception("<00659873> \"cert\" parameter required");
+        auto signature = QByteArray::fromBase64(handler->requireParameter(data, "signature").toUtf8());
 
-        auto signature = QByteArray::fromBase64(data->request->parameter("signature").toUtf8());
-        if (signature.isEmpty())
-            throw Core::Exception("<b9ae458b> \"signature\" parameter required");
+        counter->inc({
+            { "cert", certAlias },
+        });
 
         auto dataToProcess = data->request->body();
 
@@ -99,16 +120,22 @@ HttpPromise verify(ApiV2Controller* handler, const T& signer, const HttpDataPtr&
     });
 }
 
-HttpPromise ApiV2Controller::rawSign(HttpDataPtr data) { return sign(this, provider->getSigner(), data, "RAW"); }
+HttpPromise ApiV2Controller::rawSign(HttpDataPtr data)
+{
+    return sign(this, provider->getSigner(), data, "RAW", rawSignRequests);
+}
 
 HttpPromise ApiV2Controller::rawSignVerify(HttpDataPtr data)
 {
-    return verify(this, provider->getSigner(), data, "RAW");
+    return verify(this, provider->getSigner(), data, "RAW", rawSignVerifyRequests);
 }
 
-HttpPromise ApiV2Controller::cmsSign(HttpDataPtr data) { return sign(this, provider->getCMSSigner(), data, "CMS"); }
+HttpPromise ApiV2Controller::cmsSign(HttpDataPtr data)
+{
+    return sign(this, provider->getCMSSigner(), data, "CMS", cmsSignRequests);
+}
 
 HttpPromise ApiV2Controller::cmsSignVerify(HttpDataPtr data)
 {
-    return verify(this, provider->getCMSSigner(), data, "CMS");
+    return verify(this, provider->getCMSSigner(), data, "CMS", cmsSignVerifyRequests);
 }

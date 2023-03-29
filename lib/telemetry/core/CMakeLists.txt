@@ -8,7 +8,8 @@ set(SOURCES
     metrics/provider.h
     metrics/provider.cpp
     metrics/counter.h
-    metrics/counter.cpp
+    metrics/histogram.h
+    metrics/bucket_aggregation.h
 )
 
 set(DEPS

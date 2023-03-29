@@ -6,6 +6,7 @@
 #include <QtConcurrent>
 
 #include <lib/core/exception.h>
+#include <lib/telemetry/core/metrics/bucket_aggregation.h>
 #include <lib/telemetry/core/metrics/counter.h>
 #include <lib/telemetry/core/metrics/histogram.h>
 #include <lib/telemetry/core/metrics/provider.h>
@@ -16,11 +17,15 @@ namespace {
 Q_LOGGING_CATEGORY(logger, "RequestHandler");
 }
 
+namespace Metrics = Telemetry::Metrics;
+
 RequestHandler::RequestHandler()
-    : totalRequests(Telemetry::Metrics::Provider::instance()->createCounter(
+    : totalRequests(Metrics::Provider::instance()->createUIntCounter(
         "http_server_requests_total", tr("Total requests count"), tr("Unit")))
-    , requestDurations(Telemetry::Metrics::Provider::instance()->createDoubleHistogram(
-          "http_server_request_duration_seconds", tr("Histogram of request latencies"), tr("Seconds")))
+    , requestDurations(Metrics::Provider::instance()->createDoubleHistogram("http_server_request_duration_seconds",
+          tr("Histogram of request latencies"), tr("Seconds"),
+          std::make_shared<Metrics::ExplicitBucketAggregation<double>>(
+              std::vector<double> { 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10 })))
 {
     if (logger().isDebugEnabled()) {
         QTimer::singleShot(0, this, &RequestHandler::logRoutes);

@@ -23,7 +23,7 @@ private:
     HttpPromise handleNotFound(HttpDataPtr data);
     void logRoutes();
 
-    Telemetry::Metrics::CounterPtr totalRequests;
+    Telemetry::Metrics::CounterPtr<uint64_t> totalRequests;
     Telemetry::Metrics::HistogramPtr<double> requestDurations;
     HttpRequestRouter router;
 

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <lib/crypto/definitions.h>
+#include <lib/telemetry/core/metrics/definitions.h>
 
 #include <common/http_controller.h>
 
@@ -17,4 +18,10 @@ private:
     HttpPromise cmsSignVerify(HttpDataPtr data);
 
     Crypto::ProviderPtr provider;
+
+    Telemetry::Metrics::CounterPtr<uint64_t> calcDigestRequests;
+    Telemetry::Metrics::CounterPtr<uint64_t> rawSignRequests;
+    Telemetry::Metrics::CounterPtr<uint64_t> rawSignVerifyRequests;
+    Telemetry::Metrics::CounterPtr<uint64_t> cmsSignRequests;
+    Telemetry::Metrics::CounterPtr<uint64_t> cmsSignVerifyRequests;
 };

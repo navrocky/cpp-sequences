@@ -14,7 +14,6 @@ set(SOURCES
     metrics/impl/attr_iterator.h
     metrics/impl/attr_iterator.cpp
     metrics/impl/counter.h
-    metrics/impl/counter.cpp
     metrics/impl/histogram.h
     metrics/impl/prometheus_exporter.h
     metrics/impl/prometheus_exporter.cpp
