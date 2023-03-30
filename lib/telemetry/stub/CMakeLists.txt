@@ -1,0 +1,18 @@
+set(TARGET telemetry-stub)
+
+find_package(Qt5 REQUIRED COMPONENTS Core)
+
+set(SOURCES
+    metrics/provider.h
+    metrics/provider.cpp
+    metrics/impl/counter.h
+    metrics/impl/counter.cpp
+)
+
+set(DEPS
+    Qt5::Core
+)
+
+add_library(${TARGET} ${SOURCES})
+
+target_link_libraries(${TARGET} ${DEPS})

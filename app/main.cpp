@@ -21,10 +21,16 @@
 #include <lib/crypto/cryptopro/provider.h>
 #endif
 
+#include "common/request_handler.h"
+
+#include "controllers/api_v2_controller.h"
+#include "controllers/healthcheck_controller.h"
+#include "controllers/main_page_controller.h"
+
 #include "../config.h"
 #include "banner.h"
 #include "config_loader.h"
-#include "request_handler.h"
+#include "telemetry.h"
 
 using namespace std;
 using namespace Core;
@@ -103,8 +109,17 @@ int main(int argc, char* argv[])
         serverConfig.requestTimeout = 20;
         serverConfig.verbosity = HttpServerConfig::Verbose::Info;
 
-        RequestHandler handler(provider);
-        HttpServer server(serverConfig, &handler);
+        TelemetryConfiguration telemetryConfiguration;
+
+        RequestHandler requestHandler;
+
+        HealthcheckController healthcheckController(&requestHandler);
+        MainPageController mainPageController(&requestHandler);
+        ApiV2Controller apiV2Controller(provider, &requestHandler);
+
+        telemetryConfiguration.configureRequestHandler(requestHandler);
+
+        HttpServer server(serverConfig, &requestHandler);
         if (!server.listen())
             throw Core::Exception(QString("<0499f9b8> Cannot start server on port: %1").arg(port));
 

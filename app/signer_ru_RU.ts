@@ -2,19 +2,37 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="ru_RU">
 <context>
-    <name>BaseRequestHandler</name>
+    <name>ApiV2Controller</name>
+    <message>
+        <source>API V2: Number of calc digest requests</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>API V2: Number of raw sign requests</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>API V2: Number of raw sign verify requests</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>API V2: Number of CMS sign requests</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>API V2: Number of cms sign verify requests</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>HealthcheckController</name>
     <message>
         <source>Everything is fine</source>
         <translation type="unfinished"></translation>
     </message>
-    <message>
-        <source>Specified URL not found:</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Not found</source>
-        <translation type="unfinished"></translation>
-    </message>
+</context>
+<context>
+    <name>MainPageController</name>
     <message>
         <source>This is a cryptographic service with the following features:</source>
         <translation type="unfinished"></translation>
@@ -40,6 +58,22 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Enabled options:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>OpenSSL provider</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>CSP provider (CryproPro)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>metrics (OpenTelemetry)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Signer</source>
         <translation type="unfinished"></translation>
     </message>
@@ -48,6 +82,33 @@
     <name>QObject</name>
     <message>
         <source>&lt;4939e784&gt; &quot;%1&quot; parameter required</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>RequestHandler</name>
+    <message>
+        <source>Total requests count</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Unit</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Specified URL not found:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Not found</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Histogram of request latencies</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Seconds</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

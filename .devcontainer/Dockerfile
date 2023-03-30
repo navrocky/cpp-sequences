@@ -1,11 +1,21 @@
 FROM harbor.rnds.pro/rnds/astra_linux_se_smolensk:1.6
 
-RUN apt-get update && apt-get install -y g++ ninja-build libxml2-dev qtbase5-dev qttools5-dev gdb python3.5 mc wget
+RUN apt-get update && apt-get install -y g++ ninja-build libxml2-dev qtbase5-dev qttools5-dev gdb python3.5 mc wget git
 RUN update-alternatives --install /usr/bin/python python /usr/bin/python3.5 1
 
 ENV QT_SELECT=qt5
 
-RUN apt-get install -y git cmake
+# minimum supported version cmake for qtcreator with docker and opentelemetry
+ENV CMAKE_VERSION=3.14.5
+
+RUN set -ex && \
+    mkdir -p /tmp/cmake && cd /tmp/cmake && \
+    wget https://github.com/Kitware/CMake/releases/download/v${CMAKE_VERSION}/cmake-${CMAKE_VERSION}-linux-x86_64.tar.gz && \
+    tar xzf cmake-*.tar.gz && ls && \
+    cd cmake-*-Linux-x86_64 && \
+    cp bin/cmake /usr/bin/cmake && \
+    cp -R share /usr/ && \
+    rm -rf /tmp/cmake
 
 # install CryptoPro
 ENV LINUX_AMD64_DEB_FILE=linux-amd64_deb.tgz

@@ -87,7 +87,12 @@ prepare:smolensk:
   script:
     - mkdir -p build 
     - cd build 
-    - cmake -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_VARIANT=${BUILD_VARIANT} ${ADDITIONAL_DEFINITIONS} ..
+    - >
+      cmake -G Ninja
+      -DCMAKE_BUILD_TYPE=Release
+      -DBUILD_VARIANT=${BUILD_VARIANT}
+      -DUSE_OPENTELEMETRY=yes
+      ${ADDITIONAL_DEFINITIONS} ..
     - ninja signer
     - cd ..
     - cp build/app/signer .

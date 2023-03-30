@@ -1,6 +1,17 @@
 FROM rnds.harbor.rnds.pro/rnds/astra_linux_se_smolensk:1.6
 
-RUN apt-get update && apt-get install -y git g++ cmake ninja-build libxml2-dev qtbase5-dev qttools5-dev zlib1g-dev curl 
+RUN apt-get update && apt-get install -y git g++ ninja-build libxml2-dev qtbase5-dev qttools5-dev zlib1g-dev curl libcurl4-openssl-dev
+
+# minimum supported version cmake for qtcreator with docker and opentelemetry
+ENV CMAKE_VERSION=3.26.1
+
+RUN set -ex && \
+    mkdir -p /tmp/cmake && cd /tmp/cmake && \
+    curl -LO https://github.com/Kitware/CMake/releases/download/v${CMAKE_VERSION}/cmake-${CMAKE_VERSION}-linux-x86_64.tar.gz && \
+    tar xzf cmake-*.tar.gz && ls && \
+    cd cmake-*-linux-x86_64 && \
+    cp -R * /usr/ && \
+    rm -rf /tmp/cmake
 
 RUN set -ex && \
     apt-get install -y locales && \
@@ -35,3 +46,13 @@ RUN set -ex && \
     rm -rf /tmp/*
 
 COPY scripts/keys/ /var/opt/cprocsp/keys/root/
+
+RUN set -ex && cd /tmp && \
+    git clone --recursive --branch v1.8.3 https://github.com/open-telemetry/opentelemetry-cpp && \
+    cd /tmp/opentelemetry-cpp && \
+    mkdir -p build && cd build && \
+    cmake -G Ninja -DCMAKE_INSTALL_PREFIX=/usr -DOPENTELEMETRY_INSTALL=ON -DCMAKE_BUILD_TYPE=Release \
+          -DWITH_PROMETHEUS=ON -DBUILD_TESTING=OFF -DWITH_BENCHMARK=OFF -DWITH_EXAMPLES=OFF .. && \
+    ninja install && \
+    rm -rf /tmp/opentelemetry-cpp
+
