@@ -30,6 +30,8 @@
 #include "../config.h"
 #include "banner.h"
 #include "config_loader.h"
+#include "graceful_shutdown.h"
+#include "system_signal_handler.h"
 #include "telemetry.h"
 
 using namespace std;
@@ -123,9 +125,18 @@ int main(int argc, char* argv[])
         if (!server.listen())
             throw Core::Exception(QString("<0499f9b8> Cannot start server on port: %1").arg(port));
 
+        SystemSignalHandler signalHandler(SystemSignalHandler::TERM);
+        GracefulShutdown gracefulShutdown(server, requestHandler);
+        QObject::connect(
+            &signalHandler, &SystemSignalHandler::onSigTerm, &gracefulShutdown, &GracefulShutdown::shutdown);
+
         qCInfo(logger) << "<a2518af6> Signer listening on port:" << port;
 
-        return app.exec();
+        int result = app.exec();
+
+        qCInfo(logger) << "<421f55d8> Application exited with code:" << result;
+
+        return result;
     } catch (const std::exception& e) {
         qCCritical(logger) << "<e1999c7f> Application terminated with error:" << e.what();
         return 1;

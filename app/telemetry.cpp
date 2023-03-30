@@ -21,7 +21,7 @@ TelemetryConfiguration::TelemetryConfiguration()
 #ifdef USE_OPENTELEMETRY
     auto provider = std::make_shared<OpenTelemetry::Metrics::Provider>(
         QCoreApplication::applicationName(), QCoreApplication::applicationVersion());
-    d->prometheusExporter = provider->getProtheusExporter();
+    d->prometheusExporter = provider->getPrometheusExporter();
     Telemetry::Metrics::Provider::setInstance(provider);
 #else
     auto provider = std::make_shared<Telemetry::Stub::Metrics::Provider>();

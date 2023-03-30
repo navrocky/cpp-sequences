@@ -26,6 +26,10 @@ set(SOURCES
     banner.cpp
     telemetry.h
     telemetry.cpp
+    system_signal_handler.h
+    system_signal_handler.cpp
+    graceful_shutdown.h
+    graceful_shutdown.cpp
     common/request_handler.h
     common/request_handler.cpp
     common/http_controller.h

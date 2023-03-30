@@ -47,12 +47,11 @@ Provider::Provider(const QString& appName, const QString& version)
 
 Provider::~Provider()
 {
-    std::static_pointer_cast<MetricsSdk::MeterProvider>(d->provider)->Shutdown();
     MetricsApi::Provider::SetMeterProvider(std::shared_ptr<MetricsApi::MeterProvider>());
     delete d;
 }
 
-PrometheusExporterPtr Provider::getProtheusExporter() const { return d->prometheusExporter; }
+PrometheusExporterPtr Provider::getPrometheusExporter() const { return d->prometheusExporter; }
 
 Telemetry::Metrics::CounterPtr<uint64_t> Provider::createUIntCounter(
     const QString& name, const QString& description, const QString& unit) const
