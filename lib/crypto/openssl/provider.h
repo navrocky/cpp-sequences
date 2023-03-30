@@ -1,6 +1,6 @@
 #pragma once
 
-#include <memory>
+#include <lib/core/config.h>
 
 #include "../provider.h"
 
@@ -8,10 +8,14 @@ namespace Crypto {
 namespace OpenSSL {
 
 class Provider : public Crypto::Provider {
-private:
-    Provider();
+public:
+    Provider(const Core::Config& config);
 
-private:
+    static QString name() { return "openssl"; }
+
+    DigestPtr getDigest() const override;
+    SignerPtr getSigner() const override;
+    CMSSignerPtr getCMSSigner() const override;
 };
 
 }

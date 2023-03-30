@@ -1,5 +1,7 @@
 #include "config_loader.h"
 
+#include <QFile>
+
 #include <lib/3rdparty/yaml-cpp/include/yaml-cpp/yaml.h>
 #include <lib/core/exception.h>
 
@@ -30,7 +32,8 @@ QVariant convertScalar(const YAML::Node& node)
 {
     std::string s;
     if (YAML::convert<std::string>::decode(node, s)) {
-        // TODO implement string expansion for ENV and VAULT vars. Examples: ${ENV_VAR}, ${vault://secret/jigner#user:-admin}
+        // TODO implement string expansion for ENV and VAULT vars. Examples: ${ENV_VAR},
+        // ${vault://secret/jigner#user:-admin}
         return QString::fromStdString(s);
     } else {
         throw Core::Exception("<cb71f574> Unknown scalar node type");
@@ -54,6 +57,8 @@ QVariant convertNode(const YAML::Node& node)
 
 Core::Config loadConfig(const QString& fileName)
 {
+    if (!QFile(fileName).exists())
+        throw Core::Exception(QString("<3a311930> Config file not found: %1").arg(fileName));
     auto config = YAML::LoadFile(fileName.toLocal8Bit().toStdString());
     auto result = convertNode(config);
     if (result.type() != QVariant::Map)

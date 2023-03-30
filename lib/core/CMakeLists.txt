@@ -2,6 +2,8 @@ set(TARGET signer-core)
 
 find_package(Qt5 REQUIRED COMPONENTS Core)
 
+set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Werror=suggest-override")
+
 set(SOURCES
     exception.h
     exception.cpp

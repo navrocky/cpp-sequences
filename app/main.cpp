@@ -14,6 +14,7 @@
 
 #include <lib/core/config.h>
 #include <lib/core/exception.h>
+#include <lib/crypto/openssl/provider.h>
 #include <lib/crypto/provider_factory.h>
 
 #ifdef USE_CRYPTOPRO
@@ -34,9 +35,21 @@ Q_LOGGING_CATEGORY(logger, "main")
 
 Crypto::ProviderPtr buildProvider(const Config& config, const Crypto::ProviderFactory& providers)
 {
-    auto provider = requireString(config, "provider");
-    auto providerConfig = config[provider].toMap();
-    return providers.build(provider, providerConfig);
+    auto providerName = requireString(config, "provider");
+    auto providerConfig = config[providerName].toMap();
+    auto provider = providers.build(providerName, providerConfig);
+    qCInfo(logger) << "<697f3598> Use crypto provider:" << providerName;
+    return provider;
+}
+
+QString getAppVersion()
+{
+    QStringList sl;
+    sl << APP_VERSION << GIT_COMMIT_NUMBER << GIT_REVISION;
+    QString buildVariant = BUILD_VARIANT;
+    if (!buildVariant.isEmpty())
+        sl << buildVariant;
+    return sl.join("-");
 }
 
 int main(int argc, char* argv[])
@@ -44,7 +57,7 @@ int main(int argc, char* argv[])
     try {
         QCoreApplication app(argc, argv);
         QCoreApplication::setApplicationName("Signer");
-        QCoreApplication::setApplicationVersion(QString("%1-%2-%3").arg(APP_VERSION, GIT_COMMIT_NUMBER, GIT_REVISION));
+        QCoreApplication::setApplicationVersion(getAppVersion());
 
         QTranslator translator;
         const QStringList uiLanguages = QLocale::system().uiLanguages();
@@ -61,39 +74,27 @@ int main(int argc, char* argv[])
         parser.addHelpOption();
         parser.addVersionOption();
 
-        QCommandLineOption portOption(QStringList() << "p"
-                                                    << "port",
-            QCoreApplication::translate("main", "Bind on specified port. Default is: 8505"),
-            QCoreApplication::translate("main", "port"));
-        parser.addOption(portOption);
-
         QCommandLineOption configOption(QStringList() << "c"
                                                       << "config",
             QCoreApplication::translate("main", "Specify YAML config. Default is: ./config.yml"),
-            QCoreApplication::translate("main", "config"));
+            QCoreApplication::translate("main", "config"), "./config.yml");
         parser.addOption(configOption);
 
         parser.process(app);
 
         printBanner(QCoreApplication::applicationVersion());
 
-        Config config;
-        if (parser.isSet(configOption)) {
-            config = loadConfig(parser.value(configOption));
-        }
+        Config config = loadConfig(parser.value(configOption));
 
         Crypto::ProviderFactory providers;
+        providers.reg<Crypto::OpenSSL::Provider>();
 #ifdef USE_CRYPTOPRO
         providers.reg<Crypto::CryptoPro::Provider>();
 #endif
 
         auto provider = buildProvider(config, providers);
 
-        unsigned int port = 0;
-        if (parser.isSet(portOption))
-            port = parser.value(portOption).toUInt();
-        if (port == 0)
-            port = optionalString(config, "port").toUInt();
+        unsigned int port = optionalString(config, "port").toUInt();
         if (port == 0)
             port = 8505;
 
@@ -107,7 +108,7 @@ int main(int argc, char* argv[])
         if (!server.listen())
             throw Core::Exception(QString("<0499f9b8> Cannot start server on port: %1").arg(port));
 
-        qCInfo(logger) << "<a2518af6> Signer started on port:" << port;
+        qCInfo(logger) << "<a2518af6> Signer listening on port:" << port;
 
         return app.exec();
     } catch (const std::exception& e) {

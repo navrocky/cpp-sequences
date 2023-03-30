@@ -7,8 +7,14 @@ namespace Crypto {
 ProviderPtr ProviderFactory::build(const QString& name, const Core::Config& config) const
 {
     auto it = providers.find(name.toStdString());
-    if (it == providers.end())
-        throw Core::Exception(QString("<3ee36783> Unknown provider: %1").arg(name));
+    if (it == providers.end()) {
+        QStringList sl;
+        for (const auto& p : providers) {
+            sl << QString::fromStdString(p.first);
+        }
+        throw Core::Exception(
+            QString("<3ee36783> Unknown provider: %1, supported providers: %2").arg(name, sl.join(", ")));
+    }
     return it->second(config);
 }
 

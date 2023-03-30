@@ -10,7 +10,7 @@ class Smev3Signer : public Signer {
 public:
     Smev3Signer(const Crypto::SignerPtr& signer);
 
-    QByteArray sign(const QByteArray& xml, const QString& references, const QString& target);
+    QByteArray sign(const QByteArray& xml, const QString& references, const QString& target) override;
 
 private:
     Crypto::SignerPtr signer;

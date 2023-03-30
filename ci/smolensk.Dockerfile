@@ -1,18 +1,16 @@
-FROM harbor.rnds.pro/rnds/astra_linux_se_smolensk:1.6 AS BUILDER
+FROM rnds.harbor.rnds.pro/rnds/astra_linux_se_smolensk:1.6
 
-RUN apt-get update && apt-get install -y g++ cmake ninja-build libxml2-dev qtbase5-dev qttools5-dev zlib1g-dev
+RUN set -ex && \
+    apt-get update && \
+    apt-get install -y locales libxml2 libqt5core5a libqt5concurrent5 libqt5network5 && \
+    sed -i 's/^# *\(ru_RU.UTF-8\)/\1/' /etc/locale.gen && locale-gen && \
+    rm -rf /var/cache/apt
 
-COPY . /app/
+ENV LC_ALL=ru_RU.UTF-8
+ENV LANG=ru_RU.UTF-8
+ENV LANGUAGE=ru_RU.UTF-8
 
-WORKDIR /app/
-
-RUN mkdir -p build && cd build && cmake -G Ninja -DCMAKE_BUILD_TYPE=Release .. && ninja signer
-
-FROM harbor.rnds.pro/rnds/astra_linux_se_smolensk:1.6 AS RESULT
-
-RUN apt-get update && apt-get install -y libxml2 libqt5core5a libqt5concurrent5 libqt5network5 && rm -rf /var/cache/apt
-
-COPY --from=BUILDER /app/build/app/signer /usr/local/bin/signer
+COPY ./signer /usr/local/bin/signer
 
 EXPOSE 8505
 

@@ -2,17 +2,59 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="ru_RU">
 <context>
+    <name>BaseRequestHandler</name>
+    <message>
+        <source>Everything is fine</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Specified URL not found:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Not found</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This is a cryptographic service with the following features:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>sign binary and text data</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>verify signature of signed data</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>calculate digest (hash)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>sign XML with XMLDSig algorithm and SMEV specific</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>getting certificate info</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Signer</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>QObject</name>
+    <message>
+        <source>&lt;4939e784&gt; &quot;%1&quot; parameter required</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>main</name>
     <message>
-        <source>Bind on specified port. Default is: 8505</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Specify YAML config. Default is: ./config.yml</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>port</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

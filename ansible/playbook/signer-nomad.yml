@@ -1,0 +1,7 @@
+---
+- name: Deploy Signer to Nomad cluster
+  hosts: 'managers'
+  run_once: true
+  become: yes
+  roles:
+    - { role: roles/signer-nomad }

@@ -1,5 +1,7 @@
 set(TARGET signer)
 
+set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Werror=suggest-override")
+
 set(CMAKE_INCLUDE_CURRENT_DIR ON)
 include_directories(${CMAKE_CURRENT_BINARY_DIR})
 
@@ -15,6 +17,8 @@ set(SOURCES
     main.cpp
     config_loader.h
     config_loader.cpp
+    base_request_handler.h
+    base_request_handler.cpp
     request_handler.h
     request_handler.cpp
     banner.h

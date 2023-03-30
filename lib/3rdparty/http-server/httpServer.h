@@ -34,7 +34,7 @@ public:
     void close();
 
 protected:
-    void incomingConnection(qintptr socketDescriptor);
+    void incomingConnection(qintptr socketDescriptor) override;
 
 private slots:
     void connectionDisconnected();
