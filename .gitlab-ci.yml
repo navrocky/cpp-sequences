@@ -206,11 +206,9 @@ deploy:readme:
   stage: deploy
   variables:
     README_PATH: README.md
-    HARBOR_REGISTRY: harbor.rnds.pro
+    HARBOR_REGISTRY: rnds.harbor.rnds.pro
     HARBOR_PROJECT: rnds
     HARBOR_REPOSITORY: signer-cpp
-#  only:
-#    - master
 
 # STYLE GUIDES STAGE
 
