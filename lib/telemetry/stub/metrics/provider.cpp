@@ -1,15 +1,22 @@
 #include "provider.h"
 
 #include "impl/counter.h"
+#include "impl/histogram.h"
 
 namespace Telemetry {
 namespace Stub {
 namespace Metrics {
 
-Telemetry::Metrics::CounterPtr Provider::createCounter(
+Telemetry::Metrics::CounterPtr<uint64_t> Provider::createUIntCounter(
     const QString& name, const QString& description, const QString& unit) const
 {
-    return std::make_shared<Impl::Counter>();
+    return std::make_shared<Impl::Counter<uint64_t>>();
+}
+
+Telemetry::Metrics::HistogramPtr<double> Provider::createDoubleHistogram(const QString& name,
+    const QString& description, const QString& unit, Telemetry::Metrics::BucketAggregationPtr<double> aggregation) const
+{
+    return std::make_shared<Impl::Histogram<double>>();
 }
 
 }
