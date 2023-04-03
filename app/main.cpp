@@ -30,13 +30,14 @@
 #include "../config.h"
 #include "banner.h"
 #include "config_loader.h"
-#include "telemetry.h"
+#include "configuration/logger.h"
+#include "configuration/telemetry.h"
 
 using namespace std;
 using namespace Core;
 
 namespace {
-Q_LOGGING_CATEGORY(logger, "main")
+Q_LOGGING_CATEGORY(log, "Main")
 }
 
 Crypto::ProviderPtr buildProvider(const Config& config, const Crypto::ProviderFactory& providers)
@@ -44,7 +45,7 @@ Crypto::ProviderPtr buildProvider(const Config& config, const Crypto::ProviderFa
     auto providerName = requireString(config, "provider");
     auto providerConfig = config[providerName].toMap();
     auto provider = providers.build(providerName, providerConfig);
-    qCInfo(logger) << "<697f3598> Use crypto provider:" << providerName;
+    qCInfo(log) << "<697f3598> Use crypto provider:" << providerName;
     return provider;
 }
 
@@ -60,6 +61,7 @@ QString getAppVersion()
 
 int main(int argc, char* argv[])
 {
+    Configuration::Logger loggerConfiguration;
     try {
         QCoreApplication app(argc, argv);
         QCoreApplication::setApplicationName("Signer");
@@ -91,6 +93,7 @@ int main(int argc, char* argv[])
         printBanner(QCoreApplication::applicationVersion());
 
         Config config = loadConfig(parser.value(configOption));
+        loggerConfiguration.applyConfig(config);
 
         Crypto::ProviderFactory providers;
         providers.reg<Crypto::OpenSSL::Provider>();
@@ -109,7 +112,7 @@ int main(int argc, char* argv[])
         serverConfig.requestTimeout = 20;
         serverConfig.verbosity = HttpServerConfig::Verbose::Info;
 
-        TelemetryConfiguration telemetryConfiguration;
+        Configuration::Telemetry telemetryConfiguration;
 
         RequestHandler requestHandler;
 
@@ -123,11 +126,11 @@ int main(int argc, char* argv[])
         if (!server.listen())
             throw Core::Exception(QString("<0499f9b8> Cannot start server on port: %1").arg(port));
 
-        qCInfo(logger) << "<a2518af6> Signer listening on port:" << port;
+        qCInfo(log) << "<a2518af6> Signer listening on port:" << port;
 
         return app.exec();
     } catch (const std::exception& e) {
-        qCCritical(logger) << "<e1999c7f> Application terminated with error:" << e.what();
+        qCCritical(log) << "<e1999c7f> Application terminated with error:" << e.what();
         return 1;
     }
 }

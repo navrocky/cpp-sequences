@@ -23,6 +23,7 @@ include_directories(${CMAKE_CURRENT_SOURCE_DIR})
 
 option(USE_CRYPTOPRO "Compile with CryptoPro CSP" FALSE)
 option(USE_OPENTELEMETRY "Compile with open telemetry" FALSE)
+option(USE_CURSES "Compile with Ncurses support" FALSE)
 
 if(USE_OPENTELEMETRY)
     add_definitions(-DUSE_OPENTELEMETRY)

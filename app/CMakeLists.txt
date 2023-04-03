@@ -24,8 +24,10 @@ set(SOURCES
     config_loader.cpp
     banner.h
     banner.cpp
-    telemetry.h
-    telemetry.cpp
+    configuration/logger.h
+    configuration/logger.cpp
+    configuration/telemetry.h
+    configuration/telemetry.cpp
     common/request_handler.h
     common/request_handler.cpp
     common/http_controller.h
@@ -43,6 +45,7 @@ set(DEPS
     yaml-cpp
     http-server
     telemetry-core
+    signer-logger
 )
 
 if(USE_CRYPTOPRO)

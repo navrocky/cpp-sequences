@@ -16,7 +16,7 @@
 #include <lib/telemetry/core/metrics/provider.h>
 
 namespace {
-Q_LOGGING_CATEGORY(logger, "ApiV2Controller")
+Q_LOGGING_CATEGORY(log, "ApiV2Controller")
 }
 
 ApiV2Controller::ApiV2Controller(const Crypto::ProviderPtr& provider, RequestHandler* requestHandler, QObject* parent)
@@ -51,8 +51,8 @@ HttpPromise ApiV2Controller::calcDigest(HttpDataPtr data)
             { "algorithm", algorithmName },
         });
 
-        if (logger().isDebugEnabled()) {
-            qCDebug(logger).noquote().nospace() << "<be87ef63> Calc digest: algorithm=" << algorithmName
+        if (log().isDebugEnabled()) {
+            qCDebug(log).noquote().nospace() << "<be87ef63> Calc digest: algorithm=" << algorithmName
                                                 << ", data=" << dataToProcess.size() << " bytes";
         }
 
@@ -77,8 +77,8 @@ HttpPromise sign(ApiV2Controller* handler, const T& signer, const HttpDataPtr& d
             { "cert", certAlias },
         });
 
-        if (logger().isDebugEnabled()) {
-            qCDebug(logger).noquote().nospace() << "<76e305bd> " << type << " sign: cert=" << certAlias
+        if (log().isDebugEnabled()) {
+            qCDebug(log).noquote().nospace() << "<76e305bd> " << type << " sign: cert=" << certAlias
                                                 << ", data=" << dataToProcess.size() << " bytes";
         }
 
@@ -105,8 +105,8 @@ HttpPromise verify(ApiV2Controller* handler, const T& signer, const HttpDataPtr&
 
         auto dataToProcess = data->request->body();
 
-        if (logger().isDebugEnabled()) {
-            qCDebug(logger).noquote().nospace() << "<fe08e507> Verify " << type << " sign: cert=" << certAlias
+        if (log().isDebugEnabled()) {
+            qCDebug(log).noquote().nospace() << "<fe08e507> Verify " << type << " sign: cert=" << certAlias
                                                 << ", signature=" << dataToProcess.size() << " bytes"
                                                 << ", data=" << dataToProcess.size() << " bytes";
         }

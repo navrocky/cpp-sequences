@@ -2,13 +2,17 @@
 
 #include <common/request_handler.h>
 
-class TelemetryConfiguration {
+namespace Configuration {
+
+class Telemetry {
 public:
-    TelemetryConfiguration();
-    ~TelemetryConfiguration();
+    Telemetry();
+    ~Telemetry();
 
     void configureRequestHandler(RequestHandler& requestHandler);
 private:
     struct Impl;
     Impl* d;
 };
+
+}

@@ -6,7 +6,7 @@
 #include <QLoggingCategory>
 
 namespace {
-Q_LOGGING_CATEGORY(logger, "PrometheusExporterImpl")
+Q_LOGGING_CATEGORY(log, "PrometheusExporterImpl")
 }
 
 namespace OpenTelemetry {
@@ -35,7 +35,7 @@ bool PrometheusExporter::OnShutDown(std::chrono::microseconds timeout) noexcept 
 std::vector<prometheus::MetricFamily> PrometheusExporter::collect()
 {
     if (IsShutdown()) {
-        qCWarning(logger) << "<7b5fd7a6> Exporter is shutdown, can not invoke collect operation";
+        qCWarning(log) << "<7b5fd7a6> Exporter is shutdown, can not invoke collect operation";
         return {};
     }
     std::lock_guard<std::mutex> lock(collectionLock);

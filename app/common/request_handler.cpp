@@ -14,7 +14,7 @@
 #include <common/http_controller.h>
 
 namespace {
-Q_LOGGING_CATEGORY(logger, "RequestHandler");
+Q_LOGGING_CATEGORY(log, "RequestHandler");
 }
 
 namespace Metrics = Telemetry::Metrics;
@@ -27,7 +27,7 @@ RequestHandler::RequestHandler()
           std::make_shared<Metrics::ExplicitBucketAggregation<double>>(
               std::vector<double> { 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10 })))
 {
-    if (logger().isDebugEnabled()) {
+    if (log().isDebugEnabled()) {
         QTimer::singleShot(0, this, &RequestHandler::logRoutes);
     }
 }
@@ -88,5 +88,5 @@ void RequestHandler::logRoutes()
     for (const auto& r : routes) {
         sl << QString("  %1) %2 %3").arg(i++).arg(r.method, r.pathRx);
     }
-    qCDebug(logger).noquote() << sl.join("\n");
+    qCDebug(log).noquote() << sl.join("\n");
 }

@@ -9,7 +9,7 @@ namespace Metrics {
 namespace Impl {
 
 namespace {
-Q_LOGGING_CATEGORY(logger, "AttrsIterator")
+Q_LOGGING_CATEGORY(log, "AttrsIterator")
 }
 
 AttrIterator::AttrIterator(const Telemetry::Metrics::Attrs& attrs)
@@ -38,7 +38,7 @@ bool AttrIterator::ForEachKeyValue(
             attrValue = opentelemetry::common::AttributeValue(v.toInt());
             break;
         default:
-            qCCritical(logger) << "<33393e8f> Unsupported attribute value type:" << v.type();
+            qCCritical(log) << "<33393e8f> Unsupported attribute value type:" << v.type();
             return false;
         }
         if (!callback(key, attrValue))

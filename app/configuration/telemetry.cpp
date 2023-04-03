@@ -9,35 +9,37 @@
 #include <lib/telemetry/stub/metrics/provider.h>
 #endif
 
-struct TelemetryConfiguration::Impl {
+namespace Configuration {
+
+struct Telemetry::Impl {
 #ifdef USE_OPENTELEMETRY
     OpenTelemetry::Metrics::PrometheusExporterPtr prometheusExporter;
 #endif
 };
 
-TelemetryConfiguration::TelemetryConfiguration()
+Telemetry::Telemetry()
     : d(new Impl)
 {
 #ifdef USE_OPENTELEMETRY
     auto provider = std::make_shared<OpenTelemetry::Metrics::Provider>(
         QCoreApplication::applicationName(), QCoreApplication::applicationVersion());
     d->prometheusExporter = provider->getProtheusExporter();
-    Telemetry::Metrics::Provider::setInstance(provider);
+    ::Telemetry::Metrics::Provider::setInstance(provider);
 #else
-    auto provider = std::make_shared<Telemetry::Stub::Metrics::Provider>();
-    Telemetry::Metrics::Provider::setInstance(provider);
+    auto provider = std::make_shared<::Telemetry::Stub::Metrics::Provider>();
+    ::Telemetry::Metrics::Provider::setInstance(provider);
 #endif
 }
 
-TelemetryConfiguration::~TelemetryConfiguration()
+Telemetry::~Telemetry()
 {
 #ifdef USE_OPENTELEMETRY
-    Telemetry::Metrics::Provider::setInstance(nullptr);
+    ::Telemetry::Metrics::Provider::setInstance(nullptr);
 #endif
     delete d;
 }
 
-void TelemetryConfiguration::configureRequestHandler(RequestHandler& requestHandler)
+void Telemetry::configureRequestHandler(RequestHandler& requestHandler)
 {
 #ifdef USE_OPENTELEMETRY
     auto prometheusExporter = d->prometheusExporter;
@@ -47,4 +49,6 @@ void TelemetryConfiguration::configureRequestHandler(RequestHandler& requestHand
         return HttpPromise::resolve(data);
     });
 #endif
+}
+
 }
