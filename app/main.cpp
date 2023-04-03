@@ -5,6 +5,7 @@
 #include <QLocale>
 #include <QLoggingCategory>
 #include <QTranslator>
+#include <QUuid>
 
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wdeprecated-declarations"
@@ -111,6 +112,7 @@ int main(int argc, char* argv[])
         serverConfig.port = port;
         serverConfig.requestTimeout = 20;
         serverConfig.verbosity = HttpServerConfig::Verbose::Info;
+        serverConfig.requestIdGenerator = []() { return QUuid::createUuid().toString().replace('-', ""); };
 
         Configuration::Telemetry telemetryConfiguration;
 

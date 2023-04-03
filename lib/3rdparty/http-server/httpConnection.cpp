@@ -13,10 +13,10 @@ HttpConnection::HttpConnection(HttpServerConfig *config, HttpRequestHandler *req
     timeoutTimer = new QTimer(this);
     keepAliveMode = false;
 
-	// Create TCP or SSL socket
+        // Create TCP or SSL socket
     createSocket(socketDescriptor);
 
-	// Connect signals
+        // Connect signals
     connect(socket, &QTcpSocket::readyRead, this, &HttpConnection::read);
     connect(socket, &QTcpSocket::bytesWritten, this, &HttpConnection::bytesWritten);
     connect(socket, &QTcpSocket::disconnected, this, &HttpConnection::socketDisconnected);
@@ -25,9 +25,9 @@ HttpConnection::HttpConnection(HttpServerConfig *config, HttpRequestHandler *req
 
 void HttpConnection::createSocket(qintptr socketDescriptor)
 {
-	// If SSL is supported and configured, then create an instance of QSslSocket
+        // If SSL is supported and configured, then create an instance of QSslSocket
     if (sslConfig)
-	{
+        {
         QSslSocket *sslSocket = new QSslSocket();
         sslSocket->setSslConfiguration(*sslConfig);
         socket = sslSocket;
@@ -36,7 +36,7 @@ void HttpConnection::createSocket(qintptr socketDescriptor)
         // Any errors in TLS handshake will be notified via this signal
         connect(sslSocket, QOverload<const QList<QSslError> &>::of(&QSslSocket::sslErrors), this,
             &HttpConnection::sslErrors);
-	}
+        }
     else
         socket = new QTcpSocket();
 
@@ -64,7 +64,7 @@ void HttpConnection::createSocket(qintptr socketDescriptor)
 void HttpConnection::read()
 {
     // Looping adds support for HTTP pipelining
-	while (socket->bytesAvailable())
+        while (socket->bytesAvailable())
     {
         // Create new request if necessary
         if (!currentRequest)
@@ -89,6 +89,8 @@ void HttpConnection::read()
 
         // Store request & response in map while it is processed asynchronously
         auto httpData = std::make_shared<HttpData>(currentRequest, currentResponse);
+        auto requestId = config->requestIdGenerator();
+        httpData->requestId = requestId;
         data.emplace(currentResponse, httpData);
         pendingResponses.push(currentResponse);
 
@@ -102,7 +104,7 @@ void HttpConnection::read()
         }
 
         if (config->verbosity >= HttpServerConfig::Verbose::Info)
-            qCInfo(logger).noquote() << QString("Received %1 request to %2 from %3").arg(currentRequest->method())
+            qCInfo(logger).noquote() << QString("%1 Received %2 request to %3 from %4").arg(requestId).arg(currentRequest->method())
                 .arg(currentRequest->uriStr()).arg(address.toString());
 
         // Handle request and setup timeout timer if necessary

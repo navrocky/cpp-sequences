@@ -209,8 +209,8 @@ deploy:readme:
     HARBOR_REGISTRY: harbor.rnds.pro
     HARBOR_PROJECT: rnds
     HARBOR_REPOSITORY: signer-cpp
-#  only:
-#    - master
+  only:
+    - master
 
 # STYLE GUIDES STAGE
 

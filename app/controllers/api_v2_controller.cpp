@@ -52,8 +52,9 @@ HttpPromise ApiV2Controller::calcDigest(HttpDataPtr data)
         });
 
         if (log().isDebugEnabled()) {
-            qCDebug(log).noquote().nospace() << "<be87ef63> Calc digest: algorithm=" << algorithmName
-                                                << ", data=" << dataToProcess.size() << " bytes";
+            qCDebug(log).noquote().nospace()
+                << data->requestId << " <be87ef63> Calc digest: algorithm=" << algorithmName
+                << ", data=" << dataToProcess.size() << " bytes";
         }
 
         auto digestValue = digest->calc(Crypto::Digest::stringToAlgorithm(algorithmName), dataToProcess);
@@ -78,8 +79,8 @@ HttpPromise sign(ApiV2Controller* handler, const T& signer, const HttpDataPtr& d
         });
 
         if (log().isDebugEnabled()) {
-            qCDebug(log).noquote().nospace() << "<76e305bd> " << type << " sign: cert=" << certAlias
-                                                << ", data=" << dataToProcess.size() << " bytes";
+            qCDebug(log).noquote().nospace() << data->requestId << " <76e305bd> " << type << " sign: cert=" << certAlias
+                                             << ", data=" << dataToProcess.size() << " bytes";
         }
 
         auto signatureValue = signer->sign(dataToProcess, certAlias);
@@ -106,9 +107,10 @@ HttpPromise verify(ApiV2Controller* handler, const T& signer, const HttpDataPtr&
         auto dataToProcess = data->request->body();
 
         if (log().isDebugEnabled()) {
-            qCDebug(log).noquote().nospace() << "<fe08e507> Verify " << type << " sign: cert=" << certAlias
-                                                << ", signature=" << dataToProcess.size() << " bytes"
-                                                << ", data=" << dataToProcess.size() << " bytes";
+            qCDebug(log).noquote().nospace()
+                << data->requestId << " <fe08e507> Verify " << type << " sign: cert=" << certAlias
+                << ", signature=" << dataToProcess.size() << " bytes"
+                << ", data=" << dataToProcess.size() << " bytes";
         }
 
         auto valid = signer->verify(dataToProcess, signature, certAlias);

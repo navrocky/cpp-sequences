@@ -1,8 +1,13 @@
 #include "http_controller.h"
 
+#include <QLoggingCategory>
 #include <QtConcurrent>
 
 #include <lib/core/exception.h>
+
+namespace {
+Q_LOGGING_CATEGORY(log, "HttpController")
+}
 
 HttpController::HttpController(RequestHandler* requestHandler, QObject* parent)
     : QObject(parent)
@@ -25,6 +30,8 @@ HttpPromise HttpController::handleAsync(HttpDataPtr data, const std::function<Ht
         try {
             return block();
         } catch (const std::exception& e) {
+            qCCritical(log).noquote() << data->requestId << e.what();
+
             auto message = QString::fromUtf8(e.what());
             QString uid;
 
@@ -63,12 +70,12 @@ void HttpController::addRoute(Method method, QString pathRx, std::function<HttpP
 {
     QString m;
     switch (method) {
-    case Method::GET:
-        m = "GET";
-        break;
-    case Method::POST:
-        m = "POST";
-        break;
+        case Method::GET:
+            m = "GET";
+            break;
+        case Method::POST:
+            m = "POST";
+            break;
     }
     requestHandler->addRoute(m, pathRx, handler);
 }
