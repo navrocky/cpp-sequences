@@ -25,6 +25,8 @@ protected:
 
     void addRoute(Method method, QString pathRx, std::function<HttpPromise(HttpDataPtr)> handler);
 
+    virtual HttpPromise handleError(HttpDataPtr data, const std::exception& e);
+
 private:
     RequestHandler* requestHandler;
 };

@@ -3,9 +3,9 @@
 #include <lib/crypto/definitions.h>
 #include <lib/telemetry/core/metrics/definitions.h>
 
-#include <common/http_controller.h>
+#include <common/api_controller.h>
 
-class ApiV2Controller : public HttpController {
+class ApiV2Controller : public ApiController {
     Q_OBJECT
 public:
     ApiV2Controller(const Crypto::ProviderPtr& provider, RequestHandler* requestHandler, QObject* parent = nullptr);

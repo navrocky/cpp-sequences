@@ -32,6 +32,8 @@ set(SOURCES
     common/request_handler.cpp
     common/http_controller.h
     common/http_controller.cpp
+    common/api_controller.h
+    common/api_controller.cpp
     controllers/main_page_controller.h
     controllers/main_page_controller.cpp
     controllers/api_v2_controller.h

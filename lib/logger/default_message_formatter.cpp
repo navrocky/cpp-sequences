@@ -28,9 +28,9 @@ Qt::GlobalColor getLevelColor(QtMsgType level)
 {
     switch (level) {
         case QtDebugMsg:
-            return Qt::color0;
+            return Qt::gray;
         case QtInfoMsg:
-            return Qt::blue;
+            return Qt::cyan;
         case QtWarningMsg:
             return Qt::yellow;
         case QtCriticalMsg:

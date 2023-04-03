@@ -20,7 +20,7 @@ Q_LOGGING_CATEGORY(log, "ApiV2Controller")
 }
 
 ApiV2Controller::ApiV2Controller(const Crypto::ProviderPtr& provider, RequestHandler* requestHandler, QObject* parent)
-    : HttpController(requestHandler, parent)
+    : ApiController(requestHandler, parent)
     , provider(provider)
     , calcDigestRequests(Telemetry::Metrics::Provider::instance()->createUIntCounter(
           "api_v2_calc_digest_requests", tr("API V2: Number of calc digest requests")))
