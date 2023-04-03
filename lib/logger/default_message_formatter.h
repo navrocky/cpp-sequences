@@ -1,12 +1,13 @@
 #pragma once
 
+#include "lib/logger/message.h"
 #include "message_formatter.h"
 
 namespace Log {
 
 class DefaultMessageFormatter : public MessageFormatter {
 public:
-    std::vector<TextBlock> formatMessage(QtMsgType, const QMessageLogContext&, const QString&) override;
+    std::vector<TextBlock> formatMessage(const Message& msg) override;
 };
 
 }

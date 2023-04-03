@@ -42,19 +42,19 @@ Qt::GlobalColor getLevelColor(QtMsgType level)
     }
 }
 
-std::vector<TextBlock> DefaultMessageFormatter::formatMessage(
-    QtMsgType level, const QMessageLogContext& ctx, const QString& msg)
+std::vector<TextBlock> DefaultMessageFormatter::formatMessage(const Message& msg)
 {
     std::vector<TextBlock> result;
 
     auto dateTime = QDateTime::currentDateTimeUtc();
 
     result.push_back(TextBlock { dateTime.toString(Qt::ISODateWithMs) + " " });
+    result.push_back(TextBlock { QString("(TH:%1) ").arg(msg.threadNumber, 4, 10, QLatin1Char('0')) });
     result.push_back(TextBlock { "[" });
-    result.push_back(TextBlock { getLevelName(level), getLevelColor(level) });
+    result.push_back(TextBlock { getLevelName(msg.level), getLevelColor(msg.level) });
     result.push_back(TextBlock { "] " });
-    result.push_back(TextBlock { QString("%1: ").arg(ctx.category), Qt::white });
-    result.push_back(TextBlock { msg });
+    result.push_back(TextBlock { QString("%1: ").arg(msg.ctx.category), Qt::white });
+    result.push_back(TextBlock { msg.msg });
     return result;
 }
 

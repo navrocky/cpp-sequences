@@ -4,6 +4,9 @@
 
 namespace Log {
 
+struct Message;
+using MessagePtr = std::shared_ptr<Message>;
+
 class Handler;
 using HandlerPtr = std::shared_ptr<Handler>;
 

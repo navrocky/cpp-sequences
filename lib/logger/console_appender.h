@@ -15,7 +15,7 @@ public:
 
     ConsoleAppender(const MessageFormatterPtr& formatter);
 
-    void append(QtMsgType, const QMessageLogContext&, const QString&) override;
+    void append(const Message& msg) override;
 
     void setColorMode(ColorMode mode);
 

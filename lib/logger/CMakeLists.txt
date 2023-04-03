@@ -15,9 +15,12 @@ set(SOURCES
     console_appender.cpp
     file_appender.h
     file_appender.cpp
+    message.h
     message_formatter.h
     default_message_formatter.h
     default_message_formatter.cpp
+    thread_map.h
+    thread_map.cpp
 )
 
 set(DEPS

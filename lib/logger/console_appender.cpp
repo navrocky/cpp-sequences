@@ -114,10 +114,10 @@ ConsoleAppender::ConsoleAppender(const MessageFormatterPtr& formatter)
 {
 }
 
-void ConsoleAppender::append(QtMsgType level, const QMessageLogContext& ctx, const QString& msg)
+void ConsoleAppender::append(const Message &msg)
 {
-    auto blocks = formatter->formatMessage(level, ctx, msg);
-    std::ostream& s = getStreamForLevel(level);
+    auto blocks = formatter->formatMessage(msg);
+    std::ostream& s = getStreamForLevel(msg.level);
     for (const auto& b : blocks) {
         if (colorsSupported) {
             s << getColoredString(b.color, b.text).toLocal8Bit().data();

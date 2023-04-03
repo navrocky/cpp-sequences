@@ -10,9 +10,10 @@
 namespace Log {
 class FileAppender : public Appender {
 public:
-    FileAppender(const MessageFormatterPtr& formatter, const QString& baseName, const QString& dir, size_t maxFileSize, int maxFileCount);
+    FileAppender(const MessageFormatterPtr& formatter, const QString& baseName, const QString& dir, size_t maxFileSize,
+        int maxFileCount);
 
-    void append(QtMsgType, const QMessageLogContext&, const QString& msg) override;
+    void append(const Message& msg) override;
 
 private:
     void tryRotate();

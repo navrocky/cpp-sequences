@@ -21,11 +21,11 @@ FileAppender::FileAppender(const MessageFormatterPtr& formatter, const QString& 
 {
 }
 
-void FileAppender::append(QtMsgType level, const QMessageLogContext& ctx, const QString& msg)
+void FileAppender::append(const Message &msg)
 {
     std::lock_guard<std::mutex> lock(mutex);
 
-    auto blocks = formatter->formatMessage(level, ctx, msg);
+    auto blocks = formatter->formatMessage(msg);
     auto file = getFile();
     QTextStream stream(file.get());
     for (const auto& b : blocks) {

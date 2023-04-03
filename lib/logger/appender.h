@@ -2,11 +2,13 @@
 
 #include <QString>
 
+#include "message.h"
+
 namespace Log {
 
 class Appender {
 public:
-    virtual void append(QtMsgType, const QMessageLogContext&, const QString&) = 0;
+    virtual void append(const Message& msg) = 0;
 };
 
 }

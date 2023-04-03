@@ -4,6 +4,8 @@
 
 #include <QString>
 
+#include "message.h"
+
 namespace Log {
 
 struct TextBlock {
@@ -13,7 +15,7 @@ struct TextBlock {
 
 class MessageFormatter {
 public:
-    virtual std::vector<TextBlock> formatMessage(QtMsgType, const QMessageLogContext&, const QString&) = 0;
+    virtual std::vector<TextBlock> formatMessage(const Message& msg) = 0;
 };
 
 }
