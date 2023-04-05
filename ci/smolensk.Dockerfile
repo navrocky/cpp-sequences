@@ -1,10 +1,10 @@
-FROM rnds.harbor.rnds.pro/rnds/astra_linux_se_smolensk:1.6
+FROM rnds.harbor.rnds.pro/rnds/astra_linux_se_smolensk:1.6-slim
 
 RUN set -ex && \
     apt-get update && \
     apt-get install -y locales libxml2 libqt5core5a libqt5concurrent5 libqt5network5 && \
     sed -i 's/^# *\(ru_RU.UTF-8\)/\1/' /etc/locale.gen && locale-gen && \
-    rm -rf /var/cache/apt
+    rm -rf /var/cache/apt /var/lib/apt/lists/*
 
 ENV LC_ALL=ru_RU.UTF-8
 ENV LANG=ru_RU.UTF-8

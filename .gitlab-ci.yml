@@ -221,6 +221,16 @@ build:smolensk-csp:
     BUILD_VARIANT: smolensk-csp
     DOCKER_FILE: ./ci/smolensk-csp.Dockerfile
 
+deploy:readme:
+  extends: .publish-readme-to-harbor
+  needs: ["build:smolensk"]
+  stage: deploy
+  variables:
+    README_PATH: README.md
+    HARBOR_REGISTRY: rnds.harbor.rnds.pro
+    HARBOR_PROJECT: rnds
+    HARBOR_REPOSITORY: signer-cpp
+
 # STYLE GUIDES STAGE
 
 #.styleguide:
@@ -334,3 +344,4 @@ stop_mr_deploy:
    action: stop
  rules:
    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
+
