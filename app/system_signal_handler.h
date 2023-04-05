@@ -7,8 +7,9 @@ class SystemSignalHandler : public QObject {
     Q_OBJECT
 public:
     enum Signal {
-        TERM = 1,
-        HUP = 2
+        Term = 1 << 1,
+        Hup = 1 << 2,
+        Int = 1 << 3
     };
     Q_DECLARE_FLAGS(Signals, Signal)
 
@@ -16,8 +17,7 @@ public:
     ~SystemSignalHandler();
 
 signals:
-    void onSigTerm();
-    void onSigHup();
+    void onSignal(SystemSignalHandler::Signal);
 };
 
 Q_DECLARE_OPERATORS_FOR_FLAGS(SystemSignalHandler::Signals)

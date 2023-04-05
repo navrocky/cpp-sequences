@@ -125,10 +125,10 @@ int main(int argc, char* argv[])
         if (!server.listen())
             throw Core::Exception(QString("<0499f9b8> Cannot start server on port: %1").arg(port));
 
-        SystemSignalHandler signalHandler(SystemSignalHandler::TERM);
+        SystemSignalHandler signalHandler(SystemSignalHandler::Term | SystemSignalHandler::Int);
         GracefulShutdown gracefulShutdown(server, requestHandler);
-        QObject::connect(
-            &signalHandler, &SystemSignalHandler::onSigTerm, &gracefulShutdown, &GracefulShutdown::shutdown);
+        QObject::connect(&signalHandler, &SystemSignalHandler::onSignal, &gracefulShutdown,
+            [&gracefulShutdown]() { gracefulShutdown.shutdown(); });
 
         qCInfo(logger) << "<a2518af6> Signer listening on port:" << port;
 

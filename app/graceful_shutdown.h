@@ -10,7 +10,7 @@
 class GracefulShutdown : public QObject {
     Q_OBJECT
 public:
-    GracefulShutdown(HttpServer& httpServer, const RequestHandler& requestHandler);
+    GracefulShutdown(HttpServer& httpServer, const RequestHandler& requestHandler, int timeoutInMs = 10000);
 
 public slots:
     void shutdown();
@@ -20,9 +20,11 @@ private slots:
 
 private:
     void close();
+    void closeByTimeout();
 
     HttpServer& httpServer;
     const RequestHandler& requestHandler;
     std::atomic_bool shutdownActive;
     int requestsInFlight;
+    int timeoutInMs;
 };
