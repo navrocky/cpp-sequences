@@ -22,6 +22,8 @@ set(SOURCES
     main.cpp
     config_loader.h
     config_loader.cpp
+    options.h
+    options.cpp
     banner.h
     banner.cpp
     telemetry.h
@@ -58,6 +60,13 @@ if(USE_OPENTELEMETRY)
     set(DEPS ${DEPS} telemetry-opentelemetry)
 else()
     set(DEPS ${DEPS} telemetry-stub)
+endif()
+
+if(USE_DEBUG_TOOLS)
+    set(SOURCES ${SOURCES}
+        controllers/debug_controller.h
+        controllers/debug_controller.cpp
+    )
 endif()
 
 add_executable(${TARGET}

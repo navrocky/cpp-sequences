@@ -25,6 +25,17 @@
     </message>
 </context>
 <context>
+    <name>DebugController</name>
+    <message>
+        <source>This request was executed in %1 msec</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Long request</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>HealthcheckController</name>
     <message>
         <source>Everything is fine</source>

@@ -1,0 +1,88 @@
+#pragma once
+
+#include <memory>
+
+#include <QNetworkAccessManager>
+#include <QProcess>
+#include <QString>
+#include <QVariant>
+
+#include <lib/3rdparty/qtpromise/src/qtpromise/qpromise.h>
+#include <lib/core/exception.h>
+
+QString getResourceFilePath(const QString& name);
+
+bool getEnvVar(const char* name, QVariant& out);
+
+template <typename T> bool getEnv(const char* name, T& out)
+{
+    QVariant v;
+    if (!getEnvVar(name, v))
+        return false;
+    out = v.value<T>();
+    if (out == T())
+        return false;
+    return true;
+}
+
+template <typename T> T requireEnv(const char* name)
+{
+    T v;
+    if (getEnv(name, v))
+        return v;
+    else
+        throw Core::Exception(QString("<557306b8> Env variable required: %1").arg(name));
+}
+
+template <typename T> T waitFor(const QtPromise::QPromise<T>& promise, int timeout = 10000)
+{
+    T result;
+    std::string errorMessage;
+
+    QEventLoop loop;
+
+    promise.timeout(timeout)
+        .then([&loop, &result](const T& value) {
+            result = value;
+            loop.exit();
+        })
+        .fail([&loop, &errorMessage](const QtPromise::QPromiseTimeoutException& e) {
+            errorMessage = "<7a1a2a0a> Promise waiting timeout";
+            loop.exit();
+        })
+        .fail([&loop, &errorMessage](const std::exception& e) {
+            errorMessage = e.what();
+            loop.exit();
+        });
+
+    loop.exec();
+
+    if (!errorMessage.empty())
+        throw std::runtime_error(errorMessage);
+
+    return result;
+}
+
+struct ProcessResult {
+    int exitCode;
+    QProcess::ExitStatus exitStatus;
+    QString stdout;
+    QString stderr;
+};
+
+struct SignerRunContext {
+    ~SignerRunContext()
+    {
+        if (proc && proc->state() == QProcess::Running)
+            proc->terminate();
+    }
+
+    QString baseUrl;
+    std::shared_ptr<QProcess> proc;
+    QtPromise::QPromise<ProcessResult> resultPromise;
+};
+
+void runWithApp(const std::function<void()>& initBlock);
+std::shared_ptr<SignerRunContext> runSigner(QNetworkAccessManager& manager, int shutdownTimeout = 1000);
+
+void pause(int ms);

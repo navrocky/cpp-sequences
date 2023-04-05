@@ -1,6 +1,6 @@
 // clazy:excludeall=non-pod-global-static
 
-#include <test/catch.hpp>
+#include <lib/3rdparty/catch/catch.hpp>
 #include <test/tools.h>
 
 #include <lib/core/config.h>

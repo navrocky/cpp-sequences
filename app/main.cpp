@@ -27,10 +27,15 @@
 #include "controllers/healthcheck_controller.h"
 #include "controllers/main_page_controller.h"
 
+#ifdef USE_DEBUG_TOOLS
+#include "controllers/debug_controller.h"
+#endif
+
 #include "../config.h"
 #include "banner.h"
 #include "config_loader.h"
 #include "graceful_shutdown.h"
+#include "options.h"
 #include "system_signal_handler.h"
 #include "telemetry.h"
 
@@ -41,9 +46,9 @@ namespace {
 Q_LOGGING_CATEGORY(logger, "main")
 }
 
-Crypto::ProviderPtr buildProvider(const Config& config, const Crypto::ProviderFactory& providers)
+Crypto::ProviderPtr buildProvider(const Options& opts, const Config& config, const Crypto::ProviderFactory& providers)
 {
-    auto providerName = requireString(config, "provider");
+    auto providerName = opts.require<QString>("provider");
     auto providerConfig = config[providerName].toMap();
     auto provider = providers.build(providerName, providerConfig);
     qCInfo(logger) << "<697f3598> Use crypto provider:" << providerName;
@@ -93,6 +98,7 @@ int main(int argc, char* argv[])
         printBanner(QCoreApplication::applicationVersion());
 
         Config config = loadConfig(parser.value(configOption));
+        Options opts("SIGNER_", config);
 
         Crypto::ProviderFactory providers;
         providers.reg<Crypto::OpenSSL::Provider>();
@@ -100,11 +106,9 @@ int main(int argc, char* argv[])
         providers.reg<Crypto::CryptoPro::Provider>();
 #endif
 
-        auto provider = buildProvider(config, providers);
+        auto provider = buildProvider(opts, config, providers);
 
-        unsigned int port = optionalString(config, "port").toUInt();
-        if (port == 0)
-            port = 8505;
+        auto port = opts.getOrDefault("port", 8505);
 
         HttpServerConfig serverConfig;
         serverConfig.port = port;
@@ -118,6 +122,9 @@ int main(int argc, char* argv[])
         HealthcheckController healthcheckController(&requestHandler);
         MainPageController mainPageController(&requestHandler);
         ApiV2Controller apiV2Controller(provider, &requestHandler);
+#ifdef USE_DEBUG_TOOLS
+        DebugController debugController(&requestHandler);
+#endif
 
         telemetryConfiguration.configureRequestHandler(requestHandler);
 
@@ -126,7 +133,7 @@ int main(int argc, char* argv[])
             throw Core::Exception(QString("<0499f9b8> Cannot start server on port: %1").arg(port));
 
         SystemSignalHandler signalHandler(SystemSignalHandler::Term | SystemSignalHandler::Int);
-        GracefulShutdown gracefulShutdown(server, requestHandler);
+        GracefulShutdown gracefulShutdown(server, requestHandler, opts.getOrDefault("shutdownTimeout", 10000));
         QObject::connect(&signalHandler, &SystemSignalHandler::onSignal, &gracefulShutdown,
             [&gracefulShutdown]() { gracefulShutdown.shutdown(); });
 

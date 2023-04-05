@@ -7,14 +7,12 @@ namespace Stub {
 namespace Metrics {
 namespace Impl {
 
-class Counter : public Telemetry::Metrics::Counter
-{
+template <typename T> class Counter : public Telemetry::Metrics::Counter<T> {
 public:
-    void add(int d, const Telemetry::Metrics::Attrs& attrs) override;
+    void add(T d, const Telemetry::Metrics::Attrs& attrs) override { }
 };
 
 }
 }
 }
 }
-

@@ -4,7 +4,7 @@
 #include <QFile>
 #include <QStringList>
 
-#include <test/catch.hpp>
+#include <lib/3rdparty/catch/catch.hpp>
 #include <test/tools.h>
 
 #include <lib/core/finalize.h>

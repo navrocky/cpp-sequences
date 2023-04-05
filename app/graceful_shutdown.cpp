@@ -34,7 +34,7 @@ void GracefulShutdown::shutdown()
     if (requestsInFlight == 0) {
         close();
     } else {
-        qCInfo(log) << "<26bc7616> Shutdown started";
+        qCInfo(log) << "<ce120e9b> Shutdown started";
     }
 }
 
@@ -42,7 +42,7 @@ void GracefulShutdown::onRequestsInFlightChanged(int v)
 {
     requestsInFlight = v;
     if (shutdownActive && v == 0) {
-        qCDebug(log) << "<26bc7616> All requests finished";
+        qCDebug(log) << "<81769003> All requests finished";
         close();
     }
 }
