@@ -8,7 +8,8 @@
 class ApiV2Controller : public ApiController {
     Q_OBJECT
 public:
-    ApiV2Controller(const Crypto::ProviderPtr& provider, RequestHandler* requestHandler, QObject* parent = nullptr);
+    ApiV2Controller(
+        const Crypto::ProviderPtr& provider, const RequestHandlerPtr& requestHandler, QObject* parent = nullptr);
 
 private:
     HttpPromise calcDigest(HttpDataPtr data);

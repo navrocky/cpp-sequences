@@ -89,7 +89,7 @@ void HttpConnection::read()
 
         // Store request & response in map while it is processed asynchronously
         auto httpData = std::make_shared<HttpData>(currentRequest, currentResponse);
-        auto requestId = config->requestIdGenerator();
+        auto requestId = config->requestIdGenerator(currentRequest);
         httpData->requestId = requestId;
         data.emplace(currentResponse, httpData);
         pendingResponses.push(currentResponse);

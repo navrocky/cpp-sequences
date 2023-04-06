@@ -1,5 +1,7 @@
 #include "telemetry.h"
 
+#include <QCoreApplication>
+
 #include <lib/core/exception.h>
 
 #ifdef USE_OPENTELEMETRY
@@ -8,6 +10,8 @@
 #else
 #include <lib/telemetry/stub/metrics/provider.h>
 #endif
+
+#include <common/request_handler.h>
 
 namespace Configuration {
 
@@ -23,7 +27,7 @@ Telemetry::Telemetry()
 #ifdef USE_OPENTELEMETRY
     auto provider = std::make_shared<OpenTelemetry::Metrics::Provider>(
         QCoreApplication::applicationName(), QCoreApplication::applicationVersion());
-    d->prometheusExporter = provider->getProtheusExporter();
+    d->prometheusExporter = provider->getPrometheusExporter();
     ::Telemetry::Metrics::Provider::setInstance(provider);
 #else
     auto provider = std::make_shared<::Telemetry::Stub::Metrics::Provider>();
@@ -39,11 +43,11 @@ Telemetry::~Telemetry()
     delete d;
 }
 
-void Telemetry::configureRequestHandler(RequestHandler& requestHandler)
+void Telemetry::configureRequestHandler(const RequestHandlerPtr& requestHandler)
 {
 #ifdef USE_OPENTELEMETRY
     auto prometheusExporter = d->prometheusExporter;
-    requestHandler.addRoute("GET", "^/metrics$", [prometheusExporter](HttpDataPtr data) {
+    requestHandler->addRoute("GET", "^/metrics$", [prometheusExporter](HttpDataPtr data) {
         auto metrics = prometheusExporter->getMetricsAsText();
         data->response->setStatus(HttpStatus::Ok, metrics, "text/plain");
         return HttpPromise::resolve(data);

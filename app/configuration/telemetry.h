@@ -1,6 +1,6 @@
 #pragma once
 
-#include <common/request_handler.h>
+#include <common/definitions.h>
 
 namespace Configuration {
 
@@ -9,7 +9,7 @@ public:
     Telemetry();
     ~Telemetry();
 
-    void configureRequestHandler(RequestHandler& requestHandler);
+    void configureRequestHandler(const RequestHandlerPtr& requestHandler);
 private:
     struct Impl;
     Impl* d;

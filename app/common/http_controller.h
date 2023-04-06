@@ -1,6 +1,14 @@
 #pragma once
 
-#include "request_handler.h"
+#include <QObject>
+
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+#include <lib/3rdparty/http-server/httpRequestHandler.h>
+#include <lib/3rdparty/http-server/httpRequestRouter.h>
+#pragma GCC diagnostic pop
+
+#include "definitions.h"
 
 class HttpController : public QObject {
     Q_OBJECT
@@ -10,7 +18,7 @@ public:
         POST
     };
 
-    HttpController(RequestHandler* requestHandler, QObject* parent = nullptr);
+    HttpController(const RequestHandlerPtr& requestHandler, QObject* parent = nullptr);
 
     static QString requireParameter(const HttpDataPtr& data, const QString& parameterName);
     static HttpPromise handleAsync(HttpDataPtr data, const std::function<HttpDataPtr()>& block);
@@ -28,5 +36,5 @@ protected:
     virtual HttpPromise handleError(HttpDataPtr data, const std::exception& e);
 
 private:
-    RequestHandler* requestHandler;
+    RequestHandlerPtr requestHandler;
 };

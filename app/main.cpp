@@ -28,11 +28,19 @@
 #include "controllers/healthcheck_controller.h"
 #include "controllers/main_page_controller.h"
 
+#ifdef USE_DEBUG_TOOLS
+#include "controllers/debug_controller.h"
+#endif
+
 #include "../config.h"
 #include "banner.h"
 #include "config_loader.h"
+#include "configuration/http_server.h"
 #include "configuration/logger.h"
 #include "configuration/telemetry.h"
+#include "graceful_shutdown.h"
+#include "options.h"
+#include "system_signal_handler.h"
 
 using namespace std;
 using namespace Core;
@@ -41,9 +49,9 @@ namespace {
 Q_LOGGING_CATEGORY(log, "Main")
 }
 
-Crypto::ProviderPtr buildProvider(const Config& config, const Crypto::ProviderFactory& providers)
+Crypto::ProviderPtr buildProvider(const Options& opts, const Config& config, const Crypto::ProviderFactory& providers)
 {
-    auto providerName = requireString(config, "provider");
+    auto providerName = opts.require<QString>("provider");
     auto providerConfig = config[providerName].toMap();
     auto provider = providers.build(providerName, providerConfig);
     qCInfo(log) << "<697f3598> Use crypto provider:" << providerName;
@@ -95,6 +103,7 @@ int main(int argc, char* argv[])
 
         Config config = loadConfig(parser.value(configOption));
         loggerConfiguration.applyConfig(config);
+        Options opts("SIGNER_", config);
 
         Crypto::ProviderFactory providers;
         providers.reg<Crypto::OpenSSL::Provider>();
@@ -102,35 +111,37 @@ int main(int argc, char* argv[])
         providers.reg<Crypto::CryptoPro::Provider>();
 #endif
 
-        auto provider = buildProvider(config, providers);
-
-        unsigned int port = optionalString(config, "port").toUInt();
-        if (port == 0)
-            port = 8505;
-
-        HttpServerConfig serverConfig;
-        serverConfig.port = port;
-        serverConfig.requestTimeout = 20;
-        serverConfig.verbosity = HttpServerConfig::Verbose::Info;
-        serverConfig.requestIdGenerator = []() { return QUuid::createUuid().toString().replace('-', ""); };
+        auto provider = buildProvider(opts, config, providers);
 
         Configuration::Telemetry telemetryConfiguration;
 
-        RequestHandler requestHandler;
+        auto requestHandler = std::make_shared<RequestHandler>();
 
-        HealthcheckController healthcheckController(&requestHandler);
-        MainPageController mainPageController(&requestHandler);
-        ApiV2Controller apiV2Controller(provider, &requestHandler);
+        HealthcheckController healthcheckController(requestHandler);
+        MainPageController mainPageController(requestHandler);
+        ApiV2Controller apiV2Controller(provider, requestHandler);
+#ifdef USE_DEBUG_TOOLS
+        DebugController debugController(requestHandler);
+#endif
 
         telemetryConfiguration.configureRequestHandler(requestHandler);
 
-        HttpServer server(serverConfig, &requestHandler);
-        if (!server.listen())
-            throw Core::Exception(QString("<0499f9b8> Cannot start server on port: %1").arg(port));
+        Configuration::HttpServer serverConfiguration(opts, requestHandler);
 
-        qCInfo(log) << "<a2518af6> Signer listening on port:" << port;
+        SystemSignalHandler signalHandler(SystemSignalHandler::Term | SystemSignalHandler::Int);
 
-        return app.exec();
+        GracefulShutdown gracefulShutdown(
+            serverConfiguration.getServer(), requestHandler, opts.getOrDefault("shutdownTimeout", 10000));
+        QObject::connect(&signalHandler, &SystemSignalHandler::onSignal, &gracefulShutdown,
+            [&gracefulShutdown]() { gracefulShutdown.shutdown(); });
+
+        qCInfo(log) << "<a2518af6> Signer listening on port:" << serverConfiguration.getPort();
+
+        int result = app.exec();
+
+        qCInfo(log) << "<421f55d8> Application exited with code:" << result;
+
+        return result;
     } catch (const std::exception& e) {
         qCCritical(log) << "<e1999c7f> Application terminated with error:" << e.what();
         return 1;

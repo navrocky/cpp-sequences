@@ -22,12 +22,20 @@ set(SOURCES
     main.cpp
     config_loader.h
     config_loader.cpp
+    options.h
+    options.cpp
     banner.h
     banner.cpp
     configuration/logger.h
     configuration/logger.cpp
     configuration/telemetry.h
     configuration/telemetry.cpp
+    configuration/http_server.h
+    configuration/http_server.cpp
+    system_signal_handler.h
+    system_signal_handler.cpp
+    graceful_shutdown.h
+    graceful_shutdown.cpp
     common/request_handler.h
     common/request_handler.cpp
     common/http_controller.h
@@ -59,6 +67,13 @@ if(USE_OPENTELEMETRY)
     set(DEPS ${DEPS} telemetry-opentelemetry)
 else()
     set(DEPS ${DEPS} telemetry-stub)
+endif()
+
+if(USE_DEBUG_TOOLS)
+    set(SOURCES ${SOURCES}
+        controllers/debug_controller.h
+        controllers/debug_controller.cpp
+    )
 endif()
 
 add_executable(${TARGET}

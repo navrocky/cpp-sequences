@@ -5,6 +5,8 @@
 
 #include <lib/core/exception.h>
 
+#include "request_handler.h"
+
 class HttpControllerException : public QException {
 public:
     HttpControllerException(const std::string& msg)
@@ -23,7 +25,7 @@ namespace {
 Q_LOGGING_CATEGORY(log, "HttpController")
 }
 
-HttpController::HttpController(RequestHandler* requestHandler, QObject* parent)
+HttpController::HttpController(const RequestHandlerPtr& requestHandler, QObject* parent)
     : QObject(parent)
     , requestHandler(requestHandler)
 {

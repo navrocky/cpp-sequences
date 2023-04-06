@@ -2,13 +2,11 @@
 
 #include "http_controller.h"
 
-class ApiController : public HttpController
-{
+class ApiController : public HttpController {
     Q_OBJECT
 public:
-    ApiController(RequestHandler* requestHandler, QObject* parent = nullptr);
+    ApiController(const RequestHandlerPtr& requestHandler, QObject* parent = nullptr);
 
 protected:
-    HttpPromise handleError(HttpDataPtr data, const std::exception &e) override;
+    HttpPromise handleError(HttpDataPtr data, const std::exception& e) override;
 };
-

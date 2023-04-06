@@ -1,0 +1,31 @@
+#pragma once
+
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+#include <lib/3rdparty/http-server/httpServer.h>
+#pragma GCC diagnostic pop
+
+#include <common/definitions.h>
+
+class GracefulShutdown : public QObject {
+    Q_OBJECT
+public:
+    GracefulShutdown(const std::shared_ptr<HttpServer>& httpServer, const RequestHandlerPtr& requestHandler,
+        int timeoutInMs = 10000);
+
+public slots:
+    void shutdown();
+
+private slots:
+    void onRequestsInFlightChanged(int);
+
+private:
+    void close();
+    void closeByTimeout();
+
+    std::shared_ptr<HttpServer> httpServer;
+    RequestHandlerPtr requestHandler;
+    std::atomic_bool shutdownActive;
+    int requestsInFlight;
+    int timeoutInMs;
+};

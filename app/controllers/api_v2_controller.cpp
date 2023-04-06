@@ -19,7 +19,8 @@ namespace {
 Q_LOGGING_CATEGORY(log, "ApiV2Controller")
 }
 
-ApiV2Controller::ApiV2Controller(const Crypto::ProviderPtr& provider, RequestHandler* requestHandler, QObject* parent)
+ApiV2Controller::ApiV2Controller(
+    const Crypto::ProviderPtr& provider, const RequestHandlerPtr& requestHandler, QObject* parent)
     : ApiController(requestHandler, parent)
     , provider(provider)
     , calcDigestRequests(Telemetry::Metrics::Provider::instance()->createUIntCounter(

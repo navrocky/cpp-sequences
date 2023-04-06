@@ -26,6 +26,7 @@ RequestHandler::RequestHandler()
           tr("Histogram of request latencies"), tr("Seconds"),
           std::make_shared<Metrics::ExplicitBucketAggregation<double>>(
               std::vector<double> { 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10 })))
+    , requestsInFlight(0)
 {
     if (log().isDebugEnabled()) {
         QTimer::singleShot(0, this, &RequestHandler::logRoutes);
@@ -44,6 +45,9 @@ HttpPromise RequestHandler::handle(HttpDataPtr data)
     auto timer = std::make_shared<QElapsedTimer>();
     timer->start();
 
+    auto current = ++requestsInFlight;
+    emit requestsInFlightChanged(current);
+
     return handleImpl(data).then([this, timer](std::shared_ptr<HttpData> data) {
         totalRequests->inc({
             { "code", (int)data->response->status() },
@@ -56,6 +60,9 @@ HttpPromise RequestHandler::handle(HttpDataPtr data)
                 { "method", data->request->method() },
                 { "path", data->request->uriStr() },
             });
+
+        auto current = --requestsInFlight;
+        emit requestsInFlightChanged(current);
 
         return data;
     });

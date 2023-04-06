@@ -1,8 +1,8 @@
 #define CATCH_CONFIG_RUNNER
-#include "catch.hpp"
 
 #include <QDir>
 
+#include <lib/3rdparty/catch/catch.hpp>
 #include <lib/core/finalize.h>
 #include <lib/xml/init.h>
 

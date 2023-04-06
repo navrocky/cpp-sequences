@@ -5,7 +5,7 @@
 class MainPageController : public HttpController {
     Q_OBJECT
 public:
-    MainPageController(RequestHandler* requestHandler, QObject* parent = nullptr);
+    MainPageController(const RequestHandlerPtr& requestHandler, QObject* parent = nullptr);
 
 private:
     HttpPromise mainPage(HttpDataPtr data);

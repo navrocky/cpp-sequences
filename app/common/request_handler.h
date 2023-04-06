@@ -17,6 +17,9 @@ public:
 
     void addRoute(const QString& method, const QString& pathRx, std::function<HttpPromise(HttpDataPtr)> handler);
 
+signals:
+    void requestsInFlightChanged(int);
+
 private:
     HttpPromise handle(HttpDataPtr data) override;
     HttpPromise handleImpl(HttpDataPtr data);
@@ -32,4 +35,5 @@ private:
         QString pathRx;
     };
     std::vector<Route> routes;
+    std::atomic_int requestsInFlight;
 };
