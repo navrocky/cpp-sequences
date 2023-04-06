@@ -22,8 +22,16 @@
 #include <lib/crypto/cryptopro/provider.h>
 #endif
 
+#include "../config.h"
+#include "common/banner.h"
+#include "common/config_loader.h"
+#include "common/graceful_shutdown.h"
+#include "common/options.h"
 #include "common/request_handler.h"
-
+#include "common/system_signal_handler.h"
+#include "configuration/http_server.h"
+#include "configuration/logger.h"
+#include "configuration/telemetry.h"
 #include "controllers/api_v2_controller.h"
 #include "controllers/healthcheck_controller.h"
 #include "controllers/main_page_controller.h"
@@ -31,16 +39,6 @@
 #ifdef USE_DEBUG_TOOLS
 #include "controllers/debug_controller.h"
 #endif
-
-#include "../config.h"
-#include "banner.h"
-#include "config_loader.h"
-#include "configuration/http_server.h"
-#include "configuration/logger.h"
-#include "configuration/telemetry.h"
-#include "graceful_shutdown.h"
-#include "options.h"
-#include "system_signal_handler.h"
 
 using namespace std;
 using namespace Core;
@@ -102,8 +100,9 @@ int main(int argc, char* argv[])
         printBanner(QCoreApplication::applicationVersion());
 
         Config config = loadConfig(parser.value(configOption));
-        loggerConfiguration.applyConfig(config);
         Options opts("SIGNER_", config);
+
+        loggerConfiguration.applyConfig(opts);
 
         Crypto::ProviderFactory providers;
         providers.reg<Crypto::OpenSSL::Provider>();

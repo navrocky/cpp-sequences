@@ -16,7 +16,8 @@ public:
     void append(const Message& msg) override;
 
 private:
-    void tryRotate();
+    bool isRotationNeeded(const QFile& f);
+    void rotate();
     std::shared_ptr<QFile> getFile();
     void ensureDirCreated();
     QString getFileName(int index);
@@ -27,6 +28,7 @@ private:
     int maxFileCount;
     std::mutex mutex;
     QString baseName;
+    std::shared_ptr<QFile> file;
 };
 
 }

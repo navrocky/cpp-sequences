@@ -39,15 +39,10 @@ void waitForSignerIsUp(int timeout, QNetworkAccessManager& manager)
             throw Core::Exception("<ae3b989a> Signer starting timeout");
 
         QNetworkRequest request(QUrl(baseUrl + "/healthcheck"));
-        auto reply = manager.get(request);
+        auto reply = await(makePromise(manager.get(request)), timeout);
 
-        success = await(QtPromise::connect(reply, &QNetworkReply::finished)
-                            .then([reply]() {
-                                auto status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-                                return reply->error() == QNetworkReply::NoError && status == 200;
-                            })
-                            .fail([]() { return false; }),
-            timeout);
+        auto status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        success = reply->error() == QNetworkReply::NoError && status == 200;
 
         if (!success) {
             QtPromise::resolve().delay(100).wait();
@@ -70,8 +65,12 @@ shared_ptr<SignerRunContext> runSigner(QNetworkAccessManager& manager, int shutd
     proc->start(signerBinary, args);
 
     await(QtPromise::connect(proc.get(), &QProcess::started, &QProcess::errorOccurred));
-
-    waitForSignerIsUp(10000, manager);
+    try {
+        waitForSignerIsUp(10000, manager);
+    } catch (...) {
+        qCritical() << "<11b8c9cb> stdout: " << proc->readAllStandardOutput();
+        qCritical() << "<7c4d8c33> stderr: " << proc->readAllStandardError();
+    }
 
     return shared_ptr<SignerRunContext>(new SignerRunContext {
         baseUrl, proc, QPromise<ProcessResult>([proc](const QPromiseResolve<ProcessResult>& resolve) {

@@ -21,7 +21,7 @@ FileAppender::FileAppender(const MessageFormatterPtr& formatter, const QString& 
 {
 }
 
-void FileAppender::append(const Message &msg)
+void FileAppender::append(const Message& msg)
 {
     std::lock_guard<std::mutex> lock(mutex);
 
@@ -34,11 +34,13 @@ void FileAppender::append(const Message &msg)
     stream << "\n";
 }
 
-void FileAppender::tryRotate()
+bool FileAppender::isRotationNeeded(const QFile& f)
 {
-    QFile curFile(getFileName(0));
-    if (!curFile.exists() || static_cast<size_t>(curFile.size()) < maxFileSize)
-        return;
+    return f.exists() && static_cast<size_t>(f.size()) >= maxFileSize;
+}
+
+void FileAppender::rotate()
+{
     QFile f;
     for (int i = maxFileCount - 1; i > 0; i--) {
         auto from = getFileName(i - 1);
@@ -52,13 +54,24 @@ void FileAppender::tryRotate()
 
 std::shared_ptr<QFile> FileAppender::getFile()
 {
-    ensureDirCreated();
-    tryRotate();
-    auto fn = getFileName(0);
-    auto f = std::make_shared<QFile>(fn);
-    if (!f->open(QIODevice::WriteOnly | QIODevice::Append))
-        throw Core::Exception(QString("<1aa9ce52> Cannot create file: %1").arg(fn));
-    return f;
+    if (!file) {
+        ensureDirCreated();
+        if (isRotationNeeded(QFile(getFileName(0))))
+            rotate();
+        auto fn = getFileName(0);
+        auto f = std::make_shared<QFile>(fn);
+        if (!f->open(QIODevice::WriteOnly | QIODevice::Append))
+            throw Core::Exception(QString("<1aa9ce52> Cannot create file: %1").arg(fn));
+        file = f;
+    }
+
+    if (isRotationNeeded(*file)) {
+        rotate();
+        file.reset();
+        return getFile();
+    }
+
+    return file;
 }
 
 void FileAppender::ensureDirCreated()

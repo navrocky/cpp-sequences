@@ -44,41 +44,29 @@ Log::ConsoleAppender::ColorMode stringToColorMode(const QString& v)
     throw Core::Exception(QString("<7470e369> Unsupported 'colors' value: %1").arg(v));
 }
 
-void Logger::applyConfig(const Core::Config& config)
+void Logger::applyConfig(const Options& opts)
 {
-    auto m = config["log"].toMap();
+    auto group = opts.getGroup("log");
 
-    QString baseName
-        = QCoreApplication::applicationName().toLower().replace(QRegularExpression("[- !?\"']"), "-").trimmed();
+    QString colorMode;
+    if (group.get("colors", colorMode))
+        d->consoleAppender->setColorMode(stringToColorMode(colorMode));
+
+    QString level;
+    if (group.get("level", level))
+        d->handler->setLogLevel(Log::logLevelFromString(level));
+
     QString dir;
-    size_t maxSize = 1024 * 1024;
-    int maxCount = 10;
+    if (group.get("dir", dir)) {
+        static const QRegularExpression rx("[- !?\"']");
 
-    for (const auto& k : m.keys()) {
-        if (k == "colors") {
-            d->consoleAppender->setColorMode(stringToColorMode(Core::requireString(m, k)));
-        } else if (k == "level") {
-            d->handler->setLogLevel(Log::logLevelFromString(m[k].toString()));
-        } else if (k == "baseName") {
-            baseName = Core::requireString(m, k);
-        } else if (k == "dir") {
-            dir = Core::requireString(m, k);
-        } else if (k == "maxSize") {
-            bool ok;
-            maxSize = m[k].toLongLong(&ok);
-            if (!ok || maxSize == 0)
-                throw Core::Exception("<2aa61984> 'maxSize' cannot be empty");
-        } else if (k == "maxCount") {
-            bool ok;
-            maxCount = m[k].toInt(&ok);
-            if (!ok || maxCount == 0)
-                throw Core::Exception("<1ff8e849> 'maxCount' cannot be empty");
-        } else {
-            throw Core::Exception(QString("<f7e77793> Unknown key in log section: %1").arg(k));
-        }
-    }
+        auto defaultBaseName = QCoreApplication::applicationName().toLower().replace(rx, "-").trimmed();
+        QString baseName = group.getOrDefault("baseName", defaultBaseName);
 
-    if (!dir.isEmpty()) {
+        auto maxSize = group.getOrDefault("maxSize", (size_t)1024 * 1024);
+
+        auto maxCount = group.getOrDefault("maxCount", 10);
+
         qCDebug(log).nospace() << "<01e226bf> File logging enabled: baseName=" << baseName << ", dir=" << dir
                                << ", maxSize=" << maxSize << ", maxCount=" << maxCount;
         auto appender = std::make_shared<Log::FileAppender>(d->formatter, baseName, dir, maxSize, maxCount);

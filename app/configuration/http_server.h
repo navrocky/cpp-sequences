@@ -4,8 +4,8 @@
 
 #include <QString>
 
-#include "../common/definitions.h"
-#include "options.h"
+#include <common/definitions.h>
+#include <common/options.h>
 
 class HttpServer;
 class RequestHandler;
