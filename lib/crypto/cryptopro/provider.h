@@ -16,11 +16,13 @@ public:
     DigestPtr getDigest() const override { return digest; }
     SignerPtr getSigner() const override { return signer; }
     CMSSignerPtr getCMSSigner() const override { return cmsSigner; }
+    CertInfoFetcherPtr getCertInfoFetcher() const override { return certInfoFetcher; }
 
 private:
     DigestPtr digest;
     SignerPtr signer;
     CMSSignerPtr cmsSigner;
+    CertInfoFetcherPtr certInfoFetcher;
 };
 
 }

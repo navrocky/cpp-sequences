@@ -23,8 +23,8 @@ QString getLastErrorMsg()
     return codec->toUnicode((const char*)lpMsgBuf).trimmed();
 }
 
-CPCSPException::CPCSPException(const QString& msg)
-    : Core::Exception(QString("%1: %2 (%3)").arg(msg, getLastErrorMsg()).arg(GetLastError()))
+CPCSPException::CPCSPException(const QString& type, const QString& msg)
+    : Core::Exception(type, QString("%1: %2 (%3)").arg(msg, getLastErrorMsg()).arg(GetLastError()))
 {
 }
 
@@ -33,7 +33,7 @@ QString getContainerName(const QString& keyStore, const QString& certAlias)
     return QString("\\\\.\\%1\\%2").arg(keyStore, certAlias);
 }
 
-Wrapper<HCRYPTPROV> createContext(const ConfigPtr &config, const QString &certAlias)
+Wrapper<HCRYPTPROV> createContext(const ConfigPtr& config, const QString& certAlias)
 {
     // By now provType seems to be ignored by CryptoPro, so for example we can open a container with GOST_2012_256 keys
     // by PROV_RSA_AES provider
@@ -44,8 +44,15 @@ Wrapper<HCRYPTPROV> createContext(const ConfigPtr &config, const QString &certAl
     HCRYPTPROV hProv;
     auto name = getContainerName(config->keyStore, certAlias).toUtf8();
 
-    if (!CryptAcquireContext(&hProv, name.data(), nullptr, provType, 0))
-        throw CPCSPException("<84a00695> Cannot acquire context");
+    if (!CryptAcquireContext(&hProv, name.data(), nullptr, provType, 0)) {
+        QString type = Core::StdError::InternalError;
+        switch (GetLastError()) {
+            case 2148073494:
+                type = Core::StdError::ObjectNotFound;
+                break;
+        }
+        throw CPCSPException(type, "<84a00695> Cannot acquire context");
+    }
 
     auto wrapped = wrap(hProv, [](const auto& h) { CryptReleaseContext(h, 0); });
 

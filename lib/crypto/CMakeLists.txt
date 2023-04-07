@@ -18,6 +18,7 @@ set(SOURCES
     cms_signer.h
     digest.h
     digest.cpp
+    cert_info_fetcher.h
     openssl/provider.h
     openssl/provider.cpp
 )

@@ -46,9 +46,9 @@ void FileAppender::rotate()
         auto from = getFileName(i - 1);
         auto to = getFileName(i);
         if (f.exists(to) && !f.remove(to))
-            throw Core::Exception(QString("<5a35e351> Cannot delete file: %1").arg(to));
+            throw Core::Exception(Core::StdError::InternalError, QString("<5a35e351> Cannot delete file: %1").arg(to));
         if (f.exists(from) && !f.rename(from, to))
-            throw Core::Exception(QString("<fd2dbd18> Cannot rename file: %1 to: %2").arg(from, to));
+            throw Core::Exception(Core::StdError::InternalError, QString("<fd2dbd18> Cannot rename file: %1 to: %2").arg(from, to));
     }
 }
 
@@ -61,7 +61,7 @@ std::shared_ptr<QFile> FileAppender::getFile()
         auto fn = getFileName(0);
         auto f = std::make_shared<QFile>(fn);
         if (!f->open(QIODevice::WriteOnly | QIODevice::Append))
-            throw Core::Exception(QString("<1aa9ce52> Cannot create file: %1").arg(fn));
+            throw Core::Exception(Core::StdError::InternalError, QString("<1aa9ce52> Cannot create file: %1").arg(fn));
         file = f;
     }
 
@@ -80,7 +80,7 @@ void FileAppender::ensureDirCreated()
     if (d.exists(dir))
         return;
     if (!d.mkpath(dir))
-        throw Core::Exception(QString("<033d5f7c> Cannot create directory for logs: %1").arg(dir));
+        throw Core::Exception(Core::StdError::InternalError, QString("<033d5f7c> Cannot create directory for logs: %1").arg(dir));
 }
 
 QString FileAppender::getFileName(int index)

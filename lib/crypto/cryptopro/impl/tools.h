@@ -15,7 +15,7 @@ namespace Impl {
 
 class CPCSPException : public Core::Exception {
 public:
-    CPCSPException(const QString& msg);
+    CPCSPException(const QString& type, const QString& msg);
 };
 
 QString getLastErrorMsg();

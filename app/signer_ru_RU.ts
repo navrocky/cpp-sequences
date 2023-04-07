@@ -23,6 +23,10 @@
         <source>API V2: Number of cms sign verify requests</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>API V2: Number of get certificate requests</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>DebugController</name>

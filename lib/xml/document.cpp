@@ -60,7 +60,8 @@ Document Document::readFromByteArray(const QByteArray& xml)
         ctx, xml.data(), xml.size(), nullptr, UTF_8_ENCODING, XML_PARSE_NOERROR | XML_PARSE_NOWARNING);
     if (!xmlDoc) {
         auto error = xmlCtxtGetLastError(ctx);
-        throw Core::Exception(QString("<00a18753> XML parse error: %1").arg(error->message));
+        throw Core::Exception(
+            Core::StdError::InternalError, QString("<00a18753> XML parse error: %1").arg(error->message));
     }
 
     return Document(xmlDoc);
@@ -89,7 +90,7 @@ QString Document::canonicalize(const Element& element) const
 
     if (xmlC14NExecute(doc->doc, &isNodeVisible, element.getNode(), XML_C14N_EXCLUSIVE_1_0, nullptr, 0, xmlOutBuffer)
         < 0)
-        throw Core::Exception("<8c985f37> Canonicalization error");
+        throw Core::Exception(Core::StdError::InternalError, "<8c985f37> Canonicalization error");
 
     xmlOutputBufferFlush(xmlOutBuffer);
 
@@ -110,10 +111,10 @@ QByteArray Document::toByteArray(SerializeOptions opts) const
 
     auto bytesWritten = xmlSaveDoc(ctx, doc->doc);
     if (bytesWritten < 0)
-        throw Core::Exception(QString("<2e60ee71> XML serialization error"));
+        throw Core::Exception(Core::StdError::InternalError, QString("<2e60ee71> XML serialization error"));
 
     if (!xmlSaveClose(ctx))
-        throw Core::Exception(QString("<3b5e84b9> XML serialization close error"));
+        throw Core::Exception(Core::StdError::InternalError, QString("<3b5e84b9> XML serialization close error"));
 
     return QByteArray(reinterpret_cast<const char*>(xmlBuf->content), xmlBuf->use);
 }

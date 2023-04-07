@@ -4,6 +4,8 @@
 #include <test/tools.h>
 
 #include <lib/core/config.h>
+#include <lib/core/exception.h>
+#include <lib/crypto/cert_info_fetcher.h>
 #include <lib/crypto/cms_signer.h>
 #include <lib/crypto/cryptopro/provider.h>
 #include <lib/crypto/digest.h>
@@ -40,6 +42,11 @@ Core::Config createConfig()
     config["keys"] = keys;
 
     return config;
+}
+
+TEST_CASE("cons", "[cryptopro]")
+{
+    REQUIRE(Core::StdError::InternalError == "INTERNAL_ERROR");
 }
 
 TEST_CASE("Calc hash", "[cryptopro]")
@@ -119,4 +126,12 @@ TEST_CASE("Sign CMS", "[cryptopro]")
     test("GOST 2012-512", 1334, KEY_ALIAS_GOST_512);
     test("RSA-2048", 1356, KEY_ALIAS_RSA_2048);
     test("RSA-4096", 2124, KEY_ALIAS_RSA_4096);
+}
+
+TEST_CASE("Get certificate body", "[cryptopro]")
+{
+    auto config = createConfig();
+    auto infoFetcher = Crypto::CryptoPro::Provider(config).getCertInfoFetcher();
+    auto certBody = infoFetcher->getBody(KEY_ALIAS_GOST_256);
+    REQUIRE(certBody.size() == 493);
 }

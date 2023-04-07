@@ -43,14 +43,14 @@ QVariant follow(const QVariant& obj, const QString& path)
                 bool ok;
                 auto index = s.toInt(&ok);
                 if (!ok)
-                    throw Core::Exception("<06e48fb9>");
+                    throw Core::InternalErrorException("<06e48fb9>");
                 cur = cur.toList()[index];
                 break;
             }
             case QVariant::Invalid:
                 return QVariant();
             default:
-                throw Core::Exception(
+                throw Core::IllegalArgumentException(
                     QString("<83f4a61b> Unsupported node type '%1' on path: %2").arg(cur.type()).arg(path));
         }
     }

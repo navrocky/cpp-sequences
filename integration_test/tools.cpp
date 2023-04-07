@@ -36,7 +36,7 @@ void waitForSignerIsUp(int timeout, QNetworkAccessManager& manager)
     timer.start();
     while (!success) {
         if (timer.elapsed() > timeout)
-            throw Core::Exception("<ae3b989a> Signer starting timeout");
+            throw Core::InternalErrorException("<ae3b989a> Signer starting timeout");
 
         QNetworkRequest request(QUrl(baseUrl + "/healthcheck"));
         auto reply = await(makePromise(manager.get(request)), timeout);
@@ -52,7 +52,7 @@ void waitForSignerIsUp(int timeout, QNetworkAccessManager& manager)
     }
 }
 
-shared_ptr<SignerRunContext> runSigner(QNetworkAccessManager& manager, int shutdownTimeout)
+SignerRunContextPtr runSigner(QNetworkAccessManager& manager, int shutdownTimeout, const QString& config)
 {
     auto proc = make_shared<QProcess>();
 
@@ -61,7 +61,7 @@ shared_ptr<SignerRunContext> runSigner(QNetworkAccessManager& manager, int shutd
     env.insert("SIGNER_PORT", "9000");
     env.insert("SIGNER_SHUTDOWN_TIMEOUT", QString::number(shutdownTimeout));
     proc->setProcessEnvironment(env);
-    auto args = QStringList() << "-c" << getResourceFilePath("config.yml");
+    auto args = QStringList() << "-c" << getResourceFilePath(config);
     proc->start(signerBinary, args);
 
     await(QtPromise::connect(proc.get(), &QProcess::started, &QProcess::errorOccurred));
@@ -72,7 +72,7 @@ shared_ptr<SignerRunContext> runSigner(QNetworkAccessManager& manager, int shutd
         qCritical() << "<7c4d8c33> stderr: " << proc->readAllStandardError();
     }
 
-    return shared_ptr<SignerRunContext>(new SignerRunContext {
+    return SignerRunContextPtr(new SignerRunContext {
         baseUrl, proc, QPromise<ProcessResult>([proc](const QPromiseResolve<ProcessResult>& resolve) {
             void (QProcess::*finished)(int, QProcess::ExitStatus) = &QProcess::finished;
             QObject::connect(proc.get(), finished, [resolve, proc](int exitCode, QProcess::ExitStatus exitStatus) {
@@ -95,12 +95,37 @@ QPromise<QNetworkReply*> makePromise(QNetworkReply* reply)
 QNetworkReply* checkForSuccess(QNetworkReply* finishedReply)
 {
     if (finishedReply->error() != QNetworkReply::NoError)
-        throw Core::Exception(
-            QString("<262dff91> Http request finished with error: %1").arg(finishedReply->errorString()));
+        throw Core::InternalErrorException(QString("<262dff91> Http request finished with error: %1. Body: %2")
+                                  .arg(finishedReply->errorString())
+                                  .arg(QString::fromUtf8(finishedReply->readAll())));
     auto status = finishedReply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
     if (status != 200)
-        throw Core::Exception(QString("<4b04a815> Http request finished with status: %1").arg(status));
+        throw Core::InternalErrorException(QString("<4b04a815> Http request finished with status: %1").arg(status));
     return finishedReply;
 }
 
 QNetworkReply* awaitAndCheckForSuccess(QNetworkReply* reply) { return checkForSuccess(await(makePromise(reply))); }
+
+ProcessResult SignerRunContext::shutdown()
+{
+    proc->terminate();
+    return await(resultPromise);
+}
+
+void runWithSigner(
+    const QString& config, const std::function<void(const SignerRunContextPtr&, QNetworkAccessManager&)>& block)
+{
+    runWithApp([&block, &config]() {
+        QNetworkAccessManager manager;
+        auto ctx = runSigner(manager, 1000, config);
+
+        block(ctx, manager);
+
+        auto result = ctx->shutdown();
+        if (result.exitCode != QProcess::NormalExit || result.exitStatus != QProcess::NormalExit) {
+            qCritical() << "<17cd3490> Signer stopped abnormally with code:" << result.exitCode;
+            qCritical() << "<631f502c> stdout:" << result.stdout;
+            qCritical() << "<631f502c> stderr:" << result.stderr;
+        }
+    });
+}

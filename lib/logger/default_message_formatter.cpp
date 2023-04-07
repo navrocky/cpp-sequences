@@ -20,7 +20,7 @@ QString getLevelName(QtMsgType level)
         case QtFatalMsg:
             return "FATAL";
         default:
-            throw Core::Exception("<6603acd0>");
+            throw Core::Exception(Core::StdError::InternalError, "<6603acd0>");
     }
 }
 
@@ -38,7 +38,7 @@ Qt::GlobalColor getLevelColor(QtMsgType level)
         case QtFatalMsg:
             return Qt::red;
         default:
-            throw Core::Exception("<6603acd0>");
+            throw Core::Exception(Core::StdError::InternalError, "<6603acd0>");
     }
 }
 

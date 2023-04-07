@@ -8,6 +8,7 @@
 #include <QtConcurrent>
 
 #include <lib/core/exception.h>
+#include <lib/crypto/cert_info_fetcher.h>
 #include <lib/crypto/cms_signer.h>
 #include <lib/crypto/digest.h>
 #include <lib/crypto/provider.h>
@@ -33,12 +34,15 @@ ApiV2Controller::ApiV2Controller(
           "api_v2_cms_sign_requests", tr("API V2: Number of CMS sign requests")))
     , cmsSignVerifyRequests(Telemetry::Metrics::Provider::instance()->createUIntCounter(
           "api_v2_cms_sign_verify_requests", tr("API V2: Number of cms sign verify requests")))
+    , getCertRequests(Telemetry::Metrics::Provider::instance()->createUIntCounter(
+          "api_v2_get_cert_requests", tr("API V2: Number of get certificate requests")))
 {
     addRoute(Method::POST, "^/v2/calc_digest$", this, &ApiV2Controller::calcDigest);
     addRoute(Method::POST, "^/v2/raw_sign$", this, &ApiV2Controller::rawSign);
     addRoute(Method::POST, "^/v2/raw_sign_verify$", this, &ApiV2Controller::rawSignVerify);
     addRoute(Method::POST, "^/v2/cms_sign$", this, &ApiV2Controller::cmsSign);
     addRoute(Method::POST, "^/v2/cms_sign_verify$", this, &ApiV2Controller::cmsSignVerify);
+    addRoute(Method::GET, "^/v2/get_cert$", this, &ApiV2Controller::getCert);
 }
 
 HttpPromise ApiV2Controller::calcDigest(HttpDataPtr data)
@@ -141,4 +145,24 @@ HttpPromise ApiV2Controller::cmsSign(HttpDataPtr data)
 HttpPromise ApiV2Controller::cmsSignVerify(HttpDataPtr data)
 {
     return verify(this, provider->getCMSSigner(), data, "CMS", cmsSignVerifyRequests);
+}
+
+HttpPromise ApiV2Controller::getCert(HttpDataPtr data)
+{
+    auto fetcher = provider->getCertInfoFetcher();
+    return handleAsync(data, [this, data, fetcher]() {
+        auto certAlias = requireParameter(data, "cert");
+
+        getCertRequests->inc({
+            { "cert", certAlias },
+        });
+
+        auto body = fetcher->getBody(certAlias);
+
+        QJsonObject o;
+        o["body"] = QString::fromUtf8(body.toBase64());
+        data->response->setStatus(HttpStatus::Ok, QJsonDocument(o));
+
+        return data;
+    });
 }

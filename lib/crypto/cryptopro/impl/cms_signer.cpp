@@ -14,7 +14,7 @@ namespace Impl {
 
 namespace {
 
-char* getHashOidByKeyOid(char* keyOid)
+const char* getHashOidByKeyOid(const char* keyOid)
 {
     if (strcmp(keyOid, szOID_CP_GOST_R3410EL) == 0)
         return szOID_CP_GOST_R3411;
@@ -24,7 +24,8 @@ char* getHashOidByKeyOid(char* keyOid)
         return szOID_CP_GOST_R3411_12_512;
     if (strcmp(keyOid, szOID_RSA_RSA) == 0)
         return "2.16.840.1.101.3.4.2.1";
-    throw Core::Exception(QString("<89cd0fe4> Unsupported key algorithm: %1").arg(keyOid));
+    throw Core::Exception(
+        Core::StdError::IllegalArgument, QString("<89cd0fe4> Unsupported key algorithm: %1").arg(keyOid));
 }
 
 Wrapper<PCCERT_CONTEXT> createCertContext(const ConfigPtr& config, const QString& certAlias)
@@ -32,22 +33,22 @@ Wrapper<PCCERT_CONTEXT> createCertContext(const ConfigPtr& config, const QString
     auto prov = createContext(config, certAlias);
     HCRYPTKEY hKey;
     if (!CryptGetUserKey(*prov, AT_SIGNATURE, &hKey))
-        throw CPCSPException("<f9b86ae1>");
+        throw CPCSPException(Core::StdError::InternalError, "<f9b86ae1>");
     finalize { CryptDestroyKey(hKey); };
 
     DWORD certSize;
 
     if (!CryptGetKeyParam(hKey, KP_CERTIFICATE, nullptr, &certSize, 0))
-        throw CPCSPException("<ba0d8105>");
+        throw CPCSPException(Core::StdError::InternalError, "<ba0d8105>");
 
     std::vector<BYTE> cert(certSize);
 
     if (!CryptGetKeyParam(hKey, KP_CERTIFICATE, cert.data(), &certSize, 0))
-        throw CPCSPException("<6486679d>");
+        throw CPCSPException(Core::StdError::InternalError, "<6486679d>");
 
     auto certCtxPtr = CertCreateCertificateContext(PKCS_7_ASN_ENCODING | X509_ASN_ENCODING, cert.data(), certSize);
     if (!certCtxPtr)
-        throw CPCSPException("<303380c9>");
+        throw CPCSPException(Core::StdError::InternalError, "<303380c9>");
 
     auto certCtx = wrap(certCtxPtr, [](PCCERT_CONTEXT ctx) { CertFreeCertificateContext(ctx); });
 
@@ -57,7 +58,7 @@ Wrapper<PCCERT_CONTEXT> createCertContext(const ConfigPtr& config, const QString
     privateKeyInfo.hCryptProv = *prov;
     privateKeyInfo.dwKeySpec = AT_SIGNATURE;
     if (!CertSetCertificateContextProperty(*certCtx, CERT_KEY_CONTEXT_PROP_ID, 0, &privateKeyInfo))
-        throw CPCSPException("<aaecd557>");
+        throw CPCSPException(Core::StdError::InternalError, "<aaecd557>");
 
     prov.take();
 
@@ -84,7 +85,7 @@ Data CMSSigner::sign(const Data& data, const QString& certAlias) const
 
     stSignMessagePara.pSigningCert = *certCtx;
     stSignMessagePara.HashAlgorithm.pszObjId
-        = getHashOidByKeyOid(pCertCtx->pCertInfo->SubjectPublicKeyInfo.Algorithm.pszObjId);
+        = (char*)getHashOidByKeyOid(pCertCtx->pCertInfo->SubjectPublicKeyInfo.Algorithm.pszObjId);
     stSignMessagePara.rgpMsgCert = &pCertCtx;
     stSignMessagePara.cMsgCert = 1;
 
@@ -96,12 +97,12 @@ Data CMSSigner::sign(const Data& data, const QString& certAlias) const
     DWORD signatureSize;
 
     if (!CryptSignMessage(&stSignMessagePara, true, 1, MessageArray, MessageSizeArray, nullptr, &signatureSize))
-        throw CPCSPException("<ae8ff695> Cannot get signature size");
+        throw CPCSPException(Core::StdError::InternalError, "<ae8ff695> Cannot get signature size");
 
     Data signature(signatureSize, 0);
     if (!CryptSignMessage(
             &stSignMessagePara, true, 1, MessageArray, MessageSizeArray, (BYTE*)signature.data(), &signatureSize))
-        throw CPCSPException("<89c6f8cb> Cannot sign");
+        throw CPCSPException(Core::StdError::InternalError, "<89c6f8cb> Cannot sign");
 
     return signature;
 }
@@ -125,7 +126,7 @@ bool CMSSigner::verify(const Data& data, const Data& signature, const QString& c
             1, MessageArray, MessageSizeArray, nullptr)) {
         if (GetLastError() == (DWORD)NTE_BAD_SIGNATURE)
             return false;
-        throw CPCSPException("<e499e798> Cannot verify signature");
+        throw CPCSPException(Core::StdError::InternalError, "<e499e798> Cannot verify signature");
     }
     return true;
 }

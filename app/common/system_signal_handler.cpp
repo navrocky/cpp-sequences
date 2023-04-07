@@ -31,7 +31,7 @@ template <typename T> const SignalDescriptor& findDescriptor(const T& predicate)
     if (it != std::end(descriptors))
         return *it;
     else
-        throw Core::Exception("<d5238258> Signal descriptor not found");
+        throw Core::InternalErrorException("<d5238258> Signal descriptor not found");
 }
 
 void sigHandler(int signal)
@@ -47,14 +47,14 @@ void handleSignal(int signal)
     memset(&act, 0, sizeof(act));
     act.sa_handler = &sigHandler;
     if (sigaction(signal, &act, nullptr) != 0)
-        throw Core::Exception(QString("<430315da> Cannot intercept signal: %1").arg(signal));
+        throw Core::InternalErrorException(QString("<430315da> Cannot intercept signal: %1").arg(signal));
 }
 }
 
 SystemSignalHandler::SystemSignalHandler(Signals handledSignals)
 {
     if (instance)
-        throw Core::Exception("<58d3b9a2> Double instance creation");
+        throw Core::InternalErrorException("<58d3b9a2> Double instance creation");
     instance = this;
     for (const auto d : descriptors) {
         if (handledSignals.testFlag(d.signal))

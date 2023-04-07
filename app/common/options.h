@@ -29,7 +29,8 @@ public:
         if (get(path, v))
             return v;
         else
-            throw Core::Exception(QString("<7feaabb9> Option required: %1").arg(path));
+            throw Core::Exception(
+                Core::StdError::ArgumentRequired, QString("<7feaabb9> Option required: %1").arg(path));
     }
 
     template <typename T> T getOrDefault(const QString& path, const T& defaultValue) const

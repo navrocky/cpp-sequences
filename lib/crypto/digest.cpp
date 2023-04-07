@@ -25,7 +25,8 @@ Digest::Algorithm Digest::stringToAlgorithm(const QString& s)
         sl << p.first;
     }
 
-    throw Core::Exception(QString("<c5cb61e4> Unsupported algorithm: %1. Valid is: %2").arg(s, sl.join(", ")));
+    throw Core::Exception(Core::StdError::IllegalArgument,
+        QString("<c5cb61e4> Unsupported algorithm: %1. Valid is: %2").arg(s, sl.join(", ")));
 }
 
 }

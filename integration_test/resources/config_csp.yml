@@ -1,0 +1,17 @@
+provider: csp
+
+csp:
+  keystore: HDImage
+  keys:
+    - name: test_rsa_2048
+      pin: 123456
+    - name: test_rsa_4096
+      pin: 123456
+    - name: test_gost12_256
+      pin: 123456
+    - name: test_gost12_512
+      pin: 123456
+
+  certStore:
+    path: /path/to/certstore
+    password: 123456
