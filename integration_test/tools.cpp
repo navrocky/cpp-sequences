@@ -55,8 +55,8 @@ void waitForSignerIsUp(int timeout, QNetworkAccessManager& manager)
 SignerRunContextPtr runSigner(QNetworkAccessManager& manager, int shutdownTimeout, const QString& config)
 {
     auto proc = make_shared<QProcess>();
-
-    auto signerBinary = requireEnv<QString>("SIGNER_BINARY");
+    QString signerBinary = QString("%1/app/signer").arg(xstr(BUILD_DIR));
+    getEnv("SIGNER_BINARY", signerBinary);
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
     env.insert("SIGNER_PORT", "9000");
     env.insert("SIGNER_SHUTDOWN_TIMEOUT", QString::number(shutdownTimeout));

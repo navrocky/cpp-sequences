@@ -2,7 +2,7 @@ set(TARGET signer-integration-test)
 
 find_package(Qt5 REQUIRED COMPONENTS Core Network)
 
-add_definitions(-DRESOURCES_DIR=${CMAKE_CURRENT_SOURCE_DIR}/resources)
+add_definitions(-DRESOURCES_DIR=${CMAKE_CURRENT_SOURCE_DIR}/resources -DBUILD_DIR=${CMAKE_BINARY_DIR})
 
 set(SOURCES
     main.cpp
