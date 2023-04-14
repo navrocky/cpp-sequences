@@ -62,3 +62,17 @@ sudo cp -r scripts/keys/* /var/opt/cprocsp/keys/$USER/
 
 Хорошая статья по изготовлению тестового контейнера с ключом для подписи: 
 http://blog.pws.ru/2014/05/15/crypto-pro-test-cert/
+
+#### Хранилище сертификатов
+
+Добавление сертификата в хранилище:
+
+```
+/opt/cprocsp/bin/amd64/certmgr -install -store uMy -file test_gost12_256.der
+```
+
+Просмотр сертификатов в хранилище:
+
+```
+/opt/cprocsp/bin/amd64/certmgr -list -store uMy
+```

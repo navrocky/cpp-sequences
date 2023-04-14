@@ -19,26 +19,26 @@ Data calcDigestImpl(DWORD provType, ALG_ID algId, const Data& data)
     HCRYPTHASH hHash;
 
     if (!CryptAcquireContext(&hProv, nullptr, nullptr, provType, CRYPT_VERIFYCONTEXT))
-        throw CPCSPException(Core::StdError::InternalError, "<dec4d9ea> CryptAcquireContext failed");
+        throw CPCSPException("<dec4d9ea> CryptAcquireContext failed");
     finalize { CryptReleaseContext(hProv, 0); };
 
     if (!CryptCreateHash(hProv, algId, 0, 0, &hHash))
-        throw CPCSPException(Core::StdError::InternalError, "<5d934602> CryptCreateHash failed");
+        throw CPCSPException("<5d934602> CryptCreateHash failed");
     finalize { CryptDestroyHash(hHash); };
 
     if (!CryptHashData(hHash, (const BYTE*)(data.data()), data.size(), 0))
-        throw CPCSPException(Core::StdError::InternalError, "<198a99d1> CryptHashData failed");
+        throw CPCSPException("<198a99d1> CryptHashData failed");
 
     size_t digestSize;
     DWORD dataLen = sizeof(digestSize);
 
     if (!CryptGetHashParam(hHash, HP_HASHSIZE, (BYTE*)(&digestSize), &dataLen, 0))
-        throw CPCSPException(Core::StdError::InternalError, "<f799421c> CryptGetHashParam failed");
+        throw CPCSPException("<f799421c> CryptGetHashParam failed");
 
     Data digest(digestSize, 0);
     dataLen = digestSize;
     if (!CryptGetHashParam(hHash, HP_HASHVAL, (BYTE*)(digest.data()), &dataLen, 0))
-        throw CPCSPException(Core::StdError::InternalError, "<4e672403> CryptGetHashParam failed");
+        throw CPCSPException("<4e672403> CryptGetHashParam failed");
     return digest;
 }
 

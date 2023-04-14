@@ -15,10 +15,16 @@ csp:
 
   # Хранилище сертификатов
   certStore:
-    # Путь к файлу хранилища
-    path: /path/to/certstore
-    # Пароль к файлу хранилища
-    password: 123456
+    # Тип хранилища: user, system
+    type: user
+    # Имя хранилища
+    name: My
+    # Сертификаты в хранилище
+    certs:
+      - name: esia_gost
+        serial: 7C05304740FF3C170AFC9B108D62BDC16F624AD0
+      - name: esia_rsa
+        serial: F8D325540DEB5A03E410430E90ADEAA28C599188
 
 openssl:
   keysDir: /tmp/keys

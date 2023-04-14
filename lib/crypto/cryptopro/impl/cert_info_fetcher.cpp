@@ -15,23 +15,28 @@ CertInfoFetcher::CertInfoFetcher(const ConfigPtr& config)
 
 QByteArray CertInfoFetcher::getBody(const QString& certAlias) const
 {
-    auto prov = createContext(config, certAlias);
+    auto cert = loadCertFromStore(config, certAlias);
+    if (cert.isNotEmpty())
+        return QByteArray((const char*)(*cert)->pbCertEncoded, (*cert)->cbCertEncoded);
+
+    auto prov = createProvider(config, certAlias);
+
     HCRYPTKEY hKey;
     if (!CryptGetUserKey(*prov, AT_SIGNATURE, &hKey))
-        throw CPCSPException(Core::StdError::InternalError, "<a4be2cc5>");
+        throw CPCSPException("<a4be2cc5>");
     finalize { CryptDestroyKey(hKey); };
 
     DWORD certSize;
 
     if (!CryptGetKeyParam(hKey, KP_CERTIFICATE, nullptr, &certSize, 0))
-        throw CPCSPException(Core::StdError::InternalError, "<08a68c9c>");
+        throw CPCSPException("<08a68c9c>");
 
-    QByteArray cert(certSize, 0);
+    QByteArray result(certSize, 0);
 
-    if (!CryptGetKeyParam(hKey, KP_CERTIFICATE, (BYTE*)cert.data(), &certSize, 0))
-        throw CPCSPException(Core::StdError::InternalError, "<91e001a9>");
+    if (!CryptGetKeyParam(hKey, KP_CERTIFICATE, (BYTE*)result.data(), &certSize, 0))
+        throw CPCSPException("<91e001a9>");
 
-    return cert;
+    return result;
 }
 
 }

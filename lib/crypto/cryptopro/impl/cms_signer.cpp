@@ -30,27 +30,27 @@ const char* getHashOidByKeyOid(const char* keyOid)
 
 Wrapper<PCCERT_CONTEXT> createCertContext(const ConfigPtr& config, const QString& certAlias)
 {
-    auto prov = createContext(config, certAlias);
+    auto prov = createProvider(config, certAlias);
     HCRYPTKEY hKey;
     if (!CryptGetUserKey(*prov, AT_SIGNATURE, &hKey))
-        throw CPCSPException(Core::StdError::InternalError, "<f9b86ae1>");
+        throw CPCSPException("<f9b86ae1>");
     finalize { CryptDestroyKey(hKey); };
 
     DWORD certSize;
 
     if (!CryptGetKeyParam(hKey, KP_CERTIFICATE, nullptr, &certSize, 0))
-        throw CPCSPException(Core::StdError::InternalError, "<ba0d8105>");
+        throw CPCSPException("<ba0d8105>");
 
     std::vector<BYTE> cert(certSize);
 
     if (!CryptGetKeyParam(hKey, KP_CERTIFICATE, cert.data(), &certSize, 0))
-        throw CPCSPException(Core::StdError::InternalError, "<6486679d>");
+        throw CPCSPException("<6486679d>");
 
     auto certCtxPtr = CertCreateCertificateContext(PKCS_7_ASN_ENCODING | X509_ASN_ENCODING, cert.data(), certSize);
     if (!certCtxPtr)
-        throw CPCSPException(Core::StdError::InternalError, "<303380c9>");
+        throw CPCSPException("<303380c9>");
 
-    auto certCtx = wrap(certCtxPtr, [](PCCERT_CONTEXT ctx) { CertFreeCertificateContext(ctx); });
+    auto certCtx = wrap(certCtxPtr, [](auto ctx) { CertFreeCertificateContext(ctx); });
 
     CERT_KEY_CONTEXT privateKeyInfo;
     memset(&privateKeyInfo, 0, sizeof(CERT_KEY_CONTEXT));
@@ -58,7 +58,7 @@ Wrapper<PCCERT_CONTEXT> createCertContext(const ConfigPtr& config, const QString
     privateKeyInfo.hCryptProv = *prov;
     privateKeyInfo.dwKeySpec = AT_SIGNATURE;
     if (!CertSetCertificateContextProperty(*certCtx, CERT_KEY_CONTEXT_PROP_ID, 0, &privateKeyInfo))
-        throw CPCSPException(Core::StdError::InternalError, "<aaecd557>");
+        throw CPCSPException("<aaecd557>");
 
     prov.take();
 
@@ -97,12 +97,12 @@ Data CMSSigner::sign(const Data& data, const QString& certAlias) const
     DWORD signatureSize;
 
     if (!CryptSignMessage(&stSignMessagePara, true, 1, MessageArray, MessageSizeArray, nullptr, &signatureSize))
-        throw CPCSPException(Core::StdError::InternalError, "<ae8ff695> Cannot get signature size");
+        throw CPCSPException("<ae8ff695> Cannot get signature size");
 
     Data signature(signatureSize, 0);
     if (!CryptSignMessage(
             &stSignMessagePara, true, 1, MessageArray, MessageSizeArray, (BYTE*)signature.data(), &signatureSize))
-        throw CPCSPException(Core::StdError::InternalError, "<89c6f8cb> Cannot sign");
+        throw CPCSPException("<89c6f8cb> Cannot sign");
 
     return signature;
 }
@@ -126,7 +126,7 @@ bool CMSSigner::verify(const Data& data, const Data& signature, const QString& c
             1, MessageArray, MessageSizeArray, nullptr)) {
         if (GetLastError() == (DWORD)NTE_BAD_SIGNATURE)
             return false;
-        throw CPCSPException(Core::StdError::InternalError, "<e499e798> Cannot verify signature");
+        throw CPCSPException("<e499e798> Cannot verify signature");
     }
     return true;
 }

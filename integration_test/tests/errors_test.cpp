@@ -41,6 +41,6 @@ TEST_CASE("Handle exception in API controller", "[errors]")
 
         execRequest(Core::StdError::IllegalArgument, 400);
         execRequest(Core::StdError::InternalError, 500);
-        execRequest(Core::StdError::ObjectNotFound, 404);
+        execRequest(Core::StdError::NotFound, 404);
     });
 }

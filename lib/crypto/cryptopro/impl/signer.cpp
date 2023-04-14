@@ -3,6 +3,7 @@
 #include <stdexcept>
 #include <vector>
 
+#include <cpcsp/CSP_WinCrypt.h>
 #include <cpcsp/CSP_WinDef.h>
 #include <cpcsp/WinCryptEx.h>
 
@@ -21,41 +22,52 @@ Wrapper<HCRYPTHASH> calcHash(HCRYPTPROV hProv, ALG_ID algId, const Data& data)
 {
     HCRYPTHASH hHash;
     if (!CryptCreateHash(hProv, algId, 0, 0, &hHash))
-        throw CPCSPException(Core::StdError::InternalError, "<9763137a> Error during CryptCreateHash");
+        throw CPCSPException("<9763137a> Error during CryptCreateHash");
 
     auto wrapped = wrap(hHash, [](const auto& h) { CryptDestroyHash(h); });
 
     if (!CryptHashData(hHash, (const BYTE*)(data.data()), data.size(), 0))
-        throw CPCSPException(Core::StdError::InternalError, "<d14294e9> Error during CryptHashData");
+        throw CPCSPException("<d14294e9> Error during CryptHashData");
 
     return wrapped;
 }
 
-QString getAlgorithmOfPubKey(HCRYPTPROV ctx)
+QString getSignatureAlgorithm(HCRYPTPROV prov)
 {
-    DWORD pubKeyInfoSize;
-    if (!CryptExportPublicKeyInfo(ctx, AT_SIGNATURE, X509_ASN_ENCODING | PKCS_7_ASN_ENCODING, nullptr, &pubKeyInfoSize))
-        throw CPCSPException(Core::StdError::InternalError, "<b081ffd8>");
-    auto pubKeyInfo = (PCERT_PUBLIC_KEY_INFO)malloc(pubKeyInfoSize);
-    if (!pubKeyInfo)
-        throw std::bad_alloc();
-    finalize { free(pubKeyInfo); };
-    if (!CryptExportPublicKeyInfo(
-            ctx, AT_SIGNATURE, X509_ASN_ENCODING | PKCS_7_ASN_ENCODING, pubKeyInfo, &pubKeyInfoSize))
-        throw CPCSPException(Core::StdError::InternalError, "<6dd39052>");
-    return QString::fromLatin1(pubKeyInfo->Algorithm.pszObjId);
+    HCRYPTKEY hKey;
+    if (!CryptGetUserKey(prov, AT_SIGNATURE, &hKey))
+        throw CPCSPException("<a4be2cc5>");
+    finalize { CryptDestroyKey(hKey); };
+
+    DWORD certSize;
+
+    if (!CryptGetKeyParam(hKey, KP_CERTIFICATE, nullptr, &certSize, 0))
+        throw CPCSPException("<08a68c9c>");
+
+    std::vector<BYTE> certBody(certSize);
+
+    if (!CryptGetKeyParam(hKey, KP_CERTIFICATE, certBody.data(), &certSize, 0))
+        throw CPCSPException("<91e001a9>");
+
+    PCCERT_CONTEXT certCtx = CertCreateCertificateContext(Encoding, certBody.data(), certSize);
+    finalize
+    {
+        if (!CertFreeCertificateContext(certCtx))
+            throw CPCSPException("<93f3a170>");
+    };
+    return certCtx->pCertInfo->SignatureAlgorithm.pszObjId;
 }
 
-ALG_ID getHashAlgForKeyAlg(const QString& pubKeyAlg)
+ALG_ID getHashAlgForSignAlg(const QString& alg)
 {
-    if (pubKeyAlg == szOID_CP_GOST_R3410_12_256)
+    if (alg == szOID_CP_GOST_R3411_12_256_R3410)
         return CALG_GR3411_2012_256;
-    if (pubKeyAlg == szOID_CP_GOST_R3410_12_512)
+    if (alg == szOID_CP_GOST_R3411_12_512_R3410)
         return CALG_GR3411_2012_512;
-    if (pubKeyAlg == szOID_RSA_RSA)
+    if (alg == szOID_RSA_SHA256RSA)
         return CALG_SHA;
     throw Core::Exception(
-        Core::StdError::IllegalArgument, QString("<5f2cf842> Unsupported public key algorithm: %1").arg(pubKeyAlg));
+        Core::StdError::IllegalArgument, QString("<5f2cf842> Unsupported signature algorithm: %1").arg(alg));
 }
 
 }
@@ -65,40 +77,66 @@ Signer::Signer(const ConfigPtr& config)
 {
 }
 
+Wrapper<HCRYPTKEY> importPublicKey(HCRYPTPROV hProv, PCCERT_CONTEXT cert)
+{
+    HCRYPTKEY hKey;
+    if (!CryptImportPublicKeyInfo(hProv, Encoding, &cert->pCertInfo->SubjectPublicKeyInfo, &hKey))
+        throw CPCSPException("<91ff23a9> Cannot import public key");
+    return wrap(hKey, [](auto h) {
+        if (!CryptDestroyKey(h))
+            throw CPCSPException("<8a4791cc>");
+    });
+}
+
 Data Signer::sign(const Data& data, const QString& certAlias) const
 {
-    auto ctx = createContext(config, certAlias);
-    auto hashAlgId = getHashAlgForKeyAlg(getAlgorithmOfPubKey(*ctx));
-    auto hash = calcHash(*ctx, hashAlgId, data);
+    auto prov = createProvider(config, certAlias);
+
+    auto hashAlgId = getHashAlgForSignAlg(getSignatureAlgorithm(*prov));
+    auto hash = calcHash(*prov, hashAlgId, data);
 
     DWORD dwSigLen = 0;
     if (!CryptSignHash(*hash, AT_SIGNATURE, nullptr, 0, nullptr, &dwSigLen))
-        throw CPCSPException(Core::StdError::InternalError, "<b0ec6c5b> Error during CryptSignHash");
+        throw CPCSPException("<b0ec6c5b> Error during CryptSignHash");
 
     Data signature(dwSigLen, 0);
 
     if (!CryptSignHash(*hash, AT_SIGNATURE, nullptr, 0, (BYTE*)signature.data(), &dwSigLen))
-        throw CPCSPException(Core::StdError::InternalError, "<212ea350> Error during CryptSignHash");
+        throw CPCSPException("<212ea350> Error during CryptSignHash");
 
     return signature;
 }
 
 bool Signer::verify(const Data& data, const Data& signature, const QString& certAlias) const
 {
-    auto ctx = createContext(config, certAlias);
+    Wrapper<HCRYPTPROV> prov;
+    Wrapper<HCRYPTKEY> pubKey;
+    QString pubKeyAlg;
 
-    auto hashAlgId = getHashAlgForKeyAlg(getAlgorithmOfPubKey(*ctx));
-    auto hash = calcHash(*ctx, hashAlgId, data);
+    auto cert = loadCertFromStore(config, certAlias);
+    if (cert.isNotEmpty()) {
+        prov = createEmptyProvider();
+        pubKey = importPublicKey(*prov, *cert);
+        pubKeyAlg = (*cert)->pCertInfo->SignatureAlgorithm.pszObjId;
+    } else {
+        prov = createProvider(config, certAlias);
+        HCRYPTKEY hKey;
+        if (!CryptGetUserKey(*prov, AT_SIGNATURE, &hKey))
+            throw CPCSPException("<0eb19c9e> Cannot get public key");
+        pubKey = wrap(hKey, [](auto h) {
+            if (!CryptDestroyKey(h))
+                throw CPCSPException("<3a771a7e>");
+        });
+        pubKeyAlg = getSignatureAlgorithm(*prov);
+    }
 
-    HCRYPTKEY hPubKey;
-    if (!CryptGetUserKey(*ctx, AT_SIGNATURE, &hPubKey))
-        throw CPCSPException(Core::StdError::InternalError, "<0eb19c9e> Cannot get public key");
-    finalize { CryptDestroyKey(hPubKey); };
+    auto hashAlgId = getHashAlgForSignAlg(pubKeyAlg);
+    auto hash = calcHash(*prov, hashAlgId, data);
 
-    if (!CryptVerifySignature(*hash, (const BYTE*)signature.data(), signature.size(), hPubKey, nullptr, 0)) {
+    if (!CryptVerifySignature(*hash, (const BYTE*)signature.data(), signature.size(), *pubKey, nullptr, 0)) {
         if (GetLastError() == (DWORD)NTE_BAD_SIGNATURE)
             return false;
-        throw CPCSPException(Core::StdError::InternalError, "<a3880c27> Cannot verify signature");
+        throw CPCSPException("<a3880c27> Cannot verify signature");
     }
     return true;
 }
