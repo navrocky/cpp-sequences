@@ -25,10 +25,7 @@ public:
     }
 
     /*! Access to shared body. */
-    inline Body* operator->() const
-    {
-        return body_.get();
-    }
+    inline Body* operator->() const { return body_.get(); }
 
     inline Body* operator->()
     {

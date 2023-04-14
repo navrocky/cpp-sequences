@@ -10,10 +10,7 @@ public:
     {
     }
 
-    ~Finalizator()
-    {
-        block();
-    }
+    ~Finalizator() { block(); }
 
 private:
     T block;

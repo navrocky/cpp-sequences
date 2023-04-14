@@ -48,7 +48,8 @@ void FileAppender::rotate()
         if (f.exists(to) && !f.remove(to))
             throw Core::Exception(Core::StdError::InternalError, QString("<5a35e351> Cannot delete file: %1").arg(to));
         if (f.exists(from) && !f.rename(from, to))
-            throw Core::Exception(Core::StdError::InternalError, QString("<fd2dbd18> Cannot rename file: %1 to: %2").arg(from, to));
+            throw Core::Exception(
+                Core::StdError::InternalError, QString("<fd2dbd18> Cannot rename file: %1 to: %2").arg(from, to));
     }
 }
 
@@ -80,7 +81,8 @@ void FileAppender::ensureDirCreated()
     if (d.exists(dir))
         return;
     if (!d.mkpath(dir))
-        throw Core::Exception(Core::StdError::InternalError, QString("<033d5f7c> Cannot create directory for logs: %1").arg(dir));
+        throw Core::Exception(
+            Core::StdError::InternalError, QString("<033d5f7c> Cannot create directory for logs: %1").arg(dir));
 }
 
 QString FileAppender::getFileName(int index)

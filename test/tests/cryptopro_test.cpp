@@ -52,7 +52,6 @@ Core::Config createConfig()
     Core::Config certStore;
     certStore["name"] = "my";
     certStore["type"] = "user";
-//    certStore["type"] = "system";
     certStore["certs"] = certs;
 
     config["certStore"] = certStore;

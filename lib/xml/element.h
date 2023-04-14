@@ -3,7 +3,7 @@
 #include "string.h"
 
 typedef struct _xmlNode xmlNode;
-typedef xmlNode *xmlNodePtr;
+typedef xmlNode* xmlNodePtr;
 
 namespace XML {
 

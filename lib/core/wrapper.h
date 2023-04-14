@@ -4,7 +4,8 @@
 #include <memory>
 #include <utility>
 
-template <typename T> class Wrapper {
+template <typename T>
+class Wrapper {
 public:
     using Deleter = std::function<void(T&)>;
 
@@ -39,7 +40,8 @@ private:
     std::shared_ptr<Holder> d;
 };
 
-template <typename T> static Wrapper<T> wrap(const T& value, typename Wrapper<T>::Deleter&& deleter)
+template <typename T>
+static Wrapper<T> wrap(const T& value, typename Wrapper<T>::Deleter&& deleter)
 {
     return Wrapper<T>(value, std::move(deleter));
 }

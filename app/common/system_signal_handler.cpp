@@ -25,7 +25,8 @@ static const SignalDescriptor descriptors[] {
     { SIGINT, SystemSignalHandler::Signal::Int, "SIGINT" },
 };
 
-template <typename T> const SignalDescriptor& findDescriptor(const T& predicate)
+template <typename T>
+const SignalDescriptor& findDescriptor(const T& predicate)
 {
     auto it = std::find_if(std::begin(descriptors), std::end(descriptors), predicate);
     if (it != std::end(descriptors))
