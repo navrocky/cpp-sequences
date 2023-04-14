@@ -23,14 +23,14 @@ TEST_CASE("Gracefull shutdown when idle", "[shutdown]")
 
             kill(ctx->proc->processId(), signal);
 
-            auto result = waitFor(ctx->resultPromise);
+            auto result = await(ctx->resultPromise);
 
             REQUIRE(result.exitStatus == QProcess::NormalExit);
             REQUIRE(result.exitCode == 0);
-            REQUIRE(result.stderr.contains(QString("<6583f7d9> Signal handled: %1").arg(sigName)));
-            REQUIRE(result.stderr.contains("<139758e4> Close HTTP server"));
-            REQUIRE(result.stderr.contains("<26bc7616> Close application"));
-            REQUIRE(result.stderr.contains("<421f55d8> Application exited"));
+            REQUIRE(result.stdout.contains(QString("<6583f7d9> Signal handled: %1").arg(sigName)));
+            REQUIRE(result.stdout.contains("<139758e4> Close HTTP server"));
+            REQUIRE(result.stdout.contains("<26bc7616> Close application"));
+            REQUIRE(result.stdout.contains("<421f55d8> Application exited"));
         });
     };
 
@@ -55,16 +55,16 @@ TEST_CASE("Gracefull shutdown when handle requests", "[shutdown]")
         pause(100);
         kill(ctx->proc->processId(), SIGTERM);
 
-        auto result = waitFor(ctx->resultPromise, 1000);
+        auto result = await(ctx->resultPromise, 1000);
 
         REQUIRE(result.exitStatus == QProcess::NormalExit);
         REQUIRE(result.exitCode == 0);
-        REQUIRE(result.stderr.contains("<6583f7d9> Signal handled: SIGTERM"));
-        REQUIRE(result.stderr.contains("<139758e4> Close HTTP server"));
-        REQUIRE(result.stderr.contains("<ce120e9b> Shutdown started"));
-        REQUIRE(result.stderr.contains("<81769003> All requests finished"));
-        REQUIRE(result.stderr.contains("<26bc7616> Close application"));
-        REQUIRE(result.stderr.contains("<421f55d8> Application exited"));
+        REQUIRE(result.stdout.contains("<6583f7d9> Signal handled: SIGTERM"));
+        REQUIRE(result.stdout.contains("<139758e4> Close HTTP server"));
+        REQUIRE(result.stdout.contains("<ce120e9b> Shutdown started"));
+        REQUIRE(result.stdout.contains("<81769003> All requests finished"));
+        REQUIRE(result.stdout.contains("<26bc7616> Close application"));
+        REQUIRE(result.stdout.contains("<421f55d8> Application exited"));
     });
 }
 
@@ -80,13 +80,13 @@ TEST_CASE("Gracefull shutdown with timeout when handle requests", "[shutdown]")
 
         kill(ctx->proc->processId(), SIGTERM);
 
-        auto result = waitFor(ctx->resultPromise, 500);
+        auto result = await(ctx->resultPromise, 500);
 
         REQUIRE(result.exitStatus == QProcess::NormalExit);
         REQUIRE(result.exitCode == 1);
-        REQUIRE(result.stderr.contains("<6583f7d9> Signal handled: SIGTERM"));
-        REQUIRE(result.stderr.contains("<139758e4> Close HTTP server"));
-        REQUIRE(result.stderr.contains("<ce120e9b> Shutdown started"));
+        REQUIRE(result.stdout.contains("<6583f7d9> Signal handled: SIGTERM"));
+        REQUIRE(result.stdout.contains("<139758e4> Close HTTP server"));
+        REQUIRE(result.stdout.contains("<ce120e9b> Shutdown started"));
         REQUIRE(result.stderr.contains("<d0f22e85> Timeout reached. Terminating with exit code 1"));
     });
 }

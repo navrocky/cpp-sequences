@@ -16,11 +16,12 @@
 #include <lib/telemetry/core/metrics/provider.h>
 
 namespace {
-Q_LOGGING_CATEGORY(logger, "ApiV2Controller")
+Q_LOGGING_CATEGORY(log, "ApiV2Controller")
 }
 
-ApiV2Controller::ApiV2Controller(const Crypto::ProviderPtr& provider, RequestHandler* requestHandler, QObject* parent)
-    : HttpController(requestHandler, parent)
+ApiV2Controller::ApiV2Controller(
+    const Crypto::ProviderPtr& provider, const RequestHandlerPtr& requestHandler, QObject* parent)
+    : ApiController(requestHandler, parent)
     , provider(provider)
     , calcDigestRequests(Telemetry::Metrics::Provider::instance()->createUIntCounter(
           "api_v2_calc_digest_requests", tr("API V2: Number of calc digest requests")))
@@ -51,9 +52,10 @@ HttpPromise ApiV2Controller::calcDigest(HttpDataPtr data)
             { "algorithm", algorithmName },
         });
 
-        if (logger().isDebugEnabled()) {
-            qCDebug(logger).noquote().nospace() << "<be87ef63> Calc digest: algorithm=" << algorithmName
-                                                << ", data=" << dataToProcess.size() << " bytes";
+        if (log().isDebugEnabled()) {
+            qCDebug(log).noquote().nospace()
+                << data->requestId << " <be87ef63> Calc digest: algorithm=" << algorithmName
+                << ", data=" << dataToProcess.size() << " bytes";
         }
 
         auto digestValue = digest->calc(Crypto::Digest::stringToAlgorithm(algorithmName), dataToProcess);
@@ -77,9 +79,9 @@ HttpPromise sign(ApiV2Controller* handler, const T& signer, const HttpDataPtr& d
             { "cert", certAlias },
         });
 
-        if (logger().isDebugEnabled()) {
-            qCDebug(logger).noquote().nospace() << "<76e305bd> " << type << " sign: cert=" << certAlias
-                                                << ", data=" << dataToProcess.size() << " bytes";
+        if (log().isDebugEnabled()) {
+            qCDebug(log).noquote().nospace() << data->requestId << " <76e305bd> " << type << " sign: cert=" << certAlias
+                                             << ", data=" << dataToProcess.size() << " bytes";
         }
 
         auto signatureValue = signer->sign(dataToProcess, certAlias);
@@ -105,10 +107,11 @@ HttpPromise verify(ApiV2Controller* handler, const T& signer, const HttpDataPtr&
 
         auto dataToProcess = data->request->body();
 
-        if (logger().isDebugEnabled()) {
-            qCDebug(logger).noquote().nospace() << "<fe08e507> Verify " << type << " sign: cert=" << certAlias
-                                                << ", signature=" << dataToProcess.size() << " bytes"
-                                                << ", data=" << dataToProcess.size() << " bytes";
+        if (log().isDebugEnabled()) {
+            qCDebug(log).noquote().nospace()
+                << data->requestId << " <fe08e507> Verify " << type << " sign: cert=" << certAlias
+                << ", signature=" << dataToProcess.size() << " bytes"
+                << ", data=" << dataToProcess.size() << " bytes";
         }
 
         auto valid = signer->verify(dataToProcess, signature, certAlias);

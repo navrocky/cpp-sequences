@@ -5,6 +5,7 @@
 #include <QLocale>
 #include <QLoggingCategory>
 #include <QTranslator>
+#include <QUuid>
 
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wdeprecated-declarations"
@@ -21,8 +22,16 @@
 #include <lib/crypto/cryptopro/provider.h>
 #endif
 
+#include "../config.h"
+#include "common/banner.h"
+#include "common/config_loader.h"
+#include "common/graceful_shutdown.h"
+#include "common/options.h"
 #include "common/request_handler.h"
-
+#include "common/system_signal_handler.h"
+#include "configuration/http_server.h"
+#include "configuration/logger.h"
+#include "configuration/telemetry.h"
 #include "controllers/api_v2_controller.h"
 #include "controllers/healthcheck_controller.h"
 #include "controllers/main_page_controller.h"
@@ -31,19 +40,11 @@
 #include "controllers/debug_controller.h"
 #endif
 
-#include "../config.h"
-#include "banner.h"
-#include "config_loader.h"
-#include "graceful_shutdown.h"
-#include "options.h"
-#include "system_signal_handler.h"
-#include "telemetry.h"
-
 using namespace std;
 using namespace Core;
 
 namespace {
-Q_LOGGING_CATEGORY(logger, "main")
+Q_LOGGING_CATEGORY(log, "Main")
 }
 
 Crypto::ProviderPtr buildProvider(const Options& opts, const Config& config, const Crypto::ProviderFactory& providers)
@@ -51,7 +52,7 @@ Crypto::ProviderPtr buildProvider(const Options& opts, const Config& config, con
     auto providerName = opts.require<QString>("provider");
     auto providerConfig = config[providerName].toMap();
     auto provider = providers.build(providerName, providerConfig);
-    qCInfo(logger) << "<697f3598> Use crypto provider:" << providerName;
+    qCInfo(log) << "<697f3598> Use crypto provider:" << providerName;
     return provider;
 }
 
@@ -67,6 +68,7 @@ QString getAppVersion()
 
 int main(int argc, char* argv[])
 {
+    Configuration::Logger loggerConfiguration;
     try {
         QCoreApplication app(argc, argv);
         QCoreApplication::setApplicationName("Signer");
@@ -100,6 +102,8 @@ int main(int argc, char* argv[])
         Config config = loadConfig(parser.value(configOption));
         Options opts("SIGNER_", config);
 
+        loggerConfiguration.applyConfig(opts);
+
         Crypto::ProviderFactory providers;
         providers.reg<Crypto::OpenSSL::Provider>();
 #ifdef USE_CRYPTOPRO
@@ -108,44 +112,37 @@ int main(int argc, char* argv[])
 
         auto provider = buildProvider(opts, config, providers);
 
-        auto port = opts.getOrDefault("port", 8505);
+        Configuration::Telemetry telemetryConfiguration;
 
-        HttpServerConfig serverConfig;
-        serverConfig.port = port;
-        serverConfig.requestTimeout = 20;
-        serverConfig.verbosity = HttpServerConfig::Verbose::Info;
+        auto requestHandler = std::make_shared<RequestHandler>();
 
-        TelemetryConfiguration telemetryConfiguration;
-
-        RequestHandler requestHandler;
-
-        HealthcheckController healthcheckController(&requestHandler);
-        MainPageController mainPageController(&requestHandler);
-        ApiV2Controller apiV2Controller(provider, &requestHandler);
+        HealthcheckController healthcheckController(requestHandler);
+        MainPageController mainPageController(requestHandler);
+        ApiV2Controller apiV2Controller(provider, requestHandler);
 #ifdef USE_DEBUG_TOOLS
-        DebugController debugController(&requestHandler);
+        DebugController debugController(requestHandler);
 #endif
 
         telemetryConfiguration.configureRequestHandler(requestHandler);
 
-        HttpServer server(serverConfig, &requestHandler);
-        if (!server.listen())
-            throw Core::Exception(QString("<0499f9b8> Cannot start server on port: %1").arg(port));
+        Configuration::HttpServer serverConfiguration(opts, requestHandler);
 
         SystemSignalHandler signalHandler(SystemSignalHandler::Term | SystemSignalHandler::Int);
-        GracefulShutdown gracefulShutdown(server, requestHandler, opts.getOrDefault("shutdownTimeout", 10000));
+
+        GracefulShutdown gracefulShutdown(
+            serverConfiguration.getServer(), requestHandler, opts.getOrDefault("shutdownTimeout", 10000));
         QObject::connect(&signalHandler, &SystemSignalHandler::onSignal, &gracefulShutdown,
             [&gracefulShutdown]() { gracefulShutdown.shutdown(); });
 
-        qCInfo(logger) << "<a2518af6> Signer listening on port:" << port;
+        qCInfo(log) << "<a2518af6> Signer listening on port:" << serverConfiguration.getPort();
 
         int result = app.exec();
 
-        qCInfo(logger) << "<421f55d8> Application exited with code:" << result;
+        qCInfo(log) << "<421f55d8> Application exited with code:" << result;
 
         return result;
     } catch (const std::exception& e) {
-        qCCritical(logger) << "<e1999c7f> Application terminated with error:" << e.what();
+        qCCritical(log) << "<e1999c7f> Application terminated with error:" << e.what();
         return 1;
     }
 }

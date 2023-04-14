@@ -3,11 +3,14 @@
 #include <QLoggingCategory>
 #include <QTimer>
 
+#include <common/request_handler.h>
+
 namespace {
 Q_LOGGING_CATEGORY(log, "GracefulShutdown")
 }
 
-GracefulShutdown::GracefulShutdown(HttpServer& httpServer, const RequestHandler& requestHandler, int timeoutInMs)
+GracefulShutdown::GracefulShutdown(
+    const std::shared_ptr<HttpServer>& httpServer, const RequestHandlerPtr& requestHandler, int timeoutInMs)
     : httpServer(httpServer)
     , requestHandler(requestHandler)
     , shutdownActive(false)
@@ -15,21 +18,21 @@ GracefulShutdown::GracefulShutdown(HttpServer& httpServer, const RequestHandler&
     , timeoutInMs(timeoutInMs)
 {
     connect(
-        &requestHandler, &RequestHandler::requestsInFlightChanged, this, &GracefulShutdown::onRequestsInFlightChanged);
+        requestHandler.get(), &RequestHandler::requestsInFlightChanged, this, &GracefulShutdown::onRequestsInFlightChanged);
 }
 
 void GracefulShutdown::shutdown()
 {
     auto prev = shutdownActive.exchange(true);
     if (prev) {
-        qCInfo(log) << "Already in terminating state";
+        qCWarning(log) << "Already in terminating state";
         return;
     }
 
     QTimer::singleShot(timeoutInMs, this, &GracefulShutdown::closeByTimeout);
 
-    qCInfo(log) << "<139758e4> Close HTTP server";
-    httpServer.close();
+    qCDebug(log) << "<139758e4> Close HTTP server";
+    httpServer->close();
 
     if (requestsInFlight == 0) {
         close();

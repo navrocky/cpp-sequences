@@ -43,6 +43,13 @@
     </message>
 </context>
 <context>
+    <name>HttpController</name>
+    <message>
+        <source>Error</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>MainPageController</name>
     <message>
         <source>This is a cryptographic service with the following features:</source>

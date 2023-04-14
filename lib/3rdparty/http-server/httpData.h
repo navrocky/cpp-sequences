@@ -14,6 +14,7 @@ class HttpResponse;
 
 struct HTTPSERVER_EXPORT HttpData
 {
+    QString requestId;
     HttpRequest *request;
     HttpResponse *response;
     std::unordered_map<QString, QVariant> state;

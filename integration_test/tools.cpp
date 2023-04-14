@@ -3,11 +3,12 @@
 #include <QElapsedTimer>
 #include <QNetworkReply>
 
+using namespace std;
 using namespace QtPromise;
 
 bool getEnvVar(const char* name, QVariant& out)
 {
-    auto v = std::getenv(name);
+    auto v = getenv(name);
     if (!v)
         return false;
     out = QString::fromLocal8Bit(v);
@@ -21,7 +22,7 @@ QString getResourceFilePath(const QString& name) { return QString::fromLocal8Bit
 
 static const QString baseUrl = "http://localhost:9000";
 
-void runWithApp(const std::function<void()>& initBlock)
+void runWithApp(const function<void()>& initBlock)
 {
     int argc = 0;
     QCoreApplication app(argc, nullptr);
@@ -38,15 +39,10 @@ void waitForSignerIsUp(int timeout, QNetworkAccessManager& manager)
             throw Core::Exception("<ae3b989a> Signer starting timeout");
 
         QNetworkRequest request(QUrl(baseUrl + "/healthcheck"));
-        auto reply = manager.get(request);
+        auto reply = await(makePromise(manager.get(request)), timeout);
 
-        success = waitFor(QtPromise::connect(reply, &QNetworkReply::finished)
-                              .then([reply]() {
-                                  auto status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-                                  return reply->error() == QNetworkReply::NoError && status == 200;
-                              })
-                              .fail([]() { return false; }),
-            timeout);
+        auto status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        success = reply->error() == QNetworkReply::NoError && status == 200;
 
         if (!success) {
             QtPromise::resolve().delay(100).wait();
@@ -56,9 +52,9 @@ void waitForSignerIsUp(int timeout, QNetworkAccessManager& manager)
     }
 }
 
-std::shared_ptr<SignerRunContext> runSigner(QNetworkAccessManager& manager, int shutdownTimeout)
+shared_ptr<SignerRunContext> runSigner(QNetworkAccessManager& manager, int shutdownTimeout)
 {
-    auto proc = std::make_shared<QProcess>();
+    auto proc = make_shared<QProcess>();
 
     auto signerBinary = requireEnv<QString>("SIGNER_BINARY");
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
@@ -68,11 +64,15 @@ std::shared_ptr<SignerRunContext> runSigner(QNetworkAccessManager& manager, int 
     auto args = QStringList() << "-c" << getResourceFilePath("config.yml");
     proc->start(signerBinary, args);
 
-    waitFor(QtPromise::connect(proc.get(), &QProcess::started, &QProcess::errorOccurred));
+    await(QtPromise::connect(proc.get(), &QProcess::started, &QProcess::errorOccurred));
+    try {
+        waitForSignerIsUp(10000, manager);
+    } catch (...) {
+        qCritical() << "<11b8c9cb> stdout: " << proc->readAllStandardOutput();
+        qCritical() << "<7c4d8c33> stderr: " << proc->readAllStandardError();
+    }
 
-    waitForSignerIsUp(10000, manager);
-
-    return std::shared_ptr<SignerRunContext>(new SignerRunContext {
+    return shared_ptr<SignerRunContext>(new SignerRunContext {
         baseUrl, proc, QPromise<ProcessResult>([proc](const QPromiseResolve<ProcessResult>& resolve) {
             void (QProcess::*finished)(int, QProcess::ExitStatus) = &QProcess::finished;
             QObject::connect(proc.get(), finished, [resolve, proc](int exitCode, QProcess::ExitStatus exitStatus) {
@@ -83,4 +83,24 @@ std::shared_ptr<SignerRunContext> runSigner(QNetworkAccessManager& manager, int 
         }) });
 }
 
-void pause(int ms) { waitFor(QtPromise::resolve(true).delay(ms)); }
+void pause(int ms) { await(QtPromise::resolve(true).delay(ms)); }
+
+QPromise<QNetworkReply*> makePromise(QNetworkReply* reply)
+{
+    return QPromise<QNetworkReply*>([reply](const QPromiseResolve<QNetworkReply*>& resolve) {
+        QObject::connect(reply, &QNetworkReply::finished, [resolve, reply]() { resolve(reply); });
+    });
+}
+
+QNetworkReply* checkForSuccess(QNetworkReply* finishedReply)
+{
+    if (finishedReply->error() != QNetworkReply::NoError)
+        throw Core::Exception(
+            QString("<262dff91> Http request finished with error: %1").arg(finishedReply->errorString()));
+    auto status = finishedReply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+    if (status != 200)
+        throw Core::Exception(QString("<4b04a815> Http request finished with status: %1").arg(status));
+    return finishedReply;
+}
+
+QNetworkReply* awaitAndCheckForSuccess(QNetworkReply* reply) { return checkForSuccess(await(makePromise(reply))); }

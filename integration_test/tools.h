@@ -34,7 +34,7 @@ template <typename T> T requireEnv(const char* name)
         throw Core::Exception(QString("<557306b8> Env variable required: %1").arg(name));
 }
 
-template <typename T> T waitFor(const QtPromise::QPromise<T>& promise, int timeout = 10000)
+template <typename T> T await(const QtPromise::QPromise<T>& promise, int timeout = 10000)
 {
     T result;
     std::string errorMessage;
@@ -86,3 +86,10 @@ void runWithApp(const std::function<void()>& initBlock);
 std::shared_ptr<SignerRunContext> runSigner(QNetworkAccessManager& manager, int shutdownTimeout = 1000);
 
 void pause(int ms);
+
+using QNetworkReplyPtr = std::shared_ptr<QNetworkReply>;
+
+QtPromise::QPromise<QNetworkReply*> makePromise(QNetworkReply* reply);
+
+QNetworkReply* checkForSuccess(QNetworkReply* finishedReply);
+QNetworkReply* awaitAndCheckForSuccess(QNetworkReply* reply);

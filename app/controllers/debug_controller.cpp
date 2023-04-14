@@ -2,7 +2,7 @@
 
 #include <lib/core/exception.h>
 
-DebugController::DebugController(RequestHandler* requestHandler, QObject* parent)
+DebugController::DebugController(const RequestHandlerPtr& requestHandler, QObject* parent)
     : HttpController(requestHandler, parent)
 {
     addRoute(Method::GET, "^/debug/long_request$", this, &DebugController::longRequest);

@@ -1,10 +1,31 @@
 #include "http_controller.h"
 
+#include <QLoggingCategory>
 #include <QtConcurrent>
 
 #include <lib/core/exception.h>
 
-HttpController::HttpController(RequestHandler* requestHandler, QObject* parent)
+#include "request_handler.h"
+
+class HttpControllerException : public QException {
+public:
+    HttpControllerException(const std::string& msg)
+        : msg(msg)
+    {
+    }
+    const char* what() const noexcept override { return msg.c_str(); }
+    void raise() const override { throw *this; }
+    QException* clone() const override { return new HttpControllerException(msg); }
+
+private:
+    std::string msg;
+};
+
+namespace {
+Q_LOGGING_CATEGORY(log, "HttpController")
+}
+
+HttpController::HttpController(const RequestHandlerPtr& requestHandler, QObject* parent)
     : QObject(parent)
     , requestHandler(requestHandler)
 {
@@ -20,25 +41,11 @@ QString HttpController::requireParameter(const HttpDataPtr& data, const QString&
 
 HttpPromise HttpController::handleAsync(HttpDataPtr data, const std::function<HttpDataPtr()>& block)
 {
-    static QRegularExpression re("\\s*<([0-9a-f]+)>\\s*");
     return QtPromise::resolve(QtConcurrent::run([data, block]() {
         try {
             return block();
         } catch (const std::exception& e) {
-            auto message = QString::fromUtf8(e.what());
-            QString uid;
-
-            auto match = re.match(message);
-            if (match.hasMatch()) {
-                uid = match.captured(1);
-                message.remove(match.capturedStart(0), match.capturedLength(0));
-            }
-
-            QJsonObject o;
-            o["error"] = message;
-            o["error_uid"] = uid;
-            data->response->setStatus(HttpStatus::InternalServerError, QJsonDocument(o));
-            return data;
+            throw HttpControllerException(e.what());
         }
     }));
 }
@@ -63,12 +70,28 @@ void HttpController::addRoute(Method method, QString pathRx, std::function<HttpP
 {
     QString m;
     switch (method) {
-    case Method::GET:
-        m = "GET";
-        break;
-    case Method::POST:
-        m = "POST";
-        break;
+        case Method::GET:
+            m = "GET";
+            break;
+        case Method::POST:
+            m = "POST";
+            break;
     }
-    requestHandler->addRoute(m, pathRx, handler);
+    requestHandler->addRoute(m, pathRx, [handler, this](HttpDataPtr data) {
+        try {
+            return handler(data).fail([data, this](const std::exception& e) { return handleError(data, e); });
+        } catch (const std::exception& e) {
+            return handleError(data, e);
+        }
+    });
+}
+
+HttpPromise HttpController::handleError(HttpDataPtr data, const std::exception& e)
+{
+    qCCritical(log).noquote() << data->requestId << e.what();
+
+    QStringList sl;
+    sl << "<p>" << e.what() << "</p>";
+    data->response->setStatus(HttpStatus::InternalServerError, renderStatusPage(tr("Error"), sl.join("")), "text/html");
+    return HttpPromise::resolve(data);
 }

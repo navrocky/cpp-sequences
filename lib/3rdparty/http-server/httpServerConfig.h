@@ -5,6 +5,7 @@
 
 #include "util.h"
 
+class HttpRequest;
 
 struct HTTPSERVER_EXPORT HttpServerConfig
 {
@@ -55,6 +56,8 @@ struct HTTPSERVER_EXPORT HttpServerConfig
 
     std::map<HttpStatus, QString> errorDocumentMap;
     int errorDocumentCacheTime = 60 * 60 * 24; // 1 day cache time
+
+    std::function<QString(HttpRequest*)> requestIdGenerator;
 
     HttpServerConfig() {}
 };

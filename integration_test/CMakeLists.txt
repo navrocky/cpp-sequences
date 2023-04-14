@@ -8,6 +8,7 @@ set(SOURCES
     main.cpp
     tools.h
     tools.cpp
+    tests/logging_test.cpp
     tests/gracefull_shutdown_test.cpp
 )
 

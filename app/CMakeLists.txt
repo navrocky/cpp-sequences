@@ -20,22 +20,28 @@ include_directories(${CMAKE_CURRENT_SOURCE_DIR})
 
 set(SOURCES
     main.cpp
-    config_loader.h
-    config_loader.cpp
-    options.h
-    options.cpp
-    banner.h
-    banner.cpp
-    telemetry.h
-    telemetry.cpp
-    system_signal_handler.h
-    system_signal_handler.cpp
-    graceful_shutdown.h
-    graceful_shutdown.cpp
+    common/config_loader.h
+    common/config_loader.cpp
+    common/options.h
+    common/options.cpp
+    common/banner.h
+    common/banner.cpp
+    common/system_signal_handler.h
+    common/system_signal_handler.cpp
+    common/graceful_shutdown.h
+    common/graceful_shutdown.cpp
     common/request_handler.h
     common/request_handler.cpp
     common/http_controller.h
     common/http_controller.cpp
+    common/api_controller.h
+    common/api_controller.cpp
+    configuration/logger.h
+    configuration/logger.cpp
+    configuration/telemetry.h
+    configuration/telemetry.cpp
+    configuration/http_server.h
+    configuration/http_server.cpp
     controllers/main_page_controller.h
     controllers/main_page_controller.cpp
     controllers/api_v2_controller.h
@@ -49,6 +55,7 @@ set(DEPS
     yaml-cpp
     http-server
     telemetry-core
+    signer-logger
 )
 
 if(USE_CRYPTOPRO)
