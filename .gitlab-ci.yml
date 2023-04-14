@@ -230,6 +230,8 @@ deploy:readme:
     HARBOR_REGISTRY: rnds.harbor.rnds.pro
     HARBOR_PROJECT: rnds
     HARBOR_REPOSITORY: signer-cpp
+  before_script:
+    - unset RNDS_DOCKER_AUTH
   only:
     - master
 
