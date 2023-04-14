@@ -15,6 +15,9 @@ public:
 
     /// @brief Получение класса, отвечающего за вычисление CMS подписи
     virtual CMSSignerPtr getCMSSigner() const = 0;
+
+    /// @brief Получение класса, отвечающего за получение информации о сертификате
+    virtual CertInfoFetcherPtr getCertInfoFetcher() const = 0;
 };
 
 }

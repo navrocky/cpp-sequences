@@ -10,7 +10,8 @@ namespace Crypto {
 
 class ProviderFactory {
 public:
-    template <typename T> void reg()
+    template <typename T>
+    void reg()
     {
         std::string name = T::name().toStdString();
         providers[name] = [](const Core::Config& config) { return std::make_shared<const T>(config); };

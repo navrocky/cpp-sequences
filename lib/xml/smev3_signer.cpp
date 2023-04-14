@@ -18,8 +18,8 @@ QByteArray Smev3Signer::sign(const QByteArray& xml, const QString& references, c
     auto elem = doc.findElementById(references);
     auto canonicalized = doc.canonicalize(*elem);
     auto toSign = Smev3Transform().transform(canonicalized.toUtf8());
-    
-    throw Core::Exception("<4da69b3e> Not implemented");
+
+    throw Core::TODOException("<4da69b3e>");
 }
 
 }

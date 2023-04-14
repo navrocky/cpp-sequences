@@ -14,7 +14,7 @@ namespace Impl {
 
 namespace {
 
-char* getHashOidByKeyOid(char* keyOid)
+const char* getHashOidByKeyOid(const char* keyOid)
 {
     if (strcmp(keyOid, szOID_CP_GOST_R3410EL) == 0)
         return szOID_CP_GOST_R3411;
@@ -24,12 +24,13 @@ char* getHashOidByKeyOid(char* keyOid)
         return szOID_CP_GOST_R3411_12_512;
     if (strcmp(keyOid, szOID_RSA_RSA) == 0)
         return "2.16.840.1.101.3.4.2.1";
-    throw Core::Exception(QString("<89cd0fe4> Unsupported key algorithm: %1").arg(keyOid));
+    throw Core::Exception(
+        Core::StdError::IllegalArgument, QString("<89cd0fe4> Unsupported key algorithm: %1").arg(keyOid));
 }
 
 Wrapper<PCCERT_CONTEXT> createCertContext(const ConfigPtr& config, const QString& certAlias)
 {
-    auto prov = createContext(config, certAlias);
+    auto prov = createProvider(config, certAlias);
     HCRYPTKEY hKey;
     if (!CryptGetUserKey(*prov, AT_SIGNATURE, &hKey))
         throw CPCSPException("<f9b86ae1>");
@@ -49,7 +50,7 @@ Wrapper<PCCERT_CONTEXT> createCertContext(const ConfigPtr& config, const QString
     if (!certCtxPtr)
         throw CPCSPException("<303380c9>");
 
-    auto certCtx = wrap(certCtxPtr, [](PCCERT_CONTEXT ctx) { CertFreeCertificateContext(ctx); });
+    auto certCtx = wrap(certCtxPtr, [](auto ctx) { CertFreeCertificateContext(ctx); });
 
     CERT_KEY_CONTEXT privateKeyInfo;
     memset(&privateKeyInfo, 0, sizeof(CERT_KEY_CONTEXT));
@@ -84,7 +85,7 @@ Data CMSSigner::sign(const Data& data, const QString& certAlias) const
 
     stSignMessagePara.pSigningCert = *certCtx;
     stSignMessagePara.HashAlgorithm.pszObjId
-        = getHashOidByKeyOid(pCertCtx->pCertInfo->SubjectPublicKeyInfo.Algorithm.pszObjId);
+        = (char*)getHashOidByKeyOid(pCertCtx->pCertInfo->SubjectPublicKeyInfo.Algorithm.pszObjId);
     stSignMessagePara.rgpMsgCert = &pCertCtx;
     stSignMessagePara.cMsgCert = 1;
 

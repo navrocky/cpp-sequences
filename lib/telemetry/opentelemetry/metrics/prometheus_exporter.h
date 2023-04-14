@@ -5,12 +5,10 @@
 namespace OpenTelemetry {
 namespace Metrics {
 
-class PrometheusExporter
-{
+class PrometheusExporter {
 public:
     virtual QString getMetricsAsText() = 0;
 };
 
 }
 }
-

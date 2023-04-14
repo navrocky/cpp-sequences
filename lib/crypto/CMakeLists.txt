@@ -13,11 +13,11 @@ set(SOURCES
     provider_factory.h
     provider_factory.cpp
     provider.h
-    provider.cpp
     signer.h
     cms_signer.h
     digest.h
     digest.cpp
+    cert_info_fetcher.h
     openssl/provider.h
     openssl/provider.cpp
 )

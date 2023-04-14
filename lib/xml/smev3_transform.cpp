@@ -133,15 +133,15 @@ ParsedName parseFullName(const QString& fullName)
     auto parts = fullName.split(":");
     ParsedName result;
     switch (parts.length()) {
-    case 1:
-        result.localName = fullName;
-        break;
-    case 2:
-        result.prefix = parts[0];
-        result.localName = parts[1];
-        break;
-    default:
-        throw Core::Exception("<e35691e0> Invalid fullname format");
+        case 1:
+            result.localName = fullName;
+            break;
+        case 2:
+            result.prefix = parts[0];
+            result.localName = parts[1];
+            break;
+        default:
+            throw Core::Exception(Core::StdError::InternalError, "<e35691e0> Invalid fullname format");
     }
     return result;
 }
@@ -151,11 +151,11 @@ int getNsPrefixNumber(const QString& ns)
     static const QRegularExpression re("^ns(\\d+)$");
     auto m = re.match(ns);
     if (!m.hasMatch())
-        throw Core::Exception("<c953f9c8> Invalid format of numbered namespace prefix");
+        throw Core::Exception(Core::StdError::InternalError, "<c953f9c8> Invalid format of numbered namespace prefix");
     bool ok;
     int result = m.captured(1).toInt(&ok);
     if (!ok)
-        throw Core::Exception("<929ad932>");
+        throw Core::Exception(Core::StdError::InternalError, "<929ad932>");
     return result;
 }
 
@@ -236,27 +236,28 @@ void TransformationProcess::processNode()
     auto content = xmlTextReaderConstValue(reader);
 
     switch (type) {
-    case XML_READER_TYPE_ELEMENT:
-        processElement();
-        break;
-    case XML_READER_TYPE_END_ELEMENT:
-        writer->writeElementEnd();
-        onElementEnd();
-        break;
-    case XML_READER_TYPE_TEXT: {
-        auto escaped = escapeText(QString::fromUtf8(reinterpret_cast<const char*>(content)));
-        writer->writeText(escaped);
-        break;
-    }
-    case XML_READER_TYPE_CDATA:
-        writer->writeCData(String(content).toQString());
-        break;
-    case XML_READER_TYPE_SIGNIFICANT_WHITESPACE:
-    case XML_READER_TYPE_COMMENT:
-        // skip spaces and comments
-        break;
-    default:
-        throw Core::Exception(QString("<98ce5ace> Unsupported node type: %1").arg(type));
+        case XML_READER_TYPE_ELEMENT:
+            processElement();
+            break;
+        case XML_READER_TYPE_END_ELEMENT:
+            writer->writeElementEnd();
+            onElementEnd();
+            break;
+        case XML_READER_TYPE_TEXT: {
+            auto escaped = escapeText(QString::fromUtf8(reinterpret_cast<const char*>(content)));
+            writer->writeText(escaped);
+            break;
+        }
+        case XML_READER_TYPE_CDATA:
+            writer->writeCData(String(content).toQString());
+            break;
+        case XML_READER_TYPE_SIGNIFICANT_WHITESPACE:
+        case XML_READER_TYPE_COMMENT:
+            // skip spaces and comments
+            break;
+        default:
+            throw Core::Exception(
+                Core::StdError::IllegalArgument, QString("<98ce5ace> Unsupported node type: %1").arg(type));
     }
 }
 

@@ -35,7 +35,7 @@ HttpServer::HttpServer(const Options& opts, const RequestHandlerPtr& requestHand
 
     server = std::make_shared<::HttpServer>(serverConfig, requestHandler.get());
     if (!server->listen())
-        throw Core::Exception(QString("<0499f9b8> Cannot start server on port: %1").arg(port));
+        throw Core::InternalErrorException(QString("<0499f9b8> Cannot start server on port: %1").arg(port));
 }
 
 }

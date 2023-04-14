@@ -16,6 +16,7 @@ public:
     DigestPtr getDigest() const override;
     SignerPtr getSigner() const override;
     CMSSignerPtr getCMSSigner() const override;
+    CertInfoFetcherPtr getCertInfoFetcher() const override;
 };
 
 }

@@ -88,7 +88,8 @@ QString getColoredString(Qt::GlobalColor color, const QString& s)
         case Qt::darkYellow:
             return colorBegin("33") + s + colorEnd;
         default:
-            throw Core::Exception(QString("<a139fc87> Unsupported color code: %1").arg(color));
+            throw Core::Exception(
+                Core::StdError::InternalError, QString("<a139fc87> Unsupported color code: %1").arg(color));
     }
 }
 
@@ -103,7 +104,7 @@ std::ostream& getStreamForLevel(QtMsgType level)
         case QtCriticalMsg:
             return std::cerr;
         default:
-            throw Core::Exception("<997eb461>");
+            throw Core::Exception(Core::StdError::InternalError, "<997eb461>");
     }
 }
 
@@ -114,7 +115,7 @@ ConsoleAppender::ConsoleAppender(const MessageFormatterPtr& formatter)
 {
 }
 
-void ConsoleAppender::append(const Message &msg)
+void ConsoleAppender::append(const Message& msg)
 {
     auto blocks = formatter->formatMessage(msg);
     std::ostream& s = getStreamForLevel(msg.level);

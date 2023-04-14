@@ -90,7 +90,7 @@ void Provider::configureAggregation(
             std::make_unique<sdk::MeterSelector>(d->appName.toStdString(), d->version.toStdString(), ""),
             std::make_unique<sdk::View>("custom_boundaries", "", sdk::AggregationType::kHistogram, config));
     } else {
-        throw Core::Exception("<50c4113b> Unsupported type of aggregation");
+        throw Core::Exception(Core::StdError::IllegalArgument, "<50c4113b> Unsupported type of aggregation");
     }
 }
 

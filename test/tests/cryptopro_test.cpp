@@ -4,6 +4,8 @@
 #include <test/tools.h>
 
 #include <lib/core/config.h>
+#include <lib/core/exception.h>
+#include <lib/crypto/cert_info_fetcher.h>
 #include <lib/crypto/cms_signer.h>
 #include <lib/crypto/cryptopro/provider.h>
 #include <lib/crypto/digest.h>
@@ -14,6 +16,7 @@ using namespace Catch;
 
 static const QString STORE = "HDIMAGE";
 static const QString KEY_ALIAS_GOST_256 = "test_gost12_256";
+static const QString CERT_ALIAS_GOST_256_IN_STORE = "test_gost12_256_in_store";
 static const QString KEY_ALIAS_GOST_512 = "test_gost12_512";
 static const QString KEY_ALIAS_RSA_2048 = "test_rsa_2048";
 static const QString KEY_ALIAS_RSA_4096 = "test_rsa_4096";
@@ -39,8 +42,24 @@ Core::Config createConfig()
 
     config["keys"] = keys;
 
+    QList<QVariant> certs;
+
+    Core::Config cert;
+    cert["name"] = CERT_ALIAS_GOST_256_IN_STORE;
+    cert["serial"] = "7C05304740FF3C170AFC9B108D62BDC16F624AD0";
+    certs.append(cert);
+
+    Core::Config certStore;
+    certStore["name"] = "my";
+    certStore["type"] = "user";
+    certStore["certs"] = certs;
+
+    config["certStore"] = certStore;
+
     return config;
 }
+
+TEST_CASE("cons", "[cryptopro]") { REQUIRE(Core::StdError::InternalError == "INTERNAL_ERROR"); }
 
 TEST_CASE("Calc hash", "[cryptopro]")
 {
@@ -119,4 +138,24 @@ TEST_CASE("Sign CMS", "[cryptopro]")
     test("GOST 2012-512", 1334, KEY_ALIAS_GOST_512);
     test("RSA-2048", 1356, KEY_ALIAS_RSA_2048);
     test("RSA-4096", 2124, KEY_ALIAS_RSA_4096);
+}
+
+TEST_CASE("Get certificate body", "[cryptopro]")
+{
+    auto config = createConfig();
+    auto infoFetcher = Crypto::CryptoPro::Provider(config).getCertInfoFetcher();
+    auto certBody = infoFetcher->getBody(KEY_ALIAS_GOST_256);
+    REQUIRE(certBody.size() == 493);
+
+    auto certBody2 = infoFetcher->getBody(CERT_ALIAS_GOST_256_IN_STORE);
+    REQUIRE(certBody2 == certBody);
+}
+
+TEST_CASE("Verify signature with cert from cert store", "[cryptopro]")
+{
+    auto config = createConfig();
+    auto signer = Crypto::CryptoPro::Provider(config).getSigner();
+    auto data = readResource("smev3_data.xml");
+    auto signature = signer->sign(data, KEY_ALIAS_GOST_256);
+    REQUIRE(signer->verify(data, signature, CERT_ALIAS_GOST_256_IN_STORE));
 }

@@ -7,20 +7,6 @@
 
 #include "request_handler.h"
 
-class HttpControllerException : public QException {
-public:
-    HttpControllerException(const std::string& msg)
-        : msg(msg)
-    {
-    }
-    const char* what() const noexcept override { return msg.c_str(); }
-    void raise() const override { throw *this; }
-    QException* clone() const override { return new HttpControllerException(msg); }
-
-private:
-    std::string msg;
-};
-
 namespace {
 Q_LOGGING_CATEGORY(log, "HttpController")
 }
@@ -35,7 +21,8 @@ QString HttpController::requireParameter(const HttpDataPtr& data, const QString&
 {
     auto algorithmName = data->request->parameter(parameterName);
     if (algorithmName.isEmpty())
-        throw Core::Exception(QObject::tr("<4939e784> \"%1\" parameter required").arg(parameterName));
+        throw Core::Exception(
+            Core::StdError::ArgumentRequired, QObject::tr("<4939e784> \"%1\" parameter required").arg(parameterName));
     return algorithmName;
 }
 
@@ -44,8 +31,10 @@ HttpPromise HttpController::handleAsync(HttpDataPtr data, const std::function<Ht
     return QtPromise::resolve(QtConcurrent::run([data, block]() {
         try {
             return block();
+        } catch (const Core::Exception& e) {
+            throw;
         } catch (const std::exception& e) {
-            throw HttpControllerException(e.what());
+            throw Core::InternalErrorException(e.what());
         }
     }));
 }

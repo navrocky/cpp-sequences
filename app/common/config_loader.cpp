@@ -36,7 +36,7 @@ QVariant convertScalar(const YAML::Node& node)
         // ${vault://secret/jigner#user:-admin}
         return QString::fromStdString(s);
     } else {
-        throw Core::Exception("<cb71f574> Unknown scalar node type");
+        throw Core::IllegalArgumentException("<cb71f574> Unknown scalar node type");
     }
 }
 
@@ -51,17 +51,17 @@ QVariant convertNode(const YAML::Node& node)
     } else if (node.IsNull()) {
         return QVariant();
     } else {
-        throw Core::Exception("<cbe5c6e1>");
+        throw Core::InternalErrorException("<cbe5c6e1>");
     }
 }
 
 Core::Config loadConfig(const QString& fileName)
 {
     if (!QFile(fileName).exists())
-        throw Core::Exception(QString("<3a311930> Config file not found: %1").arg(fileName));
+        throw Core::InternalErrorException(QString("<3a311930> Config file not found: %1").arg(fileName));
     auto config = YAML::LoadFile(fileName.toLocal8Bit().toStdString());
     auto result = convertNode(config);
     if (result.type() != QVariant::Map)
-        throw Core::Exception("<717669a5> Root of config is not an object");
+        throw Core::InternalErrorException("<717669a5> Root of config is not an object");
     return result.toMap();
 }

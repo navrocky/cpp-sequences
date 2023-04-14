@@ -1,9 +1,9 @@
 #include "tools.h"
 
+#include <QDebug>
 #include <QTextCodec>
 
 #include <cpcsp/CSP_WinDef.h>
-#include <cpcsp/WinCryptEx.h>
 
 #include <lib/core/finalize.h>
 
@@ -23,8 +23,13 @@ QString getLastErrorMsg()
     return codec->toUnicode((const char*)lpMsgBuf).trimmed();
 }
 
+CPCSPException::CPCSPException(const QString& type, const QString& msg)
+    : Core::Exception(type, QString("%1: %2 (%3)").arg(msg, getLastErrorMsg()).arg(GetLastError()))
+{
+}
+
 CPCSPException::CPCSPException(const QString& msg)
-    : Core::Exception(QString("%1: %2 (%3)").arg(msg, getLastErrorMsg()).arg(GetLastError()))
+    : CPCSPException(Core::StdError::InternalError, msg)
 {
 }
 
@@ -33,21 +38,80 @@ QString getContainerName(const QString& keyStore, const QString& certAlias)
     return QString("\\\\.\\%1\\%2").arg(keyStore, certAlias);
 }
 
-Wrapper<HCRYPTPROV> createContext(const ConfigPtr &config, const QString &certAlias)
+PCCERT_CONTEXT findCertBySerial(HCERTSTORE store, const QByteArray& serial)
 {
-    // By now provType seems to be ignored by CryptoPro, so for example we can open a container with GOST_2012_256 keys
-    // by PROV_RSA_AES provider
-    auto provType = PROV_GOST_2012_256;
+    PCCERT_CONTEXT ctx = nullptr;
+    while ((ctx = CertEnumCertificatesInStore(store, ctx))) {
+        auto sn = ctx->pCertInfo->SerialNumber;
+        if (sn.cbData == (DWORD)serial.size() && memcmp(sn.pbData, serial.data(), serial.size()) == 0) {
+            return ctx;
+        }
+    }
+    return nullptr;
+}
 
-    auto key = config->getKey(certAlias);
+Wrapper<PCCERT_CONTEXT> loadCertFromStore(const ConfigPtr& config, const QString& certAlias)
+{
+    if (!config->certStore)
+        return Wrapper<PCCERT_CONTEXT>();
+    auto certStoreConfig = config->certStore;
+
+    auto certConfig = certStoreConfig->findCertByName(certAlias);
+    if (!certConfig)
+        return Wrapper<PCCERT_CONTEXT>();
+
+    DWORD flags = CERT_STORE_OPEN_EXISTING_FLAG | CERT_STORE_READONLY_FLAG;
+    switch (certStoreConfig->type) {
+        case CertStoreType::System:
+            flags |= CERT_SYSTEM_STORE_LOCAL_MACHINE;
+            break;
+        case CertStoreType::User:
+            flags |= CERT_SYSTEM_STORE_CURRENT_USER;
+            break;
+    }
+
+    wchar_t certStoreName[certStoreConfig->name.size() + 1];
+    certStoreName[certStoreConfig->name.size()] = 0;
+    certStoreConfig->name.toWCharArray(certStoreName);
+
+    auto hCertStore = CertOpenStore(CERT_STORE_PROV_SYSTEM, 0, 0, flags, certStoreName);
+    if (hCertStore == 0)
+        throw CPCSPException("<24e56278> Cannot open cert store");
+    auto certStore = wrap(hCertStore, [](auto h) {
+        if (!CertCloseStore(h, 0))
+            throw CPCSPException("<0f6cb170>");
+    });
+
+    auto certCtx = findCertBySerial(hCertStore, certConfig->serial);
+    if (!certCtx)
+        throw Core::NotFoundException(QString("<d102f4a5> Not found cert by serial with name: %1").arg(certAlias));
+    return wrap(certCtx, [certStore](PCCERT_CONTEXT ctx) {
+        if (!CertFreeCertificateContext(ctx))
+            throw CPCSPException("<e5142f7b>");
+    });
+}
+
+Wrapper<HCRYPTPROV> createProvider(const ConfigPtr& config, const QString& certAlias)
+{
+    auto key = config->findKeyByName(certAlias);
 
     HCRYPTPROV hProv;
     auto name = getContainerName(config->keyStore, certAlias).toUtf8();
 
-    if (!CryptAcquireContext(&hProv, name.data(), nullptr, provType, 0))
-        throw CPCSPException("<84a00695> Cannot acquire context");
+    if (!CryptAcquireContext(&hProv, name.data(), nullptr, DefaultProvType, 0)) {
+        QString type = Core::StdError::InternalError;
+        switch (GetLastError()) {
+            case 2148073494:
+                type = Core::StdError::NotFound;
+                break;
+        }
+        throw CPCSPException(type, "<84a00695> Cannot acquire context");
+    }
 
-    auto wrapped = wrap(hProv, [](const auto& h) { CryptReleaseContext(h, 0); });
+    auto wrapped = wrap(hProv, [](const auto& h) {
+        if (!CryptReleaseContext(h, 0))
+            throw CPCSPException("<d7a5e05c>");
+    });
 
     if (key) {
         auto pin = key->pin.toUtf8();
@@ -55,6 +119,18 @@ Wrapper<HCRYPTPROV> createContext(const ConfigPtr &config, const QString &certAl
     }
 
     return wrapped;
+}
+
+Wrapper<HCRYPTPROV> createEmptyProvider()
+{
+    HCRYPTPROV hProv;
+    if (!CryptAcquireContext(&hProv, nullptr, nullptr, DefaultProvType, 0))
+        throw CPCSPException("<4f754ff4> Cannot acquire context");
+
+    return wrap(hProv, [](auto h) {
+        if (!CryptReleaseContext(h, 0))
+            throw CPCSPException("<35b087da>");
+    });
 }
 
 }

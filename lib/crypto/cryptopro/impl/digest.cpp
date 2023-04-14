@@ -47,12 +47,12 @@ Data calcDigestImpl(DWORD provType, ALG_ID algId, const Data& data)
 Data Digest::calc(Crypto::Digest::Algorithm algorithm, const Data& data) const
 {
     switch (algorithm) {
-    case Crypto::Digest::Algorithm::GOST_3411_2012_256:
-        return calcDigestImpl(PROV_GOST_2012_256, CALG_GR3411_2012_256, data);
-    case Crypto::Digest::Algorithm::GOST_3411_2012_512:
-        return calcDigestImpl(PROV_GOST_2012_512, CALG_GR3411_2012_512, data);
-    default:
-        throw Core::Exception("<08b8bf9b> Unsupported algorithm");
+        case Crypto::Digest::Algorithm::GOST_3411_2012_256:
+            return calcDigestImpl(PROV_GOST_2012_256, CALG_GR3411_2012_256, data);
+        case Crypto::Digest::Algorithm::GOST_3411_2012_512:
+            return calcDigestImpl(PROV_GOST_2012_512, CALG_GR3411_2012_512, data);
+        default:
+            throw Core::Exception(Core::StdError::IllegalArgument, "<08b8bf9b> Unsupported algorithm");
     }
 }
 

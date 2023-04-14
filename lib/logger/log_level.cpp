@@ -15,7 +15,7 @@ QtMsgType logLevelFromString(const QString& value)
         return QtWarningMsg;
     if (s == "error")
         return QtCriticalMsg;
-    throw Core::Exception(QString("<539f4995> Unsupported log level: %1").arg(value));
+    throw Core::Exception(Core::StdError::IllegalArgument, QString("<539f4995> Unsupported log level: %1").arg(value));
 }
 
 bool isLevelEnabled(QtMsgType level, QtMsgType currentLogLevel)
@@ -34,7 +34,7 @@ bool isLevelEnabled(QtMsgType level, QtMsgType currentLogLevel)
             return currentLogLevel == QtDebugMsg || currentLogLevel == QtInfoMsg || currentLogLevel == QtWarningMsg
                 || currentLogLevel == QtCriticalMsg || currentLogLevel == QtFatalMsg;
         default:
-            throw Core::Exception("<2e070076>");
+            throw Core::Exception(Core::StdError::InternalError, "<2e070076>");
     }
 }
 

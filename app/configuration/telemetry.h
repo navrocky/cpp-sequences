@@ -10,6 +10,7 @@ public:
     ~Telemetry();
 
     void configureRequestHandler(const RequestHandlerPtr& requestHandler);
+
 private:
     struct Impl;
     Impl* d;

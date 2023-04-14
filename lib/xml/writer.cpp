@@ -28,7 +28,7 @@ void Writer::writeElementStart(const QString& prefix, const QString& nsUri, cons
 void Writer::writeElementEnd()
 {
     if (elementsStack.empty())
-        throw Core::Exception("<a0dfeb9d> There is no started elements");
+        throw Core::Exception(Core::StdError::InternalError, "<a0dfeb9d> There is no started elements");
     closeStartElement();
     auto element = elementsStack.back();
     elementsStack.pop_back();
@@ -38,7 +38,7 @@ void Writer::writeElementEnd()
 void Writer::writeAttribute(const QString& prefix, const QString& nsUri, const QString& name, const QString& value)
 {
     if (!elementOpened)
-        throw Core::Exception("<731d14d3> Cannot write attribute outside element start");
+        throw Core::Exception(Core::StdError::InternalError, "<731d14d3> Cannot write attribute outside element start");
 
     attrs.push_back(Attr(getFullName(prefix, name), value));
 

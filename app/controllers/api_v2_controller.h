@@ -17,6 +17,7 @@ private:
     HttpPromise rawSignVerify(HttpDataPtr data);
     HttpPromise cmsSign(HttpDataPtr data);
     HttpPromise cmsSignVerify(HttpDataPtr data);
+    HttpPromise getCert(HttpDataPtr data);
 
     Crypto::ProviderPtr provider;
 
@@ -25,4 +26,5 @@ private:
     Telemetry::Metrics::CounterPtr<uint64_t> rawSignVerifyRequests;
     Telemetry::Metrics::CounterPtr<uint64_t> cmsSignRequests;
     Telemetry::Metrics::CounterPtr<uint64_t> cmsSignVerifyRequests;
+    Telemetry::Metrics::CounterPtr<uint64_t> getCertRequests;
 };

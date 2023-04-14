@@ -14,7 +14,8 @@ QString getResourceFilePath(const QString& name);
 
 bool getEnvVar(const char* name, QVariant& out);
 
-template <typename T> bool getEnv(const char* name, T& out)
+template <typename T>
+bool getEnv(const char* name, T& out)
 {
     QVariant v;
     if (!getEnvVar(name, v))
@@ -25,16 +26,19 @@ template <typename T> bool getEnv(const char* name, T& out)
     return true;
 }
 
-template <typename T> T requireEnv(const char* name)
+template <typename T>
+T requireEnv(const char* name)
 {
     T v;
     if (getEnv(name, v))
         return v;
     else
-        throw Core::Exception(QString("<557306b8> Env variable required: %1").arg(name));
+        throw Core::Exception(
+            Core::StdError::ArgumentRequired, QString("<557306b8> Env variable required: %1").arg(name));
 }
 
-template <typename T> T await(const QtPromise::QPromise<T>& promise, int timeout = 10000)
+template <typename T>
+T await(const QtPromise::QPromise<T>& promise, int timeout = 10000)
 {
     T result;
     std::string errorMessage;
@@ -80,10 +84,18 @@ struct SignerRunContext {
     QString baseUrl;
     std::shared_ptr<QProcess> proc;
     QtPromise::QPromise<ProcessResult> resultPromise;
+
+    ProcessResult shutdown();
 };
+using SignerRunContextPtr = std::shared_ptr<SignerRunContext>;
 
 void runWithApp(const std::function<void()>& initBlock);
-std::shared_ptr<SignerRunContext> runSigner(QNetworkAccessManager& manager, int shutdownTimeout = 1000);
+
+SignerRunContextPtr runSigner(
+    QNetworkAccessManager& manager, int shutdownTimeout = 1000, const QString& config = "config.yml");
+
+void runWithSigner(
+    const QString& config, const std::function<void(const SignerRunContextPtr&, QNetworkAccessManager&)>& block);
 
 void pause(int ms);
 

@@ -17,8 +17,8 @@ GracefulShutdown::GracefulShutdown(
     , requestsInFlight(0)
     , timeoutInMs(timeoutInMs)
 {
-    connect(
-        requestHandler.get(), &RequestHandler::requestsInFlightChanged, this, &GracefulShutdown::onRequestsInFlightChanged);
+    connect(requestHandler.get(), &RequestHandler::requestsInFlightChanged, this,
+        &GracefulShutdown::onRequestsInFlightChanged);
 }
 
 void GracefulShutdown::shutdown()

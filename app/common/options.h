@@ -9,7 +9,8 @@ public:
 
     Options getGroup(const QString& path) const;
 
-    template <typename T> bool get(const QString& path, T& outValue) const
+    template <typename T>
+    bool get(const QString& path, T& outValue) const
     {
         QVariant var;
         if (!getVariant(path, var))
@@ -23,16 +24,19 @@ public:
         return true;
     }
 
-    template <typename T> T require(const QString& path) const
+    template <typename T>
+    T require(const QString& path) const
     {
         T v;
         if (get(path, v))
             return v;
         else
-            throw Core::Exception(QString("<7feaabb9> Option required: %1").arg(path));
+            throw Core::Exception(
+                Core::StdError::ArgumentRequired, QString("<7feaabb9> Option required: %1").arg(path));
     }
 
-    template <typename T> T getOrDefault(const QString& path, const T& defaultValue) const
+    template <typename T>
+    T getOrDefault(const QString& path, const T& defaultValue) const
     {
         T v;
         if (get(path, v))

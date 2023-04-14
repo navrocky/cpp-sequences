@@ -9,7 +9,8 @@ namespace OpenTelemetry {
 namespace Metrics {
 namespace Impl {
 
-template <typename T> class Histogram : public Telemetry::Metrics::Histogram<T> {
+template <typename T>
+class Histogram : public Telemetry::Metrics::Histogram<T> {
 public:
     Histogram(opentelemetry::nostd::unique_ptr<opentelemetry::metrics::Histogram<T>>&& histogram)
         : histogram(std::move(histogram))
@@ -18,7 +19,7 @@ public:
 
     void record(const T& value, const Telemetry::Metrics::Attrs& attrs) override
     {
-        histogram->Record(value, AttrIterator(attrs),  opentelemetry::context::Context());
+        histogram->Record(value, AttrIterator(attrs), opentelemetry::context::Context());
     }
 
 private:

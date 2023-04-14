@@ -16,6 +16,8 @@ set(SOURCES
     impl/signer.cpp
     impl/cms_signer.h
     impl/cms_signer.cpp
+    impl/cert_info_fetcher.h
+    impl/cert_info_fetcher.cpp
     impl/tools.h
     impl/tools.cpp
     impl/config.h
