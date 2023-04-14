@@ -55,14 +55,50 @@ QString HttpController::renderStatusPage(const QString& title, const QString& bo
     return sl.join("");
 }
 
+QString HttpController::getRequestHost(const HttpRequest& request)
+{
+    QString proto;
+    QString host;
+
+    QString forwarded;
+    if (request.header("Forwarded", &forwarded)) {
+        auto pairs = forwarded.split(";");
+        for (const auto& p : pairs) {
+            auto kv = p.split("=");
+            if (kv.size() != 2)
+                throw Core::IllegalArgumentException("<9bfe1ead>");
+            auto k = kv[0].trimmed();
+            auto v = kv[1].trimmed();
+            if (k == "host")
+                host = v;
+            else if (k == "proto")
+                proto = v;
+        }
+    }
+
+    if (proto.isEmpty())
+        request.header("X-Forwarded-Proto", &proto);
+    if (proto.isEmpty())
+        proto = "http";
+
+    if (host.isEmpty())
+        request.header("X-Forwarded-Host", &host);
+    if (host.isEmpty())
+        request.header("Host", &host);
+    if (host.isEmpty())
+        throw Core::InternalErrorException("<1b59db16> Cannot detect host");
+
+    return QString("%1://%2").arg(proto, host);
+}
+
 void HttpController::addRoute(Method method, QString pathRx, std::function<HttpPromise(HttpDataPtr)> handler)
 {
     QString m;
     switch (method) {
-        case Method::GET:
+        case Method::Get:
             m = "GET";
             break;
-        case Method::POST:
+        case Method::Post:
             m = "POST";
             break;
     }

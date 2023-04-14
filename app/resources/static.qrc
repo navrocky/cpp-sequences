@@ -1,0 +1,14 @@
+<RCC>
+    <qresource prefix="/static">
+        <file>swagger/swagger-ui.css</file>
+        <file alias="swagger/swagger-ui-standalone-preset.js">swagger/swagger-ui-standalone-preset.js.txt</file>
+        <file>swagger/favicon-16x16.png</file>
+        <file>swagger/favicon-32x32.png</file>
+        <file>swagger/index.css</file>
+        <file>swagger/index.html</file>
+        <file>swagger/oauth2-redirect.html</file>
+        <file alias="swagger/swagger-initializer.js">swagger/swagger-initializer.js.txt</file>
+        <file alias="swagger/swagger-ui-bundle.js">swagger/swagger-ui-bundle.js.txt</file>
+        <file>openapi.yaml</file>
+    </qresource>
+</RCC>

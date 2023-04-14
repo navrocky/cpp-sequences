@@ -4,7 +4,6 @@
 
 class HealthcheckController : public HttpController {
     Q_OBJECT
-
 public:
     HealthcheckController(const RequestHandlerPtr& requestHandler, QObject* parent = nullptr);
 

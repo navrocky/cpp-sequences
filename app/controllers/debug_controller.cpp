@@ -5,8 +5,8 @@
 DebugController::DebugController(const RequestHandlerPtr& requestHandler, QObject* parent)
     : ApiController(requestHandler, parent)
 {
-    addRoute(Method::GET, "^/debug/long_request$", this, &DebugController::longRequest);
-    addRoute(Method::GET, "^/debug/error$", this, &DebugController::errorRequest);
+    addRoute(Method::Get, "^/debug/long_request$", this, &DebugController::longRequest);
+    addRoute(Method::Get, "^/debug/error$", this, &DebugController::errorRequest);
 }
 
 HttpPromise DebugController::longRequest(HttpDataPtr data)
