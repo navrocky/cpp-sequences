@@ -120,17 +120,10 @@ compile:smolensk-csp:
 
 # TESTS STAGE
 
-.test:
+.test-base:
   image: ${BUILD_IMAGE_WITH_TAG}
   stage: tests
   interruptible: true
-  script:
-    - mkdir -p build 
-    - cd build 
-    - cmake -G Ninja -DCMAKE_BUILD_TYPE=Release ${ADDITIONAL_DEFINITIONS} ..
-    - ninja signer-test
-    - cd ..
-    - build/test/signer-test -r junit -o junit.xml
   artifacts:
     when: always
     paths:
@@ -141,17 +134,45 @@ compile:smolensk-csp:
     - master
     - merge_requests
 
+.test-unit:
+  extends: .test-base
+  script:
+    - mkdir -p build 
+    - cd build 
+    - cmake -G Ninja -DCMAKE_BUILD_TYPE=Release ${ADDITIONAL_DEFINITIONS} ..
+    - ninja signer-test
+    - cd ..
+    - build/test/signer-test -r junit -o junit.xml
+
+.test-integration:
+  extends: .test-base
+  script:
+    - mkdir -p build
+    - cd build
+    - cmake -G Ninja -DCMAKE_BUILD_TYPE=Release ${ADDITIONAL_DEFINITIONS} ..
+    - ninja signer signer-integration-test
+    - cd ..
+    - export SIGNER_BINARY=build/app/signer
+    - build/integration_test/signer-integration-test -r junit -o junit.xml
+
 tests:units:smolensk:
-  extends: .test
+  extends: .test-unit
   needs: ["prepare:smolensk"]
   variables:
     BUILD_IMAGE_WITH_TAG: ${BUILD_IMAGE}:${BASE_TAG}-smolensk
 
 tests:units:smolensk-csp:
-  extends: .test
+  extends: .test-unit
   needs: ["prepare:smolensk"]
   variables:
     ADDITIONAL_DEFINITIONS: -DUSE_CRYPTOPRO=yes
+    BUILD_IMAGE_WITH_TAG: ${BUILD_IMAGE}:${BASE_TAG}-smolensk
+
+tests:integration:smolensk-csp:
+  extends: .test-integration
+  needs: ["prepare:smolensk"]
+  variables:
+    ADDITIONAL_DEFINITIONS: -DUSE_CRYPTOPRO=yes -DUSE_DEBUG_TOOLS=yes
     BUILD_IMAGE_WITH_TAG: ${BUILD_IMAGE}:${BASE_TAG}-smolensk
 
 # BUILD STAGE
@@ -194,7 +215,7 @@ build:smolensk:
 
 build:smolensk-csp:
   extends: .build
-  needs: ["compile:smolensk-csp", "tests:units:smolensk-csp"]
+  needs: ["compile:smolensk-csp", "tests:units:smolensk-csp", "tests:integration:smolensk-csp"]
   variables:
     BUILD_IMAGE_WITH_TAG: ${BUILD_IMAGE}:${BASE_TAG}-smolensk
     BUILD_VARIANT: smolensk-csp

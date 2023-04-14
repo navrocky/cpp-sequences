@@ -24,4 +24,3 @@ qt5_add_resources(SOURCES resources/resources.qrc)
 
 add_executable(${TARGET} ${SOURCES})
 target_link_libraries(${TARGET} Qt5::Core ${DEPS})
-

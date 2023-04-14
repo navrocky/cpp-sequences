@@ -1,0 +1,92 @@
+// clazy:excludeall=non-pod-global-static
+
+#include <memory>
+#include <signal.h>
+
+#include <QDebug>
+#include <QNetworkReply>
+
+#include "../tools.h"
+#include <lib/3rdparty/catch/catch.hpp>
+#include <lib/3rdparty/qtpromise/src/qtpromise/qpromise.h>
+
+using namespace std;
+using namespace Catch;
+using namespace QtPromise;
+
+TEST_CASE("Gracefull shutdown when idle", "[shutdown]")
+{
+    auto runTest = [](int signal, const char* sigName) {
+        runWithApp([signal, sigName]() {
+            QNetworkAccessManager manager;
+            auto ctx = runSigner(manager);
+
+            kill(ctx->proc->processId(), signal);
+
+            auto result = waitFor(ctx->resultPromise);
+
+            REQUIRE(result.exitStatus == QProcess::NormalExit);
+            REQUIRE(result.exitCode == 0);
+            REQUIRE(result.stderr.contains(QString("<6583f7d9> Signal handled: %1").arg(sigName)));
+            REQUIRE(result.stderr.contains("<139758e4> Close HTTP server"));
+            REQUIRE(result.stderr.contains("<26bc7616> Close application"));
+            REQUIRE(result.stderr.contains("<421f55d8> Application exited"));
+        });
+    };
+
+    SECTION("with SIGTERM") { runTest(SIGTERM, "SIGTERM"); }
+    SECTION("with SIGINT") { runTest(SIGINT, "SIGINT"); }
+}
+
+void sendLongRequest(QNetworkAccessManager& manager, const QString& baseUrl, int durationMs)
+{
+    auto reply
+        = manager.get(QNetworkRequest(QUrl(QString("%1/debug/long_request?duration=%2").arg(baseUrl).arg(durationMs))));
+    QObject::connect(reply, &QNetworkReply::finished, reply, &QNetworkReply::deleteLater);
+}
+
+TEST_CASE("Gracefull shutdown when handle requests", "[shutdown]")
+{
+    runWithApp([]() {
+        QNetworkAccessManager manager;
+        auto ctx = runSigner(manager, 500);
+
+        sendLongRequest(manager, ctx->baseUrl, 300);
+        pause(100);
+        kill(ctx->proc->processId(), SIGTERM);
+
+        auto result = waitFor(ctx->resultPromise, 1000);
+
+        REQUIRE(result.exitStatus == QProcess::NormalExit);
+        REQUIRE(result.exitCode == 0);
+        REQUIRE(result.stderr.contains("<6583f7d9> Signal handled: SIGTERM"));
+        REQUIRE(result.stderr.contains("<139758e4> Close HTTP server"));
+        REQUIRE(result.stderr.contains("<ce120e9b> Shutdown started"));
+        REQUIRE(result.stderr.contains("<81769003> All requests finished"));
+        REQUIRE(result.stderr.contains("<26bc7616> Close application"));
+        REQUIRE(result.stderr.contains("<421f55d8> Application exited"));
+    });
+}
+
+TEST_CASE("Gracefull shutdown with timeout when handle requests", "[shutdown]")
+{
+    runWithApp([]() {
+        QNetworkAccessManager manager;
+        auto ctx = runSigner(manager, 100);
+
+        sendLongRequest(manager, ctx->baseUrl, 10000);
+
+        pause(100);
+
+        kill(ctx->proc->processId(), SIGTERM);
+
+        auto result = waitFor(ctx->resultPromise, 500);
+
+        REQUIRE(result.exitStatus == QProcess::NormalExit);
+        REQUIRE(result.exitCode == 1);
+        REQUIRE(result.stderr.contains("<6583f7d9> Signal handled: SIGTERM"));
+        REQUIRE(result.stderr.contains("<139758e4> Close HTTP server"));
+        REQUIRE(result.stderr.contains("<ce120e9b> Shutdown started"));
+        REQUIRE(result.stderr.contains("<d0f22e85> Timeout reached. Terminating with exit code 1"));
+    });
+}

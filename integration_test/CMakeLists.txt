@@ -1,0 +1,19 @@
+set(TARGET signer-integration-test)
+
+find_package(Qt5 REQUIRED COMPONENTS Core Network)
+
+add_definitions(-DRESOURCES_DIR=${CMAKE_CURRENT_SOURCE_DIR}/resources)
+
+set(SOURCES
+    main.cpp
+    tools.h
+    tools.cpp
+    tests/gracefull_shutdown_test.cpp
+)
+
+set(DEPS
+    signer-core
+)
+
+add_executable(${TARGET} ${SOURCES})
+target_link_libraries(${TARGET} Qt5::Core Qt5::Network ${DEPS})

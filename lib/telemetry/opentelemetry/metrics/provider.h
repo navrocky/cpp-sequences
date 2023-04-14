@@ -14,7 +14,7 @@ public:
     Provider(const QString& appName, const QString& version);
     ~Provider();
 
-    PrometheusExporterPtr getProtheusExporter() const;
+    PrometheusExporterPtr getPrometheusExporter() const;
 
     Telemetry::Metrics::CounterPtr<uint64_t> createUIntCounter(
         const QString& name, const QString& description, const QString& unit) const override;
