@@ -25,7 +25,10 @@ static QLoggingCategory logger("XML::Document");
 static const char* UTF_8_ENCODING = "UTF-8";
 
 namespace Internal {
-template <typename Ret, typename T> Ret blockResultDeducer(nonstd::optional<Ret> (T::*)(xmlNodePtr) const) { }
+template <typename Ret, typename T>
+Ret blockResultDeducer(nonstd::optional<Ret> (T::*)(xmlNodePtr) const)
+{
+}
 }
 
 template <typename Block, typename Result = decltype(Internal::blockResultDeducer(&Block::operator()))>

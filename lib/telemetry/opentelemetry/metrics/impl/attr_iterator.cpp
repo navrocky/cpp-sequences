@@ -30,16 +30,16 @@ bool AttrIterator::ForEachKeyValue(
         opentelemetry::common::AttributeValue attrValue;
 
         switch (v.type()) {
-        case QVariant::String:
-            strValue = v.toString().toStdString();
-            attrValue = opentelemetry::common::AttributeValue(strValue);
-            break;
-        case QVariant::Int:
-            attrValue = opentelemetry::common::AttributeValue(v.toInt());
-            break;
-        default:
-            qCCritical(log) << "<33393e8f> Unsupported attribute value type:" << v.type();
-            return false;
+            case QVariant::String:
+                strValue = v.toString().toStdString();
+                attrValue = opentelemetry::common::AttributeValue(strValue);
+                break;
+            case QVariant::Int:
+                attrValue = opentelemetry::common::AttributeValue(v.toInt());
+                break;
+            default:
+                qCCritical(log) << "<33393e8f> Unsupported attribute value type:" << v.type();
+                return false;
         }
         if (!callback(key, attrValue))
             return false;

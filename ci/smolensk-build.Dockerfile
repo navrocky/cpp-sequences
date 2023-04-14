@@ -56,3 +56,6 @@ RUN set -ex && cd /tmp && \
     ninja install && \
     rm -rf /tmp/opentelemetry-cpp
 
+# install gost cert in cert storage
+COPY integration_test/resources/test_gost12_256.der /tmp/test_gost12_256.der
+RUN /opt/cprocsp/bin/amd64/certmgr -install -store uMy -file /tmp/test_gost12_256.der

@@ -11,7 +11,7 @@ HttpStatus codeToStatus(const QString& code)
 {
     if (code == Core::StdError::InternalError)
         return HttpStatus::InternalServerError;
-    if (code == Core::StdError::ObjectNotFound)
+    if (code == Core::StdError::NotFound)
         return HttpStatus::NotFound;
     if (code == Core::StdError::IllegalArgument || code == Core::StdError::ArgumentRequired)
         return HttpStatus::BadRequest;

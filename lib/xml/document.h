@@ -8,7 +8,7 @@
 #include "element.h"
 
 typedef struct _xmlDoc xmlDoc;
-typedef xmlDoc *xmlDocPtr;
+typedef xmlDoc* xmlDocPtr;
 
 namespace XML {
 

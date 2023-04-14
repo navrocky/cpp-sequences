@@ -4,14 +4,8 @@
 
 namespace XML {
 
-void init()
-{
-    xmlInitParser();
-}
+void init() { xmlInitParser(); }
 
-void shutdown()
-{
-    xmlCleanupParser();
-}
+void shutdown() { xmlCleanupParser(); }
 
 }

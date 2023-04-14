@@ -55,8 +55,8 @@ void waitForSignerIsUp(int timeout, QNetworkAccessManager& manager)
 SignerRunContextPtr runSigner(QNetworkAccessManager& manager, int shutdownTimeout, const QString& config)
 {
     auto proc = make_shared<QProcess>();
-
-    auto signerBinary = requireEnv<QString>("SIGNER_BINARY");
+    QString signerBinary = QString("%1/app/signer").arg(xstr(BUILD_DIR));
+    getEnv("SIGNER_BINARY", signerBinary);
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
     env.insert("SIGNER_PORT", "9000");
     env.insert("SIGNER_SHUTDOWN_TIMEOUT", QString::number(shutdownTimeout));
@@ -96,8 +96,8 @@ QNetworkReply* checkForSuccess(QNetworkReply* finishedReply)
 {
     if (finishedReply->error() != QNetworkReply::NoError)
         throw Core::InternalErrorException(QString("<262dff91> Http request finished with error: %1. Body: %2")
-                                  .arg(finishedReply->errorString())
-                                  .arg(QString::fromUtf8(finishedReply->readAll())));
+                                               .arg(finishedReply->errorString())
+                                               .arg(QString::fromUtf8(finishedReply->readAll())));
     auto status = finishedReply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
     if (status != 200)
         throw Core::InternalErrorException(QString("<4b04a815> Http request finished with status: %1").arg(status));

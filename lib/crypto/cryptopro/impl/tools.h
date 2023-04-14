@@ -3,6 +3,7 @@
 #include <QString>
 
 #include <cpcsp/CSP_WinCrypt.h>
+#include <cpcsp/WinCryptEx.h>
 
 #include <lib/core/exception.h>
 #include <lib/core/wrapper.h>
@@ -13,16 +14,20 @@ namespace Crypto {
 namespace CryptoPro {
 namespace Impl {
 
+// By now provType seems to be ignored by CryptoPro, so for example we can open a container with GOST_2012_256 keys
+// by PROV_RSA_AES provider
+static const auto DefaultProvType = PROV_GOST_2012_256;
+static const auto Encoding = PKCS_7_ASN_ENCODING | X509_ASN_ENCODING;
+
 class CPCSPException : public Core::Exception {
 public:
     CPCSPException(const QString& type, const QString& msg);
+    CPCSPException(const QString& msg);
 };
 
-QString getLastErrorMsg();
-
-QString getContainerName(const QString& keyStore, const QString& certAlias);
-
-Wrapper<HCRYPTPROV> createContext(const ConfigPtr& config, const QString& certAlias);
+Wrapper<HCRYPTPROV> createEmptyProvider();
+Wrapper<HCRYPTPROV> createProvider(const ConfigPtr& config, const QString& certAlias);
+Wrapper<PCCERT_CONTEXT> loadCertFromStore(const ConfigPtr& config, const QString& certAlias);
 
 }
 }

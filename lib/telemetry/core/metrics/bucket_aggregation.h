@@ -5,12 +5,14 @@
 namespace Telemetry {
 namespace Metrics {
 
-template <typename T> class BucketAggregation {
+template <typename T>
+class BucketAggregation {
 public:
     virtual ~BucketAggregation() = default;
 };
 
-template <typename T> class ExplicitBucketAggregation : public BucketAggregation<T> {
+template <typename T>
+class ExplicitBucketAggregation : public BucketAggregation<T> {
 public:
     ExplicitBucketAggregation(const std::vector<T>& boundaries)
         : boundaries(boundaries)

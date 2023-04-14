@@ -1,10 +1,10 @@
 #include "provider.h"
 
+#include "impl/cert_info_fetcher.h"
+#include "impl/cms_signer.h"
 #include "impl/config.h"
 #include "impl/digest.h"
 #include "impl/signer.h"
-#include "impl/cms_signer.h"
-#include "impl/cert_info_fetcher.h"
 
 namespace Crypto {
 namespace CryptoPro {

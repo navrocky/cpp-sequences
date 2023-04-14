@@ -32,7 +32,8 @@ bool operator==(const String&, const char*);
 
 namespace std {
 
-template <> struct hash<XML::String> {
+template <>
+struct hash<XML::String> {
     std::size_t operator()(XML::String const& s) const noexcept
     {
         auto length = s.length();
