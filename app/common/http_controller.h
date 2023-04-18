@@ -21,7 +21,7 @@ public:
     HttpController(const RequestHandlerPtr& requestHandler, QObject* parent = nullptr);
 
     static QString requireParameter(const HttpDataPtr& data, const QString& parameterName);
-    static HttpPromise handleAsync(HttpDataPtr data, const std::function<HttpDataPtr()>& block);
+    static HttpPromise handleAsync(const std::function<HttpDataPtr()>& block);
     static QString renderStatusPage(const QString& title, const QString& body);
     static QString getRequestHost(const HttpRequest& request);
 

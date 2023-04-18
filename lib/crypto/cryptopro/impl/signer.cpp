@@ -88,7 +88,7 @@ Wrapper<HCRYPTKEY> importPublicKey(HCRYPTPROV hProv, PCCERT_CONTEXT cert)
     });
 }
 
-Data Signer::sign(const Data& data, const QString& certAlias) const
+Data Signer::sign(const QString& requestId, const Data& data, const QString& certAlias) const
 {
     auto prov = createProvider(config, certAlias);
 
@@ -107,7 +107,7 @@ Data Signer::sign(const Data& data, const QString& certAlias) const
     return signature;
 }
 
-bool Signer::verify(const Data& data, const Data& signature, const QString& certAlias) const
+bool Signer::verify(const QString& requestId, const Data& data, const Data& signature, const QString& certAlias) const
 {
     Wrapper<HCRYPTPROV> prov;
     Wrapper<HCRYPTKEY> pubKey;

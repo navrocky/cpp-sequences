@@ -20,6 +20,7 @@ static const QString CERT_ALIAS_GOST_256_IN_STORE = "test_gost12_256_in_store";
 static const QString KEY_ALIAS_GOST_512 = "test_gost12_512";
 static const QString KEY_ALIAS_RSA_2048 = "test_rsa_2048";
 static const QString KEY_ALIAS_RSA_4096 = "test_rsa_4096";
+static const QString requestId = "1";
 
 Core::Config createConfig()
 {
@@ -69,13 +70,13 @@ TEST_CASE("Calc hash", "[cryptopro]")
 
     SECTION("GOST 3411-2012-256")
     {
-        auto hash = digest->calc(Crypto::Digest::Algorithm::GOST_3411_2012_256, data);
+        auto hash = digest->calc(requestId, Crypto::Digest::Algorithm::GOST_3411_2012_256, data);
         REQUIRE(hash.size() == 32);
     }
 
     SECTION("GOST 3411-2012-512")
     {
-        auto hash = digest->calc(Crypto::Digest::Algorithm::GOST_3411_2012_512, data);
+        auto hash = digest->calc(requestId, Crypto::Digest::Algorithm::GOST_3411_2012_512, data);
         REQUIRE(hash.size() == 64);
     }
 }
@@ -91,14 +92,14 @@ TEST_CASE("Sign RAW", "[cryptopro]")
         {
             SECTION("sign data with private key alias test")
             {
-                auto signature = signer->sign(data, keyAlias);
+                auto signature = signer->sign(requestId, data, keyAlias);
                 REQUIRE(signature.size() == signatureSize);
             }
 
             SECTION("verify signature")
             {
-                auto signature = signer->sign(data, keyAlias);
-                bool result = signer->verify(data, signature, keyAlias);
+                auto signature = signer->sign(requestId, data, keyAlias);
+                bool result = signer->verify(requestId, data, signature, keyAlias);
                 REQUIRE(result);
             }
         }
@@ -121,14 +122,14 @@ TEST_CASE("Sign CMS", "[cryptopro]")
         {
             SECTION("sign data with private key alias test")
             {
-                auto signature = signer->sign(data, keyAlias);
+                auto signature = signer->sign(requestId, data, keyAlias);
                 REQUIRE(signature.size() == signatureSize);
             }
 
             SECTION("verify signature")
             {
-                auto signature = signer->sign(data, keyAlias);
-                bool result = signer->verify(data, signature, keyAlias);
+                auto signature = signer->sign(requestId, data, keyAlias);
+                bool result = signer->verify(requestId, data, signature, keyAlias);
                 REQUIRE(result);
             }
         }
@@ -142,13 +143,17 @@ TEST_CASE("Sign CMS", "[cryptopro]")
 
 TEST_CASE("Get certificate body", "[cryptopro]")
 {
+    QString requestId = "1";
     auto config = createConfig();
     auto infoFetcher = Crypto::CryptoPro::Provider(config).getCertInfoFetcher();
-    auto certBody = infoFetcher->getBody(KEY_ALIAS_GOST_256);
-    REQUIRE(certBody.size() == 493);
+    auto certInfo = infoFetcher->get(requestId, KEY_ALIAS_GOST_256);
+    REQUIRE(certInfo.body.size() == 493);
+    REQUIRE(certInfo.subject == "Internet Widgits Pty Ltd");
+    REQUIRE(certInfo.issuer == "Internet Widgits Pty Ltd");
+    REQUIRE(certInfo.signatureAlgOid == "1.2.643.7.1.1.3.2");
 
-    auto certBody2 = infoFetcher->getBody(CERT_ALIAS_GOST_256_IN_STORE);
-    REQUIRE(certBody2 == certBody);
+    auto certInfo2 = infoFetcher->get(requestId, CERT_ALIAS_GOST_256_IN_STORE);
+    REQUIRE(certInfo2 == certInfo);
 }
 
 TEST_CASE("Verify signature with cert from cert store", "[cryptopro]")
@@ -156,6 +161,6 @@ TEST_CASE("Verify signature with cert from cert store", "[cryptopro]")
     auto config = createConfig();
     auto signer = Crypto::CryptoPro::Provider(config).getSigner();
     auto data = readResource("smev3_data.xml");
-    auto signature = signer->sign(data, KEY_ALIAS_GOST_256);
-    REQUIRE(signer->verify(data, signature, CERT_ALIAS_GOST_256_IN_STORE));
+    auto signature = signer->sign(requestId, data, KEY_ALIAS_GOST_256);
+    REQUIRE(signer->verify(requestId, data, signature, CERT_ALIAS_GOST_256_IN_STORE));
 }

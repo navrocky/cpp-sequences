@@ -32,6 +32,7 @@
 #include "configuration/http_server.h"
 #include "configuration/logger.h"
 #include "configuration/telemetry.h"
+#include "controllers/api_v1_controller.h"
 #include "controllers/api_v2_controller.h"
 #include "controllers/healthcheck_controller.h"
 #include "controllers/main_page_controller.h"
@@ -119,6 +120,7 @@ int main(int argc, char* argv[])
 
         HealthcheckController healthcheckController(requestHandler);
         MainPageController mainPageController(requestHandler);
+        ApiV1Controller apiV1Controller(provider, requestHandler);
         ApiV2Controller apiV2Controller(provider, requestHandler);
 #ifdef USE_DEBUG_TOOLS
         DebugController debugController(requestHandler);

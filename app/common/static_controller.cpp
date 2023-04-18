@@ -41,6 +41,8 @@ QString mimeFromFile(const QFile& f)
         return "text/css";
     if (ext == "png")
         return "image/png";
+    if (ext == "svg")
+        return "image/svg+xml";
     return "application/octet-stream";
 }
 

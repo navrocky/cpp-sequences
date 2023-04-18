@@ -48,7 +48,7 @@ ApiV2Controller::ApiV2Controller(
 HttpPromise ApiV2Controller::calcDigest(HttpDataPtr data)
 {
     auto digest = provider->getDigest();
-    return handleAsync(data, [this, data, digest]() {
+    return handleAsync([this, data, digest]() {
         auto algorithmName = requireParameter(data, "algorithm");
         auto dataToProcess = data->request->body();
 
@@ -62,7 +62,8 @@ HttpPromise ApiV2Controller::calcDigest(HttpDataPtr data)
                 << ", data=" << dataToProcess.size() << " bytes";
         }
 
-        auto digestValue = digest->calc(Crypto::Digest::stringToAlgorithm(algorithmName), dataToProcess);
+        auto digestValue
+            = digest->calc(data->requestId, Crypto::Digest::stringToAlgorithm(algorithmName), dataToProcess);
 
         QJsonObject o;
         o["digest"] = QString(digestValue.toBase64());
@@ -75,7 +76,7 @@ template <typename T>
 HttpPromise sign(ApiV2Controller* handler, const T& signer, const HttpDataPtr& data, const QString& type,
     Telemetry::Metrics::CounterPtr<uint64_t> counter)
 {
-    return handler->handleAsync(data, [handler, data, signer, type, counter]() {
+    return handler->handleAsync([handler, data, signer, type, counter]() {
         auto certAlias = handler->requireParameter(data, "cert");
         auto dataToProcess = data->request->body();
 
@@ -88,7 +89,7 @@ HttpPromise sign(ApiV2Controller* handler, const T& signer, const HttpDataPtr& d
                                              << ", data=" << dataToProcess.size() << " bytes";
         }
 
-        auto signatureValue = signer->sign(dataToProcess, certAlias);
+        auto signatureValue = signer->sign(data->requestId, dataToProcess, certAlias);
 
         QJsonObject o;
         o["signature"] = QString(signatureValue.toBase64());
@@ -101,7 +102,7 @@ template <typename T>
 HttpPromise verify(ApiV2Controller* handler, const T& signer, const HttpDataPtr& data, const QString& type,
     Telemetry::Metrics::CounterPtr<uint64_t> counter)
 {
-    return handler->handleAsync(data, [handler, data, signer, type, counter]() {
+    return handler->handleAsync([handler, data, signer, type, counter]() {
         auto certAlias = handler->requireParameter(data, "cert");
         auto signature = QByteArray::fromBase64(handler->requireParameter(data, "signature").toUtf8());
 
@@ -118,7 +119,7 @@ HttpPromise verify(ApiV2Controller* handler, const T& signer, const HttpDataPtr&
                 << ", data=" << dataToProcess.size() << " bytes";
         }
 
-        auto valid = signer->verify(dataToProcess, signature, certAlias);
+        auto valid = signer->verify(data->requestId, dataToProcess, signature, certAlias);
 
         QJsonObject o;
         o["valid"] = valid;
@@ -147,20 +148,32 @@ HttpPromise ApiV2Controller::cmsSignVerify(HttpDataPtr data)
     return verify(this, provider->getCMSSigner(), data, "CMS", cmsSignVerifyRequests);
 }
 
+QString dateToStr(const QDateTime& dt) { return dt.toString(Qt::ISODate); }
+
 HttpPromise ApiV2Controller::getCert(HttpDataPtr data)
 {
     auto fetcher = provider->getCertInfoFetcher();
-    return handleAsync(data, [this, data, fetcher]() {
+    return handleAsync([this, data, fetcher]() {
         auto certAlias = requireParameter(data, "cert");
 
         getCertRequests->inc({
             { "cert", certAlias },
         });
 
-        auto body = fetcher->getBody(certAlias);
+        auto info = fetcher->get(data->requestId, certAlias);
+
+        auto reversedSerial = info.serial;
+        std::reverse(reversedSerial.begin(), reversedSerial.end());
 
         QJsonObject o;
-        o["body"] = QString::fromUtf8(body.toBase64());
+        o["body"] = QString::fromUtf8(info.body.toBase64());
+        o["serial"] = QString::fromUtf8(reversedSerial.toHex());
+        o["issuer"] = info.issuer;
+        o["subject"] = info.subject;
+        o["notBefore"] = dateToStr(info.notBefore);
+        o["notAfter"] = dateToStr(info.notAfter);
+        o["signatureAlgOid"] = info.signatureAlgOid;
+
         data->response->setStatus(HttpStatus::Ok, QJsonDocument(o));
 
         return data;

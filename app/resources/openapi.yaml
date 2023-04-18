@@ -21,11 +21,175 @@ externalDocs:
 servers:
   - url: "{{ baseUrl }}"
 tags:
+  - name: v1
+    description: Устаревшее API работы с Signer (не рекомендуется к использованию в новых проектах)
   - name: v2
     description: Новое API работы с Signer
   - name: other
     description: Разное
 paths:
+
+  /raw:
+    post:
+      tags: [v1]
+      summary: Вычисление raw подписи
+      description: Вычисление raw подписи
+      parameters:
+        - in: query
+          name: cert
+          description: Имя или alias сертификата
+          required: false
+          schema:
+            type: string
+          example: test_gost12_256
+        - in: query
+          name: content
+          description: Данные для вычисления подписи
+          required: false
+          schema:
+            type: string
+          example: Тестовые данные
+      requestBody:
+        description: Входные параметры (если не переданы, то берутся из query параметров)
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/V1RawAndSmimeRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/V1RawAndSmimeRequest'
+      responses:
+        '200':
+          description: Результат вычисления подписи
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/V1RawAndSmimeResult'
+      security:
+        - BasicAuth: []
+  /smime:
+    post:
+      tags: [v1]
+      summary: Вычисление SMIME (CMS) подписи
+      description: Вычисление SMIME (CMS) подписи
+      parameters:
+        - in: query
+          name: cert
+          description: Имя или alias сертификата
+          required: false
+          schema:
+            type: string
+          example: test_gost12_256
+        - in: query
+          name: content
+          description: Данные для вычисления подписи
+          required: false
+          schema:
+            type: string
+          example: Тестовые данные
+      requestBody:
+        description: Входные параметры (если не переданы, то берутся из query параметров)
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/V1RawAndSmimeRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/V1RawAndSmimeRequest'
+      responses:
+        '200':
+          description: Результат вычисления подписи
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/V1RawAndSmimeResult'
+      security:
+        - BasicAuth: []
+
+  /verify_raw:
+    post:
+      tags: [v1]
+      summary: Верификация raw подписи
+      description: Верификация raw подписи
+      parameters:
+        - in: query
+          name: cert
+          description: Имя или alias сертификата
+          required: false
+          schema:
+            type: string
+          example: test_gost12_256
+        - in: query
+          name: signature
+          description: Подпись, закодированная в base64
+          required: false
+          schema:
+            type: string
+            format: byte
+        - in: query
+          name: content
+          description: Данные по которым вычисляется подпись
+          required: false
+          schema:
+            type: string
+          example: Тестовые данные
+      requestBody:
+        description: Входные параметры (если не переданы, то берутся из query параметров)
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/V1VerifyRawRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/V1VerifyRawRequest'
+      responses:
+        '200':
+          description: Результат вычисления хэша
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/V1VerifyRawResult'
+      security:
+        - BasicAuth: []
+  /calc_cert_digest:
+    post:
+      tags: [v1]
+      summary: Вычисление хеш клиентского сертификата
+      description: Вычисление хеш клиентского сертификата
+      parameters:
+        - in: query
+          name: cert
+          description: Имя или alias сертификата
+          required: false
+          schema:
+            type: string
+          example: test_gost12_256
+        - in: query
+          name: algorithm
+          description: Алгоритм вычисления хеш
+          required: false
+          schema:
+            type: string
+            enum: [GOST_3411_2012]
+      requestBody:
+        description: Входные параметры (если не переданы, то берутся из query параметров)
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/V1CalcCertDigestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/V1CalcCertDigestRequest'
+      responses:
+        '200':
+          description: Результат вычисления хэша
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/V1CalcCertDigestResult'
+      security:
+        - BasicAuth: []
+
 
   /v2/calc_digest:
     post:
@@ -42,6 +206,7 @@ paths:
             type: string
             enum: [GOST_3411_2012_256, GOST_3411_2012_512]
           example: test_gost12_256
+
       requestBody:
         description: Данные для вычисления хэша
         required: true
@@ -278,8 +443,8 @@ paths:
     get:
       tags:
         - v2
-      summary: Получение тела сертификата
-      description: Получение тела сертификата
+      summary: Получение информации о сертификате
+      description: Получение информации сертификате
       parameters:
         - in: query
           name: cert
@@ -338,6 +503,67 @@ paths:
 
 components:
   schemas:
+    V1RawAndSmimeRequest:
+      type: object
+      properties:
+        cert:
+          type: string
+          description: Имя или alias сертификата
+        content:
+          type: string
+          format: binary
+          description: Данные для вычисления подписи
+    V1RawAndSmimeResult:
+      type: object
+      properties:
+        signature:
+          type: string
+          format: byte
+          description: Данные подписи, закодированные в base64
+        certificate:
+          type: string
+          format: byte
+          description: Сертификат, закодированный в base64
+        certificate_algorithm:
+          type: string
+          description: OID алгоритма подписи сертификата
+    V1VerifyRawRequest:
+      type: object
+      properties:
+        cert:
+          type: string
+          description: Имя или alias сертификата
+        signature:
+          type: string
+          format: byte
+          description: Подпись в base64
+        content:
+          type: string
+          format: binary
+          description: Данные для вычисления подписи
+    V1VerifyRawResult:
+      type: object
+      properties:
+        valid:
+          type: boolean
+          description: true - если подпись валидна
+    V1CalcCertDigestRequest:
+      type: object
+      properties:
+        cert:
+          type: string
+          description: Имя или alias сертификата
+        algorithm:
+          type: string
+          enum: [GOST_3411_2012]
+          description: Алгоритм вычисления хеш
+    V1CalcCertDigestResult:
+      type: object
+      properties:
+        digest:
+          type: string
+          format: byte
+          description: хеш сертификата в Base64
     HashResult:
       type: object
       properties:
@@ -362,6 +588,26 @@ components:
         body:
           type: string
           description: Тело сертификата, закодированное в base64
+        serial:
+          type: string
+          description: Серийный номер сертификата в HEX
+        issuer:
+          type: string
+          description: Эмитент сертификата
+        subject:
+          type: string
+          description: Предмет сертификата
+        notBefore:
+          type: string
+          format: date-time
+          description: Время начала действия сертификата
+        notAfter:
+          type: string
+          format: date-time
+          description: Время завершения действия сертификата
+        signatureAlgOid:
+          type: string
+          description: Алгоритм подписи сертификата
     Error:
       type: object
       properties:
