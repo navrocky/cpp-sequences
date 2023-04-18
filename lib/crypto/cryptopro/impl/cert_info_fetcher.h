@@ -1,5 +1,9 @@
 #pragma once
 
+#include <cpcsp/CSP_WinCrypt.h>
+
+#include <lib/core/wrapper.h>
+
 #include "../../cert_info_fetcher.h"
 #include "config.h"
 
@@ -11,9 +15,11 @@ class CertInfoFetcher : public Crypto::CertInfoFetcher {
 public:
     CertInfoFetcher(const ConfigPtr& config);
 
-    QByteArray getBody(const QString& certAlias) const override;
+    Info get(const QString& requestId, const QString& certAlias) const override;
 
 private:
+    Wrapper<PCCERT_CONTEXT> getCertCtx(const QString& certAlias) const;
+
     ConfigPtr config;
 };
 

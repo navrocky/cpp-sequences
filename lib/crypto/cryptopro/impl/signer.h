@@ -13,8 +13,9 @@ class Signer : public Crypto::Signer {
 public:
     Signer(const ConfigPtr& config);
 
-    Data sign(const Data& data, const QString& certAlias) const override;
-    bool verify(const Data& data, const Data& signature, const QString& certAlias) const override;
+    Data sign(const QString& requestId, const Data& data, const QString& certAlias) const override;
+    bool verify(
+        const QString& requestId, const Data& data, const Data& signature, const QString& certAlias) const override;
 
 private:
     ConfigPtr config;

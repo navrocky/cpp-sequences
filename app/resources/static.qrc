@@ -10,5 +10,6 @@
         <file alias="swagger/swagger-initializer.js">swagger/swagger-initializer.js.txt</file>
         <file alias="swagger/swagger-ui-bundle.js">swagger/swagger-ui-bundle.js.txt</file>
         <file>openapi.yaml</file>
+        <file>swagger/signer-logo.svg</file>
     </qresource>
 </RCC>

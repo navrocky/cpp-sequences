@@ -2,6 +2,25 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="ru_RU">
 <context>
+    <name>ApiV1Controller</name>
+    <message>
+        <source>API V1: Number of raw sign requests</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>API V1: Number of smime (cms) sign requests</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>API V1: Number of raw sign verify requests</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>API V1: Number of calc cert digest requests</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>ApiV2Controller</name>
     <message>
         <source>API V2: Number of calc digest requests</source>

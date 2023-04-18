@@ -46,6 +46,8 @@ set(SOURCES
     configuration/http_server.cpp
     controllers/main_page_controller.h
     controllers/main_page_controller.cpp
+    controllers/api_v1_controller.h
+    controllers/api_v1_controller.cpp
     controllers/api_v2_controller.h
     controllers/api_v2_controller.cpp
     controllers/healthcheck_controller.h

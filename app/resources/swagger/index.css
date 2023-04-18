@@ -14,3 +14,14 @@ body {
     margin: 0;
     background: #fafafa;
 }
+
+.title::before {
+    content:"";
+    background-image: url('signer-logo.svg');
+    background-size: 64px 64px;
+    background-repeat: no-repeat;
+    display: inline-block;
+    width: 64px;
+    height: 64px;
+    margin-right: 10px;
+}
