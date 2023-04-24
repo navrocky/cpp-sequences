@@ -64,6 +64,11 @@ set(DEPS
     signer-logger
 )
 
+if(USE_OPENSSL)
+    set(DEPS ${DEPS} signer-crypto-openssl)
+    add_definitions(-DUSE_OPENSSL)
+endif()
+
 if(USE_CRYPTOPRO)
     set(DEPS ${DEPS} signer-crypto-cryptopro)
     add_definitions(-DUSE_CRYPTOPRO)

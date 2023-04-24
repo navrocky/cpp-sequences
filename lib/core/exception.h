@@ -38,6 +38,11 @@ public:
     InternalErrorException(const QString& message);
 };
 
+class ArgumentRequiredException : public Exception {
+public:
+    ArgumentRequiredException(const QString& message);
+};
+
 class IllegalArgumentException : public Exception {
 public:
     IllegalArgumentException(const QString& message);

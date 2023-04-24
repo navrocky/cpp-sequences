@@ -21,7 +21,7 @@ QString joinPaths(const QString& p1, const QString& p2)
     return result;
 }
 
-Options::Options(const QString& envPrefix, const QVariant& config, const QString& path)
+Options::Options(const QString& envPrefix, const Core::ConfigNode& config, const QString& path)
     : envPrefix(envPrefix)
     , config(config)
     , path(path)
@@ -29,33 +29,6 @@ Options::Options(const QString& envPrefix, const QVariant& config, const QString
 }
 
 Options Options::getGroup(const QString& path) const { return Options(envPrefix, config, joinPaths(this->path, path)); }
-
-QVariant follow(const QVariant& obj, const QString& path)
-{
-    auto cur = obj;
-    for (const auto& s : path.split(".")) {
-
-        switch (cur.type()) {
-            case QVariant::Map:
-                cur = cur.toMap()[s];
-                break;
-            case QVariant::List: {
-                bool ok;
-                auto index = s.toInt(&ok);
-                if (!ok)
-                    throw Core::InternalErrorException("<06e48fb9>");
-                cur = cur.toList()[index];
-                break;
-            }
-            case QVariant::Invalid:
-                return QVariant();
-            default:
-                throw Core::IllegalArgumentException(
-                    QString("<83f4a61b> Unsupported node type '%1' on path: %2").arg(cur.type()).arg(path));
-        }
-    }
-    return cur;
-}
 
 bool Options::getVariant(const QString& path, QVariant& outValue) const
 {
@@ -68,7 +41,7 @@ bool Options::getVariant(const QString& path, QVariant& outValue) const
         return true;
     }
 
-    auto v = follow(config, fullPath);
+    auto v = config.follow(fullPath).getValue();
     if (!v.isNull()) {
         outValue = v;
         return true;

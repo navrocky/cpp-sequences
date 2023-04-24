@@ -6,9 +6,27 @@
 
 namespace Core {
 
-using Config = QMap<QString, QVariant>;
+class ConfigNode {
+public:
+    ConfigNode(const QVariant& n, const QStringList& path = QStringList());
 
-QString optionalString(const Config& conf, const QString& name);
-QString requireString(const Config& conf, const QString& name);
+    bool isNull() const;
+
+    const QVariant& getValue() const { return node; }
+    const QStringList& getPath() const { return path; }
+
+    ConfigNode follow(const QString& path) const;
+    ConfigNode operator[](const QString& path) const { return follow(path); };
+
+    QString optStr() const;
+    QString reqStr() const;
+
+    const QList<ConfigNode> optList() const;
+    const QList<ConfigNode> reqList() const;
+
+private:
+    QVariant node;
+    QStringList path;
+};
 
 }

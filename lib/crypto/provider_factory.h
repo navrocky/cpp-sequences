@@ -14,13 +14,13 @@ public:
     void reg()
     {
         std::string name = T::name().toStdString();
-        providers[name] = [](const Core::Config& config) { return std::make_shared<const T>(config); };
+        providers[name] = [](const Core::ConfigNode& config) { return std::make_shared<const T>(config); };
     }
 
-    ProviderPtr build(const QString& name, const Core::Config& config) const;
+    ProviderPtr build(const QString& name, const Core::ConfigNode& config) const;
 
 private:
-    std::unordered_map<std::string, std::function<ProviderPtr(const Core::Config&)>> providers;
+    std::unordered_map<std::string, std::function<ProviderPtr(const Core::ConfigNode&)>> providers;
 };
 
 }

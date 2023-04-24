@@ -67,7 +67,7 @@ ALG_ID getHashAlgForSignAlg(const QString& alg)
     if (alg == szOID_RSA_SHA256RSA)
         return CALG_SHA;
     throw Core::Exception(
-        Core::StdError::IllegalArgument, QString("<5f2cf842> Unsupported signature algorithm: %1").arg(alg));
+        Core::StdError::IllegalArgument, QString("<547be1c4> Unsupported signature algorithm: %1").arg(alg));
 }
 
 }

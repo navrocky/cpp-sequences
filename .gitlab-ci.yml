@@ -92,6 +92,7 @@ prepare:smolensk:
       -DCMAKE_BUILD_TYPE=Release
       -DBUILD_VARIANT=${BUILD_VARIANT}
       -DUSE_OPENTELEMETRY=yes
+      -DUSE_OPENSSL=yes
       ${ADDITIONAL_DEFINITIONS} ..
     - ninja signer
     - cd ..

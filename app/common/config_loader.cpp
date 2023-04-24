@@ -5,7 +5,7 @@
 #include <lib/core/exception.h>
 #include <lib/core/yaml_tools.h>
 
-Core::Config loadConfig(const QString& fileName)
+Core::ConfigNode loadConfig(const QString& fileName)
 {
     if (!QFile(fileName).exists())
         throw Core::InternalErrorException(QString("<3a311930> Config file not found: %1").arg(fileName));
@@ -13,5 +13,5 @@ Core::Config loadConfig(const QString& fileName)
     auto result = Core::convertYamlNodeToQVariant(config);
     if (result.type() != QVariant::Map)
         throw Core::InternalErrorException("<717669a5> Root of config is not an object");
-    return result.toMap();
+    return Core::ConfigNode(result.toMap());
 }

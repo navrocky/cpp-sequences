@@ -15,9 +15,10 @@
 
 #include <lib/core/config.h>
 #include <lib/core/exception.h>
-#include <lib/crypto/openssl/provider.h>
 #include <lib/crypto/provider_factory.h>
-
+#ifdef USE_OPENSSL
+#include <lib/crypto/openssl/provider.h>
+#endif
 #ifdef USE_CRYPTOPRO
 #include <lib/crypto/cryptopro/provider.h>
 #endif
@@ -49,10 +50,11 @@ namespace {
 Q_LOGGING_CATEGORY(log, "Main")
 }
 
-Crypto::ProviderPtr buildProvider(const Options& opts, const Config& config, const Crypto::ProviderFactory& providers)
+Crypto::ProviderPtr buildProvider(
+    const Options& opts, const ConfigNode& config, const Crypto::ProviderFactory& providers)
 {
     auto providerName = opts.require<QString>("provider");
-    auto providerConfig = config[providerName].toMap();
+    auto providerConfig = config[providerName];
     auto provider = providers.build(providerName, providerConfig);
     qCInfo(log) << "<697f3598> Use crypto provider:" << providerName;
     return provider;
@@ -101,14 +103,20 @@ int main(int argc, char* argv[])
 
         printBanner(QCoreApplication::applicationVersion());
 
-        Config config = loadConfig(parser.value(configOption));
+        auto config = loadConfig(parser.value(configOption));
         Options opts("SIGNER_", config);
 
         loggerConfiguration.applyConfig(opts);
 
         Crypto::ProviderFactory providers;
+
+#ifdef USE_OPENSSL
+        qCDebug(log) << "<8ed8f220> Init OpenSSL";
         providers.reg<Crypto::OpenSSL::Provider>();
+#endif
+
 #ifdef USE_CRYPTOPRO
+        qCDebug(log) << "<aa888be7> Init CryptoPro CSP";
         providers.reg<Crypto::CryptoPro::Provider>();
 #endif
 

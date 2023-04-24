@@ -22,15 +22,16 @@ static const QString KEY_ALIAS_RSA_2048 = "test_rsa_2048";
 static const QString KEY_ALIAS_RSA_4096 = "test_rsa_4096";
 static const QString requestId = "1";
 
-Core::Config createConfig()
+namespace {
+Core::ConfigNode createConfig()
 {
-    Core::Config config;
+    QMap<QString, QVariant> config;
     config["keystore"] = STORE;
 
     QList<QVariant> keys;
 
     auto createKey = [&](const QString& keyAlias) {
-        Core::Config key;
+        QMap<QString, QVariant> key;
         key["name"] = keyAlias;
         key["pin"] = "123456";
         keys.append(key);
@@ -45,22 +46,21 @@ Core::Config createConfig()
 
     QList<QVariant> certs;
 
-    Core::Config cert;
+    QMap<QString, QVariant> cert;
     cert["name"] = CERT_ALIAS_GOST_256_IN_STORE;
     cert["serial"] = "7C05304740FF3C170AFC9B108D62BDC16F624AD0";
     certs.append(cert);
 
-    Core::Config certStore;
+    QMap<QString, QVariant> certStore;
     certStore["name"] = "my";
     certStore["type"] = "user";
     certStore["certs"] = certs;
 
     config["certStore"] = certStore;
 
-    return config;
+    return Core::ConfigNode(config);
 }
-
-TEST_CASE("cons", "[cryptopro]") { REQUIRE(Core::StdError::InternalError == "INTERNAL_ERROR"); }
+}
 
 TEST_CASE("Calc hash", "[cryptopro]")
 {
@@ -143,14 +143,14 @@ TEST_CASE("Sign CMS", "[cryptopro]")
 
 TEST_CASE("Get certificate body", "[cryptopro]")
 {
-    QString requestId = "1";
     auto config = createConfig();
     auto infoFetcher = Crypto::CryptoPro::Provider(config).getCertInfoFetcher();
     auto certInfo = infoFetcher->get(requestId, KEY_ALIAS_GOST_256);
     REQUIRE(certInfo.body.size() == 493);
-    REQUIRE(certInfo.subject == "Internet Widgits Pty Ltd");
-    REQUIRE(certInfo.issuer == "Internet Widgits Pty Ltd");
+    REQUIRE(certInfo.subject == "AU, Some-State, Internet Widgits Pty Ltd");
+    REQUIRE(certInfo.issuer == "AU, Some-State, Internet Widgits Pty Ltd");
     REQUIRE(certInfo.signatureAlgOid == "1.2.643.7.1.1.3.2");
+    REQUIRE(certInfo.serial.toHex() == "7c05304740ff3c170afc9b108d62bdc16f624ad0");
 
     auto certInfo2 = infoFetcher->get(requestId, CERT_ALIAS_GOST_256_IN_STORE);
     REQUIRE(certInfo2 == certInfo);

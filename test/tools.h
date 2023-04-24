@@ -3,6 +3,7 @@
 #include <QByteArray>
 #include <QString>
 
+QString getResourceFilePath(const QString& name);
 QByteArray readResource(const QString& name);
 
 class ToStdStringMarker { };
