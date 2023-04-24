@@ -57,13 +57,13 @@ TEST_CASE("OpenSSL: Sign RAW", "[openssl]")
     auto test = [&](const char* sectionName, int signatureSize, const QString& keyAlias) {
         SECTION(sectionName)
         {
-            SECTION("sign data with private key alias test")
+            SECTION("Sign data with private key alias test")
             {
                 auto signature = signer->sign(requestId, data, keyAlias);
                 REQUIRE(signature.size() == signatureSize);
             }
 
-            SECTION("verify signature")
+            SECTION("Verify signature")
             {
                 auto signature = signer->sign(requestId, data, keyAlias);
                 bool result = signer->verify(requestId, data, signature, keyAlias);
@@ -87,13 +87,13 @@ TEST_CASE("OpenSSL: Sign CMS", "[openssl]")
     auto test = [&](const char* sectionName, int signatureSize, const QString& keyAlias) {
         SECTION(sectionName)
         {
-            SECTION("sign data with private key alias test")
+            SECTION("Sign data with private key alias test")
             {
                 auto signature = signer->sign(requestId, data, keyAlias);
                 REQUIRE(signature.size() == signatureSize);
             }
 
-            SECTION("verify signature")
+            SECTION("Verify signature")
             {
                 auto signature = signer->sign(requestId, data, keyAlias);
                 bool result = signer->verify(requestId, data, signature, keyAlias);

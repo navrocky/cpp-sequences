@@ -57,7 +57,7 @@ bool CMSSigner::verify(
     int res = CMS_verify(contentInfo, nullptr, nullptr, *dataBio, nullptr, CMS_NO_SIGNER_CERT_VERIFY);
     if (res != 1) {
         auto error = ERR_get_error();
-        if (error != 0)
+        if (error != 0x2e09a09e)
             throw OpenSSLException(error, "<f7c59ebf> Verification failed");
         return false;
     }

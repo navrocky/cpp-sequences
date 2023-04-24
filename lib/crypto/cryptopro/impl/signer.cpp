@@ -104,6 +104,8 @@ Data Signer::sign(const QString& requestId, const Data& data, const QString& cer
     if (!CryptSignHash(*hash, AT_SIGNATURE, nullptr, 0, (BYTE*)signature.data(), &dwSigLen))
         throw CPCSPException("<212ea350> Error during CryptSignHash");
 
+    std::reverse(signature.begin(), signature.end());
+
     return signature;
 }
 
@@ -133,7 +135,10 @@ bool Signer::verify(const QString& requestId, const Data& data, const Data& sign
     auto hashAlgId = getHashAlgForSignAlg(pubKeyAlg);
     auto hash = calcHash(*prov, hashAlgId, data);
 
-    if (!CryptVerifySignature(*hash, (const BYTE*)signature.data(), signature.size(), *pubKey, nullptr, 0)) {
+    auto reversed = signature;
+    std::reverse(reversed.begin(), reversed.end());
+
+    if (!CryptVerifySignature(*hash, (const BYTE*)reversed.data(), reversed.size(), *pubKey, nullptr, 0)) {
         if (GetLastError() == (DWORD)NTE_BAD_SIGNATURE)
             return false;
         throw CPCSPException("<a3880c27> Cannot verify signature");

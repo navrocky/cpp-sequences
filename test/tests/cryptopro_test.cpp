@@ -62,7 +62,7 @@ Core::ConfigNode createConfig()
 }
 }
 
-TEST_CASE("Calc hash", "[cryptopro]")
+TEST_CASE("CPCSP: Calc hash", "[cryptopro]")
 {
     auto config = createConfig();
     auto data = readResource("smev3_data.xml");
@@ -81,7 +81,7 @@ TEST_CASE("Calc hash", "[cryptopro]")
     }
 }
 
-TEST_CASE("Sign RAW", "[cryptopro]")
+TEST_CASE("CPCSP: Sign RAW", "[cryptopro]")
 {
     auto config = createConfig();
     auto signer = Crypto::CryptoPro::Provider(config).getSigner();
@@ -90,13 +90,13 @@ TEST_CASE("Sign RAW", "[cryptopro]")
     auto test = [&](const char* sectionName, int signatureSize, const QString& keyAlias) {
         SECTION(sectionName)
         {
-            SECTION("sign data with private key alias test")
+            SECTION("Sign data with private key alias test")
             {
                 auto signature = signer->sign(requestId, data, keyAlias);
                 REQUIRE(signature.size() == signatureSize);
             }
 
-            SECTION("verify signature")
+            SECTION("Verify signature")
             {
                 auto signature = signer->sign(requestId, data, keyAlias);
                 bool result = signer->verify(requestId, data, signature, keyAlias);
@@ -111,7 +111,7 @@ TEST_CASE("Sign RAW", "[cryptopro]")
     test("RSA-4096", 512, KEY_ALIAS_RSA_4096);
 }
 
-TEST_CASE("Sign CMS", "[cryptopro]")
+TEST_CASE("CPCSP: Sign CMS", "[cryptopro]")
 {
     auto config = createConfig();
     auto signer = Crypto::CryptoPro::Provider(config).getCMSSigner();
@@ -120,13 +120,13 @@ TEST_CASE("Sign CMS", "[cryptopro]")
     auto test = [&](const char* sectionName, int signatureSize, const QString& keyAlias) {
         SECTION(sectionName)
         {
-            SECTION("sign data with private key alias test")
+            SECTION("Sign data with private key alias test")
             {
                 auto signature = signer->sign(requestId, data, keyAlias);
                 REQUIRE(signature.size() == signatureSize);
             }
 
-            SECTION("verify signature")
+            SECTION("Verify signature")
             {
                 auto signature = signer->sign(requestId, data, keyAlias);
                 bool result = signer->verify(requestId, data, signature, keyAlias);
@@ -141,7 +141,7 @@ TEST_CASE("Sign CMS", "[cryptopro]")
     test("RSA-4096", 2124, KEY_ALIAS_RSA_4096);
 }
 
-TEST_CASE("Get certificate body", "[cryptopro]")
+TEST_CASE("CPCSP: Get certificate body", "[cryptopro]")
 {
     auto config = createConfig();
     auto infoFetcher = Crypto::CryptoPro::Provider(config).getCertInfoFetcher();
@@ -156,7 +156,7 @@ TEST_CASE("Get certificate body", "[cryptopro]")
     REQUIRE(certInfo2 == certInfo);
 }
 
-TEST_CASE("Verify signature with cert from cert store", "[cryptopro]")
+TEST_CASE("CPCSP: Verify signature with cert from cert store", "[cryptopro]")
 {
     auto config = createConfig();
     auto signer = Crypto::CryptoPro::Provider(config).getSigner();
