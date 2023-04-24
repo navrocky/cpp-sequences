@@ -51,7 +51,6 @@ TEST_CASE("OpenSSL vs CryptoPro", "[sslvscp]")
     auto sslConfig = createSSLConfig();
     auto cpConfig = createCPConfig();
     auto data = readResource("smev3_data.xml");
-    auto data2 = data + "1";
 
     SECTION("Info")
     {
@@ -93,13 +92,7 @@ TEST_CASE("OpenSSL vs CryptoPro", "[sslvscp]")
         auto sslSignature = sslSigner->sign(requestId, data, KEY_ALIAS_GOST_256);
         auto cpSignature = cpSigner->sign(requestId, data, KEY_ALIAS_GOST_256);
 
-        REQUIRE(cpSigner->verify(requestId, data, cpSignature, KEY_ALIAS_GOST_256));
-        REQUIRE(sslSigner->verify(requestId, data, sslSignature, KEY_ALIAS_GOST_256));
-
-        // FIXME: Перекрестная валидация пока не работает, закомментировал. Проблема описана на форуме, жду решения
-        //        https://www.cryptopro.ru/forum2/default.aspx?g=posts&t=21964
-        //
-        //        REQUIRE(cpSigner->verify(requestId, data, sslSignature, KEY_ALIAS_GOST_256));
-        //        REQUIRE(sslSigner->verify(requestId, data, cpSignature, KEY_ALIAS_GOST_256));
+        REQUIRE(cpSigner->verify(requestId, data, sslSignature, KEY_ALIAS_GOST_256));
+        REQUIRE(sslSigner->verify(requestId, data, cpSignature, KEY_ALIAS_GOST_256));
     }
 }

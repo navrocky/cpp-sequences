@@ -25,7 +25,7 @@ Data CMSSigner::sign(const QString& requestId, const Data& data, const QString& 
     auto pKey = PrivateKey::readByName(config, certAlias);
     auto bio = bioFromData(data);
 
-    auto contentInfo = CMS_sign(cert->getCert(), pKey->getKey(), nullptr, *bio, CMS_DETACHED);
+    auto contentInfo = CMS_sign(cert->getCert(), pKey->getKey(), nullptr, *bio, CMS_DETACHED | CMS_BINARY);
     if (!contentInfo)
         throw OpenSSLException("<e0a34200> CMS_sign failed");
     finalize { CMS_ContentInfo_free(contentInfo); };
@@ -54,7 +54,7 @@ bool CMSSigner::verify(
     if (!contentInfo)
         throw OpenSSLException("<d57005e0> d2i_CMS_ContentInfo failed");
 
-    int res = CMS_verify(contentInfo, nullptr, nullptr, *dataBio, nullptr, CMS_NO_SIGNER_CERT_VERIFY);
+    int res = CMS_verify(contentInfo, nullptr, nullptr, *dataBio, nullptr, CMS_NO_SIGNER_CERT_VERIFY | CMS_BINARY);
     if (res != 1) {
         auto error = ERR_get_error();
         if (error != 0x2e09a09e)

@@ -6,6 +6,8 @@
 QString getResourceFilePath(const QString& name);
 QByteArray readResource(const QString& name);
 
+void writeFile(const QString& name, const QByteArray& data);
+
 class ToStdStringMarker { };
 
 inline ToStdStringMarker toStdString() { return ToStdStringMarker(); }

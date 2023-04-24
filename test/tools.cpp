@@ -21,3 +21,12 @@ QByteArray readResource(const QString& name)
     }
     return data;
 }
+
+void writeFile(const QString& name, const QByteArray& data)
+{
+    QFile f(name);
+    if (!f.open(QFile::WriteOnly))
+        throw Core::InternalErrorException(QString("<8a25d327> Cannot open file for write: %1").arg(name));
+    if (f.write(data) != data.size())
+        throw Core::InternalErrorException("<0e693ce0> Cannot write data");
+}
