@@ -53,6 +53,7 @@ bool CMSSigner::verify(
     auto contentInfo = d2i_CMS_ContentInfo(nullptr, &signPtr, signature.size());
     if (!contentInfo)
         throw OpenSSLException("<d57005e0> d2i_CMS_ContentInfo failed");
+    finalize { CMS_ContentInfo_free(contentInfo); };
 
     int res = CMS_verify(contentInfo, nullptr, nullptr, *dataBio, nullptr, CMS_NO_SIGNER_CERT_VERIFY | CMS_BINARY);
     if (res != 1) {

@@ -23,6 +23,8 @@ X509Certificate::X509Certificate(X509* cert)
 {
 }
 
+X509Certificate::~X509Certificate() { X509_free(cert); }
+
 X509CertificatePtr X509Certificate::readPEM(const QByteArray& data, const QString& name)
 {
     auto bio = bioFromData(data);

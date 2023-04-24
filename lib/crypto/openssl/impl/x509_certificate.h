@@ -16,6 +16,7 @@ using X509CertificatePtr = std::shared_ptr<X509Certificate>;
 class X509Certificate {
 public:
     X509Certificate(X509* cert);
+    ~X509Certificate();
 
     static X509CertificatePtr readByName(const ConfigPtr& config, const QString& name);
     static QByteArray readPEMDataByName(const ConfigPtr& config, const QString& name);
