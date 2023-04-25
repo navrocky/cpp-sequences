@@ -29,7 +29,7 @@ Data Digest::calc(const QString& requestId, Algorithm algorithm, const Data& dat
     auto alg = EVP_get_digestbyname(algName);
     if (!alg)
         throw OpenSSLException(QString("<7a58911f> Cannot get digest by name: %1, valid names: %2")
-                            .arg(algName, validOpenSSLNames(OBJ_NAME_TYPE_MD_METH).join(", ")));
+                                   .arg(algName, validOpenSSLNames(OBJ_NAME_TYPE_MD_METH).join(", ")));
 
     if (EVP_DigestInit_ex(mdCtx, alg, nullptr) != 1)
         throw OpenSSLException("<c677f026> Cannot init digest");

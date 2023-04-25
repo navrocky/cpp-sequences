@@ -5,8 +5,9 @@
 DebugController::DebugController(const RequestHandlerPtr& requestHandler, QObject* parent)
     : ApiController(requestHandler, parent)
 {
-    addRoute(Method::Get, "^/debug/long_request$", this, &DebugController::longRequest);
-    addRoute(Method::Get, "^/debug/error$", this, &DebugController::errorRequest);
+    addRoute(Method::Get, "^/debug/long_request$", false, this, &DebugController::longRequest);
+    addRoute(Method::Get, "^/debug/error$", false, this, &DebugController::errorRequest);
+    addRoute(Method::Get, "^/debug/protected$", true, this, &DebugController::protectedMethodRequest);
 }
 
 HttpPromise DebugController::longRequest(HttpDataPtr data)
@@ -27,4 +28,11 @@ HttpPromise DebugController::errorRequest(HttpDataPtr data)
     auto type = requireParameter(data, "type");
     auto message = requireParameter(data, "message");
     throw Core::Exception(type, message);
+}
+
+HttpPromise DebugController::protectedMethodRequest(HttpDataPtr data)
+{
+    data->response->setStatus(
+        HttpStatus::Ok, renderStatusPage(tr("Protected content"), tr("Protected content")), "text/html");
+    return HttpPromise::resolve(data);
 }

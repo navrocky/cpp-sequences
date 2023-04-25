@@ -10,4 +10,5 @@ public:
 private:
     HttpPromise longRequest(HttpDataPtr data);
     HttpPromise errorRequest(HttpDataPtr data);
+    HttpPromise protectedMethodRequest(HttpDataPtr data);
 };

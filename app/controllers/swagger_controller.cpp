@@ -10,8 +10,8 @@
 SwaggerController::SwaggerController(const RequestHandlerPtr& requestHandler)
     : StaticController("/static", requestHandler)
 {
-    addRoute(Method::Get, "^/swagger/openapi.json$", this, &SwaggerController::handleOpenApi);
-    addRoute(Method::Get, "^/swagger/.*$", (StaticController*)this, &StaticController::handleStatic);
+    addRoute(Method::Get, "^/swagger/openapi.json$", false, this, &SwaggerController::handleOpenApi);
+    addRoute(Method::Get, "^/swagger/.*$", false, (StaticController*)this, &StaticController::handleStatic);
 }
 
 QMap<QString, QString> SwaggerController::createVars(const QString& baseUrl)

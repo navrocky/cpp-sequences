@@ -28,10 +28,10 @@ ApiV1Controller::ApiV1Controller(
     , calcCertDigestRequests(Telemetry::Metrics::Provider::instance()->createUIntCounter(
           "api_v1_calc_cert_digest_requests", tr("API V1: Number of calc cert digest requests")))
 {
-    addRoute(Method::Post, "^/raw$", this, &ApiV1Controller::rawSign);
-    addRoute(Method::Post, "^/smime$", this, &ApiV1Controller::smimeSign);
-    addRoute(Method::Post, "^/verify_raw$", this, &ApiV1Controller::rawSignVerify);
-    addRoute(Method::Post, "^/calc_cert_digest$", this, &ApiV1Controller::calcCertDigest);
+    addRoute(Method::Post, "^/raw$", true, this, &ApiV1Controller::rawSign);
+    addRoute(Method::Post, "^/smime$", true, this, &ApiV1Controller::smimeSign);
+    addRoute(Method::Post, "^/verify_raw$", true, this, &ApiV1Controller::rawSignVerify);
+    addRoute(Method::Post, "^/calc_cert_digest$", true, this, &ApiV1Controller::calcCertDigest);
 }
 
 QString ApiV1Controller::requireStrParameter(const HttpDataPtr& data, const QString& name) const

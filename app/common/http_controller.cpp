@@ -62,7 +62,7 @@ QString HttpController::getRequestHost(const HttpRequest& request)
 
     QString forwarded;
     if (request.header("Forwarded", &forwarded)) {
-        auto pairs = forwarded.split(";");
+        const auto pairs = forwarded.split(";");
         for (const auto& p : pairs) {
             auto kv = p.split("=");
             if (kv.size() != 2)
@@ -91,7 +91,8 @@ QString HttpController::getRequestHost(const HttpRequest& request)
     return QString("%1://%2").arg(proto, host);
 }
 
-void HttpController::addRoute(Method method, QString pathRx, std::function<HttpPromise(HttpDataPtr)> handler)
+void HttpController::addRoute(
+    Method method, QString pathRx, bool protectedMethod, std::function<HttpPromise(HttpDataPtr)> handler)
 {
     QString m;
     switch (method) {
@@ -102,21 +103,39 @@ void HttpController::addRoute(Method method, QString pathRx, std::function<HttpP
             m = "POST";
             break;
     }
-    requestHandler->addRoute(m, pathRx, [handler, this](HttpDataPtr data) {
-        try {
-            return handler(data).fail([data, this](const std::exception& e) { return handleError(data, e); });
-        } catch (const std::exception& e) {
-            return handleError(data, e);
-        }
-    });
+    requestHandler->addRoute(m, pathRx, protectedMethod, handler,
+        std::bind(&HttpController::handleError, this, std::placeholders::_1, std::placeholders::_2));
 }
 
 HttpPromise HttpController::handleError(HttpDataPtr data, const std::exception& e)
 {
     qCCritical(log).noquote() << data->requestId << e.what();
 
+    auto coreException = dynamic_cast<const Core::Exception*>(&e);
+
+    QString code = Core::StdError::InternalError;
+    if (coreException)
+        code = coreException->getType();
+
     QStringList sl;
     sl << "<p>" << e.what() << "</p>";
-    data->response->setStatus(HttpStatus::InternalServerError, renderStatusPage(tr("Error"), sl.join("")), "text/html");
+    data->response->setStatus(codeToStatus(code), renderStatusPage(tr("Error"), sl.join("")), "text/html");
     return HttpPromise::resolve(data);
+}
+
+HttpStatus HttpController::codeToStatus(const QString& code)
+{
+    if (code == Core::StdError::InternalError)
+        return HttpStatus::InternalServerError;
+    if (code == Core::StdError::NotFound)
+        return HttpStatus::NotFound;
+    if (code == Core::StdError::IllegalArgument || code == Core::StdError::ArgumentRequired)
+        return HttpStatus::BadRequest;
+    if (code == Core::StdError::NotImplemented)
+        return HttpStatus::NotImplemented;
+    if (code == Core::StdError::Unauthorized)
+        return HttpStatus::Unauthorized;
+    if (code == Core::StdError::Forbidden)
+        return HttpStatus::Forbidden;
+    return HttpStatus::InternalServerError;
 }

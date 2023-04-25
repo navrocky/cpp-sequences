@@ -124,7 +124,8 @@ int main(int argc, char* argv[])
 
         Configuration::Telemetry telemetryConfiguration;
 
-        auto requestHandler = std::make_shared<RequestHandler>();
+        auto requestHandler
+            = std::make_shared<RequestHandler>(config["username"].reqStr(), config["password"].reqStr());
 
         HealthcheckController healthcheckController(requestHandler);
         MainPageController mainPageController(requestHandler);
