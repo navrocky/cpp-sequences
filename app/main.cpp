@@ -37,6 +37,7 @@
 #include "controllers/api_v2_controller.h"
 #include "controllers/healthcheck_controller.h"
 #include "controllers/main_page_controller.h"
+#include "controllers/static_controller.h"
 #include "controllers/swagger_controller.h"
 
 #ifdef USE_DEBUG_TOOLS
@@ -145,8 +146,9 @@ int main(int argc, char* argv[])
         QObject::connect(&signalHandler, &SystemSignalHandler::onSignal, &gracefulShutdown,
             [&gracefulShutdown]() { gracefulShutdown.shutdown(); });
 
-        // static controller must be latest in initialization sequence
+        // static controllers must be latest in initialization sequence
         SwaggerController swaggerController(requestHandler);
+        StaticController staticController(requestHandler);
 
         qCInfo(log) << "<a2518af6> Signer listening on port:" << serverConfiguration.getPort();
 

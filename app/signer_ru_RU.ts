@@ -57,6 +57,10 @@
         <source>Long request</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Protected content</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>HealthcheckController</name>

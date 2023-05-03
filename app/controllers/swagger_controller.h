@@ -1,8 +1,8 @@
 #pragma once
 
-#include <common/static_controller.h>
+#include <common/base_static_controller.h>
 
-class SwaggerController : public StaticController {
+class SwaggerController : public BaseStaticController {
 public:
     SwaggerController(const RequestHandlerPtr& requestHandler);
 

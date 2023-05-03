@@ -47,10 +47,13 @@ QString HttpController::renderStatusPage(const QString& title, const QString& bo
        << "<head>"
        << "<meta charset=\"utf-8\">"
        << "<title>" << title << "</title>"
+       << "<link rel=\"stylesheet\" href=\"/css/pico.min.css\">"
        << "</head>"
        << "<body>"
-       << "<h1>" << title << "</h1>" << body << "<hr>"
-       << "Signer " << QCoreApplication::applicationVersion() << "</body>"
+       << "<main class=\"container\">"
+       << "<h1><img src=\"/swagger/signer-logo.svg\" style=\"margin-right:20px\">" << title << "</h1>" << body << "<hr>"
+       << "<small>Version " << QCoreApplication::applicationVersion() << "</small></main>"
+       << "</body>"
        << "</html>";
     return sl.join("");
 }

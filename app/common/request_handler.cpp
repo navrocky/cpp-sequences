@@ -98,7 +98,7 @@ HttpPromise RequestHandler::handleNotFound(HttpDataPtr data)
 {
     QStringList sl;
     sl << "<p>" << tr("Specified URL not found:") << "</p>";
-    sl << "<p>" << data->request->uri().toString() << "</p>";
+    sl << "<blockquote>" << data->request->uri().toString() << "</blockquote>";
     data->response->setStatus(
         HttpStatus::NotFound, HttpController::renderStatusPage(tr("Not found"), sl.join("")), "text/html");
     return HttpPromise::resolve(data);

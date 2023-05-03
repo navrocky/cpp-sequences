@@ -1,11 +1,16 @@
-#include "static_controller.h"
+#include "base_static_controller.h"
 
 #include <lib/core/exception.h>
 
-StaticController::StaticController(const QString& resourcesPath, const RequestHandlerPtr& requestHandler)
+BaseStaticController::BaseStaticController(const QString& resourcesPath, const RequestHandlerPtr& requestHandler)
     : HttpController(requestHandler)
     , resourcesPath(resourcesPath)
 {
+}
+
+void BaseStaticController::addStaticRoute(Method method, QString pathRx, bool protectedMethod)
+{
+    addRoute(method, pathRx, protectedMethod, this, &BaseStaticController::handleStatic);
 }
 
 QString concatPaths(const QString& p1, const QString& p2)
@@ -46,7 +51,7 @@ QString mimeFromFile(const QFile& f)
     return "application/octet-stream";
 }
 
-HttpPromise StaticController::handleStatic(HttpDataPtr data)
+HttpPromise BaseStaticController::handleStatic(HttpDataPtr data)
 {
     auto path = data->request->uri().path();
     auto resourcePath = ":" + concatPaths(resourcesPath, data->request->uri().path());
