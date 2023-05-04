@@ -8,25 +8,42 @@ namespace XML {
 
 class String {
 public:
+    String();
     String(const char* data);
     String(const xmlChar* data, bool ownsData = false);
     String(const QString& data);
     String(const String&);
+    String(String&&);
+    String(const QByteArray& data);
     ~String();
 
     operator const xmlChar*() const { return data; }
 
     QString toQString() const;
+    QByteArray toQByteArray() const;
 
     size_t length() const;
 
+    bool isNull() const { return data == nullptr; }
+
+    void operator=(String&&);
+    void operator=(const String&);
+
+    bool operator<(const String& other) const;
+
 private:
+    void initFromByteArray(const QByteArray& data);
+    void copyFrom(const String& other);
+    void moveFrom(String&& other);
+
     const xmlChar* data;
     bool ownsData;
 };
 
 bool operator==(const String&, const String&);
 bool operator==(const String&, const char*);
+bool operator!=(const String&, const String&);
+bool operator!=(const String&, const char*);
 
 }
 

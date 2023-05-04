@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"
+  xmlns:m0="urn://x-artefacts-smev-gov-ru/services/message-exchange/types/1.2"
+  xmlns:m1="urn://x-artefacts-smev-gov-ru/services/message-exchange/types/basic/1.2"
+  xmlns:ns="urn://x-artefacts-smev-gov-ru/services/message-exchange/types/1.1">
+  <soap:Body>
+    <m0:SendRequestRequest>
+      <m0:SenderProvidedRequestData Id="SIGNED_BY_CALLER">
+        <m0:MessageID>26272a94-3381-11ed-83f7-024233d28420</m0:MessageID>
+        <m1:MessagePrimaryContent>
+          <WorkFactRequest xmlns="http://kvs.pfr.com/work-fact/1.0.3">
+            <Snils>99999999901</Snils>
+            <StartPeriod>2016-04-01</StartPeriod>
+            <EndPeriod>2016-05-31</EndPeriod>
+          </WorkFactRequest>
+        </m1:MessagePrimaryContent>
+        <m0:TestMessage />
+      </m0:SenderProvidedRequestData>
+      <m0:CallerInformationSystemSignature>
+        <ds:Signature xmlns:ds="http://www.w3.org/2000/09/xmldsig#">
+          <ds:SignedInfo>
+            <ds:CanonicalizationMethod Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#" />
+            <ds:SignatureMethod
+              Algorithm="urn:ietf:params:xml:ns:cpxmlsec:algorithms:gostr34102012-gostr34112012-256" />
+            <ds:Reference URI="#SIGNED_BY_CALLER">
+              <ds:Transforms>
+                <ds:Transform Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#" />
+                <ds:Transform Algorithm="urn://smev-gov-ru/xmldsig/transform" />
+              </ds:Transforms>
+              <ds:DigestMethod
+                Algorithm="urn:ietf:params:xml:ns:cpxmlsec:algorithms:gostr34112012-256" />
+              <ds:DigestValue>wkrOjdxr/SjSX94JrEA9gOdrLzWmjduhJZCbB1ZCPWg=</ds:DigestValue>
+            </ds:Reference>
+          </ds:SignedInfo>
+          <ds:SignatureValue>
+            kGokORaQlrDOryfvUfWC7g3k6Gbuz3wwRdDQkuxm+rXIkx3jTFUJjeVT61t8LjmfJgNt2pyUOQRSZZf7T0wj1g==</ds:SignatureValue>
+          <ds:KeyInfo>
+            <ds:X509Data>
+              <ds:X509Certificate>
+                MIIB6TCCAZSgAwIBAgIUfAUwR0D/PBcK/JsQjWK9wW9iStAwDAYIKoUDBwEBAwIFADBFMQswCQYDVQQGEwJBVTETMBEGA1UECAwKU29tZS1TdGF0ZTEhMB8GA1UECgwYSW50ZXJuZXQgV2lkZ2l0cyBQdHkgTHRkMB4XDTIzMDMyMDEyNTUyMVoXDTI0MDMxOTEyNTUyMVowRTELMAkGA1UEBhMCQVUxEzARBgNVBAgMClNvbWUtU3RhdGUxITAfBgNVBAoMGEludGVybmV0IFdpZGdpdHMgUHR5IEx0ZDBmMB8GCCqFAwcBAQEBMBMGByqFAwICIwEGCCqFAwcBAQICA0MABEAMmr4aqaa3HNc5gwb2CqECA650m9W6nqixESK5FthSIH5DiPSEHiNBAy13WUzXGNFFe3VpwLVc1g+ZmxnC7j4Go1MwUTAdBgNVHQ4EFgQU3onZT+2GUorKldoIlvabi+EphjgwHwYDVR0jBBgwFoAU3onZT+2GUorKldoIlvabi+EphjgwDwYDVR0TAQH/BAUwAwEB/zAMBggqhQMHAQEDAgUAA0EA7LkRqwciX7bLCinA8opYieHf+RP26XdoqfYDDS03TgoLf7BII8msPiS3RWjPetiFT8Nc6y+JSINM8jg9KSUAxQ==</ds:X509Certificate>
+            </ds:X509Data>
+          </ds:KeyInfo>
+        </ds:Signature>
+      </m0:CallerInformationSystemSignature>
+    </m0:SendRequestRequest>
+  </soap:Body>
+</soap:Envelope>

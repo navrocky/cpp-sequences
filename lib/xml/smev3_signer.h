@@ -8,12 +8,14 @@ namespace XML {
 
 class Smev3Signer : public Signer {
 public:
-    Smev3Signer(const Crypto::SignerPtr& signer);
+    Smev3Signer(const Crypto::ProviderPtr& provider);
 
-    QByteArray sign(const QByteArray& xml, const QString& references, const QString& target) override;
+    QByteArray sign(const QString& requestId, const QByteArray& xml, const QString& references, const QString& target,
+        const QString& cert) override;
+    bool verify(const QString& requestId, const QByteArray& xml) override;
 
 private:
-    Crypto::SignerPtr signer;
+    Crypto::ProviderPtr provider;
 };
 
 }

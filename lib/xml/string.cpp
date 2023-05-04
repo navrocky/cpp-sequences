@@ -5,6 +5,12 @@
 
 namespace XML {
 
+String::String()
+    : data(nullptr)
+    , ownsData(false)
+{
+}
+
 String::String(const char* data)
     : data(reinterpret_cast<const xmlChar*>(data))
     , ownsData(false)
@@ -17,19 +23,44 @@ String::String(const xmlChar* data, bool ownsData)
 {
 }
 
-String::String(const QString& data)
-    : ownsData(true)
+String::String(const QString& data) { initFromByteArray(data.toUtf8()); }
+
+String::String(const QByteArray& data) { initFromByteArray(data); }
+
+String::String(const String& other) { copyFrom(other); }
+
+String::String(String&& s) { moveFrom(std::move(s)); }
+
+String::~String()
 {
-    auto utf8 = data.toUtf8();
-    auto size = utf8.size() + 1;
+    if (ownsData && data)
+        xmlFree((void*)data);
+}
+
+QString String::toQString() const { return QString::fromUtf8(reinterpret_cast<const char*>(data)); }
+
+QByteArray String::toQByteArray() const { return QByteArray((const char*)data); }
+
+size_t String::length() const { return strlen(reinterpret_cast<const char*>(data)); }
+
+void String::operator=(String&& other) { moveFrom(std::move(other)); }
+
+bool String::operator<(const String& other) const { return strcmp((const char*)data, (const char*)other.data) < 0; }
+
+void String::operator=(const String& other) { copyFrom(other); }
+
+void String::initFromByteArray(const QByteArray& data)
+{
+    ownsData = true;
+    auto size = data.size() + 1;
     xmlChar* copy = reinterpret_cast<xmlChar*>(xmlMalloc(size));
-    strncpy(reinterpret_cast<char*>(copy), utf8.data(), size);
+    strncpy(reinterpret_cast<char*>(copy), data.data(), size);
     this->data = copy;
 }
 
-String::String(const String& other)
-    : ownsData(other.ownsData)
+void String::copyFrom(const String& other)
 {
+    ownsData = other.ownsData;
     if (ownsData) {
         auto size = other.length() + 1;
         xmlChar* copy = reinterpret_cast<xmlChar*>(xmlMalloc(size));
@@ -40,15 +71,13 @@ String::String(const String& other)
     }
 }
 
-String::~String()
+void String::moveFrom(String&& other)
 {
-    if (ownsData)
-        xmlFree((void*)data);
+    data = other.data;
+    ownsData = other.ownsData;
+    other.data = nullptr;
+    other.ownsData = false;
 }
-
-QString String::toQString() const { return QString::fromUtf8(reinterpret_cast<const char*>(data)); }
-
-size_t String::length() const { return strlen(reinterpret_cast<const char*>(data)); }
 
 bool operator==(const String& a, const String& b)
 {
@@ -62,5 +91,9 @@ bool operator==(const String& a, const String& b)
 }
 
 bool operator==(const String& a, const char* b) { return a == String(b); }
+
+bool operator!=(const String& a, const String& b) { return !(a == b); }
+
+bool operator!=(const String& a, const char* b) { return !(a == b); }
 
 }

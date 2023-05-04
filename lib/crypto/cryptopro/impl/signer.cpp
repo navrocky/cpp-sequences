@@ -109,6 +109,22 @@ Data Signer::sign(const QString& requestId, const Data& data, const QString& cer
     return signature;
 }
 
+bool verifyImpl(const Data& data, const Data& signature, HCRYPTPROV prov, HCRYPTKEY pubKey, const QString& pubKeyAlg)
+{
+    auto hashAlgId = getHashAlgForSignAlg(pubKeyAlg);
+    auto hash = calcHash(prov, hashAlgId, data);
+
+    auto reversed = signature;
+    std::reverse(reversed.begin(), reversed.end());
+
+    if (!CryptVerifySignature(*hash, (const BYTE*)reversed.data(), reversed.size(), pubKey, nullptr, 0)) {
+        if (GetLastError() == (DWORD)NTE_BAD_SIGNATURE)
+            return false;
+        throw CPCSPException("<a3880c27> Cannot verify signature");
+    }
+    return true;
+}
+
 bool Signer::verify(const QString& requestId, const Data& data, const Data& signature, const QString& certAlias) const
 {
     Wrapper<HCRYPTPROV> prov;
@@ -132,18 +148,24 @@ bool Signer::verify(const QString& requestId, const Data& data, const Data& sign
         pubKeyAlg = getSignatureAlgorithm(*prov);
     }
 
-    auto hashAlgId = getHashAlgForSignAlg(pubKeyAlg);
-    auto hash = calcHash(*prov, hashAlgId, data);
+    return verifyImpl(data, signature, *prov, *pubKey, pubKeyAlg);
+}
 
-    auto reversed = signature;
-    std::reverse(reversed.begin(), reversed.end());
+bool Signer::verify(const QString& requestId, const Data& data, const Data& signature, const Data& cert) const
+{
+    auto prov = createEmptyProvider();
 
-    if (!CryptVerifySignature(*hash, (const BYTE*)reversed.data(), reversed.size(), *pubKey, nullptr, 0)) {
-        if (GetLastError() == (DWORD)NTE_BAD_SIGNATURE)
-            return false;
-        throw CPCSPException("<a3880c27> Cannot verify signature");
-    }
-    return true;
+    auto ctx = CertCreateCertificateContext(Encoding, (const BYTE*)cert.data(), cert.size());
+    finalize
+    {
+        if (!CertFreeCertificateContext(ctx))
+            throw CPCSPException("<3b75902e>");
+    };
+
+    auto pubKey = importPublicKey(*prov, ctx);
+    auto pubKeyAlg = ctx->pCertInfo->SignatureAlgorithm.pszObjId;
+
+    return verifyImpl(data, signature, *prov, *pubKey, pubKeyAlg);
 }
 
 }

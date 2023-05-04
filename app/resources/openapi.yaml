@@ -190,6 +190,30 @@ paths:
       security:
         - BasicAuth: []
 
+  /xmldsig:
+    post:
+      tags: [v1]
+      summary: Вычисление xmldsig c применением СМЭВ3 трансформации
+      description: Вычисление xmldsig c применением СМЭВ3 трансформации
+      requestBody:
+        description: Входные параметры (если не переданы, то берутся из query параметров)
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/V1XmlDSigRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/V1XmlDSigRequest'
+      responses:
+        '200':
+          description: Подписанный конверт
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/V1XmlDSigResult'
+      security:
+        - BasicAuth: []
+
 
   /v2/calc_digest:
     post:
@@ -564,6 +588,30 @@ components:
           type: string
           format: byte
           description: хеш сертификата в Base64
+    V1XmlDSigRequest:
+      type: object
+      required: [content, references, target, cert]
+      properties:
+        content:
+          type: string
+          format: binary
+          description: Данные по которым вычисляется подпись
+        references:
+          type: string
+          description: Подписываемый элемент
+        target:
+          type: string
+          description: Xpath элемента в который нужно положить подпись
+        cert:
+          type: string
+          description: Имя или alias сертификата
+    V1XmlDSigResult:
+      type: object
+      required: [signed_content]
+      properties:
+        signed_content:
+          type: string
+          description: Подписанный СМЭВ3 конверт
     HashResult:
       type: object
       properties:
