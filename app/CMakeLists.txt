@@ -36,6 +36,8 @@ set(SOURCES
     common/http_controller.cpp
     common/api_controller.h
     common/api_controller.cpp
+    common/static_controller.h
+    common/static_controller.cpp
     configuration/logger.h
     configuration/logger.cpp
     configuration/telemetry.h
@@ -48,6 +50,8 @@ set(SOURCES
     controllers/api_v2_controller.cpp
     controllers/healthcheck_controller.h
     controllers/healthcheck_controller.cpp
+    controllers/swagger_controller.h
+    controllers/swagger_controller.cpp
 )
 
 set(DEPS
@@ -76,8 +80,16 @@ if(USE_DEBUG_TOOLS)
     )
 endif()
 
+qt5_add_resources(RESOURCES resources/static.qrc)
+
+set_source_files_properties(resources/static.qrc PROPERTIES QT_SKIP_QUICKCOMPILER 1)
+
+#find_package(Qt5QuickCompiler)
+#qtquick_compiler_skip_resources(resources/static.qrc)
+
 add_executable(${TARGET}
     ${SOURCES}
+    ${RESOURCES}
     ${TS_FILES}
 )
 target_link_libraries(${TARGET} Qt5::Core Qt5::Concurrent ${DEPS})

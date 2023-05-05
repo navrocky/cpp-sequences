@@ -144,8 +144,8 @@ void HttpConnection::read()
                 {
                     if (config->verbosity >= HttpServerConfig::Verbose::Warning)
                     {
-                        qCWarning(logger).noquote() << QString("No valid response set, defaulting to 500: %1 %2 %3")
-                            .arg(request->method()).arg(request->uriStr()).arg(address.toString());
+                        qCWarning(logger).noquote() << QString("%1 No valid response set, defaulting to 500: %2 %3 %4")
+                                                           .arg(requestId).arg(request->method()).arg(request->uriStr()).arg(address.toString());
                     }
                     response->setError(HttpStatus::InternalServerError, "An unknown error occurred", false);
                 }

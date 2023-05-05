@@ -3,7 +3,7 @@
 MainPageController::MainPageController(const RequestHandlerPtr& requestHandler, QObject* parent)
     : HttpController(requestHandler, parent)
 {
-    addRoute(Method::GET, "^/$", this, &MainPageController::mainPage);
+    addRoute(Method::Get, "^/$", this, &MainPageController::mainPage);
 }
 
 HttpPromise MainPageController::mainPage(HttpDataPtr data)
@@ -26,7 +26,8 @@ HttpPromise MainPageController::mainPage(HttpDataPtr data)
 #ifdef USE_OPENTELEMETRY
        << "<li>" << tr("metrics (OpenTelemetry)") << "</li>"
 #endif
-       << "</ul>";
+       << "</ul>"
+       << "<p><a href=\"swagger/\">" << tr("Open API") << "</a></p>";
 
     data->response->setStatus(HttpStatus::Ok, renderStatusPage(tr("Signer"), sl.join("")), "text/html");
     return HttpPromise::resolve(data);

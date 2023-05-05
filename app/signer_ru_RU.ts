@@ -99,6 +99,10 @@
         <source>Signer</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Open API</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>

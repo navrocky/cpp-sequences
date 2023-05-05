@@ -14,8 +14,8 @@ class HttpController : public QObject {
     Q_OBJECT
 public:
     enum class Method {
-        GET,
-        POST
+        Get,
+        Post
     };
 
     HttpController(const RequestHandlerPtr& requestHandler, QObject* parent = nullptr);
@@ -23,6 +23,7 @@ public:
     static QString requireParameter(const HttpDataPtr& data, const QString& parameterName);
     static HttpPromise handleAsync(HttpDataPtr data, const std::function<HttpDataPtr()>& block);
     static QString renderStatusPage(const QString& title, const QString& body);
+    static QString getRequestHost(const HttpRequest& request);
 
 protected:
     template <typename T>

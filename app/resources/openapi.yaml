@@ -1,0 +1,380 @@
+openapi: 3.0.3
+info:
+  title: Signer
+  description: >-
+    Сетевой криптографический сервис предоставляющий следующие возможности:
+
+    - цифровая подпись бинарных и текстовых данных
+
+    - проверка цифровой подписи данных
+
+    - вычисление хэш разными алгоритмами
+
+    - получение информации о сертификатах
+
+    - подписание XML с учетом специфики СМЭВ
+
+  version: "{{ version }}"
+externalDocs:
+  description: Подробнее о Signer
+  url: http://rnds.pro
+servers:
+  - url: "{{ baseUrl }}"
+tags:
+  - name: v2
+    description: Новое API работы с Signer
+  - name: other
+    description: Разное
+paths:
+
+  /v2/calc_digest:
+    post:
+      tags:
+        - v2
+      summary: Вычисление хэш
+      description: Вычисление хэш
+      parameters:
+        - in: query
+          name: algorithm
+          description: Алгоритм вычисления хэша
+          required: true
+          schema:
+            type: string
+            enum: [GOST_3411_2012_256, GOST_3411_2012_512]
+          example: test_gost12_256
+      requestBody:
+        description: Данные для вычисления хэша
+        required: true
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+          plain/text:
+            schema:
+              type: string
+              example: Тестовые данные
+      responses:
+        '200':
+          description: Результат вычисления хэша
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HashResult'
+        '500':
+          description: Внутренняя ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+        - BasicAuth: []
+
+  /v2/raw_sign:
+    post:
+      tags:
+        - v2
+      summary: Вычисление RAW подписи
+      description: Вычисление RAW подписи
+      parameters:
+        - in: query
+          name: cert
+          description: Имя сертификата или alias
+          required: true
+          example: test_gost12_256
+          schema:
+            type: string
+      requestBody:
+        description: Данные для вычисления подписи
+        required: true
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+          plain/text:
+            schema:
+              type: string
+              example: Тестовые данные для подписи
+      responses:
+        '200':
+          description: Вычисленная подпись
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Signature'
+        '500':
+          description: Внутренняя ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Приватный ключ для подписи не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+        - BasicAuth: []
+
+  /v2/raw_sign_verify:
+    post:
+      tags:
+        - v2
+      summary: Проверка RAW подписи
+      description: Проверка RAW подписи
+      parameters:
+        - in: query
+          name: cert
+          description: Имя сертификата или alias
+          required: true
+          schema:
+            type: string
+          example: test_gost12_256
+        - in: query
+          name: signature
+          description: Подпись, закодированная в base64
+          required: true
+          schema:
+            type: string
+      requestBody:
+        description: Данные для проверки подписи
+        required: true
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+          plain/text:
+            schema:
+              type: string
+              example: Тестовые данные для подписи
+      responses:
+        '200':
+          description: Результат верификации
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SignatureVerificationResult'
+        '500':
+          description: Внутренняя ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Публичный ключ не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+        - BasicAuth: []
+
+  /v2/cms_sign:
+    post:
+      tags:
+        - v2
+      summary: Вычисление CMS (SMIME) подписи
+      description: Вычисление CMS (SMIME) подписи
+      parameters:
+        - in: query
+          name: cert
+          description: Имя сертификата или alias
+          required: true
+          example: test_gost12_256
+          schema:
+            type: string
+      requestBody:
+        description: Данные для вычисления подписи
+        required: true
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+          plain/text:
+            schema:
+              type: string
+              example: Тестовые данные для подписи
+      responses:
+        '200':
+          description: Вычисленная подпись
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Signature'
+        '500':
+          description: Внутренняя ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Приватный ключ для подписи не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+        - BasicAuth: []
+
+  /v2/cms_sign_verify:
+    post:
+      tags:
+        - v2
+      summary: Проверка CMS (SMIME) подписи
+      description: Проверка CMS (SMIME) подписи
+      parameters:
+        - in: query
+          name: cert
+          description: Имя сертификата или alias
+          required: true
+          schema:
+            type: string
+          example: test_gost12_256
+        - in: query
+          name: signature
+          description: Подпись, закодированная в base64
+          required: true
+          schema:
+            type: string
+      requestBody:
+        description: Данные для проверки подписи
+        required: true
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+          plain/text:
+            schema:
+              type: string
+              example: Тестовые данные для подписи
+      responses:
+        '200':
+          description: Результат верификации
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SignatureVerificationResult'
+        '500':
+          description: Внутренняя ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Публичный ключ не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+        - BasicAuth: []
+
+  /v2/get_cert:
+    get:
+      tags:
+        - v2
+      summary: Получение тела сертификата
+      description: Получение тела сертификата
+      parameters:
+        - in: query
+          name: cert
+          description: Имя сертификата или alias
+          required: true
+          schema:
+            type: string
+          example: test_gost12_256
+      responses:
+        '200':
+          description: Тело сертификата
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CertResult'
+        '500':
+          description: Внутренняя ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Сертификат не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+        - BasicAuth: []
+
+  /healthcheck:
+    get:
+      tags:
+        - other
+      summary: Проверка работоспособности сервиса
+      description: Проверка работоспособности сервиса
+      responses:
+        '200':
+          description: Сервис в порядке
+        '5XX':
+          description: Есть проблемы
+
+  /metrics:
+    get:
+      tags:
+        - other
+      summary: Метрики Prometheus
+      description: Метрики Prometheus
+      responses:
+        '200':
+          description: Метрики
+          content:
+            text/plain:
+              schema:
+                type: string
+
+components:
+  schemas:
+    HashResult:
+      type: object
+      properties:
+        digest:
+          type: string
+          description: Хэш, закодированный в base64
+    Signature:
+      type: object
+      properties:
+        signature:
+          type: string
+          description: Подпись, закодированная в base64
+    SignatureVerificationResult:
+      type: object
+      properties:
+        valid:
+          type: boolean
+          description: true, если подпись валидна
+    CertResult:
+      type: object
+      properties:
+        body:
+          type: string
+          description: Тело сертификата, закодированное в base64
+    Error:
+      type: object
+      properties:
+        code:
+          type: string
+          description: Тип ошибки
+        error:
+          type: string
+          description: Текстовое описание ошибки
+        uid:
+          type: string
+          description: Уникальный идентификатор ошибки
+  securitySchemes:
+    BasicAuth:
+      type: http
+      scheme: basic
