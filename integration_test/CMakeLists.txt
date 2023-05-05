@@ -12,6 +12,7 @@ set(SOURCES
     tests/gracefull_shutdown_test.cpp
     tests/crypto_test.cpp
     tests/errors_test.cpp
+    tests/api_v1_test.cpp
 )
 
 set(DEPS

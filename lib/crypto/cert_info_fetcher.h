@@ -1,16 +1,27 @@
 #pragma once
 
-#include "definitions.h"
+#include <QDateTime>
+#include <QString>
 
 namespace Crypto {
 
 /// Различная информация о сертификате
 class CertInfoFetcher {
 public:
-    /// @brief Получить тело сертификата
-    /// @param certAlias имя сертификата
-    /// @return тело сертификата
-    virtual QByteArray getBody(const QString& certAlias) const = 0;
+    struct Info {
+        QString signatureAlgOid;
+        QDateTime notBefore;
+        QDateTime notAfter;
+        QString subject;
+        QString issuer;
+        QByteArray serial;
+        QByteArray body;
+
+        bool operator==(const Info& other) const;
+    };
+
+    /// @brief Получить информацию о сертификате
+    virtual Info get(const QString& requestId, const QString& certAlias) const = 0;
 };
 
 }

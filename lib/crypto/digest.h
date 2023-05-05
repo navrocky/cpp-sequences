@@ -26,7 +26,7 @@ public:
     /// @param algorithm алгоритм хэширования
     /// @param data данные для хэширования
     /// @return хэш данных
-    virtual Data calc(Algorithm algorithm, const Data& data) const = 0;
+    virtual Data calc(const QString& requestId, Algorithm algorithm, const Data& data) const = 0;
 };
 
 }

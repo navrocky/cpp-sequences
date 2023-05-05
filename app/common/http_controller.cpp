@@ -26,9 +26,9 @@ QString HttpController::requireParameter(const HttpDataPtr& data, const QString&
     return algorithmName;
 }
 
-HttpPromise HttpController::handleAsync(HttpDataPtr data, const std::function<HttpDataPtr()>& block)
+HttpPromise HttpController::handleAsync(const std::function<HttpDataPtr()>& block)
 {
-    return QtPromise::resolve(QtConcurrent::run([data, block]() {
+    return QtPromise::resolve(QtConcurrent::run([block]() {
         try {
             return block();
         } catch (const Core::Exception& e) {

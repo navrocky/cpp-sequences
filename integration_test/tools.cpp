@@ -3,6 +3,8 @@
 #include <QElapsedTimer>
 #include <QNetworkReply>
 
+#include <lib/3rdparty/catch/catch.hpp>
+
 using namespace std;
 using namespace QtPromise;
 
@@ -70,6 +72,7 @@ SignerRunContextPtr runSigner(QNetworkAccessManager& manager, int shutdownTimeou
     } catch (...) {
         qCritical() << "<11b8c9cb> stdout: " << proc->readAllStandardOutput();
         qCritical() << "<7c4d8c33> stderr: " << proc->readAllStandardError();
+        throw;
     }
 
     return SignerRunContextPtr(new SignerRunContext {
@@ -118,14 +121,23 @@ void runWithSigner(
     runWithApp([&block, &config]() {
         QNetworkAccessManager manager;
         auto ctx = runSigner(manager, 1000, config);
+        try {
+            block(ctx, manager);
 
-        block(ctx, manager);
+            auto result = ctx->shutdown();
+            if (result.exitCode != QProcess::NormalExit || result.exitStatus != QProcess::NormalExit) {
+                qCritical() << "<17cd3490> Signer stopped abnormally with code=" << result.exitCode
+                            << ", status=" << result.exitStatus;
+                qCritical() << "<39445b27> stdout:" << result.stdout;
+                qCritical() << "<631f502c> stderr:" << result.stderr;
+            }
 
-        auto result = ctx->shutdown();
-        if (result.exitCode != QProcess::NormalExit || result.exitStatus != QProcess::NormalExit) {
-            qCritical() << "<17cd3490> Signer stopped abnormally with code:" << result.exitCode;
-            qCritical() << "<631f502c> stdout:" << result.stdout;
-            qCritical() << "<631f502c> stderr:" << result.stderr;
+        } catch (const std::exception& e) {
+            auto result = ctx->shutdown();
+            qCritical() << "<3d0d91b4> Block execution error:" << e.what();
+            qCritical() << "<6854f693> stdout:" << result.stdout;
+            qCritical() << "<98bc6107> stderr:" << result.stderr;
+            throw;
         }
     });
 }
