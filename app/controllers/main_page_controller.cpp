@@ -3,7 +3,7 @@
 MainPageController::MainPageController(const RequestHandlerPtr& requestHandler, QObject* parent)
     : HttpController(requestHandler, parent)
 {
-    addRoute(Method::Get, "^/$", this, &MainPageController::mainPage);
+    addRoute(Method::Get, "^/$", false, this, &MainPageController::mainPage);
 }
 
 HttpPromise MainPageController::mainPage(HttpDataPtr data)

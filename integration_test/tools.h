@@ -114,3 +114,6 @@ QtPromise::QPromise<QNetworkReply*> makePromise(QNetworkReply* reply);
 
 QNetworkReply* checkForSuccess(QNetworkReply* finishedReply);
 QNetworkReply* awaitAndCheckForSuccess(QNetworkReply* reply);
+
+void setBasicAuth(QNetworkRequest& r, const QString& username, const QString& password);
+void setDefaultBasicAuth(QNetworkRequest& r);

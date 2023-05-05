@@ -1,4 +1,6 @@
 port: 8505
+username: signer
+password: 123456
 provider: openssl
 openssl:
   keysDir: /tmp/keys

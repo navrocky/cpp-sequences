@@ -40,7 +40,40 @@ TEST_CASE("Handle exception in API controller", "[errors]")
         };
 
         execRequest(Core::StdError::IllegalArgument, 400);
-        execRequest(Core::StdError::InternalError, 500);
+        execRequest(Core::StdError::Unauthorized, 401);
+        execRequest(Core::StdError::Forbidden, 403);
         execRequest(Core::StdError::NotFound, 404);
+        execRequest(Core::StdError::InternalError, 500);
+        execRequest(Core::StdError::NotImplemented, 501);
+    });
+}
+
+TEST_CASE("Handle authorization", "[errors]")
+{
+    runWithSigner("config.yml", [](const SignerRunContextPtr& ctx, QNetworkAccessManager& manager) {
+        auto callProtected = [&ctx, &manager](const std::function<void(QNetworkRequest&)>& prepareRequest = nullptr) {
+            auto url = QUrl(ctx->baseUrl + "/debug/protected");
+            QNetworkRequest request(url);
+            if (prepareRequest)
+                prepareRequest(request);
+            auto reply = await(makePromise(manager.get(request)));
+            return reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        };
+
+        SECTION("Call protected method without authorization")
+        {
+            auto status = callProtected();
+            REQUIRE(status == 401);
+        }
+        SECTION("Call protected method with proper authorization")
+        {
+            auto status = callProtected([](QNetworkRequest& r) { setDefaultBasicAuth(r); });
+            REQUIRE(status == 200);
+        }
+        SECTION("Call protected method with wrong password")
+        {
+            auto status = callProtected([](QNetworkRequest& r) { setBasicAuth(r, "signer", "1234567"); });
+            REQUIRE(status == 403);
+        }
     });
 }

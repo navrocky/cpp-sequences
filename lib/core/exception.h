@@ -59,6 +59,8 @@ extern const QString ArgumentRequired;
 extern const QString IllegalArgument;
 extern const QString NotFound;
 extern const QString NotImplemented;
+extern const QString Unauthorized;
+extern const QString Forbidden;
 }
 
 }

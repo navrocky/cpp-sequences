@@ -11,6 +11,8 @@ const QString ArgumentRequired = "ARGUMENT_REQUIRED";
 const QString IllegalArgument = "ILLEGAL_ARGUMENT";
 const QString NotFound = "OBJECT_NOT_FOUND";
 const QString NotImplemented = "NOT_IMPLEMENTED";
+const QString Unauthorized = "UNAUTHORIZED";
+const QString Forbidden = "FORBIDDEN";
 }
 
 namespace {

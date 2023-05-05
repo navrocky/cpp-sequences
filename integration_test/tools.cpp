@@ -141,3 +141,12 @@ void runWithSigner(
         }
     });
 }
+
+void setBasicAuth(QNetworkRequest& r, const QString& username, const QString& password)
+{
+    auto value
+        = QString("Basic %1").arg(QString::fromUtf8(QString("%1:%2").arg(username, password).toUtf8().toBase64()));
+    r.setRawHeader("Authorization", value.toUtf8());
+}
+
+void setDefaultBasicAuth(QNetworkRequest& r) { setBasicAuth(r, "signer", "123456"); }

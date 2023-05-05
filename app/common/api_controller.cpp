@@ -6,20 +6,6 @@
 
 namespace {
 Q_LOGGING_CATEGORY(log, "ApiController")
-
-HttpStatus codeToStatus(const QString& code)
-{
-    if (code == Core::StdError::InternalError)
-        return HttpStatus::InternalServerError;
-    if (code == Core::StdError::NotFound)
-        return HttpStatus::NotFound;
-    if (code == Core::StdError::IllegalArgument || code == Core::StdError::ArgumentRequired)
-        return HttpStatus::BadRequest;
-    if (code == Core::StdError::NotImplemented)
-        return HttpStatus::InternalServerError;
-    return HttpStatus::InternalServerError;
-}
-
 }
 
 ApiController::ApiController(const RequestHandlerPtr& requestHandler, QObject* parent)

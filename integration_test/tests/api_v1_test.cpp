@@ -29,7 +29,7 @@ QJsonObject postUrlEncodedRequest(
         q.addQueryItem(p.first, p.second);
     }
     request.setHeader(QNetworkRequest::ContentTypeHeader, contentTypeFormUrlEncoded);
-
+    setDefaultBasicAuth(request);
     auto reply = awaitAndCheckForSuccess(manager.post(request, q.toString().toUtf8()));
     return QJsonDocument::fromJson(reply->readAll()).object();
 }
@@ -63,6 +63,7 @@ TEST_CASE("RAW sign", "[api_v1]")
             url.setQuery(q);
             request.setHeader(QNetworkRequest::ContentTypeHeader, "application/octet-stream");
             request.setUrl(url);
+            setDefaultBasicAuth(request);
             return manager.post(request, QByteArray());
         });
     }
@@ -74,6 +75,7 @@ TEST_CASE("RAW sign", "[api_v1]")
             q.addQueryItem("cert", cert);
             q.addQueryItem("content", content);
             request.setHeader(QNetworkRequest::ContentTypeHeader, contentTypeFormUrlEncoded);
+            setDefaultBasicAuth(request);
             return manager.post(request, q.toString().toUtf8());
         });
     }
@@ -93,6 +95,8 @@ TEST_CASE("RAW sign", "[api_v1]")
             contentPart.setHeader(QNetworkRequest::ContentDispositionHeader, QVariant("form-data; name=\"content\""));
             contentPart.setBody(content);
             mp->append(contentPart);
+
+            setDefaultBasicAuth(request);
 
             auto reply = manager.post(request, mp);
             mp->setParent(reply);

@@ -17,6 +17,7 @@ TEST_CASE("Get cert info", "[crypto]")
     {
         runWithSigner("config_csp.yml", [](const SignerRunContextPtr& ctx, QNetworkAccessManager& manager) {
             QNetworkRequest request(QUrl(ctx->baseUrl + "/v2/get_cert?cert=test_gost12_256"));
+            setDefaultBasicAuth(request);
             auto reply = awaitAndCheckForSuccess(manager.get(request));
 
             auto o = QJsonDocument::fromJson(reply->readAll()).object();
@@ -42,7 +43,7 @@ TEST_CASE("Get cert info", "[crypto]")
     {
         runWithSigner("config_csp.yml", [](const SignerRunContextPtr& ctx, QNetworkAccessManager& manager) {
             QNetworkRequest request(QUrl(ctx->baseUrl + "/v2/get_cert?cert=missing"));
-
+            setDefaultBasicAuth(request);
             auto reply = await(makePromise(manager.get(request)));
 
             auto status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();

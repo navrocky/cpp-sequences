@@ -13,9 +13,11 @@
 class RequestHandler : public HttpRequestHandler {
     Q_OBJECT
 public:
-    RequestHandler();
+    RequestHandler(const QString& username, const QString& password);
 
-    void addRoute(const QString& method, const QString& pathRx, std::function<HttpPromise(HttpDataPtr)> handler);
+    void addRoute(const QString& method, const QString& pathRx, bool protectedMethod,
+        const std::function<HttpPromise(HttpDataPtr)>& handler,
+        const std::function<HttpPromise(HttpDataPtr, const std::exception&)>& errorHandler = nullptr);
 
 signals:
     void requestsInFlightChanged(int);
@@ -24,6 +26,7 @@ private:
     HttpPromise handle(HttpDataPtr data) override;
     HttpPromise handleImpl(HttpDataPtr data);
     HttpPromise handleNotFound(HttpDataPtr data);
+    void checkBasicAuth(HttpDataPtr data);
     void logRoutes();
 
     Telemetry::Metrics::CounterPtr<uint64_t> totalRequests;
@@ -36,4 +39,6 @@ private:
     };
     std::vector<Route> routes;
     std::atomic_int requestsInFlight;
+    QString username;
+    QString password;
 };

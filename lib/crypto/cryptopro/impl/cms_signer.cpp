@@ -113,7 +113,7 @@ bool CMSSigner::verify(
     CRYPT_VERIFY_MESSAGE_PARA stVerifyMessagePara;
     ZeroMemory(&stVerifyMessagePara, sizeof(CRYPT_VERIFY_MESSAGE_PARA));
     stVerifyMessagePara.cbSize = sizeof(CRYPT_VERIFY_MESSAGE_PARA);
-    stVerifyMessagePara.dwMsgAndCertEncodingType = X509_ASN_ENCODING/* | PKCS_7_ASN_ENCODING*/;
+    stVerifyMessagePara.dwMsgAndCertEncodingType = X509_ASN_ENCODING | PKCS_7_ASN_ENCODING;
     stVerifyMessagePara.pfnGetSignerCertificate = nullptr;
     stVerifyMessagePara.pvGetArg = nullptr;
 

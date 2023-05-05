@@ -1,4 +1,6 @@
 provider: csp
+username: signer
+password: 123456
 
 csp:
   keystore: HDImage
