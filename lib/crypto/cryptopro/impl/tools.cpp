@@ -40,10 +40,13 @@ QString getContainerName(const QString& keyStore, const QString& certAlias)
 
 PCCERT_CONTEXT findCertBySerial(HCERTSTORE store, const QByteArray& serial)
 {
+    auto reversedSerial = serial;
+    std::reverse(reversedSerial.begin(), reversedSerial.end());
     PCCERT_CONTEXT ctx = nullptr;
     while ((ctx = CertEnumCertificatesInStore(store, ctx))) {
         auto sn = ctx->pCertInfo->SerialNumber;
-        if (sn.cbData == (DWORD)serial.size() && memcmp(sn.pbData, serial.data(), serial.size()) == 0) {
+        if (sn.cbData == (DWORD)reversedSerial.size()
+            && memcmp(sn.pbData, reversedSerial.data(), reversedSerial.size()) == 0) {
             return ctx;
         }
     }
@@ -115,7 +118,8 @@ Wrapper<HCRYPTPROV> createProvider(const ConfigPtr& config, const QString& certA
 
     if (key) {
         auto pin = key->pin.toUtf8();
-        CryptSetProvParam(hProv, PP_SIGNATURE_PIN, (const BYTE*)pin.data(), 0);
+        if (!CryptSetProvParam(hProv, PP_SIGNATURE_PIN, (const BYTE*)pin.data(), 0))
+            throw CPCSPException("<dd21c537> Cannot set pin");
     }
 
     return wrapped;

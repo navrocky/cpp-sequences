@@ -1,0 +1,108 @@
+#include "signer.h"
+
+#include <openssl/conf.h>
+#include <openssl/err.h>
+#include <openssl/evp.h>
+
+#include <lib/core/exception.h>
+#include <lib/core/finalize.h>
+
+#include <openssl/pem.h>
+
+#include "openssl_exception.h"
+#include "private_key.h"
+#include "tools.h"
+#include "x509_certificate.h"
+
+namespace Crypto {
+namespace OpenSSL {
+namespace Impl {
+
+namespace {
+
+static const char* SIGN_ALG_SHA256_WITH_RSA_ENCRYPTION = "1.2.840.113549.1.1.11";
+static const char* SIGN_ALG_GOST_R3411_12_256_R3410 = "1.2.643.7.1.1.3.2";
+static const char* SIGN_ALG_GOST_R3411_12_512_R3410 = "1.2.643.7.1.1.3.3";
+
+const char* getHashAlgForSignAlg(const QString& alg)
+{
+    if (alg == SIGN_ALG_SHA256_WITH_RSA_ENCRYPTION)
+        return "SHA256";
+    if (alg == SIGN_ALG_GOST_R3411_12_256_R3410)
+        return "GOST R 34.11-2012 with 256 bit hash";
+    if (alg == SIGN_ALG_GOST_R3411_12_512_R3410)
+        return "GOST R 34.11-2012 with 512 bit hash";
+    throw Core::Exception(
+        Core::StdError::IllegalArgument, QString("<5f2cf842> Unsupported signature algorithm: %1").arg(alg));
+}
+
+const EVP_MD* getDigestByName(const char* algName)
+{
+    auto alg = EVP_get_digestbyname(algName);
+    if (!alg)
+        throw OpenSSLException(QString("<7a58911f> Cannot get digest by name: %1, valid names: %2")
+                                   .arg(algName, validOpenSSLNames(OBJ_NAME_TYPE_MD_METH).join(", ")));
+    return alg;
+}
+
+}
+
+Signer::Signer(const ConfigPtr& config)
+    : config(config)
+{
+}
+
+Data Signer::sign(const QString& requestId, const Data& data, const QString& certAlias) const
+{
+    auto cert = X509Certificate::readByName(config, certAlias);
+    auto pkey = PrivateKey::readByName(config, certAlias);
+
+    auto ctx = EVP_MD_CTX_new();
+    if (!ctx)
+        throw OpenSSLException("<79224170> Context create failed");
+    finalize { EVP_MD_CTX_free(ctx); };
+
+    auto alg = getDigestByName(getHashAlgForSignAlg(cert->getSignAlgOid()));
+
+    check(EVP_DigestSignInit(ctx, nullptr, alg, nullptr, pkey->getKey()), "<4ae5ac2b> EVP_DigestSignInit");
+
+    check(EVP_DigestSignUpdate(ctx, data.data(), data.size()), "<5b946d5e> EVP_DigestSignUpdate");
+
+    size_t signSize;
+    check(EVP_DigestSignFinal(ctx, NULL, &signSize), "<4192eaee> EVP_DigestSignFinal");
+
+    Data result(signSize, 0);
+    check(EVP_DigestSignFinal(ctx, (unsigned char*)result.data(), &signSize), "<07da3536> EVP_DigestSignFinal");
+
+    return result;
+}
+
+bool Signer::verify(const QString& requestId, const Data& data, const Data& signature, const QString& certAlias) const
+{
+    auto cert = X509Certificate::readByName(config, certAlias);
+    auto pubKey = cert->getPublicKey();
+
+    auto ctx = EVP_MD_CTX_new();
+    if (!ctx)
+        throw OpenSSLException("<1137fd84> Context create failed");
+    finalize { EVP_MD_CTX_free(ctx); };
+
+    auto alg = getDigestByName(getHashAlgForSignAlg(cert->getSignAlgOid()));
+
+    check(EVP_DigestVerifyInit(ctx, nullptr, alg, nullptr, pubKey->getKey()), "<fcaa111d> EVP_DigestVerifyInit");
+    check(EVP_DigestVerifyUpdate(ctx, data.data(), data.size()), "<b277c653> EVP_DigestVerifyUpdate");
+
+    if (EVP_DigestVerifyFinal(ctx, (const unsigned char*)signature.data(), signature.size()) != 1) {
+        const auto errSignatureMismatch = 0x8006e07f;
+        auto error = ERR_get_error();
+        if (error != errSignatureMismatch)
+            throw OpenSSLException(error, "<a67cf45f> Verification failed");
+        return false;
+    }
+
+    return true;
+}
+
+}
+}
+}

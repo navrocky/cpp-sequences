@@ -8,16 +8,16 @@ namespace Impl {
 
 using namespace Core;
 
-Config::Config(const Core::Config& config)
+Config::Config(const ConfigNode& config)
 {
-    keyStore = requireString(config, "keystore");
-    for (const auto& it : config["keys"].toList()) {
-        keys.push_back(Key(it.toMap()));
+    keyStore = config["keystore"].reqStr();
+    const auto& keysList = config["keys"].reqList();
+    for (const auto& it : keysList) {
+        keys.push_back(Key(it));
     }
     auto cs = config["certStore"];
-    if (!cs.isNull()) {
-        certStore = std::make_shared<CertStore>(cs.toMap());
-    }
+    if (!cs.isNull())
+        certStore = std::make_shared<CertStore>(cs);
 }
 
 const Key* Config::findKeyByName(const QString& name) const
@@ -26,11 +26,11 @@ const Key* Config::findKeyByName(const QString& name) const
     return it != keys.end() ? &*it : nullptr;
 }
 
-Key::Key(const Core::Config& config)
+Key::Key(const ConfigNode& config)
 {
-    name = requireString(config, "name");
-    alias = optionalString(config, "alias");
-    pin = optionalString(config, "pin");
+    name = config["name"].reqStr();
+    alias = config["alias"].optStr();
+    pin = config["pin"].optStr();
 }
 
 CertStoreType strToType(const QString& s)
@@ -42,13 +42,12 @@ CertStoreType strToType(const QString& s)
     throw Core::IllegalArgumentException(QString("<4af05ab8> Unknown store type: %1").arg(s));
 }
 
-CertStore::CertStore(const Core::Config& config)
-    : type(strToType(requireString(config, "type")))
-    , name(requireString(config, "name"))
+CertStore::CertStore(const ConfigNode& config)
+    : type(strToType(config["type"].reqStr()))
+    , name(config["name"].reqStr())
 {
-    for (const auto& c : config["certs"].toList()) {
-        auto o = c.toMap();
-        certs.push_back(Cert(o));
+    for (const auto& c : config["certs"].reqList()) {
+        certs.push_back(Cert(c));
     }
 }
 
@@ -58,17 +57,9 @@ const Cert* CertStore::findCertByName(const QString& name) const
     return it != certs.end() ? &*it : nullptr;
 }
 
-QByteArray hexToBin(const QString& s, bool reverse)
-{
-    auto ba = QByteArray::fromHex(s.toUtf8());
-    if (reverse)
-        std::reverse(ba.begin(), ba.end());
-    return ba;
-}
-
-Cert::Cert(const Core::Config& config)
-    : name(requireString(config, "name"))
-    , serial(hexToBin(requireString(config, "serial"), true))
+Cert::Cert(const ConfigNode& config)
+    : name(config["name"].reqStr())
+    , serial(QByteArray::fromHex(config["serial"].reqStr().toUtf8()))
 {
 }
 

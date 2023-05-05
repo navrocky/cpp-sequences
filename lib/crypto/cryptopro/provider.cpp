@@ -9,7 +9,7 @@
 namespace Crypto {
 namespace CryptoPro {
 
-Provider::Provider(const Core::Config& config)
+Provider::Provider(const Core::ConfigNode& config)
 {
     auto parsedConf = std::make_shared<Impl::Config>(config);
     digest = std::make_shared<Impl::Digest>();

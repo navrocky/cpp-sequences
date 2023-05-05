@@ -11,9 +11,6 @@ int main(int argc, char* argv[])
     XML::init();
     finalize { XML::shutdown(); };
 
-    Q_INIT_RESOURCE(resources);
-    finalize { Q_CLEANUP_RESOURCE(resources); };
-
     int result = Catch::Session().run(argc, argv);
 
     return result;

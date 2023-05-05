@@ -68,4 +68,9 @@ NotFoundException::NotFoundException(const QString& message)
 {
 }
 
+ArgumentRequiredException::ArgumentRequiredException(const QString& message)
+    : Exception(StdError::ArgumentRequired, message)
+{
+}
+
 }

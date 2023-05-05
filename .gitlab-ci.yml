@@ -21,7 +21,7 @@ before_script:
 
   # Авторизация в Docker
   - |
-    docker_auth() 
+    docker_auth()
     {
       mkdir -p ~/.docker && echo ${DOCKER_AUTH_CONFIG} > ~/.docker/config.json
     }
@@ -73,7 +73,7 @@ include:
     - merge_requests
 
 prepare:smolensk:
-  extends: .prepare  
+  extends: .prepare
   variables:
     BUILD_VARIANT: smolensk
     DOCKER_FILE: ./ci/smolensk-build.Dockerfile
@@ -85,13 +85,14 @@ prepare:smolensk:
   stage: build
   interruptible: true
   script:
-    - mkdir -p build 
-    - cd build 
+    - mkdir -p build
+    - cd build
     - >
       cmake -G Ninja
       -DCMAKE_BUILD_TYPE=Release
       -DBUILD_VARIANT=${BUILD_VARIANT}
       -DUSE_OPENTELEMETRY=yes
+      -DUSE_OPENSSL=yes
       ${ADDITIONAL_DEFINITIONS} ..
     - ninja signer
     - cd ..
@@ -137,9 +138,9 @@ compile:smolensk-csp:
 .test-unit:
   extends: .test-base
   script:
-    - mkdir -p build 
-    - cd build 
-    - cmake -G Ninja -DCMAKE_BUILD_TYPE=Release ${ADDITIONAL_DEFINITIONS} ..
+    - mkdir -p build
+    - cd build
+    - cmake -G Ninja -DCMAKE_BUILD_TYPE=Release -DUSE_OPENSSL=yes ${ADDITIONAL_DEFINITIONS} ..
     - ninja signer-test
     - cd ..
     - build/test/signer-test -r junit -o junit.xml
@@ -149,7 +150,7 @@ compile:smolensk-csp:
   script:
     - mkdir -p build
     - cd build
-    - cmake -G Ninja -DCMAKE_BUILD_TYPE=Release ${ADDITIONAL_DEFINITIONS} ..
+    - cmake -G Ninja -DCMAKE_BUILD_TYPE=Release -DUSE_OPENSSL=yes ${ADDITIONAL_DEFINITIONS} ..
     - ninja signer signer-integration-test
     - cd ..
     - export SIGNER_BINARY=build/app/signer

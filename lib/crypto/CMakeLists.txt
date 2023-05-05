@@ -4,6 +4,10 @@ set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Werror=suggest-override")
 
 find_package(Qt5 REQUIRED COMPONENTS Core)
 
+if(USE_OPENSSL)
+    add_subdirectory(openssl)
+endif()
+
 if(USE_CRYPTOPRO)
     add_subdirectory(cryptopro)
 endif()
@@ -18,8 +22,6 @@ set(SOURCES
     digest.h
     digest.cpp
     cert_info_fetcher.h
-    openssl/provider.h
-    openssl/provider.cpp
 )
 
 add_library(${TARGET} ${SOURCES})

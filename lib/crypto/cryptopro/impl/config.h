@@ -12,7 +12,7 @@ namespace CryptoPro {
 namespace Impl {
 
 struct Key {
-    Key(const Core::Config& config);
+    Key(const Core::ConfigNode& config);
 
     QString name;
     QString alias;
@@ -25,14 +25,14 @@ enum class CertStoreType {
 };
 
 struct Cert {
-    Cert(const Core::Config& config);
+    Cert(const Core::ConfigNode& config);
 
     QString name;
     QByteArray serial;
 };
 
 struct CertStore {
-    CertStore(const Core::Config& config);
+    CertStore(const Core::ConfigNode& config);
 
     CertStoreType type;
     QString name;
@@ -43,7 +43,7 @@ struct CertStore {
 using CertStorePtr = std::shared_ptr<CertStore>;
 
 struct Config {
-    Config(const Core::Config& config);
+    Config(const Core::ConfigNode& config);
 
     QString keyStore;
     std::vector<Key> keys;

@@ -162,12 +162,9 @@ HttpPromise ApiV2Controller::getCert(HttpDataPtr data)
 
         auto info = fetcher->get(data->requestId, certAlias);
 
-        auto reversedSerial = info.serial;
-        std::reverse(reversedSerial.begin(), reversedSerial.end());
-
         QJsonObject o;
         o["body"] = QString::fromUtf8(info.body.toBase64());
-        o["serial"] = QString::fromUtf8(reversedSerial.toHex());
+        o["serial"] = QString::fromUtf8(info.serial.toHex());
         o["issuer"] = info.issuer;
         o["subject"] = info.subject;
         o["notBefore"] = dateToStr(info.notBefore);

@@ -21,12 +21,14 @@ csp:
     name: My
     # Сертификаты в хранилище
     certs:
-      - name: esia_gost
-        serial: 7C05304740FF3C170AFC9B108D62BDC16F624AD0
+      - name: esia_gost # имя сертификата для запросов к API (параметр `cert`)
+        serial: 7C05304740FF3C170AFC9B108D62BDC16F624AD0 # серийный номер сертификата
       - name: esia_rsa
         serial: F8D325540DEB5A03E410430E90ADEAA28C599188
 
 openssl:
+  # Папка, содержащая ключевые пары. Каждая ключевая пара находится в своей папке. Имя папки является именем ключевой
+  # пары и указывается в параметре `cert` при запросах к API
   keysDir: /tmp/keys
 
 log:

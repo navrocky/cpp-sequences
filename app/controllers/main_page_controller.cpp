@@ -19,7 +19,9 @@ HttpPromise MainPageController::mainPage(HttpDataPtr data)
        << "</ul>"
        << "<p>" << tr("Enabled options:") << "</p>"
        << "<ul>"
+#ifdef USE_OPENSSL
        << "<li>" << tr("OpenSSL provider") << "</li>"
+#endif
 #ifdef USE_CRYPTOPRO
        << "<li>" << tr("CSP provider (CryproPro)") << "</li>"
 #endif

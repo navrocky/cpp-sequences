@@ -5,7 +5,7 @@
 
 class Options {
 public:
-    Options(const QString& envPrefix, const QVariant& config, const QString& path = "");
+    Options(const QString& envPrefix, const Core::ConfigNode& config, const QString& path = "");
 
     Options getGroup(const QString& path) const;
 
@@ -50,6 +50,6 @@ protected:
 
 private:
     QString envPrefix;
-    QVariant config;
+    Core::ConfigNode config;
     QString path;
 };

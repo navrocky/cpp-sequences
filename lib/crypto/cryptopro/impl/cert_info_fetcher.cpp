@@ -28,9 +28,10 @@ QDateTime fileTimeToDateTime(const FILETIME& t)
 
 QString getName(PCCERT_CONTEXT ctx, DWORD flags)
 {
-    auto size = CertGetNameString(ctx, CERT_NAME_FRIENDLY_DISPLAY_TYPE, flags, nullptr, nullptr, 0);
+    const auto type = CERT_NAME_RDN_TYPE;
+    auto size = CertGetNameString(ctx, type, flags, nullptr, nullptr, 0);
     QByteArray ba(size, 0);
-    CertGetNameString(ctx, CERT_NAME_FRIENDLY_DISPLAY_TYPE, flags, nullptr, ba.data(), size);
+    CertGetNameString(ctx, type, flags, nullptr, ba.data(), size);
     return QString::fromUtf8(ba);
 }
 
@@ -42,7 +43,9 @@ CertInfoFetcher::Info CertInfoFetcher::get(const QString& requestId, const QStri
     info.signatureAlgOid = ci->SignatureAlgorithm.pszObjId;
     info.subject = getName(*cert, 0);
     info.issuer = getName(*cert, CERT_NAME_ISSUER_FLAG);
-    info.serial = blobToBytes(ci->SerialNumber);
+    auto serial = blobToBytes(ci->SerialNumber);
+    std::reverse(serial.begin(), serial.end());
+    info.serial = serial;
     info.notBefore = fileTimeToDateTime(ci->NotBefore);
     info.notAfter = fileTimeToDateTime(ci->NotAfter);
     info.body = QByteArray((const char*)(*cert)->pbCertEncoded, (*cert)->cbCertEncoded);

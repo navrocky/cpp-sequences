@@ -1,19 +1,76 @@
 #include "provider.h"
 
+#include <openssl/conf.h>
+#include <openssl/engine.h>
+#include <openssl/evp.h>
+#include <openssl/opensslv.h>
+
+#include <QDir>
+#include <QFileInfo>
+#include <QLoggingCategory>
+#include <QRegularExpression>
+
 #include <lib/core/exception.h>
+#include <lib/core/finalize.h>
+
+#include "impl/cert_info_fetcher.h"
+#include "impl/cms_signer.h"
+#include "impl/config.h"
+#include "impl/digest.h"
+#include "impl/signer.h"
+#include "impl/tools.h"
 
 namespace Crypto {
 namespace OpenSSL {
 
-Provider::Provider(const Core::Config& config) { }
+namespace {
+Q_LOGGING_CATEGORY(log, "OpenSSL::Provider")
 
-DigestPtr Provider::getDigest() const { throw Core::TODOException("<c46f1601>"); }
+void finalizeProvider() { OPENSSL_cleanup(); }
+}
 
-SignerPtr Provider::getSigner() const { throw Core::TODOException("<e7914515>"); }
+Provider::Provider(const Core::ConfigNode& config)
+{
+    auto cfg = std::make_shared<Impl::Config>(config);
+    init(cfg);
 
-CMSSignerPtr Provider::getCMSSigner() const { throw Core::TODOException("<db5ca83b>"); }
+    digest = std::make_shared<Impl::Digest>();
+    signer = std::make_shared<Impl::Signer>(cfg);
+    cmsSigner = std::make_shared<Impl::CMSSigner>(cfg);
+    certInfoFetcher = std::make_shared<Impl::CertInfoFetcher>(cfg);
+}
 
-CertInfoFetcherPtr Provider::getCertInfoFetcher() const { throw Core::TODOException("<9b1eba1a>"); }
+Provider::~Provider() { }
+
+void Provider::globalFinalize() { OPENSSL_cleanup(); }
+
+DigestPtr Provider::getDigest() const { return digest; }
+
+SignerPtr Provider::getSigner() const { return signer; }
+
+CMSSignerPtr Provider::getCMSSigner() const { return cmsSigner; }
+
+CertInfoFetcherPtr Provider::getCertInfoFetcher() const { return certInfoFetcher; }
+
+void Provider::init(const Impl::ConfigPtr& config)
+{
+    static bool initialized = false;
+    if (initialized)
+        return;
+    initialized = true;
+
+    qCDebug(log).noquote().nospace() << "<4eab4174> OpenSSL info: version=" << OpenSSL_version(OPENSSL_VERSION);
+
+    Impl::check(OPENSSL_init_crypto(OPENSSL_INIT_ADD_ALL_DIGESTS | OPENSSL_INIT_LOAD_CONFIG
+                        | OPENSSL_INIT_ADD_ALL_CIPHERS | OPENSSL_INIT_LOAD_CRYPTO_STRINGS,
+                    nullptr),
+        "<ccccab2d> OPENSSL_init_crypto");
+
+    qCDebug(log) << "<56727a9b> Supported ciphers:" << Impl::validOpenSSLNames(OBJ_NAME_TYPE_CIPHER_METH);
+    qCDebug(log) << "<6f5e0790> Supported digests:" << Impl::validOpenSSLNames(OBJ_NAME_TYPE_MD_METH);
+
+    atexit(finalizeProvider);
+}
 
 }
 }
