@@ -72,6 +72,7 @@ SignerRunContextPtr runSigner(QNetworkAccessManager& manager, int shutdownTimeou
     } catch (...) {
         qCritical() << "<11b8c9cb> stdout: " << proc->readAllStandardOutput();
         qCritical() << "<7c4d8c33> stderr: " << proc->readAllStandardError();
+        throw;
     }
 
     return SignerRunContextPtr(new SignerRunContext {
@@ -125,8 +126,9 @@ void runWithSigner(
 
             auto result = ctx->shutdown();
             if (result.exitCode != QProcess::NormalExit || result.exitStatus != QProcess::NormalExit) {
-                qCritical() << "<17cd3490> Signer stopped abnormally with code:" << result.exitCode;
-                qCritical() << "<631f502c> stdout:" << result.stdout;
+                qCritical() << "<17cd3490> Signer stopped abnormally with code=" << result.exitCode
+                            << ", status=" << result.exitStatus;
+                qCritical() << "<39445b27> stdout:" << result.stdout;
                 qCritical() << "<631f502c> stderr:" << result.stderr;
             }
 
