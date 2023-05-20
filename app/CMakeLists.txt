@@ -36,8 +36,8 @@ set(SOURCES
     common/http_controller.cpp
     common/api_controller.h
     common/api_controller.cpp
-    common/static_controller.h
-    common/static_controller.cpp
+    common/base_static_controller.h
+    common/base_static_controller.cpp
     configuration/logger.h
     configuration/logger.cpp
     configuration/telemetry.h
@@ -54,6 +54,8 @@ set(SOURCES
     controllers/healthcheck_controller.cpp
     controllers/swagger_controller.h
     controllers/swagger_controller.cpp
+    controllers/static_controller.h
+    controllers/static_controller.cpp
 )
 
 set(DEPS

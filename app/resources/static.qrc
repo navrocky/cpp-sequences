@@ -11,5 +11,6 @@
         <file alias="swagger/swagger-ui-bundle.js">swagger/swagger-ui-bundle.js.txt</file>
         <file>openapi.yaml</file>
         <file>swagger/signer-logo.svg</file>
+        <file>css/pico.min.css</file>
     </qresource>
 </RCC>

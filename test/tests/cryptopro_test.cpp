@@ -143,6 +143,7 @@ TEST_CASE("CPCSP: Sign CMS", "[cryptopro]")
 
 TEST_CASE("CPCSP: Get certificate body", "[cryptopro]")
 {
+    QString requestId = "1";
     auto config = createConfig();
     auto infoFetcher = Crypto::CryptoPro::Provider(config).getCertInfoFetcher();
     auto certInfo = infoFetcher->get(requestId, KEY_ALIAS_GOST_256);

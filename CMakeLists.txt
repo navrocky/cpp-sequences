@@ -1,7 +1,8 @@
+cmake_minimum_required(VERSION 3.7)
+
 cmake_policy(SET CMP0048 NEW)
 
 project(signer LANGUAGES CXX)
-cmake_minimum_required(VERSION 3.7)
 
 include(cmake/git.cmake)
 get_git_info("GIT_REVISION" "GIT_COMMIT_NUMBER")
