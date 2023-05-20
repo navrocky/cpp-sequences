@@ -1,6 +1,10 @@
 #include "c14n_transform.h"
 
+// this header must appears before any other libxml headers due to bug in libxml
+#include <libxml/xmlversion.h>
+
 #include <libxml/c14n.h>
+#include <libxml/tree.h>
 
 #include <lib/core/exception.h>
 #include <lib/core/finalize.h>

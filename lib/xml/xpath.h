@@ -50,7 +50,7 @@ public:
     XPathObj evaluate(const String& xpath);
 
 private:
-    Q_DISABLE_COPY_MOVE(XPath)
+    Q_DISABLE_COPY(XPath)
 
     xmlXPathContextPtr ctx;
 };
