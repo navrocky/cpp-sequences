@@ -30,21 +30,6 @@ bool walkXML(xmlNodePtr node, const Block& block)
     }
     return false;
 }
-//template <typename Block>
-//bool walkXML(xmlNodePtr node, const Block& block)
-//{
-//    auto result = block(node);
-//    if (result)
-//        return true;
-//    auto elem = xmlFirstElementChild(node);
-//    while (elem) {
-//        auto result = walkXML(elem, block);
-//        if (result)
-//            return true;
-//        elem = xmlNextElementSibling(elem);
-//    }
-//    return false;
-//}
 
 template <typename Block, typename Result = decltype(Internal::blockResultDeducer(&Block::operator()))>
 nonstd::optional<Result> walkXMLAndReturn(xmlNodePtr node, const Block& block)

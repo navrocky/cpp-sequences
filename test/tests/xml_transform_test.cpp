@@ -10,8 +10,8 @@
 
 #include <lib/core/finalize.h>
 #include <lib/xml/document.h>
-#include <lib/xml/smev3_transform.h>
 #include <lib/xml/remove_formatting_transform.h>
+#include <lib/xml/smev3_transform.h>
 
 using namespace std;
 using namespace XML;

@@ -7,8 +7,8 @@
 #include <test/tools.h>
 
 #include <lib/core/finalize.h>
-#include <lib/xml/document.h>
 #include <lib/xml/c14n_transform.h>
+#include <lib/xml/document.h>
 #include <lib/xml/smev3_transform.h>
 #include <lib/xml/transform.h>
 
@@ -42,10 +42,7 @@ SCENARIO("Working with XML", "[xml]")
         auto xml = readResource("broken.xml");
         WHEN("parse")
         {
-            THEN("throws on error")
-            {
-                REQUIRE_THROWS_WITH(Document::readFromByteArray(xml), Contains("00a18753"));
-            }
+            THEN("throws on error") { REQUIRE_THROWS_WITH(Document::readFromByteArray(xml), Contains("00a18753")); }
         }
     }
 }

@@ -4,11 +4,9 @@
 
 namespace XML {
 
-class C14NTransform : public Transform
-{
+class C14NTransform : public Transform {
 public:
     QByteArray transform(const TransformInput& input) const override;
 };
 
 }
-

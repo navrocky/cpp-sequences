@@ -27,9 +27,6 @@ public:
     static Document readFromByteArray(const QByteArray& xml);
     static Document create(const String& version = "1.0");
 
-//    QString canonicalize(const Element& element, const Prefixes& prefixes = Prefixes()) const;
-//    static QString canonicalizeDetached(const Element& element, const Prefixes& prefixes = Prefixes());
-
     QByteArray toByteArray(SerializeOptions opts = None) const;
 
     void dump();

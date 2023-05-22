@@ -62,51 +62,6 @@ Document Document::readFromByteArray(const QByteArray& xml)
 
 Document Document::create(const String& version) { return Document(xmlNewDoc(version), true); }
 
-//bool hasIndirectParent(xmlNodePtr node, xmlNodePtr parent)
-//{
-//    while (node) {
-//        if (node == parent)
-//            return true;
-//        node = node->parent;
-//    }
-//    return false;
-//}
-
-//int isNodeVisible(void* user_data, xmlNodePtr node, xmlNodePtr parent)
-//{
-//    xmlNodePtr rootNode = reinterpret_cast<xmlNodePtr>(user_data);
-//    return node == rootNode || hasIndirectParent(parent, rootNode) ? 1 : 0;
-//}
-
-//QString Document::canonicalize(const Element& element, const Prefixes& prefixes) const
-//{
-//    auto xmlOutBuffer = xmlAllocOutputBuffer(nullptr);
-//    finalize { xmlOutputBufferClose(xmlOutBuffer); };
-
-//    auto node = element.getNode();
-
-//    std::vector<xmlChar*> pv(prefixes.size(), nullptr);
-//    int i = 0;
-//    for (const auto& p : prefixes) {
-//        pv[i++] = (xmlChar*)(const xmlChar*)p;
-//    }
-
-//    if (xmlC14NExecute(doc->doc, &isNodeVisible, node, XML_C14N_EXCLUSIVE_1_0, pv.data(), 0, xmlOutBuffer) < 0)
-//        throw Core::Exception(Core::StdError::InternalError, "<8c985f37> Canonicalization error");
-
-//    xmlOutputBufferFlush(xmlOutBuffer);
-
-//    return QString::fromUtf8(
-//        reinterpret_cast<const char*>(xmlOutputBufferGetContent(xmlOutBuffer)), xmlOutputBufferGetSize(xmlOutBuffer));
-//}
-
-//QString Document::canonicalizeDetached(const Element& element, const Prefixes& prefixes)
-//{
-//    auto doc = XML::Document::create();
-//    doc.setRootElement(element.clone());
-//    return doc.canonicalize(doc.getRootElement(), prefixes);
-//}
-
 QByteArray Document::toByteArray(SerializeOptions opts) const
 {
     auto xmlBuf = xmlBufferCreate();

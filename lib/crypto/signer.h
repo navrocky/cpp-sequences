@@ -27,9 +27,7 @@ public:
     /// @param signature подпись
     /// @param cert тело сертификата
     /// @return true, если подпись верная
-    virtual bool verify(
-        const QString& requestId, const Data& data, const Data& signature, const Data& cert) const
-        = 0;
+    virtual bool verify(const QString& requestId, const Data& data, const Data& signature, const Data& cert) const = 0;
 };
 
 }
