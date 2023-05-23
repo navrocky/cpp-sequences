@@ -58,7 +58,7 @@ Core::ConfigNode createConfig()
 
     config["certStore"] = certStore;
 
-    return Core::ConfigNode(nullptr, config);
+    return Core::ConfigNode(config);
 }
 }
 

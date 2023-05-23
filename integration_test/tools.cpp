@@ -1,6 +1,7 @@
 #include "tools.h"
 
 #include <QElapsedTimer>
+#include <QFileInfo>
 #include <QNetworkReply>
 
 #include <lib/3rdparty/catch/catch.hpp>
@@ -62,8 +63,12 @@ SignerRunContextPtr runSigner(QNetworkAccessManager& manager, int shutdownTimeou
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
     env.insert("SIGNER_PORT", "9000");
     env.insert("SIGNER_SHUTDOWN_TIMEOUT", QString::number(shutdownTimeout));
+    env.insert("SIGNER_CONFIG_RELOAD_INTERVAL", "100");
     proc->setProcessEnvironment(env);
-    auto args = QStringList() << "-c" << getResourceFilePath(config);
+
+    auto configFullPath = QFileInfo(config).isAbsolute() ? config : getResourceFilePath(config);
+
+    auto args = QStringList() << "-c" << configFullPath;
     proc->start(signerBinary, args);
 
     await(QtPromise::connect(proc.get(), &QProcess::started, &QProcess::errorOccurred));
@@ -150,3 +155,24 @@ void setBasicAuth(QNetworkRequest& r, const QString& username, const QString& pa
 }
 
 void setDefaultBasicAuth(QNetworkRequest& r) { setBasicAuth(r, "signer", "123456"); }
+
+void waitForTrue(const std::function<bool()>& block, int timeout)
+{
+    QElapsedTimer timer;
+    timer.start();
+    while (timer.elapsed() < timeout) {
+        if (block())
+            return;
+        QThread::usleep(50000);
+    }
+    throw Core::InternalErrorException("<9f759c73> Timeout reached");
+}
+
+void copyFile(const QString& from, const QString& to)
+{
+    QFile f(to);
+    if (f.exists())
+        f.remove();
+    if (!QFile::copy(from, to))
+        throw Core::InternalErrorException(QString("<16f53baa> Copy failed from \"%1\" to \"%2\"").arg(from, to));
+}

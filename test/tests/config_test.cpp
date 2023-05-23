@@ -31,33 +31,42 @@ TEST_CASE("Config: Subst variables", "[config]")
 
     SECTION("Valid subst string")
     {
-        QMap<QString, QVariant> m;
-        m["value"] = "${simple} ${test://with_type} ${null} ${null:-default}";
-        Core::ConfigNode config(providers, m);
-        REQUIRE(config["value"].reqStr().toStdString() == "simple with_type  default");
+        using Map = QMap<QString, QVariant>;
+        using List = QList<QVariant>;
+
+        Map m = {
+            { "key", "${simple} ${test://with_type} ${null} ${null:-default}" },
+            { "obj", Map { { "key", "${value}" } } },
+            { "strlist", List { "${value1}", "${value2}" } },
+            { "list", List { Map { { "key", "${value}" } } } },
+        };
+
+        Core::ConfigNode config(Core::substitude(providers, m));
+        REQUIRE(config["key"].reqStr().toStdString() == "simple with_type  default");
+        REQUIRE(config["obj.key"].reqStr().toStdString() == "value");
+        REQUIRE(config["strlist.1"].reqStr().toStdString() == "value2");
+        REQUIRE(config["list.0.key"].reqStr().toStdString() == "value");
     }
 
     SECTION("Invalid provider type")
     {
         QMap<QString, QVariant> m;
         m["value"] = "${invalid://with_type}";
-        Core::ConfigNode config(providers, m);
-        REQUIRE_THROWS(config["value"]);
+        REQUIRE_THROWS(Core::substitude(providers, m));
     }
 
     SECTION("Invalid subst format")
     {
         QMap<QString, QVariant> m;
         m["value"] = "${test:/with_type}";
-        Core::ConfigNode config(providers, m);
-        REQUIRE_THROWS(config["value"]);
+        REQUIRE_THROWS(Core::substitude(providers, m));
     }
 
     SECTION("Getting null")
     {
         QMap<QString, QVariant> m;
         m["value"] = "${null}";
-        Core::ConfigNode config(providers, m);
+        Core::ConfigNode config(Core::substitude(providers, m));
         REQUIRE(config["value"].isNull());
     }
 
@@ -65,7 +74,7 @@ TEST_CASE("Config: Subst variables", "[config]")
     {
         QMap<QString, QVariant> m;
         m["value"] = " ${null} ";
-        Core::ConfigNode config(providers, m);
+        Core::ConfigNode config(Core::substitude(providers, m));
         REQUIRE(config["value"].reqStr() == "  ");
     }
 }

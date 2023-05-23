@@ -13,5 +13,5 @@ Core::ConfigNode loadConfig(const Core::ConfigValueProvidersPtr& providers, cons
     auto result = Core::convertYamlNodeToQVariant(config);
     if (result.type() != QVariant::Map)
         throw Core::InternalErrorException("<717669a5> Root of config is not an object");
-    return Core::ConfigNode(providers, result.toMap());
+    return Core::ConfigNode(Core::substitude(providers, result.toMap()));
 }
