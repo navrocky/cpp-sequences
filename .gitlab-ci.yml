@@ -184,6 +184,7 @@ tests:integration:smolensk-csp:
   interruptible: true
   script:
     - docker_auth
+    - . ./version
     - export TAG=${BASE_TAG}-${BUILD_VARIANT}
     - export BRANCH_TAG=${BASE_BRANCH_TAG}-${BUILD_VARIANT}
     - export LATEST_TAG=${BUILD_VARIANT}
@@ -197,10 +198,12 @@ tests:integration:smolensk-csp:
       --build-arg CRYPTOPRO_LOGIN=${CRYPTOPRO_LOGIN}
       --build-arg CRYPTOPRO_PASSWORD=${CRYPTOPRO_PASSWORD}
       --tag ${IMAGE}:${TAG}
+      --tag ${IMAGE}:${SIGNER_VERSION}-${TAG}
       --tag ${IMAGE}:${BRANCH_TAG}
       --tag ${IMAGE}:${LATEST_TAG}
       -f ${DOCKER_FILE} .
     - docker push ${IMAGE}:${TAG}
+    - docker push ${IMAGE}:${SIGNER_VERSION}-${TAG}
     - docker push ${IMAGE}:${BRANCH_TAG}
     - '[ "${CI_DEFAULT_BRANCH}" == "${CI_COMMIT_REF_NAME}" ] && docker push ${IMAGE}:${LATEST_TAG} || true'
   only:
