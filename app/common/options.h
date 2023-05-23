@@ -9,6 +9,8 @@ public:
 
     Options getGroup(const QString& path) const;
 
+    void setConfig(const Core::ConfigNode& config);
+
     template <typename T>
     bool get(const QString& path, T& outValue) const
     {

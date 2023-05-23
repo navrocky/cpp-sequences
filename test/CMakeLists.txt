@@ -10,6 +10,7 @@ set(SOURCES
     tools.cpp
     tests/xml_test.cpp
     tests/xml_transform_test.cpp
+    tests/config_test.cpp
 )
 
 set(DEPS
