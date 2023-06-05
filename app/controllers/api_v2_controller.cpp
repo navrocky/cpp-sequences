@@ -19,6 +19,29 @@
 
 namespace {
 Q_LOGGING_CATEGORY(log, "ApiV2Controller")
+
+XML::Signer::Mode xmlSignModeFromStr(const QString& s)
+{
+    auto lowered = s.toLower();
+    if (lowered == "standard")
+        return XML::Signer::Mode::Standard;
+    if (lowered == "smev")
+        return XML::Signer::Mode::Smev;
+    throw Core::IllegalArgumentException(QString("<33bc21a5> XML signing mode is not supported: $1").arg(s));
+}
+
+Q_GLOBAL_STATIC_WITH_ARGS(QStringList, xmlContentTypes, ({ "application/xml", "text/xml" }))
+
+QString validateContentType(HttpDataPtr data, const QStringList& validContentTypes)
+{
+    QString contentType = validContentTypes.first();
+    if (data->request->header("Content-Type", &contentType)) {
+        if (!validContentTypes.contains(contentType))
+            throw Core::IllegalArgumentException("<3dffd5cb> Invalid content type");
+    }
+    return contentType;
+}
+
 }
 
 ApiV2Controller::ApiV2Controller(const Crypto::ProviderPtr& provider, const RequestHandlerPtr& requestHandler,
@@ -188,10 +211,15 @@ HttpPromise ApiV2Controller::getCert(HttpDataPtr data)
 HttpPromise ApiV2Controller::xmlSign(HttpDataPtr data)
 {
     return handleAsync([this, data]() {
+        validateContentType(data, *xmlContentTypes);
+
         auto references = requireParameter(data, "references");
         auto target = requireParameter(data, "target");
         auto certAlias = requireParameter(data, "cert");
+        auto signingModeStr = requireParameter(data, "mode");
         auto dataToProcess = data->request->body();
+
+        auto signingMode = xmlSignModeFromStr(signingModeStr);
 
         xmlSignRequests->inc({
             { "cert", certAlias },
@@ -200,10 +228,12 @@ HttpPromise ApiV2Controller::xmlSign(HttpDataPtr data)
         if (log().isDebugEnabled()) {
             qCDebug(log).noquote().nospace()
                 << data->requestId << " <77d628b9> XML sign: cert=" << certAlias << ", references=" << references
-                << ", target=" << target << ", data=" << dataToProcess.size() << " bytes";
+                << ", target=" << target << ", mode=" << signingModeStr << ", data=" << dataToProcess.size()
+                << " bytes";
         }
 
-        auto signedContent = xmlSigner->sign(data->requestId, dataToProcess, references, target, certAlias);
+        auto signedContent
+            = xmlSigner->sign(data->requestId, dataToProcess, references, target, certAlias, signingMode);
 
         QJsonObject o;
         o["signed_content"] = QString(signedContent);
@@ -215,6 +245,8 @@ HttpPromise ApiV2Controller::xmlSign(HttpDataPtr data)
 HttpPromise ApiV2Controller::xmlSignVerify(HttpDataPtr data)
 {
     return handleAsync([this, data]() {
+        validateContentType(data, *xmlContentTypes);
+
         auto xml = data->request->body();
 
         xmlSignVerifyRequests->inc();

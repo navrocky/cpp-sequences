@@ -29,8 +29,8 @@ TEST_CASE("Sign and verify XML", "[xml]")
     XML::Smev3Signer xmlSigner(provider);
     const char* cert = "test_gost12_256";
 
-    auto signedXml = xmlSigner.sign(
-        requestId, xml, "#SIGNED_BY_CALLER", "//*[local-name()=\"CallerInformationSystemSignature\"]", cert);
+    auto signedXml = xmlSigner.sign(requestId, xml, "#SIGNED_BY_CALLER",
+        "//*[local-name()=\"CallerInformationSystemSignature\"]", cert, XML::Signer::Mode::Smev);
 
     REQUIRE_NOTHROW(xmlSigner.verify(requestId, signedXml));
 }

@@ -166,7 +166,8 @@ HttpPromise ApiV1Controller::xmlDSig(HttpDataPtr data)
         auto target = requireStrParameter(data, "target");
         auto cert = requireStrParameter(data, "cert");
 
-        auto signedContent = xmlSigner->sign(data->requestId, content, references, target, cert);
+        auto signedContent
+            = xmlSigner->sign(data->requestId, content, references, target, cert, XML::Signer::Mode::Smev);
 
         QJsonObject o;
         o["signed_content"] = QString::fromUtf8(signedContent);

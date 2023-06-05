@@ -11,7 +11,7 @@ public:
     Smev3Signer(const Crypto::ProviderPtr& provider);
 
     QByteArray sign(const QString& requestId, const QByteArray& xml, const QString& references, const QString& target,
-        const QString& cert) override;
+        const QString& cert, Mode mode) override;
     bool verify(const QString& requestId, const QByteArray& xml) override;
 
 private:

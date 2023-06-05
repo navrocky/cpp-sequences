@@ -463,6 +463,107 @@ paths:
       security:
         - BasicAuth: []
 
+  /v2/xml_sign:
+    post:
+      tags:
+        - v2
+      summary: Подписание XML документа (XMLDSig) с учетом СМЭВ специфики
+      description: Подписание XML документа (XMLDSig) с учетом СМЭВ специфики
+      parameters:
+        - in: query
+          name: cert
+          description: Имя сертификата или alias
+          required: true
+          example: test_gost12_256
+          schema:
+            type: string
+        - in: query
+          name: mode
+          description: >
+            Режим подписи:
+              * `standard` - стандартный режим подписи
+              * `smev` - с добавлением СМЕВ трансформации
+          required: true
+          example: smev
+          schema:
+            type: string
+            enum: [smev, normal]
+        - in: query
+          name: target
+          description: Xpath элемента в который нужно положить подпись
+          required: true
+          example: 'target=//*[local-name() = "CallerInformationSystemSignature"]'
+          schema:
+            type: string
+        - in: query
+          name: references
+          description: Подписываемый элемент
+          required: true
+          example: '#SIGNED_BY_CALLER'
+          schema:
+            type: string
+      requestBody:
+        description: XML документ для подписания
+        required: true
+        content:
+          application/xml:
+            schema:
+              type: string
+            example:
+              <?xml version="1.0" encoding="UTF-8"?>
+              <soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:ns="urn://x-artefacts-smev-gov-ru/services/message-exchange/types/1.1" xmlns:m0="urn://x-artefacts-smev-gov-ru/services/message-exchange/types/1.2" xmlns:m1="urn://x-artefacts-smev-gov-ru/services/message-exchange/types/basic/1.2">
+                <soap:Body>
+                  <m0:SendRequestRequest>
+                    <m0:SenderProvidedRequestData Id="SIGNED_BY_CALLER">
+                      <m0:MessageID>26272a94-3381-11ed-83f7-024233d28420</m0:MessageID>
+                      <m1:MessagePrimaryContent>
+                        <WorkFactRequest xmlns="http://kvs.pfr.com/work-fact/1.0.3">
+                          <Snils>99999999901</Snils>
+                          <StartPeriod>2016-04-01</StartPeriod>
+                          <EndPeriod>2016-05-31</EndPeriod>
+                        </WorkFactRequest>
+                      </m1:MessagePrimaryContent>
+                      <m0:TestMessage />
+                    </m0:SenderProvidedRequestData>
+                    <m0:CallerInformationSystemSignature>
+                    </m0:CallerInformationSystemSignature>
+                  </m0:SendRequestRequest>
+                </soap:Body>
+              </soap:Envelope>
+
+      responses:
+        '200':
+          description: Подписанный конверт
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/V1XmlDSigResult'
+      security:
+        - BasicAuth: []
+
+  /v2/xml_sign_verify:
+    post:
+      tags:
+        - v2
+      summary: Проверка подписи XML документа (XMLDSig) с учетом СМЭВ специфики
+      description: Проверка подписи XML документа (XMLDSig) с учетом СМЭВ специфики
+      requestBody:
+        description: Подписанный XML документ для проверки
+        required: true
+        content:
+          application/xml:
+            schema:
+              type: string
+      responses:
+        '200':
+          description: Результат верификации
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SignatureVerificationResult'
+      security:
+        - BasicAuth: []
+
   /v2/get_cert:
     get:
       tags:
