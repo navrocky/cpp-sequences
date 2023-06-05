@@ -157,9 +157,9 @@ Smev3Signer::Smev3Signer(const Crypto::ProviderPtr& provider)
 }
 
 QByteArray Smev3Signer::sign(const QString& requestId, const QByteArray& xml, const QString& references,
-    const QString& target, const QString& cert, Mode mode)
+    const QString& target, const QString& cert, Algorithm algorithm)
 {
-    if (mode != Mode::Smev)
+    if (algorithm != Algorithm::XMLDSigSmev)
         throw Core::TODOException("<1196f7b4> Signing modes other than Smev is not supported");
 
     auto doc = Document::readFromByteArray(xml);

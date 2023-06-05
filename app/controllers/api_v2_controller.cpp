@@ -20,13 +20,13 @@
 namespace {
 Q_LOGGING_CATEGORY(log, "ApiV2Controller")
 
-XML::Signer::Mode xmlSignModeFromStr(const QString& s)
+XML::Signer::Algorithm algorithmFromStr(const QString& s)
 {
     auto lowered = s.toLower();
-    if (lowered == "standard")
-        return XML::Signer::Mode::Standard;
-    if (lowered == "smev")
-        return XML::Signer::Mode::Smev;
+    if (lowered == "xml_dsig")
+        return XML::Signer::Algorithm::XMLDSig;
+    if (lowered == "xml_dsig_smev")
+        return XML::Signer::Algorithm::XMLDSigSmev;
     throw Core::IllegalArgumentException(QString("<33bc21a5> XML signing mode is not supported: $1").arg(s));
 }
 
@@ -216,10 +216,10 @@ HttpPromise ApiV2Controller::xmlSign(HttpDataPtr data)
         auto references = requireParameter(data, "references");
         auto target = requireParameter(data, "target");
         auto certAlias = requireParameter(data, "cert");
-        auto signingModeStr = requireParameter(data, "mode");
+        auto algorithmStr = requireParameter(data, "algorithm");
         auto dataToProcess = data->request->body();
 
-        auto signingMode = xmlSignModeFromStr(signingModeStr);
+        auto algorithm = algorithmFromStr(algorithmStr);
 
         xmlSignRequests->inc({
             { "cert", certAlias },
@@ -228,12 +228,12 @@ HttpPromise ApiV2Controller::xmlSign(HttpDataPtr data)
         if (log().isDebugEnabled()) {
             qCDebug(log).noquote().nospace()
                 << data->requestId << " <77d628b9> XML sign: cert=" << certAlias << ", references=" << references
-                << ", target=" << target << ", mode=" << signingModeStr << ", data=" << dataToProcess.size()
+                << ", target=" << target << ", algorithm=" << algorithmStr << ", data=" << dataToProcess.size()
                 << " bytes";
         }
 
         auto signedContent
-            = xmlSigner->sign(data->requestId, dataToProcess, references, target, certAlias, signingMode);
+            = xmlSigner->sign(data->requestId, dataToProcess, references, target, certAlias, algorithm);
 
         QJsonObject o;
         o["signed_content"] = QString(signedContent);

@@ -229,7 +229,7 @@ paths:
           schema:
             type: string
             enum: [GOST_3411_2012_256, GOST_3411_2012_512]
-          example: test_gost12_256
+          example: GOST_3411_2012_256
 
       requestBody:
         description: Данные для вычисления хэша
@@ -478,16 +478,16 @@ paths:
           schema:
             type: string
         - in: query
-          name: mode
+          name: algorithm
           description: >
-            Режим подписи:
-              * `standard` - стандартный режим подписи
-              * `smev` - с добавлением СМЕВ трансформации
+            Алгоритм подписи:
+              * `XML_DSIG` - стандартный режим подписи
+              * `XML_DSIG_SMEV` - с добавлением СМЕВ трансформации
           required: true
-          example: smev
+          example: XML_DSIG_SMEV
           schema:
             type: string
-            enum: [smev, normal]
+            enum: [XML_DSIG_SMEV, XML_DSIG]
         - in: query
           name: target
           description: Xpath элемента в который нужно положить подпись
