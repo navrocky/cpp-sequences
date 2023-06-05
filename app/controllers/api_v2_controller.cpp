@@ -35,14 +35,14 @@ ApiV2Controller::ApiV2Controller(
     , cmsSignVerifyRequests(Telemetry::Metrics::Provider::instance()->createUIntCounter(
           "api_v2_cms_sign_verify_requests", tr("API V2: Number of cms sign verify requests")))
     , getCertRequests(Telemetry::Metrics::Provider::instance()->createUIntCounter(
-          "api_v2_get_cert_requests", tr("API V2: Number of get certificate requests")))
+          "api_v2_cert_info_requests", tr("API V2: Number of get certificate requests")))
 {
     addRoute(Method::Post, "^/v2/calc_digest$", true, this, &ApiV2Controller::calcDigest);
     addRoute(Method::Post, "^/v2/raw_sign$", true, this, &ApiV2Controller::rawSign);
     addRoute(Method::Post, "^/v2/raw_sign_verify$", true, this, &ApiV2Controller::rawSignVerify);
     addRoute(Method::Post, "^/v2/cms_sign$", true, this, &ApiV2Controller::cmsSign);
     addRoute(Method::Post, "^/v2/cms_sign_verify$", true, this, &ApiV2Controller::cmsSignVerify);
-    addRoute(Method::Get, "^/v2/get_cert$", true, this, &ApiV2Controller::getCert);
+    addRoute(Method::Get, "^/v2/cert_info$", true, this, &ApiV2Controller::getCert);
 }
 
 HttpPromise ApiV2Controller::calcDigest(HttpDataPtr data)

@@ -16,7 +16,7 @@ TEST_CASE("Get cert info", "[crypto]")
     SECTION("Valid certificate")
     {
         runWithSigner("config_csp.yml", [](const SignerRunContextPtr& ctx, QNetworkAccessManager& manager) {
-            QNetworkRequest request(QUrl(ctx->baseUrl + "/v2/get_cert?cert=test_gost12_256"));
+            QNetworkRequest request(QUrl(ctx->baseUrl + "/v2/cert_info?cert=test_gost12_256"));
             setDefaultBasicAuth(request);
             auto reply = awaitAndCheckForSuccess(manager.get(request));
 
@@ -42,7 +42,7 @@ TEST_CASE("Get cert info", "[crypto]")
     SECTION("Missing certificate")
     {
         runWithSigner("config_csp.yml", [](const SignerRunContextPtr& ctx, QNetworkAccessManager& manager) {
-            QNetworkRequest request(QUrl(ctx->baseUrl + "/v2/get_cert?cert=missing"));
+            QNetworkRequest request(QUrl(ctx->baseUrl + "/v2/cert_info?cert=missing"));
             setDefaultBasicAuth(request);
             auto reply = await(makePromise(manager.get(request)));
 
