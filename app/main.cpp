@@ -134,7 +134,7 @@ int main(int argc, char* argv[])
         HealthcheckController healthcheckController(requestHandler);
         MainPageController mainPageController(requestHandler);
         ApiV1Controller apiV1Controller(provider, requestHandler, smev3XmlSigner);
-        ApiV2Controller apiV2Controller(provider, requestHandler);
+        ApiV2Controller apiV2Controller(provider, requestHandler, smev3XmlSigner);
 #ifdef USE_DEBUG_TOOLS
         DebugController debugController(requestHandler);
 #endif
