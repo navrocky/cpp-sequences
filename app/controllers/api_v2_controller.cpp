@@ -73,7 +73,7 @@ ApiV2Controller::ApiV2Controller(const Crypto::ProviderPtr& provider, const Requ
     addRoute(Method::Post, "^/v2/cms_sign_verify$", true, this, &ApiV2Controller::cmsSignVerify);
     addRoute(Method::Post, "^/v2/xml_sign$", true, this, &ApiV2Controller::xmlSign);
     addRoute(Method::Post, "^/v2/xml_sign_verify$", true, this, &ApiV2Controller::xmlSignVerify);
-    addRoute(Method::Get, "^/v2/cert_info$", true, this, &ApiV2Controller::getCert);
+    addRoute(Method::Get, "^/v2/get_cert_info$", true, this, &ApiV2Controller::getCertInfo);
 }
 
 HttpPromise ApiV2Controller::calcDigest(HttpDataPtr data)
@@ -181,7 +181,7 @@ HttpPromise ApiV2Controller::cmsSignVerify(HttpDataPtr data)
 
 QString dateToStr(const QDateTime& dt) { return dt.toString(Qt::ISODate); }
 
-HttpPromise ApiV2Controller::getCert(HttpDataPtr data)
+HttpPromise ApiV2Controller::getCertInfo(HttpDataPtr data)
 {
     auto fetcher = provider->getCertInfoFetcher();
     return handleAsync([this, data, fetcher]() {

@@ -18,7 +18,7 @@ private:
     HttpPromise rawSignVerify(HttpDataPtr data);
     HttpPromise cmsSign(HttpDataPtr data);
     HttpPromise cmsSignVerify(HttpDataPtr data);
-    HttpPromise getCert(HttpDataPtr data);
+    HttpPromise getCertInfo(HttpDataPtr data);
     HttpPromise xmlSign(HttpDataPtr data);
     HttpPromise xmlSignVerify(HttpDataPtr data);
 

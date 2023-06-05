@@ -564,7 +564,7 @@ paths:
       security:
         - BasicAuth: []
 
-  /v2/get_cert:
+  /v2/get_cert_info:
     get:
       tags:
         - v2
