@@ -10,15 +10,17 @@
 #include <lib/crypto/signer.h>
 #include <lib/telemetry/core/metrics/counter.h>
 #include <lib/telemetry/core/metrics/provider.h>
+#include <lib/xml/signer.h>
 
 namespace {
 Q_LOGGING_CATEGORY(log, "ApiV1Controller")
 }
 
-ApiV1Controller::ApiV1Controller(
-    const Crypto::ProviderPtr& provider, const RequestHandlerPtr& requestHandler, QObject* parent)
+ApiV1Controller::ApiV1Controller(const Crypto::ProviderPtr& provider, const RequestHandlerPtr& requestHandler,
+    const XML::SignerPtr& xmlSigner, QObject* parent)
     : ApiController(requestHandler, parent)
     , provider(provider)
+    , xmlSigner(xmlSigner)
     , rawSignRequests(Telemetry::Metrics::Provider::instance()->createUIntCounter(
           "api_v1_raw_sign_requests", tr("API V1: Number of raw sign requests")))
     , smimeSignRequests(Telemetry::Metrics::Provider::instance()->createUIntCounter(
@@ -32,6 +34,7 @@ ApiV1Controller::ApiV1Controller(
     addRoute(Method::Post, "^/smime$", true, this, &ApiV1Controller::smimeSign);
     addRoute(Method::Post, "^/verify_raw$", true, this, &ApiV1Controller::rawSignVerify);
     addRoute(Method::Post, "^/calc_cert_digest$", true, this, &ApiV1Controller::calcCertDigest);
+    addRoute(Method::Post, "^/xmldsig$", true, this, &ApiV1Controller::xmlDSig);
 }
 
 QString ApiV1Controller::requireStrParameter(const HttpDataPtr& data, const QString& name) const
@@ -150,6 +153,24 @@ HttpPromise ApiV1Controller::calcCertDigest(HttpDataPtr data)
 
         QJsonObject o;
         o["digest"] = QString(digest.toBase64());
+        data->response->setStatus(HttpStatus::Ok, QJsonDocument(o));
+        return data;
+    });
+}
+
+HttpPromise ApiV1Controller::xmlDSig(HttpDataPtr data)
+{
+    return handleAsync([this, data]() {
+        auto content = requireDataParameter(data, "content");
+        auto references = requireStrParameter(data, "references");
+        auto target = requireStrParameter(data, "target");
+        auto cert = requireStrParameter(data, "cert");
+
+        auto signedContent
+            = xmlSigner->sign(data->requestId, content, references, target, cert, XML::Signer::Algorithm::XMLDSigSmev);
+
+        QJsonObject o;
+        o["signed_content"] = QString::fromUtf8(signedContent);
         data->response->setStatus(HttpStatus::Ok, QJsonDocument(o));
         return data;
     });

@@ -11,6 +11,7 @@ set(SOURCES
     tests/xml_test.cpp
     tests/xml_transform_test.cpp
     tests/config_test.cpp
+    tests/xml_sign_test.cpp
 )
 
 set(DEPS

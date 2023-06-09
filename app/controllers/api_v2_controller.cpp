@@ -15,15 +15,40 @@
 #include <lib/crypto/signer.h>
 #include <lib/telemetry/core/metrics/counter.h>
 #include <lib/telemetry/core/metrics/provider.h>
+#include <lib/xml/signer.h>
 
 namespace {
 Q_LOGGING_CATEGORY(log, "ApiV2Controller")
+
+XML::Signer::Algorithm algorithmFromStr(const QString& s)
+{
+    auto lowered = s.toLower();
+    if (lowered == "xml_dsig")
+        return XML::Signer::Algorithm::XMLDSig;
+    if (lowered == "xml_dsig_smev")
+        return XML::Signer::Algorithm::XMLDSigSmev;
+    throw Core::IllegalArgumentException(QString("<33bc21a5> XML signing mode is not supported: $1").arg(s));
 }
 
-ApiV2Controller::ApiV2Controller(
-    const Crypto::ProviderPtr& provider, const RequestHandlerPtr& requestHandler, QObject* parent)
+Q_GLOBAL_STATIC_WITH_ARGS(QStringList, xmlContentTypes, ({ "application/xml", "text/xml" }))
+
+QString validateContentType(HttpDataPtr data, const QStringList& validContentTypes)
+{
+    QString contentType = validContentTypes.first();
+    if (data->request->header("Content-Type", &contentType)) {
+        if (!validContentTypes.contains(contentType))
+            throw Core::IllegalArgumentException("<3dffd5cb> Invalid content type");
+    }
+    return contentType;
+}
+
+}
+
+ApiV2Controller::ApiV2Controller(const Crypto::ProviderPtr& provider, const RequestHandlerPtr& requestHandler,
+    const XML::SignerPtr& xmlSigner, QObject* parent)
     : ApiController(requestHandler, parent)
     , provider(provider)
+    , xmlSigner(xmlSigner)
     , calcDigestRequests(Telemetry::Metrics::Provider::instance()->createUIntCounter(
           "api_v2_calc_digest_requests", tr("API V2: Number of calc digest requests")))
     , rawSignRequests(Telemetry::Metrics::Provider::instance()->createUIntCounter(
@@ -33,16 +58,22 @@ ApiV2Controller::ApiV2Controller(
     , cmsSignRequests(Telemetry::Metrics::Provider::instance()->createUIntCounter(
           "api_v2_cms_sign_requests", tr("API V2: Number of CMS sign requests")))
     , cmsSignVerifyRequests(Telemetry::Metrics::Provider::instance()->createUIntCounter(
-          "api_v2_cms_sign_verify_requests", tr("API V2: Number of cms sign verify requests")))
+          "api_v2_cms_sign_verify_requests", tr("API V2: Number of CMS sign verify requests")))
+    , xmlSignRequests(Telemetry::Metrics::Provider::instance()->createUIntCounter(
+          "api_v2_xml_sign_requests", tr("API V2: Number of XML sign requests")))
+    , xmlSignVerifyRequests(Telemetry::Metrics::Provider::instance()->createUIntCounter(
+          "api_v2_xml_sign_verify_requests", tr("API V2: Number of XML sign verify requests")))
     , getCertRequests(Telemetry::Metrics::Provider::instance()->createUIntCounter(
-          "api_v2_get_cert_requests", tr("API V2: Number of get certificate requests")))
+          "api_v2_cert_info_requests", tr("API V2: Number of get certificate requests")))
 {
     addRoute(Method::Post, "^/v2/calc_digest$", true, this, &ApiV2Controller::calcDigest);
     addRoute(Method::Post, "^/v2/raw_sign$", true, this, &ApiV2Controller::rawSign);
     addRoute(Method::Post, "^/v2/raw_sign_verify$", true, this, &ApiV2Controller::rawSignVerify);
     addRoute(Method::Post, "^/v2/cms_sign$", true, this, &ApiV2Controller::cmsSign);
     addRoute(Method::Post, "^/v2/cms_sign_verify$", true, this, &ApiV2Controller::cmsSignVerify);
-    addRoute(Method::Get, "^/v2/get_cert$", true, this, &ApiV2Controller::getCert);
+    addRoute(Method::Post, "^/v2/xml_sign$", true, this, &ApiV2Controller::xmlSign);
+    addRoute(Method::Post, "^/v2/xml_sign_verify$", true, this, &ApiV2Controller::xmlSignVerify);
+    addRoute(Method::Get, "^/v2/get_cert_info$", true, this, &ApiV2Controller::getCertInfo);
 }
 
 HttpPromise ApiV2Controller::calcDigest(HttpDataPtr data)
@@ -150,7 +181,7 @@ HttpPromise ApiV2Controller::cmsSignVerify(HttpDataPtr data)
 
 QString dateToStr(const QDateTime& dt) { return dt.toString(Qt::ISODate); }
 
-HttpPromise ApiV2Controller::getCert(HttpDataPtr data)
+HttpPromise ApiV2Controller::getCertInfo(HttpDataPtr data)
 {
     auto fetcher = provider->getCertInfoFetcher();
     return handleAsync([this, data, fetcher]() {
@@ -173,6 +204,63 @@ HttpPromise ApiV2Controller::getCert(HttpDataPtr data)
 
         data->response->setStatus(HttpStatus::Ok, QJsonDocument(o));
 
+        return data;
+    });
+}
+
+HttpPromise ApiV2Controller::xmlSign(HttpDataPtr data)
+{
+    return handleAsync([this, data]() {
+        validateContentType(data, *xmlContentTypes);
+
+        auto references = requireParameter(data, "references");
+        auto target = requireParameter(data, "target");
+        auto certAlias = requireParameter(data, "cert");
+        auto algorithmStr = requireParameter(data, "algorithm");
+        auto dataToProcess = data->request->body();
+
+        auto algorithm = algorithmFromStr(algorithmStr);
+
+        xmlSignRequests->inc({
+            { "cert", certAlias },
+        });
+
+        if (log().isDebugEnabled()) {
+            qCDebug(log).noquote().nospace()
+                << data->requestId << " <77d628b9> XML sign: cert=" << certAlias << ", references=" << references
+                << ", target=" << target << ", algorithm=" << algorithmStr << ", data=" << dataToProcess.size()
+                << " bytes";
+        }
+
+        auto signedContent
+            = xmlSigner->sign(data->requestId, dataToProcess, references, target, certAlias, algorithm);
+
+        QJsonObject o;
+        o["signed_content"] = QString(signedContent);
+        data->response->setStatus(HttpStatus::Ok, QJsonDocument(o));
+        return data;
+    });
+}
+
+HttpPromise ApiV2Controller::xmlSignVerify(HttpDataPtr data)
+{
+    return handleAsync([this, data]() {
+        validateContentType(data, *xmlContentTypes);
+
+        auto xml = data->request->body();
+
+        xmlSignVerifyRequests->inc();
+
+        if (log().isDebugEnabled()) {
+            qCDebug(log).noquote().nospace()
+                << data->requestId << " <2cb440b6> XML sign verify: xml=" << xml.size() << " bytes";
+        }
+
+        auto valid = xmlSigner->verify(data->requestId, xml);
+
+        QJsonObject o;
+        o["valid"] = valid;
+        data->response->setStatus(HttpStatus::Ok, QJsonDocument(o));
         return data;
     });
 }

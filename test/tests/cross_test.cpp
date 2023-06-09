@@ -46,7 +46,7 @@ Core::ConfigNode createCPConfig()
 
 }
 
-TEST_CASE("OpenSSL vs CryptoPro", "[sslvscp]")
+TEST_CASE("OpenSSL vs CryptoPro", "[sslvscsp]")
 {
     auto sslConfig = createSSLConfig();
     auto cpConfig = createCPConfig();

@@ -17,6 +17,7 @@
 #include <lib/core/env_config_value_provider.h>
 #include <lib/core/exception.h>
 #include <lib/crypto/provider_factory.h>
+#include <lib/xml/smev3_signer.h>
 #ifdef USE_OPENSSL
 #include <lib/crypto/openssl/provider.h>
 #endif
@@ -134,10 +135,12 @@ int main(int argc, char* argv[])
         auto requestHandler
             = std::make_shared<RequestHandler>(config["username"].reqStr(), config["password"].reqStr());
 
+        auto smev3XmlSigner = std::make_shared<XML::Smev3Signer>(provider);
+
         HealthcheckController healthcheckController(requestHandler);
         MainPageController mainPageController(requestHandler);
-        ApiV1Controller apiV1Controller(provider, requestHandler);
-        ApiV2Controller apiV2Controller(provider, requestHandler);
+        ApiV1Controller apiV1Controller(provider, requestHandler, smev3XmlSigner);
+        ApiV2Controller apiV2Controller(provider, requestHandler, smev3XmlSigner);
 #ifdef USE_DEBUG_TOOLS
         DebugController debugController(requestHandler);
 #endif

@@ -39,11 +39,19 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>API V2: Number of cms sign verify requests</source>
+        <source>API V2: Number of get certificate requests</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>API V2: Number of get certificate requests</source>
+        <source>API V2: Number of CMS sign verify requests</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>API V2: Number of XML sign requests</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>API V2: Number of XML sign verify requests</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

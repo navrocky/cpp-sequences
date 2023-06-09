@@ -21,6 +21,7 @@ public:
     static X509CertificatePtr readByName(const ConfigPtr& config, const QString& name);
     static QByteArray readPEMDataByName(const ConfigPtr& config, const QString& name);
     static X509CertificatePtr readPEM(const QByteArray& data, const QString& name);
+    static X509CertificatePtr readDER(const QByteArray& data);
 
     X509* getCert() const { return cert; }
 

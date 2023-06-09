@@ -1,12 +1,12 @@
 #pragma once
 
-#include <QByteArray>
+#include "transform.h"
 
 namespace XML {
 
-class Smev3Transform {
+class Smev3Transform : public Transform {
 public:
-    QByteArray transform(const QByteArray& doc);
+    QByteArray transform(const TransformInput& input) const override;
 };
 
 }

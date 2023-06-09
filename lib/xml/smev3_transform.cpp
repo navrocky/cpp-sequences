@@ -4,7 +4,6 @@
 #include <unordered_map>
 
 #include <libxml/xmlreader.h>
-#include <libxml/xmlwriter.h>
 
 #include <QLoggingCategory>
 #include <QRegularExpression>
@@ -253,7 +252,8 @@ void TransformationProcess::processNode()
             break;
         case XML_READER_TYPE_SIGNIFICANT_WHITESPACE:
         case XML_READER_TYPE_COMMENT:
-            // skip spaces and comments
+        case XML_READER_TYPE_PROCESSING_INSTRUCTION:
+            // skip spaces, comments and processing instructions
             break;
         default:
             throw Core::Exception(
@@ -337,6 +337,11 @@ void TransformationProcess::onElementEnd() { nsMappingStack.pop_back(); }
 
 }
 
-QByteArray Smev3Transform::transform(const QByteArray& doc) { return TransformationProcess().transform(doc); }
+QByteArray Smev3Transform::transform(const TransformInput& input) const
+{
+    if (input.transformed.isEmpty())
+        throw Core::InternalErrorException("<3c30de09> No serialized input for SMEV3 transform");
+    return TransformationProcess().transform(input.transformed);
+}
 
 }

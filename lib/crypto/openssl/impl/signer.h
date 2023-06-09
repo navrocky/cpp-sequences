@@ -14,6 +14,7 @@ public:
     Data sign(const QString& requestId, const Data& data, const QString& certAlias) const override;
     bool verify(
         const QString& requestId, const Data& data, const Data& signature, const QString& certAlias) const override;
+    bool verify(const QString& requestId, const Data& data, const Data& signature, const Data& cert) const override;
 
 private:
     ConfigPtr config;
