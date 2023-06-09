@@ -1,8 +1,7 @@
-username: ${vault://secret/jigner#user:-admin}
-password: "123456"
+username: ${env://USER:-admin}
+password: ${env://PASSWORD:-123456}
 port: 8505
-#provider: ${PROVIDER:-openssl}
-provider: csp
+provider: ${PROVIDER:-csp}
 
 # CryptoPro CSP
 csp:

@@ -1,14 +1,42 @@
 #pragma once
 
+#include <memory>
+
 #include <QMap>
 #include <QString>
 #include <QVariant>
 
 namespace Core {
 
+class ConfigValueProvider {
+public:
+    virtual QString name() const = 0;
+    virtual QVariant getValue(const QString& varName) const = 0;
+};
+using ConfigValueProviderPtr = std::shared_ptr<ConfigValueProvider>;
+
+class ConfigValueProviders {
+public:
+    void add(const ConfigValueProviderPtr& provider);
+
+    template <typename T>
+    void add()
+    {
+        add(std::make_shared<T>());
+    }
+
+    QVariant getValue(const QString& type, const QString& name) const;
+
+private:
+    std::vector<ConfigValueProviderPtr> providers;
+    ConfigValueProviderPtr defaultProvider;
+};
+using ConfigValueProvidersPtr = std::shared_ptr<ConfigValueProviders>;
+
 class ConfigNode {
 public:
-    ConfigNode(const QVariant& n, const QStringList& path = QStringList());
+    ConfigNode();
+    ConfigNode(const ConfigValueProvidersPtr& providers, const QVariant& n, const QStringList& path = QStringList());
 
     bool isNull() const;
 
@@ -25,6 +53,7 @@ public:
     const QList<ConfigNode> reqList() const;
 
 private:
+    ConfigValueProvidersPtr providers;
     QVariant node;
     QStringList path;
 };

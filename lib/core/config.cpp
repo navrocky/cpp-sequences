@@ -1,12 +1,61 @@
 #include "config.h"
 
+#include <QRegularExpression>
+
 #include "exception.h"
 #include "optional.hpp"
 
 namespace Core {
 
-ConfigNode::ConfigNode(const QVariant& n, const QStringList& path)
-    : node(n)
+namespace {
+Q_GLOBAL_STATIC_WITH_ARGS(QRegularExpression, substRx, ("\\$\\{([^}]+)\\}"))
+Q_GLOBAL_STATIC_WITH_ARGS(QRegularExpression, substContentRx, ("^(([a-z]+):\\/\\/)?([^:]+)(:-(.+))?$"))
+
+void parseSubst(const QString& in, QString& type, QString& name, QString& defaultValue)
+{
+    auto m = substContentRx->match(in);
+    if (!m.hasMatch())
+        throw Core::IllegalArgumentException(QString("<80c42c94> Invalid substitution format: %1").arg(in));
+    type = m.captured(2);
+    name = m.captured(3);
+    if (name.isEmpty())
+        throw Core::IllegalArgumentException(
+            QString("<756e26c2> Name cannot be empty for substitution: %1").arg(m.captured(0)));
+    defaultValue = m.captured(5);
+}
+
+QVariant varSubst(const QVariant& v, const ConfigValueProvidersPtr& providers)
+{
+    if (v.type() != QVariant::String)
+        return v;
+    auto s = v.toString();
+    bool allNulls = true;
+    bool hasMatches = false;
+    while (true) {
+        auto m = substRx->match(s);
+        if (!m.hasMatch())
+            break;
+        hasMatches = true;
+        QString type, name, defaultValue;
+        parseSubst(m.captured(1), type, name, defaultValue);
+        auto v = providers->getValue(type, name);
+        if (v.isNull())
+            v = defaultValue;
+        else
+            allNulls = false;
+        s.replace(m.capturedStart(0), m.capturedLength(0), v.toString());
+    }
+    if (allNulls && hasMatches && s.isEmpty())
+        return QVariant();
+    return s;
+}
+}
+
+ConfigNode::ConfigNode() { }
+
+ConfigNode::ConfigNode(const ConfigValueProvidersPtr& providers, const QVariant& n, const QStringList& path)
+    : providers(providers)
+    , node(varSubst(n, providers))
     , path(path)
 {
 }
@@ -43,11 +92,12 @@ ConfigNode ConfigNode::follow(const QString& path) const
                                                    .arg(curNode.typeName(), curPath.join(".")));
         }
     }
-    return ConfigNode(curNode, curPath);
+    return ConfigNode(providers, curNode, curPath);
 }
 
 template <typename T>
-nonstd::optional<T> optVal(const QVariant& v, const QString& typeName, const QStringList& path)
+nonstd::optional<T> optVal(
+    const QVariant& v, const QString& typeName, const QStringList& path, const ConfigValueProvidersPtr& providers)
 {
     if (v.isNull())
         return nonstd::nullopt;
@@ -58,9 +108,9 @@ nonstd::optional<T> optVal(const QVariant& v, const QString& typeName, const QSt
 }
 
 template <typename T>
-T reqVal(const QVariant& v, const QString& typeName, const QStringList& path)
+T reqVal(const QVariant& v, const QString& typeName, const QStringList& path, const ConfigValueProvidersPtr& providers)
 {
-    auto val = optVal<T>(v, typeName, path);
+    auto val = optVal<T>(v, typeName, path, providers);
     if (val.has_value())
         return val.value();
     else
@@ -68,32 +118,50 @@ T reqVal(const QVariant& v, const QString& typeName, const QStringList& path)
             QString("<75265a35> Require %1 value by path: %2").arg(typeName, path.join(".")));
 }
 
-QString ConfigNode::optStr() const { return optVal<QString>(node, "string", path).value_or(QString()); }
+QString ConfigNode::optStr() const { return optVal<QString>(node, "string", path, providers).value_or(QString()); }
 
-QString ConfigNode::reqStr() const { return reqVal<QString>(node, "string", path); }
+QString ConfigNode::reqStr() const { return reqVal<QString>(node, "string", path, providers); }
 
-QList<ConfigNode> varListToNodes(const QList<QVariant>& list, const QStringList& path)
+QList<ConfigNode> varListToNodes(
+    const ConfigValueProvidersPtr& providers, const QList<QVariant>& list, const QStringList& path)
 {
     QList<ConfigNode> result;
     for (int i = 0; i < list.size(); i++) {
         auto newPath = path;
         newPath << QString::number(i);
-        result.append(ConfigNode(list[i], newPath));
+        result.append(ConfigNode(providers, list[i], newPath));
     }
     return result;
 }
 
 const QList<ConfigNode> ConfigNode::optList() const
 {
-    const auto& optList = optVal<QList<QVariant>>(node, "list", path);
+    const auto& optList = optVal<QList<QVariant>>(node, "list", path, providers);
     if (!optList.has_value())
         return QList<ConfigNode>();
-    return varListToNodes(optList.value(), path);
+    return varListToNodes(providers, optList.value(), path);
 }
 
 const QList<ConfigNode> ConfigNode::reqList() const
 {
-    return varListToNodes(reqVal<QList<QVariant>>(node, "list", path), path);
+    return varListToNodes(providers, reqVal<QList<QVariant>>(node, "list", path, providers), path);
+}
+
+void ConfigValueProviders::add(const ConfigValueProviderPtr& provider)
+{
+    providers.push_back(provider);
+    if (!defaultProvider)
+        defaultProvider = provider;
+}
+
+QVariant ConfigValueProviders::getValue(const QString& type, const QString& name) const
+{
+    if (type.isEmpty())
+        return defaultProvider->getValue(name);
+    auto it = std::find_if(providers.cbegin(), providers.cend(), [&type](const auto& p) { return p->name() == type; });
+    if (it == providers.cend())
+        throw Core::NotFoundException(QString("<5d782832> Not found config value provider by type: %1").arg(type));
+    return (*it)->getValue(name);
 }
 
 }

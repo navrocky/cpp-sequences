@@ -30,6 +30,8 @@ Options::Options(const QString& envPrefix, const Core::ConfigNode& config, const
 
 Options Options::getGroup(const QString& path) const { return Options(envPrefix, config, joinPaths(this->path, path)); }
 
+void Options::setConfig(const Core::ConfigNode& config) { this->config = config; }
+
 bool Options::getVariant(const QString& path, QVariant& outValue) const
 {
     auto fullPath = joinPaths(this->path, path);

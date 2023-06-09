@@ -247,8 +247,6 @@ void verifySignature(
 
     Document doc(signedInfoNode.getDocument(), false);
 
-    auto prefixes = signedInfoNode.collectUsedNsPrefixes();
-
     Transforms transforms;
     transforms.add<C14NTransform>();
     transforms.add<RemoveFormattingTransform>();

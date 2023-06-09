@@ -1,6 +1,8 @@
 set(TARGET signer-core)
 
-find_package(Qt5 REQUIRED COMPONENTS Core)
+set(QT5_COMPONENTS Core)
+
+find_package(Qt5 REQUIRED COMPONENTS ${QT5_COMPONENTS})
 
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Werror=suggest-override")
 
@@ -13,7 +15,14 @@ set(SOURCES
     config.cpp
     yaml_tools.h
     yaml_tools.cpp
+    env_config_value_provider.h
+    env_config_value_provider.cpp
+)
+
+set(DEPS
+    Qt5::Core
+    yaml-cpp
 )
 
 add_library(${TARGET} ${SOURCES})
-target_link_libraries(${TARGET} Qt5::Core yaml-cpp)
+target_link_libraries(${TARGET} ${DEPS})

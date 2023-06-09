@@ -14,6 +14,7 @@
 #pragma GCC diagnostic pop
 
 #include <lib/core/config.h>
+#include <lib/core/env_config_value_provider.h>
 #include <lib/core/exception.h>
 #include <lib/crypto/provider_factory.h>
 #include <lib/xml/smev3_signer.h>
@@ -105,8 +106,13 @@ int main(int argc, char* argv[])
 
         printBanner(QCoreApplication::applicationVersion());
 
-        auto config = loadConfig(parser.value(configOption));
-        Options opts("SIGNER_", config);
+        Options opts("SIGNER_", ConfigNode());
+
+        ConfigValueProvidersPtr configValueProviders = std::make_shared<Core::ConfigValueProviders>();
+        configValueProviders->add<EnvConfigValueProvider>();
+
+        auto config = loadConfig(configValueProviders, parser.value(configOption));
+        opts.setConfig(config);
 
         loggerConfiguration.applyConfig(opts);
 
