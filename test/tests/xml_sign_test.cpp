@@ -19,8 +19,7 @@ static const char* requestId = "1";
 Crypto::ProviderPtr createProvider()
 {
     QMap<QString, QVariant> cfg = { { "keysDir", getResourceFilePath("keys") } };
-    auto providers = std::make_shared<Core::ConfigValueProviders>();
-    return std::make_shared<Crypto::OpenSSL::Provider>(Core::ConfigNode(providers, cfg));
+    return std::make_shared<Crypto::OpenSSL::Provider>(Core::ConfigNode(cfg));
 }
 
 TEST_CASE("Sign and verify XML", "[xml]")

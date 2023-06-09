@@ -118,3 +118,7 @@ QNetworkReply* awaitAndCheckForSuccess(QNetworkReply* reply);
 
 void setBasicAuth(QNetworkRequest& r, const QString& username, const QString& password);
 void setDefaultBasicAuth(QNetworkRequest& r);
+
+void waitForTrue(const std::function<bool()>& block, int timeout = 10000);
+
+void copyFile(const QString& from, const QString& to);

@@ -4,7 +4,9 @@ set(QT5_COMPONENTS Core)
 
 find_package(Qt5 REQUIRED COMPONENTS ${QT5_COMPONENTS})
 
-set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Werror=suggest-override")
+#set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Werror=suggest-override")
+
+set(CMAKE_AUTOMOC ON)
 
 set(SOURCES
     exception.h
@@ -17,6 +19,10 @@ set(SOURCES
     yaml_tools.cpp
     env_config_value_provider.h
     env_config_value_provider.cpp
+    config_change_detector.h
+    config_change_detector.cpp
+    app_reloader.h
+    app_reloader.cpp
 )
 
 set(DEPS

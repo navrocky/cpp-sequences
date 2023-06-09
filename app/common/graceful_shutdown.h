@@ -19,10 +19,11 @@ public slots:
 private slots:
     void onRequestsInFlightChanged(int);
 
-private:
-    void close();
-    void closeByTimeout();
+signals:
+    void onClose();
+    void onCloseByTimeout();
 
+private:
     std::shared_ptr<HttpServer> httpServer;
     RequestHandlerPtr requestHandler;
     std::atomic_bool shutdownActive;

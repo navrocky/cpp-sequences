@@ -45,11 +45,7 @@ Provider::Provider(const QString& appName, const QString& version)
     MetricsApi::Provider::SetMeterProvider(d->provider);
 }
 
-Provider::~Provider()
-{
-    MetricsApi::Provider::SetMeterProvider(std::shared_ptr<MetricsApi::MeterProvider>());
-    delete d;
-}
+Provider::~Provider() { MetricsApi::Provider::SetMeterProvider(std::shared_ptr<MetricsApi::MeterProvider>()); }
 
 PrometheusExporterPtr Provider::getPrometheusExporter() const { return d->prometheusExporter; }
 

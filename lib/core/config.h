@@ -33,10 +33,12 @@ private:
 };
 using ConfigValueProvidersPtr = std::shared_ptr<ConfigValueProviders>;
 
+QVariant substitude(const ConfigValueProvidersPtr& providers, const QVariant& data);
+
 class ConfigNode {
 public:
     ConfigNode();
-    ConfigNode(const ConfigValueProvidersPtr& providers, const QVariant& n, const QStringList& path = QStringList());
+    ConfigNode(const QVariant& n, const QStringList& path = QStringList());
 
     bool isNull() const;
 
@@ -52,8 +54,10 @@ public:
     const QList<ConfigNode> optList() const;
     const QList<ConfigNode> reqList() const;
 
+    bool operator==(const ConfigNode& other) const;
+    bool operator!=(const ConfigNode& other) const;
+
 private:
-    ConfigValueProvidersPtr providers;
     QVariant node;
     QStringList path;
 };

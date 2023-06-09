@@ -25,7 +25,7 @@ Core::ConfigNode createConfig()
 {
     QMap<QString, QVariant> config;
     config["keysDir"] = getResourceFilePath("keys");
-    return Core::ConfigNode(nullptr, config, QStringList() << "openssl");
+    return Core::ConfigNode(config, QStringList() << "openssl");
 }
 }
 

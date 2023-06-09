@@ -29,13 +29,13 @@ void GracefulShutdown::shutdown()
         return;
     }
 
-    QTimer::singleShot(timeoutInMs, this, &GracefulShutdown::closeByTimeout);
+    QTimer::singleShot(timeoutInMs, this, &GracefulShutdown::onCloseByTimeout);
 
     qCDebug(log) << "<139758e4> Close HTTP server";
     httpServer->close();
 
     if (requestsInFlight == 0) {
-        close();
+        emit onClose();
     } else {
         qCInfo(log) << "<ce120e9b> Shutdown started";
     }
@@ -46,18 +46,6 @@ void GracefulShutdown::onRequestsInFlightChanged(int v)
     requestsInFlight = v;
     if (shutdownActive && v == 0) {
         qCDebug(log) << "<81769003> All requests finished";
-        close();
+        emit onClose();
     }
-}
-
-void GracefulShutdown::close()
-{
-    qCDebug(log) << "<26bc7616> Close application";
-    QCoreApplication::exit();
-}
-
-void GracefulShutdown::closeByTimeout()
-{
-    qCWarning(log) << "<d0f22e85> Timeout reached. Terminating with exit code 1";
-    exit(1);
 }

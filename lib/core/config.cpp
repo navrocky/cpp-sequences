@@ -53,9 +53,8 @@ QVariant varSubst(const QVariant& v, const ConfigValueProvidersPtr& providers)
 
 ConfigNode::ConfigNode() { }
 
-ConfigNode::ConfigNode(const ConfigValueProvidersPtr& providers, const QVariant& n, const QStringList& path)
-    : providers(providers)
-    , node(varSubst(n, providers))
+ConfigNode::ConfigNode(const QVariant& n, const QStringList& path)
+    : node(n)
     , path(path)
 {
 }
@@ -92,12 +91,11 @@ ConfigNode ConfigNode::follow(const QString& path) const
                                                    .arg(curNode.typeName(), curPath.join(".")));
         }
     }
-    return ConfigNode(providers, curNode, curPath);
+    return ConfigNode(curNode, curPath);
 }
 
 template <typename T>
-nonstd::optional<T> optVal(
-    const QVariant& v, const QString& typeName, const QStringList& path, const ConfigValueProvidersPtr& providers)
+nonstd::optional<T> optVal(const QVariant& v, const QString& typeName, const QStringList& path)
 {
     if (v.isNull())
         return nonstd::nullopt;
@@ -108,9 +106,9 @@ nonstd::optional<T> optVal(
 }
 
 template <typename T>
-T reqVal(const QVariant& v, const QString& typeName, const QStringList& path, const ConfigValueProvidersPtr& providers)
+T reqVal(const QVariant& v, const QString& typeName, const QStringList& path)
 {
-    auto val = optVal<T>(v, typeName, path, providers);
+    auto val = optVal<T>(v, typeName, path);
     if (val.has_value())
         return val.value();
     else
@@ -118,34 +116,37 @@ T reqVal(const QVariant& v, const QString& typeName, const QStringList& path, co
             QString("<75265a35> Require %1 value by path: %2").arg(typeName, path.join(".")));
 }
 
-QString ConfigNode::optStr() const { return optVal<QString>(node, "string", path, providers).value_or(QString()); }
+QString ConfigNode::optStr() const { return optVal<QString>(node, "string", path).value_or(QString()); }
 
-QString ConfigNode::reqStr() const { return reqVal<QString>(node, "string", path, providers); }
+QString ConfigNode::reqStr() const { return reqVal<QString>(node, "string", path); }
 
-QList<ConfigNode> varListToNodes(
-    const ConfigValueProvidersPtr& providers, const QList<QVariant>& list, const QStringList& path)
+QList<ConfigNode> varListToNodes(const QList<QVariant>& list, const QStringList& path)
 {
     QList<ConfigNode> result;
     for (int i = 0; i < list.size(); i++) {
         auto newPath = path;
         newPath << QString::number(i);
-        result.append(ConfigNode(providers, list[i], newPath));
+        result.append(ConfigNode(list[i], newPath));
     }
     return result;
 }
 
 const QList<ConfigNode> ConfigNode::optList() const
 {
-    const auto& optList = optVal<QList<QVariant>>(node, "list", path, providers);
+    const auto& optList = optVal<QList<QVariant>>(node, "list", path);
     if (!optList.has_value())
         return QList<ConfigNode>();
-    return varListToNodes(providers, optList.value(), path);
+    return varListToNodes(optList.value(), path);
 }
 
 const QList<ConfigNode> ConfigNode::reqList() const
 {
-    return varListToNodes(providers, reqVal<QList<QVariant>>(node, "list", path, providers), path);
+    return varListToNodes(reqVal<QList<QVariant>>(node, "list", path), path);
 }
+
+bool ConfigNode::operator==(const ConfigNode& other) const { return node == other.node && path == other.path; }
+
+bool ConfigNode::operator!=(const ConfigNode& other) const { return !(*this == other); }
 
 void ConfigValueProviders::add(const ConfigValueProviderPtr& provider)
 {
@@ -162,6 +163,42 @@ QVariant ConfigValueProviders::getValue(const QString& type, const QString& name
     if (it == providers.cend())
         throw Core::NotFoundException(QString("<5d782832> Not found config value provider by type: %1").arg(type));
     return (*it)->getValue(name);
+}
+
+QVariant substitude(const ConfigValueProvidersPtr& providers, const QVariant& data)
+{
+    switch (data.type()) {
+        case QVariant::String: {
+            return varSubst(data, providers);
+            break;
+        }
+        case QVariant::StringList: {
+            QStringList res;
+            auto sl = data.toStringList();
+            for (auto it = sl.cbegin(); it != sl.cend(); ++it) {
+                res << varSubst(*it, providers).toString();
+            }
+            return res;
+        }
+        case QVariant::List: {
+            QList<QVariant> res;
+            auto l = data.toList();
+            for (auto it = l.cbegin(); it != l.cend(); ++it) {
+                res << substitude(providers, *it);
+            }
+            return res;
+        }
+        case QVariant::Map: {
+            QMap<QString, QVariant> res;
+            auto m = data.toMap();
+            for (auto it = m.cbegin(); it != m.cend(); ++it) {
+                res[it.key()] = substitude(providers, it.value());
+            }
+            return res;
+        }
+        default:
+            return data;
+    }
 }
 
 }

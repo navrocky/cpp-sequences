@@ -38,7 +38,8 @@ set(SOURCES
     common/api_controller.cpp
     common/base_static_controller.h
     common/base_static_controller.cpp
-    configuration/logger.h
+    configuration/app.h
+    configuration/app.cpp
     configuration/logger.cpp
     configuration/telemetry.h
     configuration/telemetry.cpp

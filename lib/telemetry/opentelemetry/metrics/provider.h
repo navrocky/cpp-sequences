@@ -26,7 +26,7 @@ private:
     void configureAggregation(const QString& name, Telemetry::Metrics::BucketAggregationPtr<double> aggregation) const;
 
     struct Impl;
-    Impl* d;
+    std::shared_ptr<Impl> d;
 };
 
 }
