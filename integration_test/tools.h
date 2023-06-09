@@ -11,6 +11,7 @@
 #include <lib/core/exception.h>
 
 QString getResourceFilePath(const QString& name);
+QByteArray readResource(const QString& name);
 
 bool getEnvVar(const char* name, QVariant& out);
 

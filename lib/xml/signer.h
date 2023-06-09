@@ -6,7 +6,15 @@ namespace XML {
 
 class Signer {
 public:
-    virtual QByteArray sign(const QByteArray& xml, const QString& references, const QString& target) = 0;
+    enum class Algorithm {
+        XMLDSig,
+        XMLDSigSmev
+    };
+
+    virtual QByteArray sign(const QString& requestId, const QByteArray& xml, const QString& references,
+        const QString& target, const QString& cert, Algorithm algorithm)
+        = 0;
+    virtual bool verify(const QString& requestId, const QByteArray& xml) = 0;
 };
 
 }

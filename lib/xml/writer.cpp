@@ -13,7 +13,7 @@ Writer::Writer(QTextStream& stream, const AttrSortFunc& attrSortFunc)
 
 void Writer::writeElementStart(const QString& prefix, const QString& nsUri, const QString& name)
 {
-    closeStartElement();
+    closeStartElement(false);
     stream << "<";
     auto fullName = getFullName(prefix, name);
     stream << fullName;
@@ -29,7 +29,7 @@ void Writer::writeElementEnd()
 {
     if (elementsStack.empty())
         throw Core::Exception(Core::StdError::InternalError, "<a0dfeb9d> There is no started elements");
-    closeStartElement();
+    closeStartElement(false);
     auto element = elementsStack.back();
     elementsStack.pop_back();
     stream << "</" << element.fullName << ">";
@@ -47,21 +47,25 @@ void Writer::writeAttribute(const QString& prefix, const QString& nsUri, const Q
 
 void Writer::writeText(const QString& text)
 {
-    closeStartElement();
+    closeStartElement(false);
     stream << text;
 }
 
 void Writer::writeCData(const QString& data)
 {
-    closeStartElement();
+    closeStartElement(false);
     stream << "<![CDATA[" << data << "]]>";
 }
 
-void Writer::closeStartElement()
+void Writer::closeStartElement(bool closed)
 {
     if (!elementOpened)
         return;
     flushAttrs();
+    if (closed) {
+        stream << "/";
+        elementsStack.pop_back();
+    }
     stream << ">";
     elementOpened = false;
 }

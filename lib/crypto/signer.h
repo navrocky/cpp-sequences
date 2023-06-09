@@ -21,6 +21,13 @@ public:
     virtual bool verify(
         const QString& requestId, const Data& data, const Data& signature, const QString& certAlias) const
         = 0;
+
+    /// @brief Проверить подпись данных переданным сертификатом
+    /// @param data данные
+    /// @param signature подпись
+    /// @param cert тело сертификата
+    /// @return true, если подпись верная
+    virtual bool verify(const QString& requestId, const Data& data, const Data& signature, const Data& cert) const = 0;
 };
 
 }

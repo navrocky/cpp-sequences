@@ -28,10 +28,19 @@ X509Certificate::~X509Certificate() { X509_free(cert); }
 X509CertificatePtr X509Certificate::readPEM(const QByteArray& data, const QString& name)
 {
     auto bio = bioFromData(data);
-    auto pkey = PEM_read_bio_X509(*bio, nullptr, nullptr, nullptr);
-    if (!pkey)
+    auto x509 = PEM_read_bio_X509(*bio, nullptr, nullptr, nullptr);
+    if (!x509)
         throw OpenSSLException(QString("<8f3ed3c0> Reading certificate failed: %1").arg(name));
-    return std::make_shared<X509Certificate>(pkey);
+    return std::make_shared<X509Certificate>(x509);
+}
+
+X509CertificatePtr X509Certificate::readDER(const QByteArray& data)
+{
+    auto p = (const unsigned char*)data.data();
+    auto x509 = d2i_X509(nullptr, &p, data.size());
+    if (!x509)
+        throw OpenSSLException("<6b5ee18a> Reading DER certificate failed");
+    return std::make_shared<X509Certificate>(x509);
 }
 
 QByteArray X509Certificate::getBody() const

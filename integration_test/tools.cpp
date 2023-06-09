@@ -1,6 +1,8 @@
 #include "tools.h"
 
 #include <QElapsedTimer>
+#include <QFile>
+#include <QFileInfo>
 #include <QNetworkReply>
 
 #include <lib/3rdparty/catch/catch.hpp>
@@ -21,6 +23,18 @@ bool getEnvVar(const char* name, QVariant& out)
 #define str(s) #s
 
 QString getResourceFilePath(const QString& name) { return QString::fromLocal8Bit(xstr(RESOURCES_DIR)) + "/" + name; }
+
+QByteArray readResource(const QString& name)
+{
+    QFile f(getResourceFilePath(name));
+    if (!f.open(QFile::ReadOnly))
+        throw Core::InternalErrorException(QString("<cc8036bb> Cannot read resource: %1").arg(name));
+    auto data = f.readAll();
+    if (f.error() != QFileDevice::NoError) {
+        throw Core::InternalErrorException(QString("<631617cc> File reading error: %1").arg(f.errorString()));
+    }
+    return data;
+}
 
 static const QString baseUrl = "http://localhost:9000";
 

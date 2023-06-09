@@ -77,9 +77,8 @@ Data Signer::sign(const QString& requestId, const Data& data, const QString& cer
     return result;
 }
 
-bool Signer::verify(const QString& requestId, const Data& data, const Data& signature, const QString& certAlias) const
+bool verifyImpl(const Data& data, const Data& signature, const X509CertificatePtr& cert)
 {
-    auto cert = X509Certificate::readByName(config, certAlias);
     auto pubKey = cert->getPublicKey();
 
     auto ctx = EVP_MD_CTX_new();
@@ -101,6 +100,16 @@ bool Signer::verify(const QString& requestId, const Data& data, const Data& sign
     }
 
     return true;
+}
+
+bool Signer::verify(const QString& requestId, const Data& data, const Data& signature, const QString& certAlias) const
+{
+    return verifyImpl(data, signature, X509Certificate::readByName(config, certAlias));
+}
+
+bool Signer::verify(const QString& requestId, const Data& data, const Data& signature, const Data& cert) const
+{
+    return verifyImpl(data, signature, X509Certificate::readDER(cert));
 }
 
 }

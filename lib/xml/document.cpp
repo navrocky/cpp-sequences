@@ -2,9 +2,6 @@
 
 #include <QLoggingCategory>
 
-#include <lib/core/exception.h>
-#include <lib/core/finalize.h>
-
 // this header must appears before any other libxml headers due to bug in libxml
 #include <libxml/xmlversion.h>
 
@@ -13,10 +10,13 @@
 #include <libxml/parser.h>
 #include <libxml/xmlsave.h>
 #include <libxml/xpath.h>
-
 #include <libxml/xpathInternals.h>
 
+#include <lib/core/exception.h>
+#include <lib/core/finalize.h>
+
 #include "element.h"
+#include "tools.h"
 
 namespace XML {
 
@@ -24,35 +24,25 @@ static QLoggingCategory logger("XML::Document");
 
 static const char* UTF_8_ENCODING = "UTF-8";
 
-namespace Internal {
-template <typename Ret, typename T>
-Ret blockResultDeducer(nonstd::optional<Ret> (T::*)(xmlNodePtr) const)
-{
-}
-}
-
-template <typename Block, typename Result = decltype(Internal::blockResultDeducer(&Block::operator()))>
-nonstd::optional<Result> walkXML(xmlNodePtr node, const Block& block)
-{
-    auto result = block(node);
-    if (result.has_value())
-        return result;
-    auto elem = xmlFirstElementChild(node);
-    while (elem) {
-        auto result = walkXML(elem, block);
-        if (result.has_value())
-            return result;
-        elem = xmlNextElementSibling(elem);
-    }
-    return nonstd::nullopt;
-}
-
-Document::Document(xmlDocPtr doc)
+Document::Document(xmlDocPtr doc, bool owns)
     : doc(doc)
+    , owns(owns)
 {
 }
 
-Document::~Document() { xmlFreeDoc(doc); }
+Document::Document(Document&& other)
+    : doc(other.doc)
+    , owns(other.owns)
+{
+    other.doc = nullptr;
+    other.owns = false;
+}
+
+Document::~Document()
+{
+    if (doc && owns)
+        xmlFreeDoc(doc);
+}
 
 Document Document::readFromByteArray(const QByteArray& xml)
 {
@@ -67,39 +57,10 @@ Document Document::readFromByteArray(const QByteArray& xml)
             Core::StdError::InternalError, QString("<00a18753> XML parse error: %1").arg(error->message));
     }
 
-    return Document(xmlDoc);
+    return Document(xmlDoc, true);
 }
 
-bool hasIndirectParent(xmlNodePtr node, xmlNodePtr parent)
-{
-    while (node) {
-        if (node == parent)
-            return true;
-        node = node->parent;
-    }
-    return false;
-}
-
-int isNodeVisible(void* user_data, xmlNodePtr node, xmlNodePtr parent)
-{
-    xmlNodePtr rootNode = reinterpret_cast<xmlNodePtr>(user_data);
-    return node == rootNode || hasIndirectParent(parent, rootNode) ? 1 : 0;
-}
-
-QString Document::canonicalize(const Element& element) const
-{
-    auto xmlOutBuffer = xmlAllocOutputBuffer(nullptr);
-    finalize { xmlOutputBufferClose(xmlOutBuffer); };
-
-    if (xmlC14NExecute(doc->doc, &isNodeVisible, element.getNode(), XML_C14N_EXCLUSIVE_1_0, nullptr, 0, xmlOutBuffer)
-        < 0)
-        throw Core::Exception(Core::StdError::InternalError, "<8c985f37> Canonicalization error");
-
-    xmlOutputBufferFlush(xmlOutBuffer);
-
-    return QString::fromUtf8(
-        reinterpret_cast<const char*>(xmlOutputBufferGetContent(xmlOutBuffer)), xmlOutputBufferGetSize(xmlOutBuffer));
-}
+Document Document::create(const String& version) { return Document(xmlNewDoc(version), true); }
 
 QByteArray Document::toByteArray(SerializeOptions opts) const
 {
@@ -128,14 +89,34 @@ void Document::dump()
     qCInfo(logger) << ba.data();
 }
 
-Element Document::getRootElement() const { return Element(xmlDocGetRootElement(doc)); }
+Element Document::getRootElement() const { return Element(xmlDocGetRootElement(doc), false); }
 
-nonstd::optional<Element> Document::findElementById(const String& id) const
+void Document::setRootElement(Element&& e) { xmlDocSetRootElement(doc, e.takeNode()); }
+
+Element Document::findElementById(const String& id) const
 {
-    return walkXML(getRootElement().getNode(), [&](xmlNodePtr node) {
-        Element elem(node);
-        return elem.getProp("Id") == id ? nonstd::optional<Element>(elem) : nonstd::nullopt;
+    auto res = walkXMLAndReturn(getRootElement().getNode(), [&](xmlNodePtr node) {
+        Element elem(node, false);
+        return elem.getAttr("Id") == id ? nonstd::optional<Element>(std::move(elem)) : nonstd::nullopt;
     });
+    return res.has_value() ? std::move(res.value()) : Element();
 }
+
+Element Document::createElementNS(const String& namespaceURI, const String& qualifiedName) const
+{
+    auto parsedName = QualifiedName::parse(qualifiedName);
+    if (parsedName.prefix.isNull())
+        throw Core::IllegalArgumentException("<159257ba> Qualified name does not contains NS prefix");
+    auto elem = Element(xmlNewDocNode(doc, nullptr, qualifiedName, nullptr), true);
+    xmlNewNs(elem.getNode(), namespaceURI, parsedName.prefix);
+    return elem;
+}
+
+Element Document::createElement(const String& tagName, const Namespace& ns) const
+{
+    return Element(xmlNewDocNode(doc, ns.getNs(), tagName, nullptr), true);
+}
+
+Element Document::createTextNode(const String& data) const { return Element(xmlNewDocText(doc, data), true); }
 
 }
