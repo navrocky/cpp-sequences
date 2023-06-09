@@ -146,3 +146,17 @@ TEST_CASE("Calc cert digest", "[api_v1]")
         });
     }());
 }
+
+TEST_CASE("XML sign", "[api_v1]")
+{
+    REQUIRE_NOTHROW([]() {
+        runWithSigner("config_csp.yml", [](const SignerRunContextPtr& ctx, QNetworkAccessManager& manager) {
+            auto content = readResource("smev3_data.xml");
+            auto signedContent = postUrlEncodedRequest(ctx, manager, "/xmldsig",
+                Params { { "cert", cert }, { "content", content }, { "references", "#SIGNED_BY_CALLER" },
+                    { "target", "//*[local-name() = \"CallerInformationSystemSignature\"]" } })["signed_content"]
+                                     .toString();
+            REQUIRE(signedContent.contains("ds:Signature"));
+        });
+    }());
+}

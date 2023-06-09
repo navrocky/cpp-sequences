@@ -52,6 +52,14 @@ log:
   - CryptAcquireContext
   - CryptReleaseContext
   - CryptGetUserKey
+  - CryptGetUserKey
+  - CryptDestroyKey
+  - CryptGetKeyParam
+  - CryptSetProvParam
+  - CryptImportPublicKeyInfo
+  - GetLastError
+  - FormatMessage
+  - FileTimeToSystemTime
   
 * Хеширование:
   - CryptCreateHash
@@ -69,8 +77,15 @@ log:
   - CryptVerifyDetachedMessageSignature
 
 * Работа с сертификатами
+  - CertGetNameString
+  - CertSetCertificateContextProperty
+  - CertCreateCertificateContext
+  - CertFreeCertificateContext
   - CertFindCertificateInStore
+  - CertEnumCertificatesInStore
   - CertSerializeCertificateStoreElement
+  - CertOpenStore
+  - CertCloseStore
   
 Перед unit-тестированием необходимо установить в систему контейнеры с ключами и сертификатами:
 ```

@@ -14,15 +14,29 @@ set(SOURCES
     document.cpp
     element.h
     element.cpp
+    namespace.h
+    namespace.cpp
     string.h
     string.cpp
     signer.h
     smev3_signer.h
     smev3_signer.cpp
-    smev3_transform.h
-    smev3_transform.cpp
     writer.h
     writer.cpp
+    xpath.h
+    xpath.cpp
+    tools.h
+    tools.cpp
+    transform.h
+    transform.cpp
+    c14n_transform.h
+    c14n_transform.cpp
+    smev3_transform.h
+    smev3_transform.cpp
+    remove_formatting_transform.h
+    remove_formatting_transform.cpp
+    simple_parser.h
+    simple_parser.cpp
 )
 
 add_library(${TARGET} ${SOURCES})

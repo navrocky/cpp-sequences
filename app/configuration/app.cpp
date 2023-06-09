@@ -4,6 +4,7 @@
 
 #include <common/request_handler.h>
 #include <lib/crypto/provider_factory.h>
+#include <lib/xml/smev3_signer.h>
 #ifdef USE_OPENSSL
 #include <lib/crypto/openssl/provider.h>
 #endif
@@ -44,10 +45,12 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
 
     auto requestHandler = std::make_shared<RequestHandler>(config["username"].reqStr(), config["password"].reqStr());
 
+    auto smev3XmlSigner = std::make_shared<XML::Smev3Signer>(provider);
+
     healthCheckController = std::make_shared<HealthcheckController>(requestHandler);
     mainPageController = std::make_shared<MainPageController>(requestHandler);
-    apiV1Controller = std::make_shared<ApiV1Controller>(provider, requestHandler);
-    apiV2Controller = std::make_shared<ApiV2Controller>(provider, requestHandler);
+    apiV1Controller = std::make_shared<ApiV1Controller>(provider, requestHandler, smev3XmlSigner);
+    apiV2Controller = std::make_shared<ApiV2Controller>(provider, requestHandler, smev3XmlSigner);
 #ifdef USE_DEBUG_TOOLS
     debugController = std::make_shared<DebugController>(requestHandler);
 #endif

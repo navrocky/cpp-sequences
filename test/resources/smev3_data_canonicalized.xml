@@ -1,0 +1,11 @@
+<m0:SenderProvidedRequestData xmlns:m0="urn://x-artefacts-smev-gov-ru/services/message-exchange/types/1.2" xmlns:m1="urn://x-artefacts-smev-gov-ru/services/message-exchange/types/basic/1.2" Id="SIGNED_BY_CALLER">
+        <m0:MessageID>26272a94-3381-11ed-83f7-024233d28420</m0:MessageID>
+        <m1:MessagePrimaryContent>
+          <WorkFactRequest xmlns="http://kvs.pfr.com/work-fact/1.0.3">
+            <Snils>99999999901</Snils>
+            <StartPeriod>2016-04-01</StartPeriod>
+            <EndPeriod>2016-05-31</EndPeriod>
+          </WorkFactRequest>
+        </m1:MessagePrimaryContent>
+        <m0:TestMessage></m0:TestMessage>
+      </m0:SenderProvidedRequestData>

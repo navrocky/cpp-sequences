@@ -106,7 +106,7 @@ job "signer-{{ instance }}" {
 
       service {
         name = "{{instance}}-signer-app"
-        tags = [ "web", "rails", "{{ instance }}", "signer", "monitoring", "traefik.enable=true",
+        tags = [ "{{ instance }}", "signer", "traefik.enable=true",
           "traefik.http.routers.signer-{{ instance }}.rule=Host(`{{ signer_app_domain }}`)",
           "traefik.http.routers.signer-{{ instance }}.entrypoints=web"
         ]

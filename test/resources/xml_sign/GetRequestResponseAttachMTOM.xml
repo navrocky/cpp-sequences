@@ -1,0 +1,95 @@
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
+   <soap:Body>
+      <ns2:GetRequestResponse xmlns="urn://x-artefacts-smev-gov-ru/services/message-exchange/types/basic/1.2" xmlns:ns2="urn://x-artefacts-smev-gov-ru/services/message-exchange/types/1.2" xmlns:ns3="urn://x-artefacts-smev-gov-ru/services/message-exchange/types/faults/1.2">
+         <ns2:RequestMessage>
+            <ns2:Request Id="SIGNED_BY_SMEV">
+               <ns2:SenderProvidedRequestData Id="SIGNED_BY_CONSUMER">
+                  <ns2:MessageID>ada24539-379c-11ea-9777-aaaaaa2ca900</ns2:MessageID>
+                  <ns2:ReferenceMessageID>ada24539-379c-11ea-9777-aaaaaa2ca900</ns2:ReferenceMessageID>
+                  <ns2:TransactionCode>ada5522c-379c-11ea-8415-001a4a1660a6|10000000000000000000|ds1UY86fHwgslsiCwwxuoWdPxLhT1b3h4Wx3t9Ur/ulS9QMxWm21p6zHWIBydXerhzju1OFNhrtQNtnYJ9M6NP1G3ZomQANcXT/ufkPv0V5ikPSDFp4WxyFV5mqfG7s3lOHDvlLklW6eQz25iadf3ZhbyRHNkYB6nuHosapYAfyQiAOLqPUD7XdjHOsxn3iIxlErGzqz7buO1HYDazaO+Xh8ekNr7eU61s386jYkDZVZVwAh9G5yc5kgc0ibwhQ+Eyrd5vGPDThMHm3dcX0wa/Vt6/SIE58DnmDJWfK6MTwjfalCXiYCKXjN0iJpDW4wl6iNDSBMfCF30trSQp96mw==</ns2:TransactionCode>
+                  <MessagePrimaryContent>
+                     <ns1:DataRequest xmlns:ns1="urn://qa/8.0.0" xmlns="urn://x-artefacts-smev-gov-ru/services/message-exchange/types/1.2" xmlns:basic="urn://x-artefacts-smev-gov-ru/services/message-exchange/types/basic/1.2" xmlns:ns2="urn://x-artefacts-smev-gov-ru/services/message-exchange/types/basic/1.2">
+                        <ns1:Request>RequestData</ns1:Request>
+                     </ns1:DataRequest>
+                  </MessagePrimaryContent>
+                  <AttachmentHeaderList>
+                     <AttachmentHeader>
+                        <contentId>zapros.jpg</contentId>
+                        <MimeType>image/jpeg</MimeType>
+                        <SignaturePKCS7>
+                           <xop:Include href="cid:ad817594-4fe0-4bb6-a2c3-27356f5b095a-1224016@urn%3A%2F%2Fx-artefacts-smev-gov-ru%2Fservices%2Fmessage-exchange%2Ftypes%2Fbasic%2F1.2" xmlns:xop="http://www.w3.org/2004/08/xop/include"/>
+                        </SignaturePKCS7>
+                     </AttachmentHeader>
+                  </AttachmentHeaderList>
+               </ns2:SenderProvidedRequestData>
+               <ns2:MessageMetadata>
+                  <ns2:MessageId>ada24539-379c-11ea-9777-aaaaaa2ca900</ns2:MessageId>
+                  <ns2:MessageType>REQUEST</ns2:MessageType>
+                  <ns2:Sender>
+                     <ns2:Mnemonic>testroiv08</ns2:Mnemonic>
+                  </ns2:Sender>
+                  <ns2:SendingTimestamp>2020-01-15T16:41:05.000+03:00</ns2:SendingTimestamp>
+                  <ns2:Recipient>
+                     <ns2:Mnemonic>testfoiv08</ns2:Mnemonic>
+                  </ns2:Recipient>
+                  <ns2:DeliveryTimestamp>2020-01-15T16:41:07.222+03:00</ns2:DeliveryTimestamp>
+                  <ns2:Status>messageIsDelivered</ns2:Status>
+               </ns2:MessageMetadata>
+               <ns2:ReplyTo>eyJzaWQiOjM0OTEzLCJtaWQiOiJhZGEyNDUzOS0zNzljLTExZWEtOTc3Ny1hYWFhYWEyY2E5MDAiLCJ0Y2QiOiJhZGE1NTIyYy0zNzljLTExZWEtODQxNS0wMDFhNGExNjYwYTZ8MTAwMDAwMDAwMDAwMDAwMDAwMDB8ZHMxVVk4NmZId2dzbHNpQ3d3eHVvV2RQeExoVDFiM2g0V3gzdDlVci91bFM5UU14V20yMXA2ekhXSUJ5ZFhlcmh6anUxT0ZOaHJ0UU50bllKOU02TlAxRzNab21RQU5jWFQvdWZrUHYwVjVpa1BTREZwNFd4eUZWNW1xZkc3czNsT0hEdmxMa2xXNmVRejI1aWFkZjNaaGJ5UkhOa1lCNm51SG9zYXBZQWZ5UWlBT0xxUFVEN1hkakhPc3huM2lJeGxFckd6cXo3YnVPMUhZRGF6YU8rWGg4ZWtOcjdlVTYxczM4NmpZa0RaVlpWd0FoOUc1eWM1a2djMGlid2hRK0V5cmQ1dkdQRFRoTUhtM2RjWDB3YS9WdDYvU0lFNThEbm1ESldmSzZNVHdqZmFsQ1hpWUNLWGpOMGlKcERXNHdsNmlORFNCTWZDRjMwdHJTUXA5Nm13PT0iLCJyaWQiOiJhZGEyNDUzOS0zNzljLTExZWEtOTc3Ny1hYWFhYWEyY2E5MDAiLCJlb2wiOjAsInNsYyI6InFhXzguMC4wX0RhdGFSZXF1ZXN0IiwibW5tIjoidGVzdHJvaXYwOCJ9</ns2:ReplyTo>
+               <ns2:SenderInformationSystemSignature>
+                  <ds:Signature xmlns:ds="http://www.w3.org/2000/09/xmldsig#" xmlns:basic="urn://x-artefacts-smev-gov-ru/services/message-exchange/types/basic/1.2">
+                     <ds:SignedInfo>
+                        <ds:CanonicalizationMethod Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#"/>
+                        <ds:SignatureMethod Algorithm="urn:ietf:params:xml:ns:cpxmlsec:algorithms:gostr34102012-gostr34112012-256"/>
+                        <ds:Reference URI="#SIGNED_BY_CONSUMER">
+                           <ds:Transforms>
+                              <ds:Transform Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#"/>
+                              <ds:Transform Algorithm="urn://smev-gov-ru/xmldsig/transform"/>
+                           </ds:Transforms>
+                           <ds:DigestMethod Algorithm="urn:ietf:params:xml:ns:cpxmlsec:algorithms:gostr34112012-256"/>
+                           <ds:DigestValue>RST087/47CP/JYZyvle6dkGV4ot7//xlkMBhqeXQshM=</ds:DigestValue>
+                        </ds:Reference>
+                     </ds:SignedInfo>
+                     <ds:SignatureValue>Lb/RmnyxQDGkpO6zGo0AXcxziPM5lXjL0/V9CO3ogF9g/o0hO3TPsaJF4qDgl9IEGqaPNaqhe6cRmK95eVodew==</ds:SignatureValue>
+                     <ds:KeyInfo>
+                        <ds:X509Data>
+                           <ds:X509Certificate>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</ds:X509Certificate>
+                        </ds:X509Data>
+                     </ds:KeyInfo>
+                  </ds:Signature>
+               </ns2:SenderInformationSystemSignature>
+            </ns2:Request>
+            <AttachmentContentList>
+               <AttachmentContent>
+                  <Id>zapros.jpg</Id>
+                  <Content>
+                     <xop:Include href="cid:ad817594-4fe0-4bb6-a2c3-27356f5b095a-1224017@urn%3A%2F%2Fx-artefacts-smev-gov-ru%2Fservices%2Fmessage-exchange%2Ftypes%2Fbasic%2F1.2" xmlns:xop="http://www.w3.org/2004/08/xop/include"/>
+                  </Content>
+               </AttachmentContent>
+            </AttachmentContentList>
+            <ns2:SMEVSignature>
+               <ds:Signature xmlns:ds="http://www.w3.org/2000/09/xmldsig#">
+                  <ds:SignedInfo>
+                     <ds:CanonicalizationMethod Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#"/>
+                     <ds:SignatureMethod Algorithm="urn:ietf:params:xml:ns:cpxmlsec:algorithms:gostr34102012-gostr34112012-256"/>
+                     <ds:Reference URI="#SIGNED_BY_SMEV">
+                        <ds:Transforms>
+                           <ds:Transform Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#"/>
+                           <ds:Transform Algorithm="urn://smev-gov-ru/xmldsig/transform"/>
+                        </ds:Transforms>
+                        <ds:DigestMethod Algorithm="urn:ietf:params:xml:ns:cpxmlsec:algorithms:gostr34112012-256"/>
+                        <ds:DigestValue>JlgPScp8du5yO83DZnE6MP2soADIo0184M8Q3e0p/lY=</ds:DigestValue>
+                     </ds:Reference>
+                  </ds:SignedInfo>
+                  <ds:SignatureValue>ivOKBAREya7nAaWoB0tN5LBi+D9uoU1qapIi1w05IUKqYXn01QdehIwO86VHJ/svdRaq8H/VIiq4uXSZWuMCZA==</ds:SignatureValue>
+                  <ds:KeyInfo>
+                     <ds:X509Data>
+                        <ds:X509Certificate>MIIISTCCB/agAwIBAgIQKDS3mbVo1YnpESDWeSghkDAKBggqhQMHAQEDAjCCAWQxFzAVBgkqhkiG9w0BCQEWCGNhQHJ0LnJ1MRgwFgYFKoUDZAESDTEwMjc3MDAxOTg3NjcxGjAYBggqhQMDgQMBARIMMDA3NzA3MDQ5Mzg4MQswCQYDVQQGEwJSVTEpMCcGA1UECAwgNzgg0KHQsNC90LrRgi3Qn9C10YLQtdGA0LHRg9GA0LMxKjAoBgNVBAcMIdCzLiDQodCw0L3QutGCLdCf0LXRgtC10YDQsdGD0YDQszEtMCsGA1UECQwk0YPQuy4g0JTQvtGB0YLQvtC10LLRgdC60L7Qs9C+INC0LjE1MTAwLgYDVQQLDCfQo9C00L7RgdGC0L7QstC10YDRj9GO0YnQuNC5INGG0LXQvdGC0YAxJjAkBgNVBAoMHdCf0JDQniAi0KDQvtGB0YLQtdC70LXQutC+0LwiMSYwJAYDVQQDDB3Qn9CQ0J4gItCg0L7RgdGC0LXQu9C10LrQvtC8IjAeFw0xOTA5MTMxMjA4MTdaFw0yMDA5MTMxMjE4MTdaMIIBcjEYMBYGCSqGSIb3DQEJAgwJ0KHQnNCt0JIzMSswKQYJKoZIhvcNAQkBFhxUYXR5YW5hLm5vdmljaGtvdmFAcnRsYWJzLnJ1MRowGAYIKoUDA4EDAQESDDAwNTA0NzA1MzkyMDEYMBYGBSqFA2QBEg0xMDU2NjA0MDAwOTcwMR8wHQYDVQQKDBbQkNCeIMKr0KDQoiDQm9Cw0LHRgcK7MTswOQYDVQQJDDLRg9C7LiDQn9GA0L7Qu9C10YLQsNGA0YHQutCw0Y8sINC0LiAyMywg0LrQvtC8IDEwMTETMBEGA1UEBwwK0KXQuNC80LrQuDEvMC0GA1UECAwmNTAg0JzQvtGB0LrQvtCy0YHQutCw0Y8g0L7QsdC70LDRgdGC0YwxCzAJBgNVBAYTAlJVMUIwQAYDVQQDDDnQkNC60YbQuNC+0L3QtdGA0L3QvtC1INC+0LHRidC10YHRgtCy0L4gwqvQoNCiINCb0LDQsdGBwrswZjAfBggqhQMHAQEBATATBgcqhQMCAiQABggqhQMHAQECAgNDAARAvh/fgD6qgO3Nd1bEU4GP3aFj4I9vjbSZ9402SV0Lb8xOrU1aczf8dbZq6PGyNRrh2cvB183Z4Em8GTfP6uAgZaOCBGkwggRlMA4GA1UdDwEB/wQEAwIE8DAdBgNVHQ4EFgQU5W/t147mtkHx97xzOvXAfpjFwhwwggFfBgNVHSMEggFWMIIBUoAU/p+0KKPffuo4cvvgmGa+q0Ee5KyhggEspIIBKDCCASQxHjAcBgkqhkiG9w0BCQEWD2RpdEBtaW5zdnlhei5ydTELMAkGA1UEBhMCUlUxGDAWBgNVBAgMDzc3INCc0L7RgdC60LLQsDEZMBcGA1UEBwwQ0LMuINCc0L7RgdC60LLQsDEuMCwGA1UECQwl0YPQu9C40YbQsCDQotCy0LXRgNGB0LrQsNGPLCDQtNC+0LwgNzEsMCoGA1UECgwj0JzQuNC90LrQvtC80YHQstGP0LfRjCDQoNC+0YHRgdC40LgxGDAWBgUqhQNkARINMTA0NzcwMjAyNjcwMTEaMBgGCCqFAwOBAwEBEgwwMDc3MTA0NzQzNzUxLDAqBgNVBAMMI9Cc0LjQvdC60L7QvNGB0LLRj9C30Ywg0KDQvtGB0YHQuNC4ggpO91k3AAAAAACkMB0GA1UdJQQWMBQGCCsGAQUFBwMCBggrBgEFBQcDBDAdBgNVHSAEFjAUMAgGBiqFA2RxATAIBgYqhQNkcQIwggEwBgUqhQNkcASCASUwggEhDCsi0JrRgNC40L/RgtC+0J/RgNC+IENTUCIgKNCy0LXRgNGB0LjRjyA0LjApDCwi0JrRgNC40L/RgtC+0J/RgNC+INCj0KYiICjQstC10YDRgdC40LggMi4wKQxh0KHQtdGA0YLQuNGE0LjQutCw0YLRiyDRgdC+0L7RgtCy0LXRgtGB0YLQstC40Y8g0KTQodCRINCg0L7RgdGB0LjQuCDQodCkLzEyNC0zMzgwINC+0YIgMTEuMDUuMjAxOAxh0KHQtdGA0YLQuNGE0LjQutCw0YLRiyDRgdC+0L7RgtCy0LXRgtGB0YLQstC40Y8g0KTQodCRINCg0L7RgdGB0LjQuCDQodCkLzEyOC0yOTgzINC+0YIgMTguMTEuMjAxNjA2BgUqhQNkbwQtDCsi0JrRgNC40L/RgtC+0J/RgNC+IENTUCIgKNCy0LXRgNGB0LjRjyA0LjApMHMGA1UdHwRsMGowNKAyoDCGLmh0dHA6Ly9jZXJ0ZW5yb2xsLmNhLnJ0LnJ1L2NhX3J0a19nb3N0MjAxMi5jcmwwMqAwoC6GLGh0dHA6Ly9jb21wYW55LnJ0LnJ1L2NkcC9jYV9ydGtfZ29zdDIwMTIuY3JsMIGEBggrBgEFBQcBAQR4MHYwOgYIKwYBBQUHMAKGLmh0dHA6Ly9jZXJ0ZW5yb2xsLmNhLnJ0LnJ1L2NhX3J0a19nb3N0MjAxMi5jcnQwOAYIKwYBBQUHMAKGLGh0dHA6Ly9jb21wYW55LnJ0LnJ1L2NkcC9jYV9ydGtfZ29zdDIwMTIuY3J0MCsGA1UdEAQkMCKADzIwMTkwOTEzMTIwODE2WoEPMjAyMDA5MTMxMjA4MTZaMAoGCCqFAwcBAQMCA0EAGkJ01yZw9Itrh8rEACiDjiGAsavzp7yotdz5z8qr5F37fNVe9xd98NPyUefAslv517i/sNAKQpnGqzzRvQgm2Q==</ds:X509Certificate>
+                     </ds:X509Data>
+                  </ds:KeyInfo>
+               </ds:Signature>
+            </ns2:SMEVSignature>
+         </ns2:RequestMessage>
+      </ns2:GetRequestResponse>
+   </soap:Body>
+</soap:Envelope>

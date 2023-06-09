@@ -18,6 +18,7 @@ public:
     Writer(QTextStream& stream, const AttrSortFunc& attrSortFunc);
 
     void writeElementStart(const QString& prefix, const QString& nsUri, const QString& name);
+    void closeStartElement(bool closed);
     void writeElementEnd();
 
     void writeAttribute(const QString& prefix, const QString& nsUri, const QString& name, const QString& value);
@@ -27,7 +28,6 @@ public:
     void writeCData(const QString& data);
 
 private:
-    void closeStartElement();
     void flushAttrs();
     QString getFullName(const QString& prefix, const QString& name);
     bool isNsRegistered(const QString& prefix, const QString& uri);
