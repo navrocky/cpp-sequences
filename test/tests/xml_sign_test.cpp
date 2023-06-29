@@ -4,10 +4,15 @@
 #include <QFile>
 
 #include <lib/3rdparty/catch/catch.hpp>
+#include <lib/core/exception.h>
 #include <test/tools.h>
 
-// #include <lib/core/finalize.h>
+#if defined(USE_OPENSSL)
 #include <lib/crypto/openssl/provider.h>
+#elif defined(USE_CRYPTOPRO)
+#include <lib/crypto/cryptopro/provider.h>
+#endif
+
 #include <lib/crypto/signer.h>
 #include <lib/xml/smev3_signer.h>
 
@@ -18,8 +23,33 @@ static const char* requestId = "1";
 
 Crypto::ProviderPtr createProvider()
 {
+#if defined(USE_OPENSSL)
+
     QMap<QString, QVariant> cfg = { { "keysDir", getResourceFilePath("keys") } };
     return std::make_shared<Crypto::OpenSSL::Provider>(Core::ConfigNode(cfg));
+
+#elif defined(USE_CRYPTOPRO)
+
+    QMap<QString, QVariant> config;
+    config["keystore"] = "HDIMAGE";
+
+    QList<QVariant> keys;
+
+    auto createKey = [&](const QString& keyAlias) {
+        QMap<QString, QVariant> key;
+        key["name"] = keyAlias;
+        key["pin"] = "123456";
+        keys.append(key);
+    };
+
+    createKey("test_gost12_256");
+
+    config["keys"] = keys;
+
+    return std::make_shared<Crypto::CryptoPro::Provider>(Core::ConfigNode(config));
+
+#endif
+    throw Core::InternalErrorException("<d2e19d3a> All supported cryptoproviders turned off");
 }
 
 TEST_CASE("Sign and verify XML", "[xml]")

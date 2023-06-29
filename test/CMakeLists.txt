@@ -21,11 +21,13 @@ set(DEPS
 if(USE_OPENSSL)
     set(SOURCES ${SOURCES} tests/openssl_test.cpp)
     set(DEPS ${DEPS} signer-crypto-openssl)
+    add_definitions(-DUSE_OPENSSL)
 endif()
 
 if(USE_CRYPTOPRO)
     set(SOURCES ${SOURCES} tests/cryptopro_test.cpp)
     set(DEPS ${DEPS} signer-crypto-cryptopro)
+    add_definitions(-DUSE_CRYPTOPRO)
 endif()
 
 if(USE_OPENSSL AND USE_CRYPTOPRO)
