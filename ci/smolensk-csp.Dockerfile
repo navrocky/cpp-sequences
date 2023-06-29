@@ -38,6 +38,7 @@ COPY --from=BUILDER /etc/opt/cprocsp /etc/opt/cprocsp/
 
 RUN echo "/opt/cprocsp/lib/amd64" > /etc/ld.so.conf.d/cprocsp.conf && ldconfig
 
+COPY ./test/resources/keys /opt/signer/keys/
 COPY ./signer /usr/local/bin/signer
 
 EXPOSE 8505
