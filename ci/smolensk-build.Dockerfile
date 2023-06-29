@@ -23,14 +23,6 @@ ENV LC_ALL=ru_RU.UTF-8
 ENV LANG=ru_RU.UTF-8
 ENV LANGUAGE=ru_RU.UTF-8
 
-ARG CRYPTOPRO_LOGIN
-ARG CRYPTOPRO_PASSWORD
-
-ENV CRYPTOPRO_LOGIN=${CRYPTOPRO_LOGIN}
-ENV CRYPTOPRO_PASSWORD=${CRYPTOPRO_PASSWORD}
-
-COPY scripts/download_deps.sh scripts/download_from_cryptopro.sh /tmp/
-
 ENV PATH="${PATH}:/opt/cprocsp/sbin/amd64/:/opt/cprocsp/bin/amd64/"
 RUN echo 'export PATH="${PATH}:/opt/cprocsp/sbin/amd64/:/opt/cprocsp/bin/amd64/"' > /etc/profile.d/cprocsp_path.sh && \
     chmod +x /etc/profile.d/cprocsp_path.sh
@@ -38,7 +30,7 @@ RUN echo 'export PATH="${PATH}:/opt/cprocsp/sbin/amd64/:/opt/cprocsp/bin/amd64/"
 # install CryptoPro CSP
 RUN set -ex && \
     cd /tmp && \
-    ./download_deps.sh && \
+    curl -k https://library.rnds.pro/repository/public-blob/cryptopro/linux-amd64_deb-5.0.12000.tgz -o linux-amd64_deb.tgz && \
     tar xf linux-amd64_deb.tgz -C . && \
     rm linux-amd64_deb.tgz && \
     cd linux-amd64_deb && \

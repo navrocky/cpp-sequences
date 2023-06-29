@@ -24,6 +24,7 @@ ENV LC_ALL=ru_RU.UTF-8
 ENV LANG=ru_RU.UTF-8
 ENV LANGUAGE=ru_RU.UTF-8
 
+COPY ./test/resources/keys /opt/signer/keys/
 COPY ./signer /usr/local/bin/signer
 
 EXPOSE 8505

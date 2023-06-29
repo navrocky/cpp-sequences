@@ -3,7 +3,7 @@ variables:
   BUILD_IMAGE: rnds.harbor.rnds.pro/build-cache/signer-cpp
   BASE_TAG: $CI_COMMIT_SHORT_SHA
   BASE_BRANCH_TAG: $CI_COMMIT_REF_SLUG
-  DOCKER_IMAGE: harbor.rnds.pro/dockerhub/library/docker:20.10.23-alpine3.17
+  DOCKER_IMAGE: harbor.rnds.pro/dockerhub/library/docker:24.0.2-alpine3.18
   ANSIBLE_IMAGE: rnds.harbor.rnds.pro/rnds/ansible:91-2d5dd644
 
 before_script:
@@ -59,8 +59,6 @@ include:
       --cache-from ${BUILD_IMAGE}:${TAG}
       --cache-from ${BUILD_IMAGE}:${BRANCH_TAG}
       --cache-from ${BUILD_IMAGE}:${LATEST_TAG}
-      --build-arg CRYPTOPRO_LOGIN=${CRYPTOPRO_LOGIN}
-      --build-arg CRYPTOPRO_PASSWORD=${CRYPTOPRO_PASSWORD}
       --tag ${BUILD_IMAGE}:${TAG}
       --tag ${BUILD_IMAGE}:${BRANCH_TAG}
       --tag ${BUILD_IMAGE}:${LATEST_TAG}
