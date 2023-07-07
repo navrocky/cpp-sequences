@@ -130,7 +130,12 @@ QNetworkReply* awaitAndCheckForSuccess(QNetworkReply* reply) { return checkForSu
 ProcessResult SignerRunContext::shutdown()
 {
     proc->terminate();
-    return await(resultPromise);
+    try {
+        return await(resultPromise);
+    } catch (...) {
+        proc->kill();
+        return await(resultPromise);
+    }
 }
 
 void runWithSigner(
