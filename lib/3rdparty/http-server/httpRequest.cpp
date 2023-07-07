@@ -538,15 +538,12 @@ void HttpRequest::parsePostFormBody()
     formFields_.clear();
     formFiles_.clear();
 
-    QString bodyStr = parseBodyStr();
+    QString bodyStr = parseBodyStr().replace("+", "%20");
     QUrlQuery query = QUrlQuery(bodyStr);
 
     // Add each query item to the form data fields
     for (auto item : query.queryItems(QUrl::FullyDecoded))
          formFields_.emplace(item.first, item.second);
-
-    // Clear the body since it has been parsed
-    body_.clear();
 }
 
 QString HttpRequest::parseBodyStr() const
