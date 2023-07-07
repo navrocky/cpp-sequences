@@ -69,7 +69,9 @@ private:
     QUrlQuery uriQuery_;
     QString version_;
 
-    std::unordered_map<QString, QString, QStringCaseInsensitiveHash, QStringCaseInSensitiveEqual> headers;
+    using Headers = std::unordered_map<QString, QString, QStringCaseInsensitiveHash, QStringCaseInSensitiveEqual>;
+    Headers headers;
+
     // Note: Cookies ARE case sensitive, headers are not
     std::unordered_map<QString, QString> cookies;
 
@@ -122,6 +124,8 @@ public:
 
     template <class T>
     bool header(QString key, T *value) const;
+
+    const Headers& getHeaders() const { return headers; }
 
     QString mimeType() const;
     QString charset() const;

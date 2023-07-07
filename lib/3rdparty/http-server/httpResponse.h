@@ -32,7 +32,8 @@ private:
     QString version_ = "HTTP/1.1";
     HttpStatus status_;
 
-    std::unordered_map<QString, QString, QStringCaseInsensitiveHash, QStringCaseInSensitiveEqual> headers;
+    using Headers = std::unordered_map<QString, QString, QStringCaseInsensitiveHash, QStringCaseInSensitiveEqual>;
+    Headers headers;
     // Note: Cookies ARE case sensitive, headers are not
     std::unordered_map<QString, HttpCookie> cookies;
 
@@ -49,6 +50,7 @@ public:
 
     QString version() const;
     HttpStatus status() const;
+    const Headers& getHeaders() const { return headers; }
     QByteArray body() const;
 
     bool header(QString key, QString *value) const;

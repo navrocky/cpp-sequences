@@ -85,13 +85,38 @@ HttpPromise RequestHandler::handle(HttpDataPtr data)
     });
 }
 
+QStringList headersToList(
+    const std::unordered_map<QString, QString, QStringCaseInsensitiveHash, QStringCaseInSensitiveEqual>& headers)
+{
+    QStringList sl;
+    for (const auto& kv : headers) {
+        sl << QString("%1: %2").arg(kv.first, kv.second);
+    }
+    return sl;
+}
+
 HttpPromise RequestHandler::handleImpl(HttpDataPtr data)
 {
+    if (log().isDebugEnabled()) {
+        qCDebug(log).noquote().nospace() << data->requestId << " <d65f5188> Request: \n"
+                                         << headersToList(data->request->getHeaders()).join("\n") << "\n\n"
+                                         << data->request->body();
+    }
+
     bool foundRoute;
     HttpPromise promise = router.route(data, &foundRoute);
-    if (foundRoute)
+    if (!foundRoute)
+        promise = handleNotFound(data);
+
+    if (log().isDebugEnabled()) {
+        return promise.then([](HttpDataPtr data) {
+            qCDebug(log).noquote().nospace() << data->requestId << " <fdbfb225> Response: \n"
+                                             << headersToList(data->response->getHeaders()).join("\n") << "\n\n"
+                                             << data->response->body();
+            return data;
+        });
+    } else
         return promise;
-    return handleNotFound(data);
 }
 
 HttpPromise RequestHandler::handleNotFound(HttpDataPtr data)
