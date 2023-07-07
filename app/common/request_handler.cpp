@@ -95,12 +95,19 @@ QStringList headersToList(
     return sl;
 }
 
+QString limitStr(const QString& s, int limit = 2000)
+{
+    if (s.length() <= limit)
+        return s;
+    return QString("%1 ... (%2 of %3)").arg(s.left(limit)).arg(limit).arg(s.length());
+}
+
 HttpPromise RequestHandler::handleImpl(HttpDataPtr data)
 {
     if (log().isDebugEnabled()) {
         qCDebug(log).noquote().nospace() << data->requestId << " <d65f5188> Request: \n"
                                          << headersToList(data->request->getHeaders()).join("\n") << "\n\n"
-                                         << data->request->body();
+                                         << limitStr(data->request->body());
     }
 
     bool foundRoute;
@@ -108,14 +115,14 @@ HttpPromise RequestHandler::handleImpl(HttpDataPtr data)
     if (!foundRoute)
         promise = handleNotFound(data);
 
-    if (log().isDebugEnabled()) {
-        return promise.then([](HttpDataPtr data) {
-            qCDebug(log).noquote().nospace() << data->requestId << " <fdbfb225> Response: \n"
-                                             << headersToList(data->response->getHeaders()).join("\n") << "\n\n"
-                                             << data->response->body();
-            return data;
-        });
-    } else
+//    if (log().isDebugEnabled()) {
+//        return promise.then([](HttpDataPtr data) {
+//            qCDebug(log).noquote().nospace() << data->requestId << " <fdbfb225> Response: \n"
+//                                             << headersToList(data->response->getHeaders()).join("\n") << "\n\n"
+//                                             << limitStr(data->response->body());
+//            return data;
+//        });
+//    } else
         return promise;
 }
 
