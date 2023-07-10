@@ -30,7 +30,7 @@ QJsonObject postUrlEncodedRequest(
     }
     request.setHeader(QNetworkRequest::ContentTypeHeader, contentTypeFormUrlEncoded);
     setDefaultBasicAuth(request);
-    auto reply = awaitAndCheckForSuccess(manager.post(request, q.toString().toUtf8()));
+    auto reply = awaitAndCheckForSuccess(manager.post(request, q.toString().replace("+", "%2B").toUtf8()));
     return QJsonDocument::fromJson(reply->readAll()).object();
 }
 

@@ -81,10 +81,10 @@ struct SignerRunContext {
         if (proc) {
             if (proc->state() == QProcess::Running) {
                 proc->terminate();
-                QThread::msleep(100);
+                QThread::msleep(500);
             }
             if (proc->state() == QProcess::Running) {
-                qWarning() << "<d5bcd519> Signer not terminating after 100ms, so kill them";
+                qWarning() << "<d5bcd519> Signer not terminating after 500ms, so kill them";
                 proc->kill();
                 QThread::msleep(100);
             }

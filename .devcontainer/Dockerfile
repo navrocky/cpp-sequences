@@ -1,7 +1,9 @@
 FROM harbor.rnds.pro/rnds/astra_linux_se_smolensk:1.6
 
-RUN apt-get update && apt-get install -y g++ ninja-build libxml2-dev qtbase5-dev qttools5-dev gdb python3.5 mc wget git libssl-dev libgost-astra
+RUN apt-get update && apt-get install -y g++ ninja-build libxml2-dev qtbase5-dev qttools5-dev gdb python3.5 mc wget git \
+    libssl-dev libgost-astra sudo zlib1g-dev
 RUN update-alternatives --install /usr/bin/python python /usr/bin/python3.5 1
+RUN echo '%sudo ALL=(ALL) NOPASSWD:ALL' >> /etc/sudoers
 
 ENV QT_SELECT=qt5
 
