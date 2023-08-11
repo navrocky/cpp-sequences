@@ -29,4 +29,5 @@ private:
     Telemetry::Metrics::CounterPtr<uint64_t> smimeSignRequests;
     Telemetry::Metrics::CounterPtr<uint64_t> rawSignVerifyRequests;
     Telemetry::Metrics::CounterPtr<uint64_t> calcCertDigestRequests;
+    Telemetry::Metrics::CounterPtr<uint64_t> xmlDsigRequests;
 };
