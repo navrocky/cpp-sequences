@@ -19,6 +19,10 @@
         <source>API V1: Number of calc cert digest requests</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>API V1: Number of xml dsig requests</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>ApiV2Controller</name>
