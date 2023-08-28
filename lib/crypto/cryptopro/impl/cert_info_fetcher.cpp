@@ -62,7 +62,7 @@ Wrapper<PCCERT_CONTEXT> CertInfoFetcher::getCertCtx(const QString& certAlias) co
 
     HCRYPTKEY hKey;
     if (!CryptGetUserKey(*prov, AT_SIGNATURE, &hKey))
-        throw CPCSPException("<a4be2cc5>");
+        throw CPCSPException("<93d2f709>");
     finalize { CryptDestroyKey(hKey); };
 
     DWORD certSize;

@@ -53,7 +53,8 @@ CertStore::CertStore(const ConfigNode& config)
 
 const Cert* CertStore::findCertByName(const QString& name) const
 {
-    auto it = std::find_if(certs.begin(), certs.end(), [&name](const auto& c) { return c.name == name; });
+    auto it = std::find_if(
+        certs.begin(), certs.end(), [&name](const auto& c) { return c.alias == name || c.name == name; });
     return it != certs.end() ? &*it : nullptr;
 }
 
