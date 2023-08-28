@@ -99,7 +99,13 @@ Wrapper<HCRYPTPROV> createProvider(const ConfigPtr& config, const QString& certA
     auto key = config->findKeyByName(certAlias);
 
     HCRYPTPROV hProv;
-    auto name = getContainerName(config->keyStore, certAlias).toUtf8();
+
+    QString keyName;
+    if (key) {
+        keyName = key->name;
+    }
+
+    auto name = getContainerName(config->keyStore, keyName).toUtf8();
 
     if (!CryptAcquireContext(&hProv, name.data(), nullptr, DefaultProvType, 0)) {
         QString type = Core::StdError::InternalError;
