@@ -29,6 +29,8 @@ ApiV1Controller::ApiV1Controller(const Crypto::ProviderPtr& provider, const Requ
           "api_v1_raw_sign_verify_requests", tr("API V1: Number of raw sign verify requests")))
     , calcCertDigestRequests(Telemetry::Metrics::Provider::instance()->createUIntCounter(
           "api_v1_calc_cert_digest_requests", tr("API V1: Number of calc cert digest requests")))
+    , xmlDsigRequests(Telemetry::Metrics::Provider::instance()->createUIntCounter(
+          "api_v1_xml_dsig_requests", tr("API V1: Number of xml dsig requests")))
 {
     addRoute(Method::Post, "^/raw$", true, this, &ApiV1Controller::rawSign);
     addRoute(Method::Post, "^/smime$", true, this, &ApiV1Controller::smimeSign);
@@ -165,6 +167,10 @@ HttpPromise ApiV1Controller::xmlDSig(HttpDataPtr data)
         auto references = requireStrParameter(data, "references");
         auto target = requireStrParameter(data, "target");
         auto cert = requireStrParameter(data, "cert");
+
+        calcCertDigestRequests->inc({
+            { "cert", cert },
+        });
 
         auto signedContent
             = xmlSigner->sign(data->requestId, content, references, target, cert, XML::Signer::Algorithm::XMLDSigSmev);
