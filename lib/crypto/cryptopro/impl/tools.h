@@ -25,8 +25,13 @@ public:
     CPCSPException(const QString& msg);
 };
 
-Wrapper<HCRYPTPROV> createEmptyProvider();
-Wrapper<HCRYPTPROV> createProvider(const ConfigPtr& config, const QString& certAlias);
+struct ProviderInfo {
+    HCRYPTPROV hProv;
+    DWORD keySpec;
+};
+
+Wrapper<ProviderInfo> createEmptyProvider();
+Wrapper<ProviderInfo> createProvider(const ConfigPtr& config, const QString& certAlias);
 Wrapper<PCCERT_CONTEXT> loadCertFromStore(const ConfigPtr& config, const QString& certAlias);
 
 }

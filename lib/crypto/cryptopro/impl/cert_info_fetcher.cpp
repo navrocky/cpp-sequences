@@ -61,7 +61,7 @@ Wrapper<PCCERT_CONTEXT> CertInfoFetcher::getCertCtx(const QString& certAlias) co
     auto prov = createProvider(config, certAlias);
 
     HCRYPTKEY hKey;
-    if (!CryptGetUserKey(*prov, AT_SIGNATURE, &hKey))
+    if (!CryptGetUserKey((*prov).hProv, (*prov).keySpec, &hKey))
         throw CPCSPException("<93d2f709>");
     finalize { CryptDestroyKey(hKey); };
 

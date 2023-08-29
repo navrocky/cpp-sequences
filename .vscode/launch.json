@@ -9,10 +9,20 @@
             "type": "cppdbg",
             "request": "launch",
             "program": "${workspaceRoot}/build/test/signer-test",
-            // "visualizerFile": "${workspaceRoot}/.devcontainer/qt5.natvis.xml",
-            "visualizerFile": "${workspaceRoot}/.devcontainer/stl.natvis.xml",
+            "args": ["CPCSP: Sign RAW"],
+            "visualizerFile": "${workspaceRoot}/.devcontainer/qt5.natvis.xml",
             "showDisplayString": true,
             "cwd": "${workspaceRoot}/build/test/"
+        },
+        {
+            "name": "Debug signer",
+            "type": "cppdbg",
+            "request": "launch",
+            "program": "${workspaceRoot}/build/app/signer",
+            "args": ["-c", "config.yml"],
+            "visualizerFile": "${workspaceRoot}/.devcontainer/qt5.natvis.xml",
+            "showDisplayString": true,
+            "cwd": "${workspaceRoot}/"
         }
     ]
 }

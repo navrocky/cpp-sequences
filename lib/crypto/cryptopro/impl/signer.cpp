@@ -32,10 +32,10 @@ Wrapper<HCRYPTHASH> calcHash(HCRYPTPROV hProv, ALG_ID algId, const Data& data)
     return wrapped;
 }
 
-QString getSignatureAlgorithm(HCRYPTPROV prov)
+QString getSignatureAlgorithm(HCRYPTPROV prov, DWORD keySpec)
 {
     HCRYPTKEY hKey;
-    if (!CryptGetUserKey(prov, AT_SIGNATURE, &hKey))
+    if (!CryptGetUserKey(prov, keySpec, &hKey))
         throw CPCSPException("<a4be2cc5>");
     finalize { CryptDestroyKey(hKey); };
 
@@ -92,16 +92,16 @@ Data Signer::sign(const QString& requestId, const Data& data, const QString& cer
 {
     auto prov = createProvider(config, certAlias);
 
-    auto hashAlgId = getHashAlgForSignAlg(getSignatureAlgorithm(*prov));
-    auto hash = calcHash(*prov, hashAlgId, data);
+    auto hashAlgId = getHashAlgForSignAlg(getSignatureAlgorithm((*prov).hProv, (*prov).keySpec));
+    auto hash = calcHash((*prov).hProv, hashAlgId, data);
 
     DWORD dwSigLen = 0;
-    if (!CryptSignHash(*hash, AT_SIGNATURE, nullptr, 0, nullptr, &dwSigLen))
+    if (!CryptSignHash(*hash, (*prov).keySpec, nullptr, 0, nullptr, &dwSigLen))
         throw CPCSPException("<b0ec6c5b> Error during CryptSignHash");
 
     Data signature(dwSigLen, 0);
 
-    if (!CryptSignHash(*hash, AT_SIGNATURE, nullptr, 0, (BYTE*)signature.data(), &dwSigLen))
+    if (!CryptSignHash(*hash, (*prov).keySpec, nullptr, 0, (BYTE*)signature.data(), &dwSigLen))
         throw CPCSPException("<212ea350> Error during CryptSignHash");
 
     std::reverse(signature.begin(), signature.end());
@@ -127,28 +127,28 @@ bool verifyImpl(const Data& data, const Data& signature, HCRYPTPROV prov, HCRYPT
 
 bool Signer::verify(const QString& requestId, const Data& data, const Data& signature, const QString& certAlias) const
 {
-    Wrapper<HCRYPTPROV> prov;
+    Wrapper<ProviderInfo> prov;
     Wrapper<HCRYPTKEY> pubKey;
     QString pubKeyAlg;
 
     auto cert = loadCertFromStore(config, certAlias);
     if (cert.isNotEmpty()) {
         prov = createEmptyProvider();
-        pubKey = importPublicKey(*prov, *cert);
+        pubKey = importPublicKey((*prov).hProv, *cert);
         pubKeyAlg = (*cert)->pCertInfo->SignatureAlgorithm.pszObjId;
     } else {
         prov = createProvider(config, certAlias);
         HCRYPTKEY hKey;
-        if (!CryptGetUserKey(*prov, AT_SIGNATURE, &hKey))
+        if (!CryptGetUserKey((*prov).hProv, (*prov).keySpec, &hKey))
             throw CPCSPException("<0eb19c9e> Cannot get public key");
         pubKey = wrap(hKey, [](auto h) {
             if (!CryptDestroyKey(h))
                 throw CPCSPException("<3a771a7e>");
         });
-        pubKeyAlg = getSignatureAlgorithm(*prov);
+        pubKeyAlg = getSignatureAlgorithm((*prov).hProv, (*prov).keySpec);
     }
 
-    return verifyImpl(data, signature, *prov, *pubKey, pubKeyAlg);
+    return verifyImpl(data, signature, (*prov).hProv, *pubKey, pubKeyAlg);
 }
 
 bool Signer::verify(const QString& requestId, const Data& data, const Data& signature, const Data& cert) const
@@ -162,10 +162,10 @@ bool Signer::verify(const QString& requestId, const Data& data, const Data& sign
             throw CPCSPException("<3b75902e>");
     };
 
-    auto pubKey = importPublicKey(*prov, ctx);
+    auto pubKey = importPublicKey((*prov).hProv, ctx);
     auto pubKeyAlg = ctx->pCertInfo->SignatureAlgorithm.pszObjId;
 
-    return verifyImpl(data, signature, *prov, *pubKey, pubKeyAlg);
+    return verifyImpl(data, signature, (*prov).hProv, *pubKey, pubKeyAlg);
 }
 
 }

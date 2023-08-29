@@ -11,6 +11,11 @@ csp:
   keys:
     - name: Septem
       pin: 123456
+      type: signature
+    - name: Octob
+      pin: 123456
+      alias: october
+      type: exchange
 
   # Хранилище сертификатов
   certStore:

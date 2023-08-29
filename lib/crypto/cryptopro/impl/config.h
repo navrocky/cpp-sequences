@@ -17,6 +17,7 @@ struct Key {
     QString name;
     QString alias;
     QString pin;
+    QString type;
 };
 
 enum class CertStoreType {

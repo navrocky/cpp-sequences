@@ -7,12 +7,16 @@ csp:
   keys:
     - name: test_rsa_2048
       pin: 123456
+      type: signature
     - name: test_rsa_4096
       pin: 123456
+      type: signature
     - name: test_gost12_256
       pin: 123456
+      type: signature
     - name: test_gost12_512
       pin: 123456
+      type: signature
 
   certStore:
     type: user
