@@ -31,6 +31,7 @@ Key::Key(const ConfigNode& config)
     name = config["name"].reqStr();
     alias = config["alias"].optStr();
     pin = config["pin"].optStr();
+    type = config["type"].optStr();
 }
 
 CertStoreType strToType(const QString& s)

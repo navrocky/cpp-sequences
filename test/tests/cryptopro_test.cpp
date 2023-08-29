@@ -34,6 +34,7 @@ Core::ConfigNode createConfig()
         QMap<QString, QVariant> key;
         key["name"] = keyAlias;
         key["pin"] = "123456";
+        key["type"] = "signature";
         keys.append(key);
     };
 

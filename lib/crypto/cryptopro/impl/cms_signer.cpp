@@ -32,7 +32,7 @@ Wrapper<PCCERT_CONTEXT> createCertContext(const ConfigPtr& config, const QString
 {
     auto prov = createProvider(config, certAlias);
     HCRYPTKEY hKey;
-    if (!CryptGetUserKey(*prov, AT_SIGNATURE, &hKey))
+    if (!CryptGetUserKey((*prov).hProv, (*prov).keySpec, &hKey))
         throw CPCSPException("<f9b86ae1>");
     finalize { CryptDestroyKey(hKey); };
 
@@ -55,8 +55,8 @@ Wrapper<PCCERT_CONTEXT> createCertContext(const ConfigPtr& config, const QString
     CERT_KEY_CONTEXT privateKeyInfo;
     memset(&privateKeyInfo, 0, sizeof(CERT_KEY_CONTEXT));
     privateKeyInfo.cbSize = sizeof(privateKeyInfo);
-    privateKeyInfo.hCryptProv = *prov;
-    privateKeyInfo.dwKeySpec = AT_SIGNATURE;
+    privateKeyInfo.hCryptProv = (*prov).hProv;
+    privateKeyInfo.dwKeySpec = (*prov).keySpec;
     if (!CertSetCertificateContextProperty(*certCtx, CERT_KEY_CONTEXT_PROP_ID, 0, &privateKeyInfo))
         throw CPCSPException("<aaecd557>");
 

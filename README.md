@@ -20,10 +20,10 @@
 
 ### Переменные среды
 
-Имеется возможность переопределить значения в конфиге для всех параметров используя специальный паттерн имени 
+Имеется возможность переопределить значения в конфиге для всех параметров используя специальный паттерн имени
 переменной среды. Пример:
 
-Для параметра `log.maxSize` имя переменной среды будет `SIGNER_LOG_MAX_SIZE`: 
+Для параметра `log.maxSize` имя переменной среды будет `SIGNER_LOG_MAX_SIZE`:
 
 ```
 log:
@@ -60,17 +60,17 @@ log:
   - GetLastError
   - FormatMessage
   - FileTimeToSystemTime
-  
+
 * Хеширование:
   - CryptCreateHash
   - CryptHashData
   - CryptGetHashParam
   - CryptDestroyHash
-  
+
 * RAW подпись:
   - CryptSignHash
   - CryptVerifySignature
-  
+
 * CMS подпись:
   - CryptSignMessage
   - CryptVerifyMessageSignature
@@ -86,7 +86,7 @@ log:
   - CertSerializeCertificateStoreElement
   - CertOpenStore
   - CertCloseStore
-  
+
 Перед unit-тестированием необходимо установить в систему контейнеры с ключами и сертификатами:
 ```
 sudo cp -r scripts/keys/* /var/opt/cprocsp/keys/$USER/
@@ -94,7 +94,7 @@ sudo cp -r scripts/keys/* /var/opt/cprocsp/keys/$USER/
 
 ### Полезная информация
 
-Документация по КриптоПро CSP доступна для скачивания на официальном сайте: https://cryptopro.ru/products/csp/downloads 
+Документация по КриптоПро CSP доступна для скачивания на официальном сайте: https://cryptopro.ru/products/csp/downloads
 в разделе "Документация".
 
 Хранилища ключевых контейнеров: `/var/opt/cprocsp/keys/<username>`
@@ -109,19 +109,26 @@ sudo cp -r scripts/keys/* /var/opt/cprocsp/keys/$USER/
 Инструкция по утилите certmgr находится в документации "Приложение командной строки
 для работы с сертификатами (certmgr) ЖТЯИ.00102-02 93 02".
 
-Хорошая статья по изготовлению тестового контейнера с ключом для подписи: 
+Хорошая статья по изготовлению тестового контейнера с ключом для подписи:
 http://blog.pws.ru/2014/05/15/crypto-pro-test-cert/
+
+#### Криптоконтейнеры
+
+Просмотр контейнеров:
+```sh
+/opt/cprocsp/bin/amd64/csptest -keyset -enum_cont -fqcn -verifyc
+```
 
 #### Хранилище сертификатов
 
 Добавление сертификата в хранилище:
 
-```
+```sh
 /opt/cprocsp/bin/amd64/certmgr -install -store uMy -file test_gost12_256.der
 ```
 
 Просмотр сертификатов в хранилище:
 
-```
+```sh
 /opt/cprocsp/bin/amd64/certmgr -list -store uMy
 ```

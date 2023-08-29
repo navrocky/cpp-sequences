@@ -94,20 +94,37 @@ Wrapper<PCCERT_CONTEXT> loadCertFromStore(const ConfigPtr& config, const QString
     });
 }
 
-Wrapper<HCRYPTPROV> createProvider(const ConfigPtr& config, const QString& certAlias)
+DWORD keyTypeToSpec(const QString& certAlias, const QString& type)
+{
+    if (type.isEmpty()) {
+        return AT_KEYEXCHANGE;
+    } else if (type == "exchange") {
+        return AT_KEYEXCHANGE;
+    } else if (type == "signature") {
+        return AT_SIGNATURE;
+    } else {
+        throw Core::InternalErrorException(
+            QString("<91cb937a> Unknown key type=%1 for alias=%2. Valid types: exchange, signature")
+                .arg(type, certAlias));
+    }
+}
+
+Wrapper<ProviderInfo> createProvider(const ConfigPtr& config, const QString& certAlias)
 {
     auto key = config->findKeyByName(certAlias);
 
-    HCRYPTPROV hProv;
+    ProviderInfo provInfo;
+    provInfo.keySpec = AT_KEYEXCHANGE;
 
-    QString keyName;
+    QString keyName = certAlias;
     if (key) {
         keyName = key->name;
+        provInfo.keySpec = keyTypeToSpec(certAlias, key->type);
     }
 
     auto name = getContainerName(config->keyStore, keyName).toUtf8();
 
-    if (!CryptAcquireContext(&hProv, name.data(), nullptr, DefaultProvType, 0)) {
+    if (!CryptAcquireContext(&provInfo.hProv, name.data(), nullptr, DefaultProvType, 0)) {
         QString type = Core::StdError::InternalError;
         switch (GetLastError()) {
             case 2148073494:
@@ -117,28 +134,29 @@ Wrapper<HCRYPTPROV> createProvider(const ConfigPtr& config, const QString& certA
         throw CPCSPException(type, "<84a00695> Cannot acquire context");
     }
 
-    auto wrapped = wrap(hProv, [](const auto& h) {
-        if (!CryptReleaseContext(h, 0))
+    auto wrapped = wrap(provInfo, [](const auto& h) {
+        if (!CryptReleaseContext(h.hProv, 0))
             throw CPCSPException("<d7a5e05c>");
     });
 
     if (key) {
         auto pin = key->pin.toUtf8();
-        if (!CryptSetProvParam(hProv, PP_SIGNATURE_PIN, (const BYTE*)pin.data(), 0))
+        if (!CryptSetProvParam(provInfo.hProv, PP_SIGNATURE_PIN, (const BYTE*)pin.data(), 0))
             throw CPCSPException("<dd21c537> Cannot set pin");
     }
 
     return wrapped;
 }
 
-Wrapper<HCRYPTPROV> createEmptyProvider()
+Wrapper<ProviderInfo> createEmptyProvider()
 {
-    HCRYPTPROV hProv;
-    if (!CryptAcquireContext(&hProv, nullptr, nullptr, DefaultProvType, 0))
+    ProviderInfo provInfo;
+    provInfo.keySpec = AT_KEYEXCHANGE;
+    if (!CryptAcquireContext(&provInfo.hProv, nullptr, nullptr, DefaultProvType, 0))
         throw CPCSPException("<4f754ff4> Cannot acquire context");
 
-    return wrap(hProv, [](auto h) {
-        if (!CryptReleaseContext(h, 0))
+    return wrap(provInfo, [](auto h) {
+        if (!CryptReleaseContext(h.hProv, 0))
             throw CPCSPException("<35b087da>");
     });
 }
