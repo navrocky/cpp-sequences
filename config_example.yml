@@ -1,7 +1,15 @@
+# Имя и пароль для basic авторизации
 username: ${env://USER:-admin}
 password: ${env://PASSWORD:-123456}
+
+# Порт, на котором отвечает сайнер
 port: 8505
+
+# Тип активного крипто-провайдера
 provider: ${PROVIDER:-csp}
+
+# Максимальный размер входящего запроса в байтах
+maxRequestSize: 1048576
 
 # CryptoPro CSP
 csp:

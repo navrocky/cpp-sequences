@@ -1,5 +1,6 @@
 #include "http_server.h"
 
+#include <QLoggingCategory>
 #include <QUuid>
 
 #pragma GCC diagnostic push
@@ -10,6 +11,10 @@
 
 #include <common/request_handler.h>
 #include <lib/core/exception.h>
+
+namespace {
+Q_LOGGING_CATEGORY(log, "HttpServer")
+}
 
 namespace Configuration {
 
@@ -32,6 +37,8 @@ HttpServer::HttpServer(const Options& opts, const RequestHandlerPtr& requestHand
     serverConfig.requestTimeout = 20;
     serverConfig.verbosity = HttpServerConfig::Verbose::Info;
     serverConfig.requestIdGenerator = &generateRequestId;
+    serverConfig.maxRequestSize = opts.getOrDefault("maxRequestSize", 1024 * 1024);
+    qCDebug(log) << "<1f3b16a1> Max incoming request size:" << serverConfig.maxRequestSize << "bytes";
 
     server = std::make_shared<::HttpServer>(serverConfig, requestHandler.get());
     if (!server->listen())
