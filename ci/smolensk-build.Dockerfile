@@ -63,6 +63,6 @@ gost = gost_section\n\
 \n\
 [gost_section]\n\
 engine_id = gost\n\
-dynamic_path = /usr/lib/x86_64-linux-gnu/engines-1.1/gost-astra.so\n\
+dynamic_path = /usr/lib/x86_64-linux-gnu/engines-1.1/gost.so\n\
 default_algorithms = ALL\n\
 CRYPT_PARAMS = id-Gost28147-89-CryptoPro-A-ParamSet\n' /etc/ssl/openssl.cnf
