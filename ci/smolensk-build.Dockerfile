@@ -1,4 +1,4 @@
-FROM rnds.harbor.rnds.pro/rnds/astra_linux_se_smolensk:1.6-slim
+FROM rnds.harbor.rnds.pro/rnds/astra_linux_se_smolensk:1.7.5-slim
 
 RUN apt-get update && apt-get install -y git g++ ninja-build libxml2-dev qtbase5-dev qttools5-dev zlib1g-dev curl \
     libcurl4-openssl-dev libssl-dev libgost-astra

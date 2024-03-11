@@ -6,7 +6,7 @@ RUN set -ex && \
     dpkg -r lsb-cprocsp-devel && \
     rm -rf /var/opt/cprocsp/keys/root/*
 
-FROM rnds.harbor.rnds.pro/rnds/astra_linux_se_smolensk:1.6-slim
+FROM rnds.harbor.rnds.pro/rnds/astra_linux_se_smolensk:1.7.5-slim
 
 RUN set -ex && \
     apt-get update && \
