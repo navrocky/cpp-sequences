@@ -3,3 +3,4 @@
 /**/linux-amd64_deb.tgz
 /.cache
 /config.yml
+/signer
