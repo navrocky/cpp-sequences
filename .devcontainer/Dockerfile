@@ -1,8 +1,8 @@
-FROM harbor.rnds.pro/rnds/astra_linux_se_smolensk:1.6
+FROM harbor.rnds.pro/rnds/astra_linux_se_smolensk:1.7.5-slim
 
-RUN apt-get update && apt-get install -y g++ ninja-build libxml2-dev qtbase5-dev qttools5-dev gdb python3.5 mc wget git \
+RUN apt-get update && apt-get install -y g++ ninja-build libxml2-dev qtbase5-dev qttools5-dev gdb python3.7 mc wget git \
     libssl-dev libgost-astra sudo zlib1g-dev
-RUN update-alternatives --install /usr/bin/python python /usr/bin/python3.5 1
+RUN update-alternatives --install /usr/bin/python python /usr/bin/python3.7 1
 RUN echo '%sudo ALL=(ALL) NOPASSWD:ALL' >> /etc/sudoers
 
 ENV QT_SELECT=qt5
@@ -43,19 +43,5 @@ COPY keys/ /var/opt/cprocsp/keys/user/
 RUN set -ex && useradd -m -d /home/user -s /bin/bash user && adduser user sudo && \
     echo '%sudo ALL=(ALL) NOPASSWD:ALL' >> /etc/sudoers && \
     chown -R user /var/opt/cprocsp/keys/user
-
-# configure OpenSSL with Gost
-RUN set -ex && sed -i '5aopenssl_conf = openssl_def\n\
-[openssl_def]\n\
-engines = engine_section\n\
-\n\
-[engine_section]\n\
-gost = gost_section\n\
-\n\
-[gost_section]\n\
-engine_id = gost\n\
-dynamic_path = /usr/lib/x86_64-linux-gnu/engines-1.1/gost-astra.so\n\
-default_algorithms = ALL\n\
-CRYPT_PARAMS = id-Gost28147-89-CryptoPro-A-ParamSet\n' /etc/ssl/openssl.cnf
 
 USER user

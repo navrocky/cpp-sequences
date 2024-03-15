@@ -1,4 +1,4 @@
-FROM rnds.harbor.rnds.pro/rnds/astra_linux_se_smolensk:1.6-slim
+FROM rnds.harbor.rnds.pro/rnds/astra_linux_se_smolensk:1.7.5-slim
 
 RUN apt-get update && apt-get install -y git g++ ninja-build libxml2-dev qtbase5-dev qttools5-dev zlib1g-dev curl \
     libcurl4-openssl-dev libssl-dev libgost-astra
@@ -52,17 +52,3 @@ RUN set -ex && cd /tmp && \
 # install gost cert in cert storage
 COPY integration_test/resources/test_gost12_256.der /tmp/test_gost12_256.der
 RUN /opt/cprocsp/bin/amd64/certmgr -install -store uMy -file /tmp/test_gost12_256.der
-
-# configure OpenSSL with Gost
-RUN set -ex && sed -i '5aopenssl_conf = openssl_def\n\
-[openssl_def]\n\
-engines = engine_section\n\
-\n\
-[engine_section]\n\
-gost = gost_section\n\
-\n\
-[gost_section]\n\
-engine_id = gost\n\
-dynamic_path = /usr/lib/x86_64-linux-gnu/engines-1.1/gost-astra.so\n\
-default_algorithms = ALL\n\
-CRYPT_PARAMS = id-Gost28147-89-CryptoPro-A-ParamSet\n' /etc/ssl/openssl.cnf

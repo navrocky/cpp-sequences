@@ -3,24 +3,70 @@
 set -x
 set -e
 
-export APP_NAME="${APP_NAME:-signer}"
-export REGISTRY="${REGISTRY:-harbor.rnds.pro/rnds/}"
+COMMAND=$1
 
-export SOURCES_ROOT="${SOURCES_ROOT:-$(cd $(dirname $0)/../ && pwd)}"
-export BUILD_NUMBER="${BUILD_NUMBER:-0}"
+case ${COMMAND} in 
+    "build")
+        export APP_NAME="${APP_NAME:-signer}"
+        export REGISTRY="${REGISTRY:-harbor.rnds.pro/rnds/}"
+        BUILD_IMAGE="${APP_NAME}-build"
 
-export COMMIT_ID=$(git rev-parse HEAD)
-export COMMIT_DATE=$(git show -s --format=%cI ${COMMIT_ID})
-export COMMIT_NUMBER=$(git rev-list --all --count)
+        export SOURCES_ROOT="${SOURCES_ROOT:-$(cd $(dirname $0)/../ && pwd)}"
+        export BUILD_NUMBER="${BUILD_NUMBER:-0}"
 
-echo "App name: ${APP_NAME}"
-echo "Sources root: ${SOURCES_ROOT}"
-echo "Build number: ${BUILD_NUMBER}"
-echo "Commit ID: ${COMMIT_ID}"
-echo "Commit date: ${COMMIT_DATE}"
-echo "Commit number: ${COMMIT_NUMBER}"
-echo
+        export COMMIT_ID=$(git rev-parse --short=8 HEAD)
+        export COMMIT_DATE=$(git show -s --format=%cI ${COMMIT_ID})
+        export COMMIT_NUMBER=$(git rev-list --all --count)
 
-cd ..
-docker build --tag ${REGISTRY}${APP_NAME}:smolensk -f ci/smolensk.Dockerfile .
-docker build --tag ${REGISTRY}${APP_NAME}:alpine -f ci/alpine.Dockerfile .
+        echo "App name: ${APP_NAME}"
+        echo "Sources root: ${SOURCES_ROOT}"
+        echo "Build number: ${BUILD_NUMBER}"
+        echo "Commit ID: ${COMMIT_ID}"
+        echo "Commit date: ${COMMIT_DATE}"
+        echo "Commit number: ${COMMIT_NUMBER}"
+        echo
+
+        cd ..
+
+        # prepare build image
+        docker build --tag ${BUILD_IMAGE} -f ci/smolensk-build.Dockerfile .
+
+        # stop prev build container
+        docker stop -t 0 ${BUILD_IMAGE} || true
+        sleep 1
+
+        # run build container
+        docker run --rm -d --name signer-build -v $PWD:/sources ${BUILD_IMAGE} tail -f /dev/null
+
+        # compile signer
+        docker exec signer-build /sources/ci/build.sh compile
+
+        # build image
+        docker cp signer-build:/build/app/signer .
+        docker build \
+            --tag ${APP_NAME}:smolensk \
+            --tag ${APP_NAME}:${COMMIT_ID}-smolensk \
+            --build-arg IMAGE=${BUILD_IMAGE} \
+            -f ci/smolensk-csp.Dockerfile .
+
+        # stop build container
+        docker stop -t 0 ${BUILD_IMAGE} || true
+    ;;
+
+    "compile")
+        mkdir -p /build && cd /build
+        cmake -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DBUILD_VARIANT=${BUILD_VARIANT} \
+            -DUSE_OPENTELEMETRY=yes \
+            -DUSE_OPENSSL=yes \
+            -DUSE_CRYPTOPRO=yes \
+            /sources
+        ninja signer
+    ;;
+
+    *)
+        $0 build
+    ;;
+esac
+
