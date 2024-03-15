@@ -492,7 +492,7 @@ paths:
           name: target
           description: Xpath элемента в который нужно положить подпись
           required: true
-          example: 'target=//*[local-name() = "CallerInformationSystemSignature"]'
+          example: '//*[local-name()="CallerInformationSystemSignature"]'
           schema:
             type: string
         - in: query
