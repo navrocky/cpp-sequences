@@ -625,7 +625,7 @@ bool HttpRequest::hasParameter(QString name) const
 
 QString HttpRequest::parameter(QString name) const
 {
-    return uriQuery_.queryItemValue(name);
+    return uriQuery_.queryItemValue(name, QUrl::FullyDecoded);
 }
 
 bool HttpRequest::hasFragment() const
