@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # run smartcard daemon
-if [ ! -z "${SIGNER_ENABLE_PCSC}" ]; then
+if [ -d "/dev/bus/usb" ]; then
     echo "Start PC/SC daemon"
     pcscd
 fi

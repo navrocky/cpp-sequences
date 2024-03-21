@@ -28,7 +28,7 @@ docker run -d --name signer -v config.yml:/config.yml harbor.rnds.pro/rnds/signe
 
 ```sh
 docker run -d --name signer \
-  -e SIGNER_ENABLE_PCSC=true --device=/dev/bus/usb \
+  --device=/dev/bus/usb \
   -v config.yml:/config.yml \
   harbor.rnds.pro/rnds/signer:smolensk-csp \
   -c /config.yml
@@ -59,7 +59,6 @@ log:
 * **SIGNER_LOG_MAX_COUNT** - максимальное количество файлов логов (10)
 * **SIGNER_LOG_BASE_NAME** - базовое имя файла лога (signer)
 * **SIGNER_LOG_COLORS** - управление цветным выводом в консоль (on, off, auto)
-* **SIGNER_ENABLE_PCSC** - `true` - для включения поддержки работы со смарткартами, в частности поддерживается RuToken
 
 ## КриптоПро
 
