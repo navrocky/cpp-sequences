@@ -34,7 +34,7 @@ RUN set -ex && \
     tar xf linux-amd64_deb.tgz -C . && \
     rm linux-amd64_deb.tgz && \
     cd linux-amd64_deb && \
-    ./install.sh && \
+    ./install.sh cprocsp-rdr-pcsc cprocsp-rdr-rutoken cprocsp-rdr-cryptoki && \
     dpkg -i lsb-cprocsp-devel_*.deb && \
     rm -rf /tmp/*
 
