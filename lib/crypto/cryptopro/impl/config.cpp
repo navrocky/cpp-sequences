@@ -28,6 +28,7 @@ const Key* Config::findKeyByName(const QString& name) const
 
 Key::Key(const ConfigNode& config)
 {
+    store = config["keystore"].optStr();
     name = config["name"].reqStr();
     alias = config["alias"].optStr();
     pin = config["pin"].optStr();

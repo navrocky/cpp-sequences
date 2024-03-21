@@ -122,7 +122,9 @@ Wrapper<ProviderInfo> createProvider(const ConfigPtr& config, const QString& cer
         provInfo.keySpec = keyTypeToSpec(certAlias, key->type);
     }
 
-    auto name = getContainerName(config->keyStore, keyName).toUtf8();
+    auto keyStore = key && !key->store.isEmpty() ? key->store : config->keyStore;
+
+    auto name = getContainerName(keyStore, keyName).toUtf8();
 
     if (!CryptAcquireContext(&provInfo.hProv, name.data(), nullptr, DefaultProvType, 0)) {
         QString type = Core::StdError::InternalError;

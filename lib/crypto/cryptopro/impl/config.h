@@ -14,6 +14,7 @@ namespace Impl {
 struct Key {
     Key(const Core::ConfigNode& config);
 
+    QString store;
     QString name;
     QString alias;
     QString pin;
