@@ -49,6 +49,14 @@ QVariant varSubst(const QVariant& v, const ConfigValueProvidersPtr& providers)
         return QVariant();
     return s;
 }
+
+QMap<QString, QVariant> mapKeysToLower(const QMap<QString, QVariant>& m) { 
+    QMap<QString, QVariant> result;
+    for (const auto& k : m.keys()) {
+        result[k.toLower()] = m[k];
+    }
+    return result;
+}
 }
 
 ConfigNode::ConfigNode() { }
@@ -65,12 +73,12 @@ ConfigNode ConfigNode::follow(const QString& path) const
 {
     QVariant curNode = node;
     auto curPath = this->path;
-    const auto& splittedPath = path.split(".");
+    const auto& splittedPath = path.toLower().split(".");
     for (const auto& n : splittedPath) {
         curPath << n;
         switch (curNode.type()) {
             case QVariant::Map:
-                curNode = curNode.toMap()[n];
+                curNode = mapKeysToLower(curNode.toMap())[n];
                 break;
             case QVariant::List: {
                 bool ok;

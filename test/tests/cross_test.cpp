@@ -30,7 +30,7 @@ Core::ConfigNode createSSLConfig()
 Core::ConfigNode createCPConfig()
 {
     QMap<QString, QVariant> config;
-    config["keystore"] = STORE;
+    config["keyStore"] = STORE;
 
     QList<QVariant> keys;
 

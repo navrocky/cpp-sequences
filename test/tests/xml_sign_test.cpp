@@ -31,7 +31,7 @@ Crypto::ProviderPtr createProvider()
 #elif defined(USE_CRYPTOPRO)
 
     QMap<QString, QVariant> config;
-    config["keystore"] = "HDIMAGE";
+    config["keyStore"] = "HDIMAGE";
 
     QList<QVariant> keys;
 

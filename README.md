@@ -18,6 +18,22 @@
 ./signer --config config.yml
 ```
 
+### Запуск в docker
+
+```sh
+docker run -d --name signer -v config.yml:/config.yml harbor.rnds.pro/rnds/signer:smolensk-csp -c /config.yml
+```
+
+Запуск с поддержкой смарт-карт (rutoken):
+
+```sh
+docker run -d --name signer \
+  -e SIGNER_ENABLE_PCSC=true --device=/dev/bus/usb \
+  -v config.yml:/config.yml \
+  harbor.rnds.pro/rnds/signer:smolensk-csp \
+  -c /config.yml
+```
+
 ### Переменные среды
 
 Имеется возможность переопределить значения в конфиге для всех параметров используя специальный паттерн имени
@@ -43,6 +59,7 @@ log:
 * **SIGNER_LOG_MAX_COUNT** - максимальное количество файлов логов (10)
 * **SIGNER_LOG_BASE_NAME** - базовое имя файла лога (signer)
 * **SIGNER_LOG_COLORS** - управление цветным выводом в консоль (on, off, auto)
+* **SIGNER_ENABLE_PCSC** - `true` - для включения поддержки работы со смарткартами, в частности поддерживается RuToken
 
 ## КриптоПро
 
@@ -131,4 +148,12 @@ http://blog.pws.ru/2014/05/15/crypto-pro-test-cert/
 
 ```sh
 /opt/cprocsp/bin/amd64/certmgr -list -store uMy
+```
+
+#### Считыватели
+
+Просмотр списка активных считывателей:
+
+```sh
+/opt/cprocsp/bin/amd64/list_pcsc
 ```

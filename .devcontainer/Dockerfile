@@ -1,7 +1,7 @@
 FROM harbor.rnds.pro/rnds/astra_linux_se_smolensk:1.7.5-slim
 
 RUN apt-get update && apt-get install -y g++ ninja-build libxml2-dev qtbase5-dev qttools5-dev gdb python3.7 mc wget git \
-    libssl-dev libgost-astra sudo zlib1g-dev
+    libssl-dev libgost-astra sudo zlib1g-dev clang-format
 RUN update-alternatives --install /usr/bin/python python /usr/bin/python3.7 1
 RUN echo '%sudo ALL=(ALL) NOPASSWD:ALL' >> /etc/sudoers
 

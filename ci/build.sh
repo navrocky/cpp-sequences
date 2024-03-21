@@ -7,7 +7,7 @@ COMMAND=$1
 
 case ${COMMAND} in 
     "build")
-        export APP_NAME="${APP_NAME:-signer}"
+        export APP_NAME="${APP_NAME:-signer-cpp}"
         export REGISTRY="${REGISTRY:-harbor.rnds.pro/rnds/}"
         BUILD_IMAGE="${APP_NAME}-build"
 
@@ -32,7 +32,7 @@ case ${COMMAND} in
         docker build --tag ${BUILD_IMAGE} -f ci/smolensk-build.Dockerfile .
 
         # stop prev build container
-        docker stop -t 0 ${BUILD_IMAGE} || true
+        docker stop -t 0 signer-build || true
         sleep 1
 
         # run build container
@@ -44,13 +44,13 @@ case ${COMMAND} in
         # build image
         docker cp signer-build:/build/app/signer .
         docker build \
-            --tag ${APP_NAME}:smolensk \
-            --tag ${APP_NAME}:${COMMIT_ID}-smolensk \
+            --tag ${REGISTRY}${APP_NAME}:smolensk-csp \
+            --tag ${REGISTRY}${APP_NAME}:${COMMIT_ID}-smolensk-csp \
             --build-arg IMAGE=${BUILD_IMAGE} \
             -f ci/smolensk-csp.Dockerfile .
 
         # stop build container
-        docker stop -t 0 ${BUILD_IMAGE} || true
+        docker stop -t 0 signer-build || true
     ;;
 
     "compile")
