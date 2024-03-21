@@ -3,7 +3,7 @@ username: signer
 password: 123456
 
 csp:
-  keystore: HDImage
+  keyStore: HDImage
   keys:
     - name: test_rsa_2048
       pin: 123456

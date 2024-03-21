@@ -14,12 +14,12 @@ maxRequestSize: 1048576
 # CryptoPro CSP
 csp:
   # Хранилище контейнеров
-  keystore: HDImage
+  keyStore: HDImage
   # Настройки доступа к контейнерам в хранилище
   keys:
     # name - собственное имя контейнера
     # alias - дополнительное имя для контейнера
-    # keystore - переопределение имени хранилища контейнеров
+    # keyStore - переопределение имени хранилища контейнеров
     - name: Septem
       pin: 123456
       type: signature
@@ -27,7 +27,7 @@ csp:
       pin: 123456
       alias: october
       type: exchange
-      keystore: Aktiv Rutoken lite 00 00
+      keyStore: Aktiv Rutoken lite 00 00
 
   # Хранилище сертификатов
   certStore:

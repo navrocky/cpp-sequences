@@ -10,7 +10,7 @@ using namespace Core;
 
 Config::Config(const ConfigNode& config)
 {
-    keyStore = config["keystore"].reqStr();
+    keyStore = config["keyStore"].reqStr();
     const auto& keysList = config["keys"].reqList();
     for (const auto& it : keysList) {
         keys.push_back(Key(it));
@@ -28,7 +28,7 @@ const Key* Config::findKeyByName(const QString& name) const
 
 Key::Key(const ConfigNode& config)
 {
-    store = config["keystore"].optStr();
+    store = config["keyStore"].optStr();
     name = config["name"].reqStr();
     alias = config["alias"].optStr();
     pin = config["pin"].optStr();
