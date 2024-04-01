@@ -21,7 +21,11 @@
 ### Запуск в docker
 
 ```sh
-docker run -d --name signer -v config.yml:/config.yml harbor.rnds.pro/rnds/signer:smolensk-csp -c /config.yml
+docker run -d --name signer \
+  -p 8505:8505 \
+  -v config.yml:/config.yml \
+  harbor.rnds.pro/rnds/signer:smolensk-csp \
+  -c /config.yml
 ```
 
 Запуск с поддержкой смарт-карт (rutoken):
@@ -29,6 +33,7 @@ docker run -d --name signer -v config.yml:/config.yml harbor.rnds.pro/rnds/signe
 ```sh
 docker run -d --name signer \
   --device=/dev/bus/usb \
+  -p 8505:8505 \
   -v config.yml:/config.yml \
   harbor.rnds.pro/rnds/signer:smolensk-csp \
   -c /config.yml
