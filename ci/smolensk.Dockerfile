@@ -1,4 +1,4 @@
-FROM rnds.harbor.rnds.pro/rnds/astra_linux_se_smolensk:1.6-slim
+FROM rnds.harbor.rnds.pro/rnds/astra_linux_se_smolensk:1.7.5-slim
 
 RUN set -ex && \
     apt-get update && \
