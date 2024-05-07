@@ -7,6 +7,7 @@ namespace Crypto {
 /// CMS подпись
 class CMSSigner {
 public:
+    virtual ~CMSSigner() { }
     /// @brief Подписать данные
     /// @param data данные для подписи
     /// @param certAlias имя сертификата

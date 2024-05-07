@@ -21,7 +21,7 @@ namespace Metrics = Telemetry::Metrics;
 
 RequestHandler::RequestHandler(const QString& username, const QString& password)
     : totalRequests(Metrics::Provider::instance()->createUIntCounter(
-        "http_server_requests_total", tr("Total requests count"), tr("Unit")))
+          "http_server_requests_total", tr("Total requests count"), tr("Unit")))
     , requestDurations(Metrics::Provider::instance()->createDoubleHistogram("http_server_request_duration_seconds",
           tr("Histogram of request latencies"), tr("Seconds"),
           std::make_shared<Metrics::ExplicitBucketAggregation<double>>(
@@ -115,15 +115,15 @@ HttpPromise RequestHandler::handleImpl(HttpDataPtr data)
     if (!foundRoute)
         promise = handleNotFound(data);
 
-//    if (log().isDebugEnabled()) {
-//        return promise.then([](HttpDataPtr data) {
-//            qCDebug(log).noquote().nospace() << data->requestId << " <fdbfb225> Response: \n"
-//                                             << headersToList(data->response->getHeaders()).join("\n") << "\n\n"
-//                                             << limitStr(data->response->body());
-//            return data;
-//        });
-//    } else
-        return promise;
+    //    if (log().isDebugEnabled()) {
+    //        return promise.then([](HttpDataPtr data) {
+    //            qCDebug(log).noquote().nospace() << data->requestId << " <fdbfb225> Response: \n"
+    //                                             << headersToList(data->response->getHeaders()).join("\n") << "\n\n"
+    //                                             << limitStr(data->response->body());
+    //            return data;
+    //        });
+    //    } else
+    return promise;
 }
 
 HttpPromise RequestHandler::handleNotFound(HttpDataPtr data)

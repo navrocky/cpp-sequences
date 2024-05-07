@@ -10,6 +10,7 @@ namespace Core {
 
 class ConfigValueProvider {
 public:
+    virtual ~ConfigValueProvider() { }
     virtual QString name() const = 0;
     virtual QVariant getValue(const QString& varName) const = 0;
 };

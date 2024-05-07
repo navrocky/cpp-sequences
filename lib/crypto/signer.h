@@ -7,6 +7,7 @@ namespace Crypto {
 /// RAW подпись
 class Signer {
 public:
+    virtual ~Signer() { }
     /// @brief Подписать данные
     /// @param data данные для подписи
     /// @param certAlias имя сертификата

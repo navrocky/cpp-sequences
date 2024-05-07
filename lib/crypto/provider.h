@@ -7,6 +7,7 @@ namespace Crypto {
 /// Крипто-провайдер
 class Provider {
 public:
+    virtual ~Provider() { }
     /// @brief Получение класса, отвечающего за вычисление хэш-суммы
     virtual DigestPtr getDigest() const = 0;
 

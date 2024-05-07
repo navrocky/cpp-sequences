@@ -22,7 +22,7 @@ namespace XML {
 
 namespace {
 
-Q_LOGGING_CATEGORY(log, "Smev3Signer")
+// Q_LOGGING_CATEGORY(log, "Smev3Signer")
 
 struct SignatureAlgAssociations {
     QString oid;

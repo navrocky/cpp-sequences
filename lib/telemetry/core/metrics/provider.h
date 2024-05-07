@@ -9,6 +9,7 @@ namespace Metrics {
 
 class Provider {
 public:
+    virtual ~Provider() { }
     static ProviderPtr instance();
     static void setInstance(const ProviderPtr&);
 

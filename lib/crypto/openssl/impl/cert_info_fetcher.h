@@ -10,6 +10,7 @@ namespace Impl {
 class CertInfoFetcher : public Crypto::CertInfoFetcher {
 public:
     CertInfoFetcher(const ConfigPtr& config);
+    virtual ~CertInfoFetcher() { }
 
     Info get(const QString& requestId, const QString& certAlias) const override;
 

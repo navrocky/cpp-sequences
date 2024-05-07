@@ -15,6 +15,7 @@ struct TextBlock {
 
 class MessageFormatter {
 public:
+    virtual ~MessageFormatter() { }
     virtual std::vector<TextBlock> formatMessage(const Message& msg) = 0;
 };
 

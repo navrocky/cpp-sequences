@@ -8,6 +8,7 @@ namespace Log {
 
 class Appender {
 public:
+    virtual ~Appender() { }
     virtual void append(const Message& msg) = 0;
 };
 

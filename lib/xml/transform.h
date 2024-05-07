@@ -15,6 +15,7 @@ struct TransformInput {
 
 class Transform {
 public:
+    virtual ~Transform() { }
     virtual QByteArray transform(const TransformInput& input) const = 0;
 };
 using TransformPtr = std::shared_ptr<Transform>;
