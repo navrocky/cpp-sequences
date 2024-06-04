@@ -161,6 +161,7 @@ inline QPromise<T> QPromiseBase<T>::wait() const
     while (m_d->isPending()) {
         QCoreApplication::processEvents(QEventLoop::AllEvents);
         QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+        QThread::msleep(10);
     }
 
     return *this;
