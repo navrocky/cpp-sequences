@@ -27,6 +27,7 @@
 
 struct HTTPSERVER_EXPORT FormFile
 {
+    QString name;
     QTemporaryFile *file;
     QString filename;
 };
@@ -85,7 +86,7 @@ private:
     TemporaryFormData *tmpFormData;
 
     std::unordered_map<QString, QString> formFields_;
-    std::unordered_map<QString, FormFile> formFiles_;
+    std::vector<FormFile> formFiles_;
 
     bool parseRequestLine(QTcpSocket *socket, HttpResponse *response);
     bool parseHeader(QTcpSocket *socket, HttpResponse *response);
@@ -133,9 +134,9 @@ public:
     void setCharset(QString charset);
 
     std::unordered_map<QString, QString> formFields() const;
-    std::unordered_map<QString, FormFile> formFiles() const;
-    QString formFile(QString key) const;
-    FormFile formField(QString key) const;
+    std::vector<FormFile> formFiles() const;
+    QString formField(QString key) const;
+    FormFile formFile(QString key) const;
 
     QByteArray body() const;
     QString cookie(QString name) const;
