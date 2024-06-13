@@ -72,7 +72,7 @@ bool HttpRequest::parseRequestLine(QTcpSocket *socket, HttpResponse *response)
     {
         if (config->verbosity >= HttpServerConfig::Verbose::Info)
         {
-            qCInfo(logger).noquote() << QString("Maximum size for request was reached for %1 (%2)")
+            qCInfo(logger).noquote() << QString("<4b122b5e> Maximum size for request was reached for %1 (%2)")
                 .arg(socket->peerAddress().toString()).arg(config->maxRequestSize);
         }
 
@@ -169,7 +169,7 @@ bool HttpRequest::parseHeader(QTcpSocket *socket, HttpResponse *response)
     {
         if (config->verbosity >= HttpServerConfig::Verbose::Info)
         {
-            qCInfo(logger).noquote() << QString("Maximum size for request was reached for %1 (%2)").arg(address_.toString())
+            qCInfo(logger).noquote() << QString("<8af3d706> Maximum size for request was reached for %1 (%2)").arg(address_.toString())
                 .arg(config->maxRequestSize);
         }
 
@@ -210,7 +210,7 @@ bool HttpRequest::parseHeader(QTcpSocket *socket, HttpResponse *response)
             {
                 if (config->verbosity >= HttpServerConfig::Verbose::Info)
                 {
-                    qCInfo(logger).noquote() << QString("Maximum size for request was reached for %1 (%2)")
+                    qCInfo(logger).noquote() << QString("<82b92ed2> Maximum size for request was reached for %1 (%2)")
                         .arg(address_.toString()).arg(config->maxMultipartSize);
                 }
 
@@ -230,7 +230,7 @@ bool HttpRequest::parseHeader(QTcpSocket *socket, HttpResponse *response)
             {
                 if (config->verbosity >= HttpServerConfig::Verbose::Info)
                 {
-                    qCInfo(logger).noquote() << QString("Maximum size for request was reached for %1 (%2)")
+                    qCInfo(logger).noquote() << QString("<36cc5792> Maximum size for request was reached for %1 (%2)")
                         .arg(address_.toString()).arg(config->maxRequestSize);
                 }
 

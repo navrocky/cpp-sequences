@@ -98,8 +98,11 @@ void HttpConnection::read()
         if (currentResponse->isValid())
         {
             currentResponse->setupFromRequest(currentRequest);
+            httpData->finished = true;
+            currentResponse->prepareToSend();
             currentRequest = nullptr;
             currentResponse = nullptr;
+            bytesWritten(0);
             return;
         }
 

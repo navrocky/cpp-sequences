@@ -120,14 +120,14 @@ void HttpResponse::setError(HttpStatus status, QString errorMessage, bool closeC
         {
             // Default to JSON object if we can't open the filename
             QJsonObject object;
-            object["message"] = errorMessage;
+            object["error"] = errorMessage;
             setStatus(status, QJsonDocument(object));
         }
     }
     else if (!errorMessage.isEmpty())
     {
         QJsonObject object;
-        object["message"] = errorMessage;
+        object["error"] = errorMessage;
         setStatus(status, QJsonDocument(object));
     }
     else
