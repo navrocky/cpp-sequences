@@ -11,6 +11,9 @@ provider: ${SIGNER_PROVIDER:-csp}
 # Максимальный размер входящего запроса в байтах
 maxRequestSize: 1048576
 
+# Максимальный размер входящего MultiPart запроса в байтах
+maxRequestSize: 10485760
+
 # CryptoPro CSP
 csp:
   # Хранилище контейнеров

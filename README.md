@@ -58,6 +58,8 @@ log:
 * **SIGNER_PASSWORD** - пароль пользователя для Basic авторизации
 * **SIGNER_PROVIDER** - тип используемого криптопровайдера
 * **SIGNER_CONFIG_RELOAD_INTERVAL** - интервал проверки изменения конфига в мсек. (5000)
+* **SIGNER_MAX_REQUEST_SIZE** - максимальный размер запроса в байтах (не MultiPart)
+* **SIGNER_MAX_MULTIPART_SIZE** - максимальный размер MultiPart запроса в байтах
 * **SIGNER_LOG_LEVEL** - уровень логирования (debug)
 * **SIGNER_LOG_DIR** - папка с логами
 * **SIGNER_LOG_MAX_SIZE** - максимальный размер файла лога (1048576)
