@@ -4,12 +4,15 @@
 #include <test/tools.h>
 
 #include <lib/core/config.h>
+#include <lib/core/context.h>
 #include <lib/core/exception.h>
 #include <lib/crypto/cert_info_fetcher.h>
 #include <lib/crypto/cms_signer.h>
 #include <lib/crypto/cryptopro/provider.h>
 #include <lib/crypto/digest.h>
 #include <lib/crypto/signer.h>
+
+#include "../mocks/mocked_crypto.h"
 
 using namespace std;
 using namespace Catch;
@@ -23,7 +26,9 @@ static const QString KEY_ALIAS_RSA_4096 = "test_rsa_4096";
 static const QString requestId = "1";
 
 namespace {
-Core::ConfigNode createConfig()
+static auto ctx = std::make_shared<Context>();
+
+Crypto::ProviderOpts createConfig()
 {
     QMap<QString, QVariant> config;
     config["keyStore"] = STORE;
@@ -59,7 +64,8 @@ Core::ConfigNode createConfig()
 
     config["certStore"] = certStore;
 
-    return Core::ConfigNode(config);
+    return Crypto::ProviderOpts { .config = Core::ConfigNode(config),
+        .keyContainerProvider = std::make_shared<MockedKeyContainerProvider>() };
 }
 }
 
@@ -71,13 +77,13 @@ TEST_CASE("CPCSP: Calc hash", "[cryptopro]")
 
     SECTION("GOST 3411-2012-256")
     {
-        auto hash = digest->calc(requestId, Crypto::Digest::Algorithm::GOST_3411_2012_256, data);
+        auto hash = digest->calc(ctx, Crypto::Digest::Algorithm::GOST_3411_2012_256, data);
         REQUIRE(hash.size() == 32);
     }
 
     SECTION("GOST 3411-2012-512")
     {
-        auto hash = digest->calc(requestId, Crypto::Digest::Algorithm::GOST_3411_2012_512, data);
+        auto hash = digest->calc(ctx, Crypto::Digest::Algorithm::GOST_3411_2012_512, data);
         REQUIRE(hash.size() == 64);
     }
 }
@@ -93,14 +99,14 @@ TEST_CASE("CPCSP: Sign RAW", "[cryptopro]")
         {
             SECTION("Sign data with private key alias test")
             {
-                auto signature = signer->sign(requestId, data, keyAlias);
+                auto signature = signer->sign(ctx, data, keyAlias);
                 REQUIRE(signature.size() == signatureSize);
             }
 
             SECTION("Verify signature")
             {
-                auto signature = signer->sign(requestId, data, keyAlias);
-                bool result = signer->verify(requestId, data, signature, keyAlias);
+                auto signature = signer->sign(ctx, data, keyAlias);
+                bool result = signer->verify(ctx, data, signature, keyAlias);
                 REQUIRE(result);
             }
         }
@@ -123,14 +129,14 @@ TEST_CASE("CPCSP: Sign CMS", "[cryptopro]")
         {
             SECTION("Sign data with private key alias test")
             {
-                auto signature = signer->sign(requestId, data, keyAlias);
+                auto signature = signer->sign(ctx, data, keyAlias);
                 REQUIRE(signature.size() == signatureSize);
             }
 
             SECTION("Verify signature")
             {
-                auto signature = signer->sign(requestId, data, keyAlias);
-                bool result = signer->verify(requestId, data, signature, keyAlias);
+                auto signature = signer->sign(ctx, data, keyAlias);
+                bool result = signer->verify(ctx, data, signature, keyAlias);
                 REQUIRE(result);
             }
         }
@@ -147,14 +153,14 @@ TEST_CASE("CPCSP: Get certificate body", "[cryptopro]")
     QString requestId = "1";
     auto config = createConfig();
     auto infoFetcher = Crypto::CryptoPro::Provider(config).getCertInfoFetcher();
-    auto certInfo = infoFetcher->get(requestId, KEY_ALIAS_GOST_256);
+    auto certInfo = infoFetcher->get(ctx, KEY_ALIAS_GOST_256);
     REQUIRE(certInfo.body.size() == 493);
     REQUIRE(certInfo.subject == "AU, Some-State, Internet Widgits Pty Ltd");
     REQUIRE(certInfo.issuer == "AU, Some-State, Internet Widgits Pty Ltd");
     REQUIRE(certInfo.signatureAlgOid == "1.2.643.7.1.1.3.2");
     REQUIRE(certInfo.serial.toHex() == "7c05304740ff3c170afc9b108d62bdc16f624ad0");
 
-    auto certInfo2 = infoFetcher->get(requestId, CERT_ALIAS_GOST_256_IN_STORE);
+    auto certInfo2 = infoFetcher->get(ctx, CERT_ALIAS_GOST_256_IN_STORE);
     REQUIRE(certInfo2 == certInfo);
 }
 
@@ -163,6 +169,6 @@ TEST_CASE("CPCSP: Verify signature with cert from cert store", "[cryptopro]")
     auto config = createConfig();
     auto signer = Crypto::CryptoPro::Provider(config).getSigner();
     auto data = readResource("smev3_data.xml");
-    auto signature = signer->sign(requestId, data, KEY_ALIAS_GOST_256);
-    REQUIRE(signer->verify(requestId, data, signature, CERT_ALIAS_GOST_256_IN_STORE));
+    auto signature = signer->sign(ctx, data, KEY_ALIAS_GOST_256);
+    REQUIRE(signer->verify(ctx, data, signature, CERT_ALIAS_GOST_256_IN_STORE));
 }

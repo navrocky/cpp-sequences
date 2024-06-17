@@ -9,7 +9,7 @@ namespace CryptoPro {
 
 class Provider : public Crypto::Provider {
 public:
-    Provider(const Core::ConfigNode& config);
+    Provider(const ProviderOpts& opts);
 
     static QString name() { return "csp"; }
 

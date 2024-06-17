@@ -35,7 +35,7 @@ QString getName(PCCERT_CONTEXT ctx, DWORD flags)
     return QString::fromUtf8(ba);
 }
 
-CertInfoFetcher::Info CertInfoFetcher::get(const QString& requestId, const QString& certAlias) const
+CertInfoFetcher::Info CertInfoFetcher::get(const ContextPtr& ctx, const QString& certAlias) const
 {
     auto cert = getCertCtx(certAlias);
     auto ci = (*cert)->pCertInfo;

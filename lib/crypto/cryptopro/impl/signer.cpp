@@ -88,7 +88,7 @@ Wrapper<HCRYPTKEY> importPublicKey(HCRYPTPROV hProv, PCCERT_CONTEXT cert)
     });
 }
 
-Data Signer::sign(const QString& requestId, const Data& data, const QString& certAlias) const
+Data Signer::sign(const ContextPtr& ctx, const Data& data, const QString& certAlias) const
 {
     auto prov = createProvider(config, certAlias);
 
@@ -125,7 +125,7 @@ bool verifyImpl(const Data& data, const Data& signature, HCRYPTPROV prov, HCRYPT
     return true;
 }
 
-bool Signer::verify(const QString& requestId, const Data& data, const Data& signature, const QString& certAlias) const
+bool Signer::verify(const ContextPtr& ctx, const Data& data, const Data& signature, const QString& certAlias) const
 {
     Wrapper<ProviderInfo> prov;
     Wrapper<HCRYPTKEY> pubKey;
@@ -151,19 +151,19 @@ bool Signer::verify(const QString& requestId, const Data& data, const Data& sign
     return verifyImpl(data, signature, (*prov).hProv, *pubKey, pubKeyAlg);
 }
 
-bool Signer::verify(const QString& requestId, const Data& data, const Data& signature, const Data& cert) const
+bool Signer::verify(const ContextPtr& ctx, const Data& data, const Data& signature, const Data& cert) const
 {
     auto prov = createEmptyProvider();
 
-    auto ctx = CertCreateCertificateContext(Encoding, (const BYTE*)cert.data(), cert.size());
+    auto certCtx = CertCreateCertificateContext(Encoding, (const BYTE*)cert.data(), cert.size());
     finalize
     {
-        if (!CertFreeCertificateContext(ctx))
+        if (!CertFreeCertificateContext(certCtx))
             throw CPCSPException("<3b75902e>");
     };
 
-    auto pubKey = importPublicKey((*prov).hProv, ctx);
-    auto pubKeyAlg = ctx->pCertInfo->SignatureAlgorithm.pszObjId;
+    auto pubKey = importPublicKey((*prov).hProv, certCtx);
+    auto pubKeyAlg = certCtx->pCertInfo->SignatureAlgorithm.pszObjId;
 
     return verifyImpl(data, signature, (*prov).hProv, *pubKey, pubKeyAlg);
 }

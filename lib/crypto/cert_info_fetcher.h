@@ -21,6 +21,7 @@ public:
 
         bool operator==(const Info& other) const;
     };
+    virtual ~CertInfoFetcher() { }
 
     /// @brief Получить информацию о сертификате
     virtual Info get(const ContextPtr& ctx, const QString& certAlias) const = 0;

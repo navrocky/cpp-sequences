@@ -72,7 +72,7 @@ CMSSigner::CMSSigner(const ConfigPtr& config)
 {
 }
 
-Data CMSSigner::sign(const QString& requestId, const Data& data, const QString& certAlias) const
+Data CMSSigner::sign(const ContextPtr& ctx, const Data& data, const QString& certAlias) const
 {
     auto certCtx = createCertContext(config, certAlias);
 
@@ -107,8 +107,7 @@ Data CMSSigner::sign(const QString& requestId, const Data& data, const QString& 
     return signature;
 }
 
-bool CMSSigner::verify(
-    const QString& requestId, const Data& data, const Data& signature, const QString& certAlias) const
+bool CMSSigner::verify(const ContextPtr& ctx, const Data& data, const Data& signature, const QString& certAlias) const
 {
     CRYPT_VERIFY_MESSAGE_PARA stVerifyMessagePara;
     ZeroMemory(&stVerifyMessagePara, sizeof(CRYPT_VERIFY_MESSAGE_PARA));

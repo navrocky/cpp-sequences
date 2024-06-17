@@ -13,10 +13,10 @@ class Signer : public Crypto::Signer {
 public:
     Signer(const ConfigPtr& config);
 
-    Data sign(const QString& requestId, const Data& data, const QString& certAlias) const override;
+    Data sign(const ContextPtr& ctx, const Data& data, const QString& certAlias) const override;
     bool verify(
-        const QString& requestId, const Data& data, const Data& signature, const QString& certAlias) const override;
-    bool verify(const QString& requestId, const Data& data, const Data& signature, const Data& cert) const override;
+        const ContextPtr& ctx, const Data& data, const Data& signature, const QString& certAlias) const override;
+    bool verify(const ContextPtr& ctx, const Data& data, const Data& signature, const Data& cert) const override;
 
 private:
     ConfigPtr config;

@@ -15,7 +15,7 @@ class CertInfoFetcher : public Crypto::CertInfoFetcher {
 public:
     CertInfoFetcher(const ConfigPtr& config);
 
-    Info get(const QString& requestId, const QString& certAlias) const override;
+    Info get(const ContextPtr& ctx, const QString& certAlias) const override;
 
 private:
     Wrapper<PCCERT_CONTEXT> getCertCtx(const QString& certAlias) const;

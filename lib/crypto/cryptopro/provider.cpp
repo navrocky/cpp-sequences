@@ -11,9 +11,9 @@
 namespace Crypto {
 namespace CryptoPro {
 
-Provider::Provider(const Core::ConfigNode& config)
+Provider::Provider(const ProviderOpts& opts)
 {
-    auto parsedConf = std::make_shared<Impl::Config>(config);
+    auto parsedConf = std::make_shared<Impl::Config>(opts.config);
     digest = std::make_shared<Impl::Digest>();
     signer = std::make_shared<Impl::Signer>(parsedConf);
     cmsSigner = std::make_shared<Impl::CMSSigner>(parsedConf);

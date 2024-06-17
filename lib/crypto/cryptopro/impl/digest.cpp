@@ -44,7 +44,7 @@ Data calcDigestImpl(DWORD provType, ALG_ID algId, const Data& data)
 
 }
 
-Data Digest::calc(const QString& requestId, Crypto::Digest::Algorithm algorithm, const Data& data) const
+Data Digest::calc(const ContextPtr& ctx, Crypto::Digest::Algorithm algorithm, const Data& data) const
 {
     switch (algorithm) {
         case Crypto::Digest::Algorithm::GOST_3411_2012_256:
