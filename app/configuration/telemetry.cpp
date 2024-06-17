@@ -11,7 +11,7 @@
 #include <lib/telemetry/stub/metrics/provider.h>
 #endif
 
-#include <common/request_handler.h>
+#include <http/request_handler.h>
 
 namespace Configuration {
 
@@ -43,7 +43,7 @@ Telemetry::~Telemetry()
     delete d;
 }
 
-void Telemetry::configureRequestHandler(const RequestHandlerPtr& requestHandler)
+void Telemetry::configureRequestHandler(const HTTP::RequestHandlerPtr& requestHandler)
 {
 #ifdef USE_OPENTELEMETRY
     auto prometheusExporter = d->prometheusExporter;

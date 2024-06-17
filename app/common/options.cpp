@@ -32,9 +32,11 @@ Options Options::getGroup(const QString& path) const { return Options(envPrefix,
 
 void Options::setConfig(const Core::ConfigNode& config) { this->config = config; }
 
+QString Options::getFullPath(const QString& path) const { return joinPaths(this->path, path); }
+
 bool Options::getVariant(const QString& path, QVariant& outValue) const
 {
-    auto fullPath = joinPaths(this->path, path);
+    auto fullPath = getFullPath(path);
 
     auto envName = camelCaseToSnakeCase(envPrefix, fullPath).toLocal8Bit();
     auto envVal = std::getenv(envName.data());

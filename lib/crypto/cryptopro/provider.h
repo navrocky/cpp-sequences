@@ -17,6 +17,7 @@ public:
     SignerPtr getSigner() const override { return signer; }
     CMSSignerPtr getCMSSigner() const override { return cmsSigner; }
     CertInfoFetcherPtr getCertInfoFetcher() const override { return certInfoFetcher; }
+    KeyContainersPtr getKeyContainers() const override;
 
 private:
     DigestPtr digest;

@@ -2,6 +2,25 @@
 username: ${env://SIGNER_USER:-admin}
 password: ${env://SIGNER_PASSWORD:-123456}
 
+# Список пользователей для Basic авторизации
+users:
+  - login: second_admin
+    password: 123456
+    roles: [admins]
+  - login: signer
+    passwordSha256: "61b4c705859f4158d38090c1e38e8fdc4f3d29db007f012766276aa498835cf6"
+    roles: [signers]
+
+# Список ролей пользователей
+roles:
+  - name: admins
+    permissions:
+      - CONTAINERS_UPLOAD:ALL
+      - CONTAINERS_READ:ALL
+  - name: signers
+    permissions:
+      - CONTAINERS_READ:OWN_GROUP
+
 # Порт, на котором отвечает сайнер
 port: 8505
 
@@ -10,6 +29,11 @@ provider: ${SIGNER_PROVIDER:-csp}
 
 # Максимальный размер входящего запроса в байтах
 maxRequestSize: 1048576
+
+db:
+  # Возможные значения: QPSQL, QSQLITE, MEM
+  driver: QPSQL
+  port: 5432
 
 # CryptoPro CSP
 csp:

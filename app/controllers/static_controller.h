@@ -1,9 +1,9 @@
 #pragma once
 
-#include "../common/base_static_controller.h"
+#include <http/base_static_controller.h>
 
-class StaticController : public BaseStaticController {
+class StaticController : public HTTP::BaseStaticController {
     Q_OBJECT
 public:
-    StaticController(const RequestHandlerPtr& requestHandler);
+    StaticController(const HTTP::RequestHandlerPtr& requestHandler);
 };

@@ -8,7 +8,7 @@ namespace Impl {
 
 class Digest : public Crypto::Digest {
 public:
-    Data calc(const QString& requestId, Crypto::Digest::Algorithm algorithm, const Data& data) const override;
+    Data calc(const ContextPtr& ctx, Crypto::Digest::Algorithm algorithm, const Data& data) const override;
 
     static QStringList validDigestNames();
 };

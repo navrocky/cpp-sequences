@@ -73,6 +73,14 @@
     </message>
 </context>
 <context>
+    <name>ApiV3::KeyContainersController</name>
+    <message>
+        <location filename="controllers/api_v3/key_containers_controller.cpp" line="19"/>
+        <source>API V3: Number of key containers upload requests</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>DebugController</name>
     <message>
         <location filename="controllers/debug_controller.cpp" line="20"/>
@@ -91,18 +99,51 @@
     </message>
 </context>
 <context>
-    <name>HealthcheckController</name>
+    <name>HTTP::Controller</name>
     <message>
-        <location filename="controllers/healthcheck_controller.cpp" line="12"/>
-        <source>Everything is fine</source>
+        <location filename="http/controller.cpp" line="128"/>
+        <source>Error</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
-    <name>HttpController</name>
+    <name>HTTP::RequestHandler</name>
     <message>
-        <location filename="common/http_controller.cpp" line="125"/>
-        <source>Error</source>
+        <location filename="http/request_handler.cpp" line="39"/>
+        <source>Total requests count</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="http/request_handler.cpp" line="39"/>
+        <source>Unit</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="http/request_handler.cpp" line="41"/>
+        <source>Histogram of request latencies</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="http/request_handler.cpp" line="41"/>
+        <source>Seconds</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="http/request_handler.cpp" line="156"/>
+        <source>Specified URL not found:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="http/request_handler.cpp" line="159"/>
+        <source>Not found</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>HealthcheckController</name>
+    <message>
+        <location filename="controllers/healthcheck_controller.cpp" line="12"/>
+        <source>Everything is fine</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -114,57 +155,57 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="controllers/main_page_controller.cpp" line="14"/>
+        <location filename="controllers/main_page_controller.cpp" line="13"/>
         <source>sign binary and text data</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="controllers/main_page_controller.cpp" line="15"/>
+        <location filename="controllers/main_page_controller.cpp" line="13"/>
         <source>verify signature of signed data</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="controllers/main_page_controller.cpp" line="16"/>
+        <location filename="controllers/main_page_controller.cpp" line="14"/>
         <source>calculate digest (hash)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="controllers/main_page_controller.cpp" line="17"/>
+        <location filename="controllers/main_page_controller.cpp" line="15"/>
         <source>sign XML with XMLDSig algorithm and SMEV specific</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="controllers/main_page_controller.cpp" line="18"/>
+        <location filename="controllers/main_page_controller.cpp" line="15"/>
         <source>getting certificate info</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="controllers/main_page_controller.cpp" line="20"/>
+        <location filename="controllers/main_page_controller.cpp" line="16"/>
         <source>Enabled options:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="controllers/main_page_controller.cpp" line="23"/>
+        <location filename="controllers/main_page_controller.cpp" line="18"/>
         <source>OpenSSL provider</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="controllers/main_page_controller.cpp" line="26"/>
+        <location filename="controllers/main_page_controller.cpp" line="21"/>
         <source>CSP provider (CryproPro)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="controllers/main_page_controller.cpp" line="29"/>
+        <location filename="controllers/main_page_controller.cpp" line="24"/>
         <source>metrics (OpenTelemetry)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="controllers/main_page_controller.cpp" line="32"/>
+        <location filename="controllers/main_page_controller.cpp" line="26"/>
         <source>Open API</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="controllers/main_page_controller.cpp" line="34"/>
+        <location filename="controllers/main_page_controller.cpp" line="28"/>
         <source>Signer</source>
         <translation type="unfinished"></translation>
     </message>
@@ -172,53 +213,64 @@
 <context>
     <name>QObject</name>
     <message>
-        <location filename="common/http_controller.cpp" line="25"/>
+        <location filename="http/controller.cpp" line="28"/>
         <source>&lt;4939e784&gt; &quot;%1&quot; parameter required</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
-    <name>RequestHandler</name>
+    <name>QuaGzipFile</name>
     <message>
-        <location filename="common/request_handler.cpp" line="24"/>
-        <source>Total requests count</source>
+        <location filename="../lib/3rdparty/quazip/quazip/quagzipfile.cpp" line="60"/>
+        <source>QIODevice::Append is not supported for GZIP</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="common/request_handler.cpp" line="24"/>
-        <source>Unit</source>
+        <location filename="../lib/3rdparty/quazip/quazip/quagzipfile.cpp" line="66"/>
+        <source>Opening gzip for both reading and writing is not supported</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="common/request_handler.cpp" line="26"/>
-        <source>Histogram of request latencies</source>
+        <location filename="../lib/3rdparty/quazip/quazip/quagzipfile.cpp" line="75"/>
+        <source>You can open a gzip either for reading or for writing. Which is it?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="common/request_handler.cpp" line="26"/>
-        <source>Seconds</source>
+        <location filename="../lib/3rdparty/quazip/quazip/quagzipfile.cpp" line="81"/>
+        <source>Could not gzopen() file</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>QuaZIODevice</name>
+    <message>
+        <location filename="../lib/3rdparty/quazip/quazip/quaziodevice.cpp" line="178"/>
+        <source>QIODevice::Append is not supported for QuaZIODevice</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="common/request_handler.cpp" line="132"/>
-        <source>Specified URL not found:</source>
+        <location filename="../lib/3rdparty/quazip/quazip/quaziodevice.cpp" line="183"/>
+        <source>QIODevice::ReadWrite is not supported for QuaZIODevice</source>
         <translation type="unfinished"></translation>
     </message>
+</context>
+<context>
+    <name>QuaZipFile</name>
     <message>
-        <location filename="common/request_handler.cpp" line="135"/>
-        <source>Not found</source>
+        <location filename="../lib/3rdparty/quazip/quazip/quazipfile.cpp" line="251"/>
+        <source>ZIP/UNZIP API error %1</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
     <name>main</name>
     <message>
-        <location filename="main.cpp" line="71"/>
+        <location filename="main.cpp" line="70"/>
         <source>Specify YAML config. Default is: ./config.yml</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="main.cpp" line="72"/>
+        <location filename="main.cpp" line="71"/>
         <source>config</source>
         <translation type="unfinished"></translation>
     </message>

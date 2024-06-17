@@ -43,6 +43,16 @@ X509CertificatePtr X509Certificate::readDER(const QByteArray& data)
     return std::make_shared<X509Certificate>(x509);
 }
 
+bool X509Certificate::isPEMCert(const QByteArray& data)
+{
+    auto bio = bioFromData(data);
+    auto x509 = PEM_read_bio_X509(*bio, nullptr, nullptr, nullptr);
+    if (!x509)
+        return false;
+    X509_free(x509);
+    return true;
+}
+
 QByteArray X509Certificate::getBody() const
 {
     auto size = i2d_X509(cert, nullptr);
@@ -55,18 +65,12 @@ QByteArray X509Certificate::getBody() const
     return result;
 }
 
-X509CertificatePtr X509Certificate::readByName(const ConfigPtr& config, const QString& name)
-{
-    auto data = readPEMDataByName(config, name);
-    return readPEM(data, name);
-}
-
-QByteArray X509Certificate::readPEMDataByName(const ConfigPtr& config, const QString& name)
+nonstd::optional<QByteArray> X509Certificate::tryReadPEMDataByName(const ConfigPtr& config, const QString& name)
 {
     auto keyPath = QDir(QDir(config->keysDir).absoluteFilePath(name)).absoluteFilePath("cert.pem");
 
     if (!QFileInfo::exists(keyPath))
-        throw Core::NotFoundException(QString("<c3fc1c4c> Cannot find certificate for name: %1").arg(name));
+        return nonstd::nullopt;
 
     QFile f(keyPath);
     if (!f.open(QFile::ReadOnly))

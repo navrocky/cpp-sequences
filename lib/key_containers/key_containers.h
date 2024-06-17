@@ -1,0 +1,118 @@
+#pragma once
+
+#include <set>
+#include <vector>
+
+#include <QDateTime>
+#include <QString>
+#include <QStringList>
+#include <QVariant>
+
+#include <lib/auth/definitions.h>
+#include <lib/core/context.h>
+#include <lib/core/id_generator.h>
+#include <lib/core/optional.hpp>
+#include <lib/core/required_ptr.h>
+#include <lib/crypto/definitions.h>
+#include <lib/db/connection.h>
+
+#include "definitions.h"
+#include "users_info.h"
+
+namespace KeyContainers {
+
+struct KeyContainer {
+    Id id;
+    QString name;
+    QString alias;
+    Id userInfoId;
+    QDateTime createdAt;
+    QString group;
+    QVariant metadata;
+};
+
+bool operator==(const KeyContainer& k1, const KeyContainer& k2);
+
+struct KeyContainerFile {
+    Id id;
+    QString name;
+    Id keyContainerId;
+    QByteArray body;
+};
+
+bool operator==(const KeyContainerFile& kcf1, const KeyContainerFile& kcf2);
+
+struct KeyContainersFilter {
+    std::set<Id> ids;
+    QString idOrNameOrAlias;
+    QString name;
+    QString alias;
+    std::set<QString> groups;
+    QString ownerExternalId;
+};
+
+class KeyContainersRepository {
+public:
+    virtual ~KeyContainersRepository() { }
+    virtual std::vector<KeyContainer> findAll(
+        const DB::ROTransactionPtr& tx, const KeyContainersFilter& filter, const Paging& paging)
+        = 0;
+    virtual void save(const DB::RWTransactionPtr& tx, const KeyContainer& c) = 0;
+};
+
+class KeyContainerFilesRepository {
+public:
+    virtual ~KeyContainerFilesRepository() { }
+    virtual void save(const DB::RWTransactionPtr& tx, const KeyContainerFile& file) = 0;
+    virtual std::vector<KeyContainerFile> findByContainerId(const DB::ROTransactionPtr& tx, const Id& keyContainerId)
+        = 0;
+};
+
+struct NewKeyContainerFile {
+    QString name;
+    QByteArray body;
+};
+using NewKeyContainerFiles = std::vector<NewKeyContainerFile>;
+
+struct NewKeyContainer {
+    QString name;
+    QString alias;
+    QString group;
+    QVariant metadata;
+    NewKeyContainerFiles files;
+};
+
+class KeyContainerFilesValidator {
+public:
+    virtual ~KeyContainerFilesValidator();
+    virtual void validate(const ContextPtr& ctx, NewKeyContainerFiles& files) = 0;
+};
+
+class KeyContainersService {
+public:
+    struct Opts {
+        RequiredPtr<DB::Connection> dbConnection;
+        RequiredPtr<Core::IdGenerator> idGenerator;
+        RequiredPtr<KeyContainersRepository> repository;
+        RequiredPtr<KeyContainerFilesRepository> filesRepository;
+        RequiredPtr<UsersInfoRepository> usersInfoRepository;
+        RequiredPtr<Auth::PermissionsService> permissionsService;
+        RequiredPtr<KeyContainerFilesValidator> containerFilesValidator;
+    };
+
+    KeyContainersService(const Opts& opts);
+
+    std::vector<KeyContainer> findAll(const ContextPtr& ctx, const KeyContainersFilter& filter = KeyContainersFilter(),
+        const Paging& paging = Paging());
+    nonstd::optional<KeyContainer> findById(const ContextPtr& ctx, const Id& id);
+    Id upload(const ContextPtr& ctx, const NewKeyContainer& container);
+    void deleteById(const ContextPtr& ctx, const Id& id);
+
+private:
+    UserInfo findOrCreateUserInfo(const ContextPtr& ctx, const DB::RWTransactionPtr& tx);
+    void checkPermissionsForFind(const ContextPtr& ctx, KeyContainersFilter& filter);
+
+    Opts opts;
+};
+
+}

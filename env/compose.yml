@@ -1,0 +1,22 @@
+version: "3"
+services:
+  db:
+    image: postgres:15-alpine
+    ports:
+      - '5432:5432'
+    environment:
+      POSTGRES_DB: signer
+      POSTGRES_USER: signer
+      POSTGRES_PASSWORD: signer
+    volumes:
+      - db_data:/var/lib/postgresql/data
+  db-test:
+    image: postgres:15-alpine
+    ports:
+      - '25432:5432'
+    environment:
+      POSTGRES_DB: signer
+      POSTGRES_USER: signer
+      POSTGRES_PASSWORD: signer
+volumes:
+  db_data:

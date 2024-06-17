@@ -1,7 +1,5 @@
 #pragma once
 
-#include <memory>
-
 #include <QString>
 #include <QStringList>
 
@@ -17,7 +15,6 @@ public:
 
     QString keysDir;
 };
-using ConfigPtr = std::shared_ptr<const Config>;
 
 }
 }

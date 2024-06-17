@@ -22,7 +22,8 @@ Config::Config(const ConfigNode& config)
 
 const Key* Config::findKeyByName(const QString& name) const
 {
-    auto it = std::find_if(keys.begin(), keys.end(), [&name](const auto& c) { return c.alias == name || c.name == name; });
+    auto it
+        = std::find_if(keys.begin(), keys.end(), [&name](const auto& c) { return c.alias == name || c.name == name; });
     return it != keys.end() ? &*it : nullptr;
 }
 

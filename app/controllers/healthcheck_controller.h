@@ -1,11 +1,11 @@
 #pragma once
 
-#include <common/http_controller.h>
+#include <http/controller.h>
 
-class HealthcheckController : public HttpController {
+class HealthcheckController : public HTTP::Controller {
     Q_OBJECT
 public:
-    HealthcheckController(const RequestHandlerPtr& requestHandler, QObject* parent = nullptr);
+    HealthcheckController(const HTTP::RequestHandlerPtr& requestHandler, QObject* parent = nullptr);
 
 private:
     HttpPromise healthcheck(HttpDataPtr data);

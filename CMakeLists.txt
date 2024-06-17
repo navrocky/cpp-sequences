@@ -27,6 +27,7 @@ option(USE_CRYPTOPRO "Compile with CryptoPro CSP" FALSE)
 option(USE_OPENTELEMETRY "Compile with open telemetry" FALSE)
 option(USE_CURSES "Compile with Ncurses support" FALSE)
 option(USE_DEBUG_TOOLS "Compile with debug tools for integration testing" FALSE)
+option(USE_SQL_STORAGE "Compile with SQL storages support" FALSE)
 
 if(USE_OPENTELEMETRY)
     add_definitions(-DUSE_OPENTELEMETRY)
@@ -34,6 +35,10 @@ endif()
 
 if(USE_DEBUG_TOOLS)
     add_definitions(-DUSE_DEBUG_TOOLS)
+endif()
+
+if(USE_SQL_STORAGE)
+    add_definitions(-DUSE_SQL_STORAGE)
 endif()
 
 add_subdirectory(app)

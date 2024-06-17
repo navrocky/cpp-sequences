@@ -1,5 +1,6 @@
 #include "exception.h"
 
+#include "std_tools.h"
 #include <QGlobalStatic>
 #include <QRegularExpression>
 
@@ -13,6 +14,8 @@ const QString NotFound = "OBJECT_NOT_FOUND";
 const QString NotImplemented = "NOT_IMPLEMENTED";
 const QString Unauthorized = "UNAUTHORIZED";
 const QString Forbidden = "FORBIDDEN";
+const QString AlreadyExists = "ALREADY_EXISTS";
+const QString AuthorizationNeeded = "AUTHORIZATION_NEEDED";
 }
 
 namespace {
@@ -72,6 +75,22 @@ NotFoundException::NotFoundException(const QString& message)
 
 ArgumentRequiredException::ArgumentRequiredException(const QString& message)
     : Exception(StdError::ArgumentRequired, message)
+{
+}
+
+AlreadyExistsException::AlreadyExistsException(const QString& message)
+    : Exception(StdError::AlreadyExists, message)
+{
+}
+
+AuthorizationNeededException::AuthorizationNeededException(const QString& uid)
+    : Exception(StdError::AuthorizationNeeded, QString("%1 Authorization needed").arg(uid))
+{
+}
+
+ForbiddenException::ForbiddenException(const QString& uid, const std::set<QString>& requiredPermissions)
+    : Exception(StdError::Forbidden,
+          QString("%1 Insufficient permissions: %2").arg(uid, requiredPermissions >> joinToString(", ")))
 {
 }
 

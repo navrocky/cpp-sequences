@@ -1,10 +1,10 @@
 #pragma once
 
-#include <common/base_static_controller.h>
+#include <http/base_static_controller.h>
 
-class SwaggerController : public BaseStaticController {
+class SwaggerController : public HTTP::BaseStaticController {
 public:
-    SwaggerController(const RequestHandlerPtr& requestHandler);
+    SwaggerController(const HTTP::RequestHandlerPtr& requestHandler);
 
 private:
     QMap<QString, QString> createVars(const QString& baseUrl);

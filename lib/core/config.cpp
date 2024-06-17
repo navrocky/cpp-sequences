@@ -50,7 +50,8 @@ QVariant varSubst(const QVariant& v, const ConfigValueProvidersPtr& providers)
     return s;
 }
 
-QMap<QString, QVariant> mapKeysToLower(const QMap<QString, QVariant>& m) { 
+QMap<QString, QVariant> mapKeysToLower(const QMap<QString, QVariant>& m)
+{
     QMap<QString, QVariant> result;
     for (const auto& k : m.keys()) {
         result[k.toLower()] = m[k];

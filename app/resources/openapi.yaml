@@ -24,6 +24,8 @@ tags:
   - name: v1
     description: Устаревшее API работы с Signer (не рекомендуется к использованию в новых проектах)
   - name: v2
+    description: Устаревшее API
+  - name: v3
     description: Новое API работы с Signer
   - name: other
     description: Разное
@@ -600,6 +602,69 @@ paths:
       security:
         - BasicAuth: []
 
+  /v3/key_containers:
+    post:
+      tags:
+        - v3
+      security:
+        - BasicAuth: []
+      summary: Загрузка крипто-контейнера из файла
+      description: |
+            Запрос выполняется в формате `multipart/form-data`, одним из полей должно обязательно присутствовать поле 
+            `meta` в формате JSON. Это описатель создаваемого крипто-контейнера. 
+            
+            Дополнительно в запросе добавляются необходимые файлы крипто-контейнера. Поддерживаются форматы:
+             `PEM`, `DER`, `PKCS#12`, и формат контейнеров КриптоПРО. 
+             
+            Так же поддерживается загрузка ZIP архива с файлами.
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - name
+                - file
+              properties:
+                name:
+                  type: string
+                  description: Имя контейнера
+                  example: name
+                alias:
+                  type: string
+                  description: Дополнительное имя контейнера
+                  example: alias
+                group:
+                  type: string
+                  description: >
+                    Название группы, которой будет принадлежать контейнер. Если группа не указана, присваивается группа
+                    пользователя
+                  example: group
+                metadata:
+                  type: string
+                  description: Дополнительные метаданные, ассоциированные с контейнером
+                  example: |
+                    {
+                      "key": "value"
+                    }
+                file:
+                  type: array
+                  items:
+                    type: string
+                    format: binary
+            encoding:
+              meta:
+                contentType: application/json
+              file:
+                contentType: application/zip, application/x-pem-file, application/pkix-cert, application/x-pkcs12
+      responses:
+        '200':
+          description: Результат загрузки с ID нового контейнера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KeyContainerUploadResult'
+
   /healthcheck:
     get:
       tags:
@@ -757,6 +822,12 @@ components:
         signatureAlgOid:
           type: string
           description: Алгоритм подписи сертификата
+    KeyContainerUploadResult:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Идентификатор загруженного крипто-контейнера
     Error:
       type: object
       properties:

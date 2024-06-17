@@ -16,7 +16,7 @@ namespace {
 Q_LOGGING_CATEGORY(log, "ApiV1Controller")
 }
 
-ApiV1Controller::ApiV1Controller(const Crypto::ProviderPtr& provider, const RequestHandlerPtr& requestHandler,
+ApiV1Controller::ApiV1Controller(const Crypto::ProviderPtr& provider, const HTTP::RequestHandlerPtr& requestHandler,
     const XML::SignerPtr& xmlSigner, QObject* parent)
     : ApiController(requestHandler, parent)
     , provider(provider)
@@ -39,31 +39,11 @@ ApiV1Controller::ApiV1Controller(const Crypto::ProviderPtr& provider, const Requ
     addRoute(Method::Post, "^/xmldsig$", true, this, &ApiV1Controller::xmlDSig);
 }
 
-QString ApiV1Controller::requireStrParameter(const HttpDataPtr& data, const QString& name) const
-{
-    auto v = data->request->formFile(name);
-    if (!v.isEmpty()) {
-        if (v[v.length() - 1] == '\r')
-            v = v.chopped(1);
-        return v;
-    }
-    return requireParameter(data, name);
-}
-
-QByteArray ApiV1Controller::requireDataParameter(const HttpDataPtr& data, const QString& name) const
-{
-    auto f = data->request->formField(name);
-    if (f.file)
-        return f.file->readAll();
-    auto param = requireStrParameter(data, name);
-    return param.toUtf8();
-}
-
 template <typename T>
-HttpPromise sign(ApiV1Controller* handler, const Crypto::ProviderPtr& provider, const T& signer,
+HttpPromise sign(ApiV1Controller* handler, const ContextPtr& ctx, const Crypto::ProviderPtr& provider, const T& signer,
     const HttpDataPtr& data, const QString& type, Telemetry::Metrics::CounterPtr<uint64_t> counter)
 {
-    return handler->handleAsync([handler, data, provider, signer, type, counter]() {
+    return handler->handleAsync([ctx, handler, data, provider, signer, type, counter]() {
         auto certAlias = handler->requireStrParameter(data, "cert").trimmed();
         auto content = handler->requireDataParameter(data, "content");
 
@@ -76,9 +56,9 @@ HttpPromise sign(ApiV1Controller* handler, const Crypto::ProviderPtr& provider, 
                                              << ", data=" << content.size() << " bytes";
         }
 
-        auto signatureValue = signer->sign(data->requestId, content, certAlias);
+        auto signatureValue = signer->sign(ctx, content, certAlias);
 
-        auto certInfo = provider->getCertInfoFetcher()->get(data->requestId, certAlias);
+        auto certInfo = provider->getCertInfoFetcher()->get(ctx, certAlias);
 
         QJsonObject o;
         o["signature"] = QString(signatureValue.toBase64());
@@ -91,17 +71,20 @@ HttpPromise sign(ApiV1Controller* handler, const Crypto::ProviderPtr& provider, 
 
 HttpPromise ApiV1Controller::rawSign(HttpDataPtr data)
 {
-    return sign(this, provider, provider->getSigner(), data, "RAW", rawSignRequests);
+    auto ctx = getCtx(data);
+    return sign(this, ctx, provider, provider->getSigner(), data, "RAW", rawSignRequests);
 }
 
 HttpPromise ApiV1Controller::smimeSign(HttpDataPtr data)
 {
-    return sign(this, provider, provider->getCMSSigner(), data, "SMIME", smimeSignRequests);
+    auto ctx = getCtx(data);
+    return sign(this, ctx, provider, provider->getCMSSigner(), data, "SMIME", smimeSignRequests);
 }
 
 HttpPromise ApiV1Controller::rawSignVerify(HttpDataPtr data)
 {
     return handleAsync([this, data]() {
+        auto ctx = getCtx(data);
         auto certAlias = requireStrParameter(data, "cert").trimmed();
         auto signatureBase64 = requireStrParameter(data, "signature");
         auto signature = QByteArray::fromBase64(signatureBase64.toUtf8());
@@ -117,7 +100,7 @@ HttpPromise ApiV1Controller::rawSignVerify(HttpDataPtr data)
                 << ", signature=" << signatureBase64 << ", content=" << content.size() << " bytes";
         }
 
-        auto valid = provider->getSigner()->verify(data->requestId, content, signature, certAlias);
+        auto valid = provider->getSigner()->verify(ctx, content, signature, certAlias);
 
         QJsonObject o;
         o["valid"] = valid;
@@ -136,6 +119,7 @@ Crypto::Digest::Algorithm strToDigestAlg(const QString& s)
 HttpPromise ApiV1Controller::calcCertDigest(HttpDataPtr data)
 {
     return handleAsync([this, data]() {
+        auto ctx = getCtx(data);
         auto certAlias = requireStrParameter(data, "cert");
         auto algorithm = requireStrParameter(data, "algorithm");
 
@@ -150,8 +134,8 @@ HttpPromise ApiV1Controller::calcCertDigest(HttpDataPtr data)
                 << ", algorithm=" << algorithm;
         }
 
-        auto certBody = provider->getCertInfoFetcher()->get(data->requestId, certAlias).body;
-        auto digest = provider->getDigest()->calc(data->requestId, strToDigestAlg(algorithm), certBody);
+        auto certBody = provider->getCertInfoFetcher()->get(ctx, certAlias).body;
+        auto digest = provider->getDigest()->calc(ctx, strToDigestAlg(algorithm), certBody);
 
         QJsonObject o;
         o["digest"] = QString(digest.toBase64());
@@ -163,6 +147,7 @@ HttpPromise ApiV1Controller::calcCertDigest(HttpDataPtr data)
 HttpPromise ApiV1Controller::xmlDSig(HttpDataPtr data)
 {
     return handleAsync([this, data]() {
+        auto ctx = getCtx(data);
         auto content = requireDataParameter(data, "content");
         auto references = requireStrParameter(data, "references");
         auto target = requireStrParameter(data, "target");
@@ -173,7 +158,7 @@ HttpPromise ApiV1Controller::xmlDSig(HttpDataPtr data)
         });
 
         auto signedContent
-            = xmlSigner->sign(data->requestId, content, references, target, cert, XML::Signer::Algorithm::XMLDSigSmev);
+            = xmlSigner->sign(ctx, content, references, target, cert, XML::Signer::Algorithm::XMLDSigSmev);
 
         QJsonObject o;
         o["signed_content"] = QString::fromUtf8(signedContent);

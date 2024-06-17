@@ -3,7 +3,9 @@
 #include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
+#include <QHttpPart>
 #include <QNetworkReply>
+#include <QRegularExpression>
 
 #include <lib/3rdparty/catch/catch.hpp>
 
@@ -36,7 +38,7 @@ QByteArray readResource(const QString& name)
     return data;
 }
 
-static const QString baseUrl = "http://localhost:9000";
+const char* baseUrl = "http://localhost:9000";
 
 void runWithApp(const function<void()>& initBlock)
 {
@@ -45,16 +47,21 @@ void runWithApp(const function<void()>& initBlock)
     initBlock();
 }
 
-void waitForSignerIsUp(int timeout, QNetworkAccessManager& manager)
+void waitForSignerIsUp(std::shared_ptr<QProcess> proc, int timeout, QNetworkAccessManager& manager)
 {
     bool success = false;
     QElapsedTimer timer;
     timer.start();
     while (!success) {
+        if (proc->state() == QProcess::NotRunning) {
+            throw Core::InternalErrorException(
+                QString("<7e3e5106> Signer unexpectedly finished with with exit code: %1").arg(proc->exitCode()));
+        }
+
         if (timer.elapsed() > timeout)
             throw Core::InternalErrorException("<ae3b989a> Signer starting timeout");
 
-        QNetworkRequest request(QUrl(baseUrl + "/healthcheck"));
+        QNetworkRequest request(QUrl(QString("%1/healthcheck").arg(baseUrl)));
         auto reply = await(makePromise(manager.get(request)), timeout);
 
         auto status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
@@ -70,6 +77,18 @@ void waitForSignerIsUp(int timeout, QNetworkAccessManager& manager)
 
 SignerRunContextPtr runSigner(QNetworkAccessManager& manager, int shutdownTimeout, const QString& config)
 {
+    bool useExternal = false;
+    getEnv("SIGNER_USE_EXTERNAL", useExternal);
+
+    if (useExternal) {
+        return std::make_shared<SignerRunContext>(SignerRunContext {
+            .baseUrl = baseUrl,
+            .resultPromise = QPromise<ProcessResult>::resolve(ProcessResult {
+                .exitCode = 0,
+                .exitStatus = QProcess::NormalExit,
+            }),
+        });
+    }
     auto proc = make_shared<QProcess>();
     QString signerBinary = QString("%1/app/signer").arg(xstr(BUILD_DIR));
     getEnv("SIGNER_BINARY", signerBinary);
@@ -86,7 +105,7 @@ SignerRunContextPtr runSigner(QNetworkAccessManager& manager, int shutdownTimeou
 
     await(QtPromise::connect(proc.get(), &QProcess::started, &QProcess::errorOccurred));
     try {
-        waitForSignerIsUp(10000, manager);
+        waitForSignerIsUp(proc, 10000, manager);
     } catch (...) {
         qCritical() << "<11b8c9cb> stdout: " << proc->readAllStandardOutput();
         qCritical() << "<7c4d8c33> stderr: " << proc->readAllStandardError();
@@ -129,6 +148,11 @@ QNetworkReply* awaitAndCheckForSuccess(QNetworkReply* reply) { return checkForSu
 
 ProcessResult SignerRunContext::shutdown()
 {
+    if (!proc)
+        return {
+            .exitCode = 0,
+            .exitStatus = QProcess::NormalExit,
+        };
     proc->terminate();
     try {
         return await(resultPromise);
@@ -172,7 +196,7 @@ void setBasicAuth(QNetworkRequest& r, const QString& username, const QString& pa
     r.setRawHeader("Authorization", value.toUtf8());
 }
 
-void setDefaultBasicAuth(QNetworkRequest& r) { setBasicAuth(r, "signer", "123456"); }
+void setDefaultBasicAuth(QNetworkRequest& r) { setBasicAuth(r, "admin", "123456"); }
 
 void waitForTrue(const std::function<bool()>& block, int timeout)
 {
@@ -193,4 +217,29 @@ void copyFile(const QString& from, const QString& to)
         f.remove();
     if (!QFile::copy(from, to))
         throw Core::InternalErrorException(QString("<16f53baa> Copy failed from \"%1\" to \"%2\"").arg(from, to));
+}
+
+void addFormDataStringParameter(QHttpMultiPart* mp, const QString& name, const QString& value)
+{
+    QHttpPart part;
+    part.setHeader(QNetworkRequest::ContentDispositionHeader, QVariant(QString("form-data; name=\"%1\"").arg(name)));
+    part.setBody(value.toUtf8());
+    mp->append(part);
+}
+
+void addFormDataFileParameter(
+    QHttpMultiPart* mp, const QString& name, const QString& fileName, const QByteArray& content)
+{
+    QHttpPart part;
+    part.setHeader(QNetworkRequest::ContentTypeHeader, QVariant("application/octet-stream"));
+    part.setHeader(QNetworkRequest::ContentDispositionHeader,
+        QVariant(QString("form-data; name=\"%1\"; filename=\"%2\"").arg(name, fileName)));
+    part.setBody(content);
+    mp->append(part);
+}
+
+bool isValidId(const QString& id)
+{
+    static QRegularExpression rx("^[0-9a-f]{32}$");
+    return rx.match(id).hasMatch();
 }

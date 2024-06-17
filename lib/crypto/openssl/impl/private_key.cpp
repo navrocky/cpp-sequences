@@ -30,18 +30,28 @@ PrivateKeyPtr PrivateKey::readPEM(const QByteArray& data, const QString& name)
     return std::make_shared<PrivateKey>(pkey);
 }
 
-PrivateKeyPtr PrivateKey::readByName(const ConfigPtr& config, const QString& name)
+PrivateKeyPtr PrivateKey::tryReadByName(const ConfigPtr& config, const QString& name)
 {
     auto keyPath = QDir(QDir(config->keysDir).absoluteFilePath(name)).absoluteFilePath("key.pem");
 
     if (!QFileInfo::exists(keyPath))
-        throw Core::NotFoundException(QString("<bc538867> Cannot find private key for name: %1").arg(name));
+        return PrivateKeyPtr();
 
     QFile f(keyPath);
     if (!f.open(QFile::ReadOnly))
         throw Core::InternalErrorException(QString("<e1f82fcf> Cannot read private key: %1").arg(keyPath));
 
     return readPEM(f.readAll(), name);
+}
+
+bool PrivateKey::isPEMKey(const QByteArray& data)
+{
+    auto bio = bioFromData(data);
+    auto pkey = PEM_read_bio_PrivateKey(*bio, nullptr, nullptr, nullptr);
+    if (!pkey)
+        return false;
+    EVP_PKEY_free(pkey);
+    return true;
 }
 
 }

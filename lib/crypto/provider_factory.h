@@ -2,9 +2,7 @@
 
 #include <unordered_map>
 
-#include <lib/core/config.h>
-
-#include "definitions.h"
+#include "provider.h"
 
 namespace Crypto {
 
@@ -14,13 +12,13 @@ public:
     void reg()
     {
         std::string name = T::name().toStdString();
-        providers[name] = [](const Core::ConfigNode& config) { return std::make_shared<const T>(config); };
+        providers[name] = [](const ProviderOpts& opts) { return std::make_shared<const T>(opts); };
     }
 
-    ProviderPtr build(const QString& name, const Core::ConfigNode& config) const;
+    ProviderPtr build(const QString& name, const ProviderOpts& opts) const;
 
 private:
-    std::unordered_map<std::string, std::function<ProviderPtr(const Core::ConfigNode&)>> providers;
+    std::unordered_map<std::string, std::function<ProviderPtr(const ProviderOpts&)>> providers;
 };
 
 }

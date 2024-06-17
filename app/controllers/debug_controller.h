@@ -1,11 +1,11 @@
 #pragma once
 
-#include <common/api_controller.h>
+#include <http/api_controller.h>
 
-class DebugController : public ApiController {
+class DebugController : public HTTP::ApiController {
     Q_OBJECT
 public:
-    DebugController(const RequestHandlerPtr& requestHandler, QObject* parent = nullptr);
+    DebugController(const HTTP::RequestHandlerPtr& requestHandler, QObject* parent = nullptr);
 
 private:
     HttpPromise longRequest(HttpDataPtr data);

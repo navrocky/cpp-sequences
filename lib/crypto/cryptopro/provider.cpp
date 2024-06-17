@@ -1,5 +1,7 @@
 #include "provider.h"
 
+#include <lib/core/exception.h>
+
 #include "impl/cert_info_fetcher.h"
 #include "impl/cms_signer.h"
 #include "impl/config.h"
@@ -17,6 +19,8 @@ Provider::Provider(const Core::ConfigNode& config)
     cmsSigner = std::make_shared<Impl::CMSSigner>(parsedConf);
     certInfoFetcher = std::make_shared<Impl::CertInfoFetcher>(parsedConf);
 }
+
+KeyContainersPtr Provider::getKeyContainers() const { throw Core::TODOException("<b2dbc983>"); }
 
 }
 }

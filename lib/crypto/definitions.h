@@ -24,4 +24,10 @@ using CMSSignerPtr = std::shared_ptr<const CMSSigner>;
 class CertInfoFetcher;
 using CertInfoFetcherPtr = std::shared_ptr<const CertInfoFetcher>;
 
+class KeyContainers;
+using KeyContainersPtr = std::shared_ptr<const KeyContainers>;
+
+class KeyContainerProvider;
+using KeyContainerProviderPtr = std::shared_ptr<const KeyContainerProvider>;
+
 }

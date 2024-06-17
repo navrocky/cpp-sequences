@@ -119,6 +119,13 @@ QNetworkReply* awaitAndCheckForSuccess(QNetworkReply* reply);
 void setBasicAuth(QNetworkRequest& r, const QString& username, const QString& password);
 void setDefaultBasicAuth(QNetworkRequest& r);
 
+void addFormDataStringParameter(QHttpMultiPart* mp, const QString& name, const QString& value);
+
+void addFormDataFileParameter(
+    QHttpMultiPart* mp, const QString& name, const QString& fileName, const QByteArray& content);
+
 void waitForTrue(const std::function<bool()>& block, int timeout = 10000);
 
 void copyFile(const QString& from, const QString& to);
+
+bool isValidId(const QString& id);

@@ -4,16 +4,13 @@
 #include <lib/telemetry/core/metrics/definitions.h>
 #include <lib/xml/definitions.h>
 
-#include <common/api_controller.h>
+#include <http/api_controller.h>
 
-class ApiV1Controller : public ApiController {
+class ApiV1Controller : public HTTP::ApiController {
     Q_OBJECT
 public:
-    ApiV1Controller(const Crypto::ProviderPtr& provider, const RequestHandlerPtr& requestHandler,
+    ApiV1Controller(const Crypto::ProviderPtr& provider, const HTTP::RequestHandlerPtr& requestHandler,
         const XML::SignerPtr& xmlSigner, QObject* parent = nullptr);
-
-    QString requireStrParameter(const HttpDataPtr& data, const QString& name) const;
-    QByteArray requireDataParameter(const HttpDataPtr& data, const QString& name) const;
 
 private:
     HttpPromise rawSign(HttpDataPtr data);

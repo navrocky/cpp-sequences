@@ -1,6 +1,8 @@
 set(TARGET signer-test)
 
-find_package(Qt5 REQUIRED COMPONENTS Core)
+set(QT5_COMPONENTS Core)
+
+set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Werror=suggest-override")
 
 add_definitions(-DRESOURCES_DIR=${CMAKE_CURRENT_SOURCE_DIR}/resources -DBUILD_DIR=${CMAKE_BINARY_DIR})
 
@@ -8,15 +10,43 @@ set(SOURCES
     main.cpp
     tools.h
     tools.cpp
+    mocks/test_module.h
+    mocks/test_module.cpp
+    mocks/mocked_roles_repository.h
+    mocks/mocked_roles_repository.cpp
+    mocks/mocked_crypto.h
+    mocks/mocked_crypto.cpp
+    mocks/mocked_entities.h
+    mocks/mocked_entities.cpp
+    mocks/mocked_key_container_files_validator.h
+    mocks/mocked_key_container_files_validator.cpp
     tests/xml_test.cpp
     tests/xml_transform_test.cpp
     tests/config_test.cpp
     tests/xml_sign_test.cpp
+    tests/key_containers_test.cpp
+    tests/tools_test.cpp
+    tests/sql_builder_test.cpp
+    tests/sql_users_info_repo_test.cpp
+    tests/sql_key_containers_repo_test.cpp
+    tests/sql_key_container_files_repo_test.cpp
+    tests/crypto_test.cpp
 )
 
 set(DEPS
+    Qt5::Core
     signer-xml
+    signer-db-mem
+    signer-key-containers
 )
+
+if(USE_SQL_STORAGE)
+    set(SOURCES ${SOURCES}
+        tests/db_test.cpp
+    )
+    set(DEPS ${DEPS} Qt5::Sql)
+    set(QT5_COMPONENTS ${QT5_COMPONENTS} Sql)
+endif()
 
 if(USE_OPENSSL)
     set(SOURCES ${SOURCES} tests/openssl_test.cpp)
@@ -34,5 +64,12 @@ if(USE_OPENSSL AND USE_CRYPTOPRO)
     set(SOURCES ${SOURCES} tests/cross_test.cpp)
 endif()
 
+if(USE_SQL_STORAGE)
+    set(DEPS ${DEPS}
+        signer-db-sql
+    )
+endif()
+
+find_package(Qt5 REQUIRED COMPONENTS ${QT5_COMPONENTS})
 add_executable(${TARGET} ${SOURCES})
-target_link_libraries(${TARGET} Qt5::Core ${DEPS})
+target_link_libraries(${TARGET} ${DEPS})

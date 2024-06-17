@@ -1,7 +1,5 @@
 set(TARGET signer)
 
-#set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Werror=suggest-override")
-
 # strip binary when release
 set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} -s")
 
@@ -30,21 +28,30 @@ set(SOURCES
     common/system_signal_handler.cpp
     common/graceful_shutdown.h
     common/graceful_shutdown.cpp
-    common/request_handler.h
-    common/request_handler.cpp
-    common/http_controller.h
-    common/http_controller.cpp
-    common/api_controller.h
-    common/api_controller.cpp
-    common/base_static_controller.h
-    common/base_static_controller.cpp
+    common/crypto_key_container_adapter.h
+    common/crypto_key_container_adapter.cpp
+    http/definitions.h
+    http/request_handler.h
+    http/request_handler.cpp
+    http/controller.h
+    http/controller.cpp
+    http/api_controller.h
+    http/api_controller.cpp
+    http/base_static_controller.h
+    http/base_static_controller.cpp
+    http/middleware.h
+    http/middleware.cpp
+    http/server.h
+    http/server.cpp
+    http/tools.h
+    http/tools.cpp
     configuration/app.h
     configuration/app.cpp
     configuration/logger.cpp
     configuration/telemetry.h
     configuration/telemetry.cpp
-    configuration/http_server.h
-    configuration/http_server.cpp
+    configuration/storages.h
+    configuration/storages.cpp
     controllers/main_page_controller.h
     controllers/main_page_controller.cpp
     controllers/api_v1_controller.h
@@ -57,6 +64,12 @@ set(SOURCES
     controllers/swagger_controller.cpp
     controllers/static_controller.h
     controllers/static_controller.cpp
+    controllers/api_v3/key_containers_controller.h
+    controllers/api_v3/key_containers_controller.cpp
+    auth/basic_auth_middleware.h
+    auth/basic_auth_middleware.cpp
+    auth/check_protected_middleware.h
+    auth/check_protected_middleware.cpp
 )
 
 set(DEPS
@@ -65,6 +78,10 @@ set(DEPS
     http-server
     telemetry-core
     signer-logger
+    signer-auth
+
+    signer-db-mem
+    signer-key-containers
 )
 
 if(USE_OPENSSL)
@@ -90,17 +107,18 @@ if(USE_DEBUG_TOOLS)
     )
 endif()
 
+if(USE_SQL_STORAGE)
+    set(DEPS ${DEPS} signer-db-sql)
+endif()
+
 qt5_add_resources(RESOURCES resources/static.qrc)
 
 set_source_files_properties(resources/static.qrc PROPERTIES QT_SKIP_QUICKCOMPILER 1)
 
-#find_package(Qt5QuickCompiler)
-#qtquick_compiler_skip_resources(resources/static.qrc)
-
 add_executable(${TARGET}
     ${SOURCES}
     ${RESOURCES}
-    ${TS_FILES}
+    ${TS_FILES}   
 )
 target_link_libraries(${TARGET} Qt5::Core Qt5::Concurrent ${DEPS})
 

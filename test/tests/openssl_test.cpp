@@ -4,12 +4,15 @@
 #include <test/tools.h>
 
 #include <lib/core/config.h>
+#include <lib/core/context.h>
 #include <lib/core/exception.h>
 #include <lib/crypto/cert_info_fetcher.h>
 #include <lib/crypto/cms_signer.h>
 #include <lib/crypto/digest.h>
 #include <lib/crypto/openssl/provider.h>
 #include <lib/crypto/signer.h>
+
+#include "../mocks/mocked_crypto.h"
 
 using namespace std;
 using namespace Catch;
@@ -21,37 +24,45 @@ static const QString KEY_ALIAS_GOST_256 = "test_gost12_256";
 static const QString KEY_ALIAS_GOST_512 = "test_gost12_512";
 
 namespace {
-Core::ConfigNode createConfig()
+Crypto::ProviderOpts createProviderOpts()
 {
     QMap<QString, QVariant> config;
     config["keysDir"] = getResourceFilePath("keys");
-    return Core::ConfigNode(config, QStringList() << "openssl");
+
+    Crypto::ProviderOpts opts = {
+        .config = Core::ConfigNode(config, QStringList() << "openssl"),
+        .keyContainerProvider = std::make_shared<MockedKeyContainerProvider>(),
+    };
+
+    return opts;
 }
+
+static auto ctx = std::make_shared<Context>();
 }
 
 TEST_CASE("OpenSSL: Calc hash", "[openssl]")
 {
-    auto config = createConfig();
+    auto opts = createProviderOpts();
     auto data = readResource("smev3_data.xml");
-    auto digest = Crypto::OpenSSL::Provider(config).getDigest();
+    auto digest = Crypto::OpenSSL::Provider(opts).getDigest();
 
     SECTION("GOST 3411-2012-256")
     {
-        auto hash = digest->calc(requestId, Crypto::Digest::Algorithm::GOST_3411_2012_256, data);
+        auto hash = digest->calc(ctx, Crypto::Digest::Algorithm::GOST_3411_2012_256, data);
         REQUIRE(hash.size() == 32);
     }
 
     SECTION("GOST 3411-2012-512")
     {
-        auto hash = digest->calc(requestId, Crypto::Digest::Algorithm::GOST_3411_2012_512, data);
+        auto hash = digest->calc(ctx, Crypto::Digest::Algorithm::GOST_3411_2012_512, data);
         REQUIRE(hash.size() == 64);
     }
 }
 
 TEST_CASE("OpenSSL: Sign RAW", "[openssl]")
 {
-    auto config = createConfig();
-    auto signer = Crypto::OpenSSL::Provider(config).getSigner();
+    auto opts = createProviderOpts();
+    auto signer = Crypto::OpenSSL::Provider(opts).getSigner();
     auto data = readResource("smev3_data.xml");
 
     auto test = [&](const char* sectionName, int signatureSize, const QString& keyAlias) {
@@ -59,14 +70,14 @@ TEST_CASE("OpenSSL: Sign RAW", "[openssl]")
         {
             SECTION("Sign data with private key alias test")
             {
-                auto signature = signer->sign(requestId, data, keyAlias);
+                auto signature = signer->sign(ctx, data, keyAlias);
                 REQUIRE(signature.size() == signatureSize);
             }
 
             SECTION("Verify signature")
             {
-                auto signature = signer->sign(requestId, data, keyAlias);
-                bool result = signer->verify(requestId, data, signature, keyAlias);
+                auto signature = signer->sign(ctx, data, keyAlias);
+                bool result = signer->verify(ctx, data, signature, keyAlias);
                 REQUIRE(result);
             }
         }
@@ -80,8 +91,8 @@ TEST_CASE("OpenSSL: Sign RAW", "[openssl]")
 
 TEST_CASE("OpenSSL: Sign CMS", "[openssl]")
 {
-    auto config = createConfig();
-    auto signer = Crypto::OpenSSL::Provider(config).getCMSSigner();
+    auto opts = createProviderOpts();
+    auto signer = Crypto::OpenSSL::Provider(opts).getCMSSigner();
     auto data = readResource("smev3_data.xml");
 
     auto test = [&](const char* sectionName, int signatureSize, const QString& keyAlias) {
@@ -89,14 +100,14 @@ TEST_CASE("OpenSSL: Sign CMS", "[openssl]")
         {
             SECTION("Sign data with private key alias test")
             {
-                auto signature = signer->sign(requestId, data, keyAlias);
+                auto signature = signer->sign(ctx, data, keyAlias);
                 REQUIRE(signature.size() == signatureSize);
             }
 
             SECTION("Verify signature")
             {
-                auto signature = signer->sign(requestId, data, keyAlias);
-                bool result = signer->verify(requestId, data, signature, keyAlias);
+                auto signature = signer->sign(ctx, data, keyAlias);
+                bool result = signer->verify(ctx, data, signature, keyAlias);
                 REQUIRE(result);
             }
         }
@@ -110,9 +121,9 @@ TEST_CASE("OpenSSL: Sign CMS", "[openssl]")
 
 TEST_CASE("OpenSSL: Get certificate info", "[openssl]")
 {
-    auto config = createConfig();
-    auto infoFetcher = Crypto::OpenSSL::Provider(config).getCertInfoFetcher();
-    auto certInfo = infoFetcher->get(requestId, KEY_ALIAS_GOST_256);
+    auto opts = createProviderOpts();
+    auto infoFetcher = Crypto::OpenSSL::Provider(opts).getCertInfoFetcher();
+    auto certInfo = infoFetcher->get(ctx, KEY_ALIAS_GOST_256);
     REQUIRE(certInfo.body.size() == 493);
     REQUIRE(certInfo.signatureAlgOid == "1.2.643.7.1.1.3.2");
     REQUIRE(certInfo.subject == "AU, Some-State, Internet Widgits Pty Ltd");

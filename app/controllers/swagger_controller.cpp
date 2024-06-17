@@ -7,7 +7,7 @@
 #include <lib/core/exception.h>
 #include <lib/core/yaml_tools.h>
 
-SwaggerController::SwaggerController(const RequestHandlerPtr& requestHandler)
+SwaggerController::SwaggerController(const HTTP::RequestHandlerPtr& requestHandler)
     : BaseStaticController("/static", requestHandler)
 {
     addRoute(Method::Get, "^/swagger/openapi.json$", false, this, &SwaggerController::handleOpenApi);

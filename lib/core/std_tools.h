@@ -1,0 +1,161 @@
+#pragma once
+
+#include <algorithm>
+#include <memory>
+#include <set>
+#include <tuple>
+
+#include <QString>
+#include <QStringList>
+
+#include "exception.h"
+#include "optional.hpp"
+
+///////////////////////////////////////////////////////////////////////////////
+// Set intersection: set1 & set2, set1 &= set2
+
+template <class T>
+std::set<T> operator&(const std::set<T>& s1, const std::set<T>& s2)
+{
+    std::set<T> s;
+    std::set_intersection(s1.begin(), s1.end(), s2.begin(), s2.end(), std::inserter(s, s.begin()));
+    return s;
+}
+
+template <class T>
+void operator&=(std::set<T>& s1, const std::set<T>& s2)
+{
+    s1 = s1 & s2;
+}
+
+///////////////////////////////////////////////////////////////////////////////
+// iterable >> joinToString(", ")
+
+struct JoinToStringMarker {
+    QString separator;
+};
+
+inline JoinToStringMarker joinToString(const QString& separator = "")
+{
+    return JoinToStringMarker { .separator = separator };
+}
+
+template <typename T>
+inline QString operator>>(const T& iterable, const JoinToStringMarker& marker)
+{
+    QStringList sl;
+    for (const auto& v : iterable) {
+        sl << v;
+    }
+    return sl.join(marker.separator);
+}
+
+///////////////////////////////////////////////////////////////////////////////
+// set >> contains("a", "b")
+
+template <typename... T>
+struct SetContainsMarker {
+    std::tuple<T...> values;
+};
+
+template <typename... T>
+inline SetContainsMarker<T...> contains(const T&... values)
+{
+    return { .values = std::make_tuple(values...) };
+}
+
+template <std::size_t I = 0, typename FuncT, typename... Tp>
+inline typename std::enable_if<I == sizeof...(Tp), void>::type tuple_for_each(const std::tuple<Tp...>&, FuncT)
+{
+}
+
+template <std::size_t I = 0, typename FuncT, typename... Tp>
+    inline typename std::enable_if < I<sizeof...(Tp), void>::type tuple_for_each(const std::tuple<Tp...>& t, FuncT f)
+{
+    f(std::get<I>(t));
+    tuple_for_each<I + 1, FuncT, Tp...>(t, f);
+}
+
+template <typename T, typename... Args>
+inline bool operator>>(const std::set<T>& s, const SetContainsMarker<Args...>& marker)
+{
+    auto result = false;
+    tuple_for_each(marker.values, [&](const auto& v) { result |= s.find(v) != s.end(); });
+    return result;
+}
+
+///////////////////////////////////////////////////////////////////////////////
+// vector >> firstOrNull()
+
+struct FirstOrNullMarker { };
+
+inline FirstOrNullMarker firstOrNull() { return {}; }
+
+template <typename T>
+inline nonstd::optional<T> operator>>(const std::vector<T>& s, const FirstOrNullMarker& marker)
+{
+    return !s.empty() ? nonstd::optional<T>(s[0]) : nonstd::nullopt;
+}
+
+///////////////////////////////////////////////////////////////////////////////
+// iterable >> map([](const auto& v) { return v+1; })
+
+template <typename Func>
+struct IterableMapToVectorMarker {
+    Func transformFunction;
+};
+
+template <typename Func>
+inline IterableMapToVectorMarker<Func> mapToVector(const Func& transformFunction)
+{
+    return { transformFunction };
+}
+
+template <typename Iterable, typename Func,
+    typename V = typename std::result_of<Func(typename Iterable::value_type)>::type>
+inline std::vector<V> operator>>(const Iterable& iterable, const IterableMapToVectorMarker<Func>& marker)
+{
+    std::vector<V> result;
+    for (const auto& v : iterable) {
+        result.push_back(marker.transformFunction(v));
+    }
+    return result;
+}
+
+///////////////////////////////////////////////////////////////////////////////
+// iterable >> toSet()
+
+struct IterableToSetMarker { };
+
+inline IterableToSetMarker toSet() { return {}; }
+
+template <typename Iterable, typename T = typename Iterable::value_type>
+inline std::set<T> operator>>(const Iterable& iterable, const IterableToSetMarker& marker)
+{
+    std::set<T> result;
+    for (const auto& v : iterable) {
+        result.insert(v);
+    }
+    return result;
+}
+
+///////////////////////////////////////////////////////////////////////////////
+// vector += vector
+template <typename DstIterable, typename SrcIterable/*,
+    typename std::enable_if<std::is_member_function_pointer<decltype(&DstIterable::insert)>::value, bool> = false*/>
+void operator+=(DstIterable& dst, const SrcIterable& src)
+{
+    dst.insert(dst.end(), src.begin(), src.end());
+}
+
+///////////////////////////////////////////////////////////////////////////////
+// REQUIRE_PTR(dbConnectionPtr)
+
+template <typename T>
+void checkRequiredPtr(const char* name, const std::shared_ptr<T>& ptr)
+{
+    if (!ptr)
+        throw Core::ArgumentRequiredException(QString("<a6d76f8f> Require parameter: %1").arg(name));
+}
+
+#define REQUIRE_PTR(x) checkRequiredPtr(#x, x)

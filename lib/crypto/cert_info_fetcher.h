@@ -3,6 +3,8 @@
 #include <QDateTime>
 #include <QString>
 
+#include <lib/core/definitions.h>
+
 namespace Crypto {
 
 /// Различная информация о сертификате
@@ -21,7 +23,7 @@ public:
     };
 
     /// @brief Получить информацию о сертификате
-    virtual Info get(const QString& requestId, const QString& certAlias) const = 0;
+    virtual Info get(const ContextPtr& ctx, const QString& certAlias) const = 0;
 };
 
 }

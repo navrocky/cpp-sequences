@@ -34,7 +34,7 @@ public:
             return v;
         else
             throw Core::Exception(
-                Core::StdError::ArgumentRequired, QString("<7feaabb9> Option required: %1").arg(path));
+                Core::StdError::ArgumentRequired, QString("<7feaabb9> Option required: %1").arg(getFullPath(path)));
     }
 
     template <typename T>
@@ -48,6 +48,7 @@ public:
     }
 
 protected:
+    QString getFullPath(const QString& path) const;
     bool getVariant(const QString& path, QVariant& outValue) const;
 
 private:

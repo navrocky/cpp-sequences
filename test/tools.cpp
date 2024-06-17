@@ -4,6 +4,9 @@
 
 #include <lib/core/exception.h>
 #include <lib/core/finalize.h>
+#include <lib/db/sql/connection.h>
+#include <lib/db/sql/migration_executor.h>
+#include <lib/db/sql/migrations.h>
 
 #define xstr(s) str(s)
 #define str(s) #s
@@ -29,4 +32,24 @@ void writeFile(const QString& name, const QByteArray& data)
         throw Core::InternalErrorException(QString("<8a25d327> Cannot open file for write: %1").arg(name));
     if (f.write(data) != data.size())
         throw Core::InternalErrorException("<0e693ce0> Cannot write data");
+}
+
+DB::ConnectionPtr createTestSqlConnection()
+{
+    DB::ConnectionPtr connection = std::make_shared<DB::Sql::Connection>(DB::Sql::Connection::Opts {
+        .driver = "QPSQL",
+        .hostName = "localhost",
+        .port = 25432,
+        .databaseName = "signer",
+        .userName = "signer",
+        .password = "signer",
+    });
+
+    DB::runWithROTransaction(connection, [](auto tx) {
+        DB::Sql::MigrationExecutor executor(DB::Sql::Connection::getSqlDatabase(tx));
+        executor.clearDb();
+        executor.applyMigrations(DB::Sql::getMigrations());
+    });
+
+    return connection;
 }

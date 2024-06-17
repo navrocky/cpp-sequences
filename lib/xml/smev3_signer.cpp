@@ -113,7 +113,7 @@ Element buildSignedInfoElement(
     return signedInfoEL;
 }
 
-Element buildKeyInfoElement(const QString& requestId, const Document& doc,
+Element buildKeyInfoElement(const ContextPtr& ctx, const Document& doc,
     const Crypto::CertInfoFetcher::Info& certInfo, const QString& certAlias)
 {
     Element keyInfoEL = doc.createElement("ds:KeyInfo");
@@ -128,7 +128,7 @@ Element buildKeyInfoElement(const QString& requestId, const Document& doc,
     return keyInfoEL;
 }
 
-Element buildXmlDSig(const QString& requestId, const Document& doc, const String& references, const String& digestValue,
+Element buildXmlDSig(const ContextPtr& ctx, const Document& doc, const String& references, const String& digestValue,
     const SignatureAlgAssociations& sigAlgAssoc, const Crypto::SignerPtr& signer,
     const Crypto::CertInfoFetcher::Info& certInfo, const QString& certAlias)
 {
@@ -140,7 +140,7 @@ Element buildXmlDSig(const QString& requestId, const Document& doc, const String
     auto tmpDoc = Document::create();
     tmpDoc.setRootElement(signedInfoEL.clone());
     auto signatureData = transforms.transform(tmpDoc.getRootElement());
-    auto signatureValue = signer->sign(requestId, signatureData, certAlias).toBase64();
+    auto signatureValue = signer->sign(ctx, signatureData, certAlias).toBase64();
 
     Element signatureValueEL = doc.createElement("ds:SignatureValue");
     signatureValueEL.appendChild(doc.createTextNode(signatureValue));
@@ -148,7 +148,7 @@ Element buildXmlDSig(const QString& requestId, const Document& doc, const String
     Element sigEL = doc.createElementNS(XML_DSIG_NS, "ds:Signature");
     sigEL.appendChild(std::move(signedInfoEL));
     sigEL.appendChild(std::move(signatureValueEL));
-    sigEL.appendChild(buildKeyInfoElement(requestId, doc, certInfo, certAlias));
+    sigEL.appendChild(buildKeyInfoElement(ctx, doc, certInfo, certAlias));
     return sigEL;
 }
 
@@ -159,8 +159,12 @@ Smev3Signer::Smev3Signer(const Crypto::ProviderPtr& provider)
 {
 }
 
-QByteArray Smev3Signer::sign(const QString& requestId, const QByteArray& xml, const QString& references,
-    const QString& target, const QString& cert, Algorithm algorithm)
+QByteArray Smev3Signer::sign(const ContextPtr& ctx,
+                             const QByteArray& xml,
+                             const QString& references,
+                             const QString& target,
+                             const QString& cert,
+                             Algorithm algorithm)
 {
     if (algorithm != Algorithm::XMLDSigSmev)
         throw Core::TODOException("<1196f7b4> Signing modes other than Smev is not supported");
@@ -176,25 +180,25 @@ QByteArray Smev3Signer::sign(const QString& requestId, const QByteArray& xml, co
     transforms.add<Smev3Transform>();
     auto toSign = transforms.transform(elem);
 
-    const auto& certInfo = provider->getCertInfoFetcher()->get(requestId, cert);
+    const auto& certInfo = provider->getCertInfoFetcher()->get(ctx, cert);
     auto sigAlgOid = certInfo.signatureAlgOid;
 
     const auto& sigAlgAssoc = getSignatureAlgAssociation(sigAlgOid);
 
-    auto digestValue = provider->getDigest()->calc(requestId, sigAlgAssoc.hashAlg, toSign).toBase64();
+    auto digestValue = provider->getDigest()->calc(ctx, sigAlgAssoc.hashAlg, toSign).toBase64();
 
     auto targetElems = XPath(doc).evaluate(target).asNodeSet();
     if (targetElems.empty())
         throw Core::IllegalArgumentException(QString("<f6759c6b> Cannot find any nodes by XPath: %1").arg(target));
     for (auto& targetEL : targetElems) {
-        targetEL.appendChild(
-            buildXmlDSig(requestId, doc, references, digestValue, sigAlgAssoc, provider->getSigner(), certInfo, cert));
+        targetEL.appendChild(buildXmlDSig(
+            ctx, doc, references, digestValue, sigAlgAssoc, provider->getSigner(), certInfo, cert));
     }
 
     return doc.toByteArray();
 }
 
-void verifyDigestOfReference(const QString& requestId, const Crypto::ProviderPtr& provider, const Document& doc,
+void verifyDigestOfReference(const ContextPtr& ctx, const Crypto::ProviderPtr& provider, const Document& doc,
     XPath& xpath, const Element& signedInfoNode)
 {
     xpath.setContextNode(signedInfoNode);
@@ -228,13 +232,13 @@ void verifyDigestOfReference(const QString& requestId, const Crypto::ProviderPtr
 
     auto sigAlgAssoc = getSignatureAlgAssociationByDigestAlgUrn(digestAlg);
     auto calculatedDigestValue
-        = String(provider->getDigest()->calc(requestId, sigAlgAssoc.hashAlg, transformed).toBase64());
+        = String(provider->getDigest()->calc(ctx, sigAlgAssoc.hashAlg, transformed).toBase64());
     if (originalDigestValue != calculatedDigestValue)
         throw Core::IllegalArgumentException("<90bbe83a> Digest is not valid");
 }
 
 void verifySignature(
-    const QString& requestId, const Crypto::ProviderPtr& provider, XPath& xpath, const Element& signatureNode)
+    const ContextPtr& ctx, const Crypto::ProviderPtr& provider, XPath& xpath, const Element& signatureNode)
 {
     xpath.setContextNode(signatureNode);
 
@@ -255,11 +259,11 @@ void verifySignature(
     transforms.add<RemoveFormattingTransform>();
 
     auto signatureData = transforms.transform(signedInfoNode);
-    if (!provider->getSigner()->verify(requestId, signatureData, signatureValue, x509Cert))
+    if (!provider->getSigner()->verify(ctx, signatureData, signatureValue, x509Cert))
         throw Core::IllegalArgumentException("<2827be68> Signature is not valid");
 }
 
-bool Smev3Signer::verify(const QString& requestId, const QByteArray& xml)
+bool Smev3Signer::verify(const ContextPtr& ctx, const QByteArray& xml)
 {
     auto doc = Document::readFromByteArray(xml);
     XPath xpath(doc);
@@ -270,9 +274,9 @@ bool Smev3Signer::verify(const QString& requestId, const QByteArray& xml)
     for (const auto& signatureNode : signatureNodes) {
         xpath.setContextNode(signatureNode);
         auto signedInfoNode = xpath.evaluate("ds:SignedInfo").asSingleNode();
-        verifyDigestOfReference(requestId, provider, doc, xpath, signedInfoNode);
+        verifyDigestOfReference(ctx, provider, doc, xpath, signedInfoNode);
 
-        verifySignature(requestId, provider, xpath, signatureNode);
+        verifySignature(ctx, provider, xpath, signatureNode);
     }
 
     return true;

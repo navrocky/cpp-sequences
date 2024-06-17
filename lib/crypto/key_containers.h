@@ -1,0 +1,47 @@
+#pragma once
+
+#include <vector>
+
+#include <QString>
+
+#include <lib/core/definitions.h>
+#include <lib/core/optional.hpp>
+
+namespace Crypto {
+
+/// Ключевой контейнер с файлами. Формат и набор файлов зависит от провайдера
+struct KeyContainer {
+    struct File {
+        QString name;
+        QByteArray body;
+    };
+
+    QString name;
+    std::vector<File> files;
+};
+
+using KeyContainerFiles = std::vector<KeyContainer::File>;
+
+/// Поставщик ключевых контейнеров по запросу крипто провайдера
+/// Крипто провайдер в случае, если у него не нашлось запрашиваемого крипто контейнера обращается к этому поставщику
+/// для получения контейнера и последующего его импорта.
+class KeyContainerProvider {
+public:
+    virtual ~KeyContainerProvider() { }
+
+    /// Возвращает информацию о ключевом контейнере по запросу
+    /// @param nameOrAliasOrId имя, алиас или идентификатор ключевого контейнера
+    virtual nonstd::optional<KeyContainer> provide(const ContextPtr& ctx, const QString& nameOrAliasOrId) const = 0;
+};
+
+class KeyContainers {
+public:
+    virtual ~KeyContainers() { }
+
+    /// Валидация файлов ключевого контейнера. Проверяется формат, возможность загрузить.
+    /// Не проверяются даты начала и окончания действия. Формат файлов может быть разный в зависимости от провайдера
+    /// Валидация может сконвертировать файлы в удобный для хранения формат
+    virtual void validateFiles(const ContextPtr& ctx, KeyContainerFiles& files) const = 0;
+};
+
+}

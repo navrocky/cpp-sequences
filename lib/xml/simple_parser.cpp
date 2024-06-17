@@ -229,7 +229,7 @@ bool SimpleParser::expectSymbol(int& p, const QString& s) const
 
 ParseError::ParseError(const QString& message, const QString& xml, int pos)
     : Core::Exception(Core::StdError::IllegalArgument,
-        QString("%1, pos: %2, \"... %3 ...\"").arg(message).arg(pos).arg(getSample(xml, pos, 40)))
+          QString("%1, pos: %2, \"... %3 ...\"").arg(message).arg(pos).arg(getSample(xml, pos, 40)))
     , pos(pos)
 {
 }

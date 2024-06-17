@@ -8,21 +8,22 @@
 #include "openssl_exception.h"
 #include "private_key.h"
 #include "tools.h"
+#include "x509_cert_repository.h"
 #include "x509_certificate.h"
 
 namespace Crypto {
 namespace OpenSSL {
 namespace Impl {
 
-CMSSigner::CMSSigner(const ConfigPtr& config)
-    : config(config)
+CMSSigner::CMSSigner(const Opts& opts)
+    : opts(opts)
 {
 }
 
-Data CMSSigner::sign(const QString& requestId, const Data& data, const QString& certAlias) const
+Data CMSSigner::sign(const ContextPtr& ctx, const Data& data, const QString& certAlias) const
 {
-    auto cert = X509Certificate::readByName(config, certAlias);
-    auto pKey = PrivateKey::readByName(config, certAlias);
+    auto cert = opts.certKeyRepo->getCertByName(ctx, certAlias);
+    auto pKey = opts.certKeyRepo->getKeyByName(ctx, certAlias);
     auto bio = bioFromData(data);
 
     auto contentInfo = CMS_sign(cert->getCert(), pKey->getKey(), nullptr, *bio, CMS_DETACHED | CMS_BINARY);
@@ -42,10 +43,9 @@ Data CMSSigner::sign(const QString& requestId, const Data& data, const QString& 
     return signature;
 }
 
-bool CMSSigner::verify(
-    const QString& requestId, const Data& data, const Data& signature, const QString& certAlias) const
+bool CMSSigner::verify(const ContextPtr& ctx, const Data& data, const Data& signature, const QString& certAlias) const
 {
-    auto cert = X509Certificate::readByName(config, certAlias);
+    auto cert = opts.certKeyRepo->getCertByName(ctx, certAlias);
 
     auto dataBio = bioFromData(data);
 
