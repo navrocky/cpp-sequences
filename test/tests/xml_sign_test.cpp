@@ -57,7 +57,12 @@ Crypto::ProviderPtr createProvider()
 
     config["keys"] = keys;
 
-    return std::make_shared<Crypto::CryptoPro::Provider>(Core::ConfigNode(config));
+    Crypto::ProviderOpts providerOpts = {
+        .config = Core::ConfigNode(config),
+        .keyContainerProvider = keyContainerProvider,
+    };
+
+    return std::make_shared<Crypto::CryptoPro::Provider>(providerOpts);
 
 #endif
     throw Core::InternalErrorException("<d2e19d3a> All supported cryptoproviders turned off");

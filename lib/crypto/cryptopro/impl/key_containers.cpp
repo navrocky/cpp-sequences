@@ -4,6 +4,7 @@
 #include <set>
 
 #include <QFileInfo>
+#include <QLoggingCategory>
 
 #include <lib/core/exception.h>
 #include <lib/core/finalize.h>
@@ -18,6 +19,8 @@ namespace CryptoPro {
 namespace Impl {
 
 namespace {
+
+Q_LOGGING_CATEGORY(log, "Crypto::CryptoPro::Impl::KeyContainers")
 
 Q_GLOBAL_STATIC_WITH_ARGS(std::set<QString>, VALID_FILE_NAMES,
     ({
@@ -73,7 +76,7 @@ void KeyContainers::validateContainer(const KeyContainerFiles& files) const
         try {
             store->deleteContainerFiles(containerName);
         } catch (const Core::Exception& e) {
-            qCritical() << e.what();
+            qCCritical(log) << e.what();
         }
     };
     createProvider(config, containerName);
