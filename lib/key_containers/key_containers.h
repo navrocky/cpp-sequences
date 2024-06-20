@@ -85,7 +85,7 @@ struct NewKeyContainer {
 class KeyContainerFilesValidator {
 public:
     virtual ~KeyContainerFilesValidator();
-    virtual void validate(const ContextPtr& ctx, NewKeyContainerFiles& files) = 0;
+    virtual void validate(const ContextPtr& ctx, NewKeyContainer& keyContainer) = 0;
 };
 
 class KeyContainersService {

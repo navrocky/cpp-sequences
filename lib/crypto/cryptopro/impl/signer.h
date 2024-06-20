@@ -3,7 +3,7 @@
 #include <QString>
 
 #include "../../signer.h"
-#include "config.h"
+#include "definitions.h"
 
 namespace Crypto {
 namespace CryptoPro {

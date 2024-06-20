@@ -1,5 +1,7 @@
 // clazy:excludeall=non-pod-global-static
 
+#include <QDir>
+
 #include <lib/3rdparty/catch/catch.hpp>
 #include <test/tools.h>
 
@@ -8,6 +10,10 @@
 #include <lib/core/exception.h>
 #include <lib/crypto/cert_info_fetcher.h>
 #include <lib/crypto/cms_signer.h>
+#include <lib/crypto/cryptopro/impl/config.h>
+#include <lib/crypto/cryptopro/impl/key_containers.h>
+#include <lib/crypto/cryptopro/impl/key_containers_file_store.h>
+#include <lib/crypto/cryptopro/impl/name_file.h>
 #include <lib/crypto/cryptopro/provider.h>
 #include <lib/crypto/digest.h>
 #include <lib/crypto/signer.h>
@@ -150,7 +156,6 @@ TEST_CASE("CPCSP: Sign CMS", "[cryptopro]")
 
 TEST_CASE("CPCSP: Get certificate body", "[cryptopro]")
 {
-    QString requestId = "1";
     auto config = createConfig();
     auto infoFetcher = Crypto::CryptoPro::Provider(config).getCertInfoFetcher();
     auto certInfo = infoFetcher->get(ctx, KEY_ALIAS_GOST_256);
@@ -171,4 +176,105 @@ TEST_CASE("CPCSP: Verify signature with cert from cert store", "[cryptopro]")
     auto data = readResource("smev3_data.xml");
     auto signature = signer->sign(ctx, data, KEY_ALIAS_GOST_256);
     REQUIRE(signer->verify(ctx, data, signature, CERT_ALIAS_GOST_256_IN_STORE));
+}
+
+TEST_CASE("CPCSP: Read and change container name in name file", "[cryptopro]")
+{
+    auto nameFileData = readResource("name.key");
+    Crypto::CryptoPro::Impl::NameFile nameFile(nameFileData);
+    REQUIRE(nameFile.getName() == "test_rsa_2048");
+    nameFile.setName("test_name");
+    REQUIRE(nameFile.getName() == "test_name");
+    REQUIRE(nameFile.getData() != nameFileData);
+    nameFile.setName("test_rsa_2048");
+    REQUIRE(nameFile.getData() == nameFileData);
+}
+
+std::vector<Crypto::KeyContainer::File> readContainerFiles(const QString& path)
+{
+    auto entries = QDir(getResourceFilePath(path)).entryInfoList(QDir::Files);
+    return entries >> mapToVector([](const QFileInfo& fi) {
+        QFile file(fi.absoluteFilePath());
+        if (!file.open(QFile::ReadOnly))
+            throw Core::InternalErrorException("<dff595a7>");
+        return Crypto::KeyContainer::File {
+            .name = fi.fileName(),
+            .body = file.readAll(),
+        };
+    });
+}
+
+TEST_CASE("CPCSP: Key containers file store", "[cryptopro]")
+{
+    QString keysDir = QDir().tempPath() + QDir::separator() + "keys";
+    QDir(keysDir).removeRecursively();
+    auto copyCommand = QString("cp -r \"%1\" \"%2\"").arg(getResourceFilePath("../../scripts/keys"), QDir().tempPath());
+    if (system(copyCommand.toStdString().c_str()) != 0)
+        throw Core::InternalErrorException("<c0dbb551>");
+
+    Crypto::CryptoPro::Impl::KeyContainersFileStore store(keysDir);
+
+    SECTION("Find container files by name")
+    {
+        auto files = store.findContainerFilesByName("test_rsa_2048");
+        REQUIRE(!files.empty());
+    }
+
+    SECTION("Generate unique name")
+    {
+        auto name = store.generateUniqueNameForContainer("test_rsa_2048");
+        REQUIRE(name == "testrsa2.000");
+        auto name2 = store.generateUniqueNameForContainer("testrgos");
+        REQUIRE(name2 == "testrgos.002");
+    }
+
+    SECTION("Save container")
+    {
+        auto files = readContainerFiles("../../scripts/keys/testrgos.000");
+        store.saveContainerFiles("test_gost_2048", files);
+        auto filesFromStore = store.findContainerFilesByName("test_gost_2048");
+        REQUIRE(!filesFromStore.empty());
+    }
+
+    SECTION("Error is save empty container")
+    {
+        std::vector<Crypto::KeyContainer::File> files;
+        auto entriesBefore = QDir(keysDir).entryList(QDir::NoDotAndDotDot | QDir::Dirs);
+        REQUIRE_THROWS_WITH(store.saveContainerFiles("test_gost_2048", files), Contains("<63024216>"));
+        auto entriesAfter = QDir(keysDir).entryList(QDir::NoDotAndDotDot | QDir::Dirs);
+        REQUIRE(entriesBefore == entriesAfter);
+    }
+}
+
+TEST_CASE("CPCSP: Key containers", "[cryptopro]")
+{
+    auto opts = createConfig();
+    auto conf = std::make_shared<Crypto::CryptoPro::Impl::Config>(opts.config);
+    auto store = std::make_shared<Crypto::CryptoPro::Impl::KeyContainersFileStore>(conf->keyStoreDir);
+    Crypto::KeyContainer cont = { .files = readContainerFiles("../../scripts/keys/testrgos.000") };
+
+    Crypto::CryptoPro::Impl::KeyContainers keyContainers(store, conf);
+
+    SECTION("Validate empty key container")
+    {
+        Crypto::KeyContainer cont;
+        REQUIRE_THROWS_WITH(keyContainers.validate(ctx, cont), Contains("<a4426879>"));
+    }
+
+    SECTION("Validate key container without name")
+    {
+        keyContainers.validate(ctx, cont);
+        REQUIRE(cont.name == "test_gost12_256");
+    }
+
+    SECTION("Validate key container with specified name")
+    {
+        cont.name = "my_container";
+        keyContainers.validate(ctx, cont);
+        REQUIRE(cont.name == "my_container");
+        auto nameIt
+            = std::find_if(cont.files.begin(), cont.files.end(), [](const auto& f) { return f.name == "name.key"; });
+        Crypto::CryptoPro::Impl::NameFile nf(nameIt->body);
+        REQUIRE(nf.getName() == "my_container");
+    }
 }

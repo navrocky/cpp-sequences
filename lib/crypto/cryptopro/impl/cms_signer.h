@@ -1,7 +1,7 @@
 #pragma once
 
 #include "../../cms_signer.h"
-#include "config.h"
+#include "definitions.h"
 
 namespace Crypto {
 namespace CryptoPro {

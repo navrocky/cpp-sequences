@@ -59,7 +59,8 @@ QString ApiController::requireStrParameter(const HttpDataPtr& data, const QStrin
     if (!v.isEmpty()) {
         if (v[v.length() - 1] == '\r')
             v = v.chopped(1);
-        return v;
+        if (!v.isEmpty())
+            return v;
     }
     return requireParameter(data, name);
 }

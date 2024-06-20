@@ -5,7 +5,7 @@
 
 class MockedKeyContainers : public Crypto::KeyContainers {
 public:
-    void validateFiles(const ContextPtr& ctx, Crypto::KeyContainerFiles& files) const override
+    void validate(const ContextPtr& ctx, Crypto::KeyContainer& keyContainer) const override
     {
         // all fine
     }

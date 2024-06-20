@@ -120,29 +120,28 @@ Id KeyContainersService::upload(const ContextPtr& ctx, const NewKeyContainer& co
         }
     }
 
-    auto validatedFiles = container.files;
-
-    unpackZipFiles(validatedFiles);
+    auto validatedContainer = container;
+    unpackZipFiles(validatedContainer.files);
 
     // validate key container files
-    opts.containerFilesValidator->validate(ctx, validatedFiles);
+    opts.containerFilesValidator->validate(ctx, validatedContainer);
 
     return DB::runWithRWTransaction(opts.dbConnection, [&](auto tx) {
         auto containerId = opts.idGenerator->generate();
 
         // check for existing by name
-        if (!opts.repository->findAll(tx, { .idOrNameOrAlias = container.name, .groups = { group } }, { .limit = 1 })
+        if (!opts.repository->findAll(tx, { .idOrNameOrAlias = validatedContainer.name, .groups = { group } }, { .limit = 1 })
                  .empty())
             throw Core::AlreadyExistsException(
-                QString("<e4f460a4> Container with name \"%1\" conflicting with existing").arg(container.name));
+                QString("<e4f460a4> Container with name \"%1\" conflicting with existing").arg(validatedContainer.name));
 
         // check for existing by alias
-        if (!container.alias.isEmpty()
+        if (!validatedContainer.alias.isEmpty()
             && !opts.repository->findAll(
-                                   tx, { .idOrNameOrAlias = container.alias, .groups = { group } }, { .limit = 1 })
+                                   tx, { .idOrNameOrAlias = validatedContainer.alias, .groups = { group } }, { .limit = 1 })
                     .empty())
             throw Core::AlreadyExistsException(
-                QString("<16d8b399> Container with alias \"%1\" conflicting with existing").arg(container.name));
+                QString("<16d8b399> Container with alias \"%1\" conflicting with existing").arg(validatedContainer.name));
 
         auto now = QDateTime::currentDateTime();
 
@@ -150,17 +149,17 @@ Id KeyContainersService::upload(const ContextPtr& ctx, const NewKeyContainer& co
 
         KeyContainer c = {
             .id = containerId,
-            .name = container.name,
-            .alias = container.alias,
+            .name = validatedContainer.name,
+            .alias = validatedContainer.alias,
             .userInfoId = userInfo.id,
             .createdAt = now,
             .group = group,
-            .metadata = container.metadata,
+            .metadata = validatedContainer.metadata,
         };
 
         opts.repository->save(tx, c);
 
-        for (const auto& f : validatedFiles) {
+        for (const auto& f : validatedContainer.files) {
             auto id = opts.idGenerator->generate();
             opts.filesRepository->save(tx,
                 {

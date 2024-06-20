@@ -31,14 +31,26 @@ nonstd::optional<Crypto::KeyContainer> CryptoKeyContainerAdapter::provide(
     };
 }
 
-void CryptoKeyContainerAdapter::validate(const ContextPtr& ctx, KeyContainers::NewKeyContainerFiles& files)
+void CryptoKeyContainerAdapter::validate(const ContextPtr& ctx, KeyContainers::NewKeyContainer& keyContainer)
 {
+    Crypto::KeyContainer validatedContainer = {
+        .name = keyContainer.name,
+        .files = keyContainer.files >> mapToVector([](const auto& f) {
+            return Crypto::KeyContainer::File {
+                .name = f.name,
+                .body = f.body,
+            };
+        }),
+    };
+
     auto provider = cryptoProvider.lock();
-    auto cryptoFiles = files >> mapToVector([](const auto& f) {
-        return Crypto::KeyContainer::File {
+    provider->getKeyContainers()->validate(ctx, validatedContainer);
+
+    keyContainer.name = validatedContainer.name;
+    keyContainer.files = validatedContainer.files >> mapToVector([](const auto& f) {
+        return KeyContainers::NewKeyContainerFile {
             .name = f.name,
             .body = f.body,
         };
     });
-    provider->getKeyContainers()->validateFiles(ctx, cryptoFiles);
 }

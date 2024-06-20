@@ -28,7 +28,7 @@ HttpPromise KeyContainersController::upload(HttpDataPtr data)
         if (mime != "multipart/form-data")
             throw Core::IllegalArgumentException("<28c6863c> Unsupported content type");
 
-        auto name = requireStrParameter(data, "name");
+        auto name = tryGetStrParameter(data, "name");
         auto alias = tryGetStrParameter(data, "alias");
         auto group = tryGetStrParameter(data, "group");
         auto metaJson = tryGetStrParameter(data, "metadata");

@@ -7,6 +7,8 @@
 
 #include <lib/core/finalize.h>
 
+#include "config.h"
+
 namespace Crypto {
 namespace CryptoPro {
 namespace Impl {

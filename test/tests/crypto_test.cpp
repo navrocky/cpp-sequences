@@ -5,6 +5,7 @@
 
 #include <lib/core/config.h>
 #include <lib/core/exception.h>
+#include <lib/crypto/asn1_parser.h>
 #include <lib/crypto/blob_format_detector.h>
 #include <lib/crypto/pem_parser.h>
 
@@ -20,7 +21,7 @@ TEST_CASE("Detect blob format", "[crypto]")
         REQUIRE(Crypto::BlobFormatDetector::detect(readResource("keys/test_rsa_2048/cert.pem"))
             == Crypto::BlobFormatDetector::Format::PEM);
         REQUIRE(Crypto::BlobFormatDetector::detect(readResource("keys/RSA.txt"))
-                == Crypto::BlobFormatDetector::Format::PEM);
+            == Crypto::BlobFormatDetector::Format::PEM);
     }
     SECTION("ZIP")
     {
@@ -52,5 +53,23 @@ TEST_CASE("Parse PEM", "[crypto]")
         REQUIRE(items[1].type == "CERTIFICATE");
         REQUIRE(items[2].type == "PUBLIC KEY");
         REQUIRE(items[3].type == "CERTIFICATE");
+    }
+}
+
+TEST_CASE("Parse ASN1", "[crypto]")
+{
+    SECTION("name.key")
+    {
+        Crypto::Asn1::DerCoder coder;
+        auto keyData = readResource("name.key");
+        auto node = coder.decode(keyData);
+        REQUIRE(node.type.tag == Crypto::Asn1::TypeStandardTags::SEQUENCE);
+        REQUIRE(node.children.size() == 1);
+        REQUIRE(node.children[0].type.tag == Crypto::Asn1::TypeStandardTags::IA5_STRING);
+        REQUIRE(node.children[0].type.clazz == Crypto::Asn1::TypeClass::UNIVERSAL);
+        REQUIRE(node.children[0].toString() == "test_rsa_2048");
+
+        auto encodedData = coder.encode(node);
+        REQUIRE(keyData == encodedData);
     }
 }

@@ -45,7 +45,7 @@ void validateKeyCertCounts(const std::vector<KeyContainer::File>& files)
 
 }
 
-void KeyContainers::validateFiles(const ContextPtr& ctx, KeyContainerFiles& files) const
+void KeyContainers::validate(const ContextPtr& ctx, KeyContainer& keyContainer) const
 {
     // Определяем по содержимому формат ключа и сертификата.
     // Возможно что ключ и сертификат в формате DER
@@ -62,7 +62,7 @@ void KeyContainers::validateFiles(const ContextPtr& ctx, KeyContainerFiles& file
 
     // первый этап: конвертируем PEM в DER
     std::vector<KeyContainer::File> validatedFiles;
-    for (const auto& f : files) {
+    for (const auto& f : keyContainer.files) {
         auto format = BlobFormatDetector::detect(f.body);
         switch (format) {
             case BlobFormatDetector::Format::PEM: {
@@ -117,7 +117,7 @@ void KeyContainers::validateFiles(const ContextPtr& ctx, KeyContainerFiles& file
 
     validateKeyCertCounts(validatedFiles);
 
-    files = validatedFiles;
+    keyContainer.files = validatedFiles;
 }
 
 }

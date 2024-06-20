@@ -21,7 +21,7 @@ public:
     nonstd::optional<Crypto::KeyContainer> provide(
         const ContextPtr& ctx, const QString& nameOrAliasOrId) const override;
 
-    void validate(const ContextPtr& ctx, KeyContainers::NewKeyContainerFiles& files) override;
+    void validate(const ContextPtr& ctx, KeyContainers::NewKeyContainer& keyContainer) override;
 
 private:
     Opts opts;

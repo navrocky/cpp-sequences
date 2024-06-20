@@ -8,7 +8,7 @@ namespace Impl {
 
 class KeyContainers : public Crypto::KeyContainers {
 public:
-    void validateFiles(const ContextPtr& ctx, KeyContainerFiles& files) const override;
+    void validate(const ContextPtr& ctx, KeyContainer& keyContainer) const override;
 };
 }
 }

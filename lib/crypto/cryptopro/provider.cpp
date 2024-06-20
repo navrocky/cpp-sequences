@@ -6,7 +6,9 @@
 #include "impl/cms_signer.h"
 #include "impl/config.h"
 #include "impl/digest.h"
+#include "impl/key_containers.h"
 #include "impl/signer.h"
+#include "impl/key_containers_file_store.h"
 
 namespace Crypto {
 namespace CryptoPro {
@@ -18,9 +20,10 @@ Provider::Provider(const ProviderOpts& opts)
     signer = std::make_shared<Impl::Signer>(parsedConf);
     cmsSigner = std::make_shared<Impl::CMSSigner>(parsedConf);
     certInfoFetcher = std::make_shared<Impl::CertInfoFetcher>(parsedConf);
-}
 
-KeyContainersPtr Provider::getKeyContainers() const { throw Core::TODOException("<b2dbc983>"); }
+    auto store = std::make_shared<Impl::KeyContainersFileStore>(parsedConf->keyStoreDir);
+    keyContainers = std::make_shared<Impl::KeyContainers>(store, parsedConf);
+}
 
 }
 }

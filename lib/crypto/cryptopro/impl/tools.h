@@ -8,7 +8,7 @@
 #include <lib/core/exception.h>
 #include <lib/core/wrapper.h>
 
-#include "config.h"
+#include "definitions.h"
 
 namespace Crypto {
 namespace CryptoPro {

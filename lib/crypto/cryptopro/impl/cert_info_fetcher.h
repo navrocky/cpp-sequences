@@ -5,7 +5,7 @@
 #include <lib/core/wrapper.h>
 
 #include "../../cert_info_fetcher.h"
-#include "config.h"
+#include "definitions.h"
 
 namespace Crypto {
 namespace CryptoPro {

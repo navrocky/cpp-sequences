@@ -4,5 +4,5 @@
 
 class MockedKeyContainerFilesValidator : public KeyContainers::KeyContainerFilesValidator {
 public:
-    void validate(const ContextPtr& ctx, KeyContainers::NewKeyContainerFiles& files) override;
+    void validate(const ContextPtr& ctx, KeyContainers::NewKeyContainer& keyContainer) override;
 };

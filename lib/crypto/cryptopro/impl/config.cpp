@@ -18,6 +18,15 @@ Config::Config(const ConfigNode& config)
     auto cs = config["certStore"];
     if (!cs.isNull())
         certStore = std::make_shared<CertStore>(cs);
+    keyStoreDir = config["keyStoreDir"].optStr();
+    if (keyStoreDir.isEmpty()) {
+        QString name = qgetenv("USER");
+        if (name.isEmpty())
+            name = qgetenv("USERNAME");
+        if (name.isEmpty())
+            throw Core::InternalErrorException("<da27615e> Cannot detect current username");
+        keyStoreDir = QString("/var/opt/cprocsp/keys/%1").arg(name);
+    }
 }
 
 const Key* Config::findKeyByName(const QString& name) const

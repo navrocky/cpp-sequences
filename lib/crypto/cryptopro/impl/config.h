@@ -50,10 +50,10 @@ struct Config {
     QString keyStore;
     std::vector<Key> keys;
     CertStorePtr certStore;
+    QString keyStoreDir;
 
     const Key* findKeyByName(const QString& name) const;
 };
-using ConfigPtr = std::shared_ptr<const Config>;
 
 }
 }
