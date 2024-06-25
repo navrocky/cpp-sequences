@@ -137,7 +137,7 @@ Wrapper<ProviderInfo> createProvider(const ConfigPtr& config, const QString& cer
                 type = Core::StdError::NotFound;
                 break;
         }
-        throw CPCSPException(type, "<84a00695> Cannot acquire context");
+            throw CPCSPException(type, QString("<84a00695> Cannot acquire context: certAlias=%1").arg(certAlias));
     }
 
     auto wrapped = wrap(provInfo, [](const auto& h) {
@@ -158,7 +158,7 @@ Wrapper<ProviderInfo> createProvider(const ConfigPtr& config, const QString& cer
 
         if (!CryptSetProvParam(provInfo.hProv, PP_SIGNATURE_PIN, (const BYTE*)pin.data(), 0)) {
             pinChecker->block(certAlias, pin);
-            throw CPCSPException("<dd21c537> Cannot set pin");
+            throw CPCSPException(QString("<dd21c537> Cannot set pin: certAlias=%1").arg(certAlias));
         }
     }
 
