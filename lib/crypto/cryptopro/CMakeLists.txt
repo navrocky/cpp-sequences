@@ -22,6 +22,8 @@ set(SOURCES
     impl/tools.cpp
     impl/config.h
     impl/config.cpp
+    impl/pin_blocker.h
+    impl/pin_blocker.cpp
 )
 
 add_library(${TARGET} ${SOURCES})

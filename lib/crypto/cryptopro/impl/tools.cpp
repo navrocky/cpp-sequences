@@ -7,6 +7,8 @@
 
 #include <lib/core/finalize.h>
 
+#include "pin_blocker.h"
+
 namespace Crypto {
 namespace CryptoPro {
 namespace Impl {
@@ -109,6 +111,8 @@ DWORD keyTypeToSpec(const QString& certAlias, const QString& type)
     }
 }
 
+Q_GLOBAL_STATIC(PinBlocker, pinChecker)
+
 Wrapper<ProviderInfo> createProvider(const ConfigPtr& config, const QString& certAlias)
 {
     auto key = config->findKeyByName(certAlias);
@@ -142,9 +146,20 @@ Wrapper<ProviderInfo> createProvider(const ConfigPtr& config, const QString& cer
     });
 
     if (key) {
+        // Если при открытии контейнера получаем ошибку pin кода, то сайнер приостанавливает дальнейшую работу
+        // с этим ключом до дальнейшего перезапуска. Эта блокировка необходима для того, чтобы не блокировались
+        // аппатные ключи из-за исчерпания попыток ввода некорректного пин кода.
         auto pin = key->pin.toUtf8();
-        if (!CryptSetProvParam(provInfo.hProv, PP_SIGNATURE_PIN, (const BYTE*)pin.data(), 0))
+        if (pinChecker->isBlocked(certAlias, pin)) {
+            throw Core::InternalErrorException(QString("<76ee9d8e> Pin blocked for container \"%1\". "
+                                         "Please check your configuration and restart Signer.")
+                                     .arg(certAlias));
+        }
+
+        if (!CryptSetProvParam(provInfo.hProv, PP_SIGNATURE_PIN, (const BYTE*)pin.data(), 0)) {
+            pinChecker->block(certAlias, pin);
             throw CPCSPException(QString("<dd21c537> Cannot set pin: certAlias=%1").arg(certAlias));
+        }
     }
 
     return wrapped;
