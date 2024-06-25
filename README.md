@@ -28,7 +28,7 @@ docker run -d --name signer \
   -c /config.yml
 ```
 
-Запуск с поддержкой смарт-карт (rutoken):
+Запуск с поддержкой смарт-карт (rutoken, jacarta):
 
 ```sh
 docker run -d --name signer \
