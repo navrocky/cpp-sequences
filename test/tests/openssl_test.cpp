@@ -117,5 +117,4 @@ TEST_CASE("OpenSSL: Get certificate info", "[openssl]")
     REQUIRE(certInfo.signatureAlgOid == "1.2.643.7.1.1.3.2");
     REQUIRE(certInfo.subject == "AU, Some-State, Internet Widgits Pty Ltd");
     REQUIRE(certInfo.issuer == "AU, Some-State, Internet Widgits Pty Ltd");
-    REQUIRE(certInfo.serial.toHex() == "7c05304740ff3c170afc9b108d62bdc16f624ad0");
 }

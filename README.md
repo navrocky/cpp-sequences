@@ -163,3 +163,26 @@ http://blog.pws.ru/2014/05/15/crypto-pro-test-cert/
 ```sh
 /opt/cprocsp/bin/amd64/list_pcsc
 ```
+
+### Тестовые сертификаты
+
+В тестах OpenSSL и КриптоПРО CSP используются сертификаты и ключевые контейнеры. 
+Они генерируются скриптом `scripts/generate_csp_keys.sh`. В случае истечения срока годности сертификатов необходимо 
+выполнить следующие шаги:
+
+1. Выполнить скрипт, задать PIN код `123456`. Для успешного выполнения скрипта в системе должен быть корректно 
+   установлен КриптоПРО CSP >=5.0.13000 и OpenSSL с Gost engine.
+2. В тесте `cryptopro_text.cpp` необходимо обновить серийный номер сертификата `integration_tests/resources/test_gost12_256.der`. 
+   Серийные номер можно узнать выполнив команду: 
+   ```
+   openssl x509 -text -in test_gost12_256.der | grep -A 1 "Serial Number"
+   ````
+
+3. Скопировать ключевые контейнеры КриптоПро в системную папку: 
+   ```
+   cp -R scripts/keys/* /var/opt/cprocsp/keys/$(id -un)
+   ```
+4. Установить тестовый сертификат в хранилище КриптоПро: 
+   ```
+   /opt/cprocsp/bin/amd64/certmgr -install -store uMy -file integration_tests/resources/test_gost12_256.der
+   ```
