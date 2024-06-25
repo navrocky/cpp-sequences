@@ -398,7 +398,7 @@ bool HttpRequest::parseMultiFormBody(QTcpSocket *socket, HttpResponse *response)
             else if (index != 0)
             {
                 // We're at the start of the multipart data but it didn't start with a boundary
-                response->setError(HttpStatus::BadRequest, "Invalid multipart form data");
+                response->setError(HttpStatus::BadRequest, "<ffb9283b> Invalid multipart form data");
                 state_ = State::Abort;
                 buffer.clear();
             }
@@ -419,7 +419,7 @@ bool HttpRequest::parseMultiFormBody(QTcpSocket *socket, HttpResponse *response)
             }
             else
             {
-                response->setError(HttpStatus::BadRequest, "Invalid multipart form data");
+                response->setError(HttpStatus::BadRequest, "<22b29463> Invalid multipart form data");
                 state_ = State::Abort;
                 buffer.clear();
             }
@@ -429,7 +429,7 @@ bool HttpRequest::parseMultiFormBody(QTcpSocket *socket, HttpResponse *response)
             // This will occur in two instances:
             //      1. Beginning of multipart data did not start with delimiter
             //      2. The end of the data did not have an end boundary delimiter
-            response->setError(HttpStatus::BadRequest, "Invalid multipart form data");
+            response->setError(HttpStatus::BadRequest, "<1aaa2ae7> Invalid multipart form data");
             state_ = State::Abort;
             buffer.clear();
         }
@@ -464,7 +464,7 @@ bool HttpRequest::parseMultiFormBody(QTcpSocket *socket, HttpResponse *response)
         auto match = regex.match(headers);
         if (!match.hasMatch())
         {
-            response->setError(HttpStatus::BadRequest, "Invalid multipart form data");
+            response->setError(HttpStatus::BadRequest, "<72b0ef66> Invalid multipart form data");
             state_ = State::Abort;
             buffer.clear();
             return true;
@@ -486,7 +486,7 @@ bool HttpRequest::parseMultiFormBody(QTcpSocket *socket, HttpResponse *response)
     }
     else
     {
-        response->setError(HttpStatus::BadRequest, "Invalid multipart form data");
+        response->setError(HttpStatus::BadRequest, "<e5861544> Invalid multipart form data");
         state_ = State::Abort;
         buffer.clear();
     }
