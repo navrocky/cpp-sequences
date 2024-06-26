@@ -24,6 +24,9 @@ set(SOURCES
     impl/config.cpp
     impl/pin_blocker.h
     impl/pin_blocker.cpp
+    impl/mutex.h
+    impl/mutex.cpp
+    impl/definitions.h
 )
 
 add_library(${TARGET} ${SOURCES})
