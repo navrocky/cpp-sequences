@@ -5,6 +5,7 @@
 #include <lib/core/exception.h>
 #include <lib/core/finalize.h>
 
+#include "mutex.h"
 #include "tools.h"
 
 namespace Crypto {
@@ -44,8 +45,14 @@ Data calcDigestImpl(DWORD provType, ALG_ID algId, const Data& data)
 
 }
 
+Digest::Digest(MutexPtr m)
+    : m(m)
+{
+}
+
 Data Digest::calc(const QString& requestId, Crypto::Digest::Algorithm algorithm, const Data& data) const
 {
+    auto lock = m->getLock();
     switch (algorithm) {
         case Crypto::Digest::Algorithm::GOST_3411_2012_256:
             return calcDigestImpl(PROV_GOST_2012_256, CALG_GR3411_2012_256, data);

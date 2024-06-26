@@ -20,6 +20,8 @@ public:
         bool operator==(const Info& other) const;
     };
 
+    virtual ~CertInfoFetcher() { }
+
     /// @brief Получить информацию о сертификате
     virtual Info get(const QString& requestId, const QString& certAlias) const = 0;
 };

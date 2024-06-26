@@ -52,6 +52,8 @@ public:
     QString optStr() const;
     QString reqStr() const;
 
+    bool optBool(bool defaultValue = false) const;
+
     const QList<ConfigNode> optList() const;
     const QList<ConfigNode> reqList() const;
 

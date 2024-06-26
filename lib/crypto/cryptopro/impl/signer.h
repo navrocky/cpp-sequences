@@ -4,6 +4,7 @@
 
 #include "../../signer.h"
 #include "config.h"
+#include "definitions.h"
 
 namespace Crypto {
 namespace CryptoPro {
@@ -11,7 +12,7 @@ namespace Impl {
 
 class Signer : public Crypto::Signer {
 public:
-    Signer(const ConfigPtr& config);
+    Signer(const ConfigPtr& config, const MutexPtr& m);
 
     Data sign(const QString& requestId, const Data& data, const QString& certAlias) const override;
     bool verify(
@@ -20,6 +21,7 @@ public:
 
 private:
     ConfigPtr config;
+    MutexPtr m;
 };
 
 }

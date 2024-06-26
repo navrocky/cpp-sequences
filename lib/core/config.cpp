@@ -50,7 +50,8 @@ QVariant varSubst(const QVariant& v, const ConfigValueProvidersPtr& providers)
     return s;
 }
 
-QMap<QString, QVariant> mapKeysToLower(const QMap<QString, QVariant>& m) { 
+QMap<QString, QVariant> mapKeysToLower(const QMap<QString, QVariant>& m)
+{
     QMap<QString, QVariant> result;
     for (const auto& k : m.keys()) {
         result[k.toLower()] = m[k];
@@ -127,6 +128,8 @@ T reqVal(const QVariant& v, const QString& typeName, const QStringList& path)
 QString ConfigNode::optStr() const { return optVal<QString>(node, "string", path).value_or(QString()); }
 
 QString ConfigNode::reqStr() const { return reqVal<QString>(node, "string", path); }
+
+bool ConfigNode::optBool(bool defaultValue) const { return optVal<bool>(node, "bool", path).value_or(defaultValue); }
 
 QList<ConfigNode> varListToNodes(const QList<QVariant>& list, const QStringList& path)
 {

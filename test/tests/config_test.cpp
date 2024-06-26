@@ -36,6 +36,7 @@ TEST_CASE("Config: Subst variables", "[config]")
 
         Map m = {
             { "key", "${simple} ${test://with_type} ${null} ${null:-default}" },
+            { "boolVal", true },
             { "obj", Map { { "key", "${value}" } } },
             { "strlist", List { "${value1}", "${value2}" } },
             { "list", List { Map { { "key", "${value}" } } } },
@@ -46,6 +47,10 @@ TEST_CASE("Config: Subst variables", "[config]")
         REQUIRE(config["obj.key"].reqStr().toStdString() == "value");
         REQUIRE(config["strlist.1"].reqStr().toStdString() == "value2");
         REQUIRE(config["list.0.key"].reqStr().toStdString() == "value");
+        REQUIRE(config["boolVal"].optBool(false) == true);
+        REQUIRE(config["boolVal"].optBool(true) == true);
+        REQUIRE(config["nonExistingBoolVal"].optBool(true) == true);
+        REQUIRE(config["nonExistingBoolVal"].optBool(false) == false);
     }
 
     SECTION("Invalid provider type")

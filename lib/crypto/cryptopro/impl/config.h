@@ -50,6 +50,7 @@ struct Config {
     QString keyStore;
     std::vector<Key> keys;
     CertStorePtr certStore;
+    bool disableParallelQueries = false;
 
     const Key* findKeyByName(const QString& name) const;
 };
