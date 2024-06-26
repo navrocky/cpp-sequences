@@ -37,7 +37,7 @@ bool isColorsSupported()
 
     auto term = std::getenv("TERM");
     if (term) {
-        if (strcmp(term, "xterm-256color"))
+        if (strcmp(term, "xterm-256color") == 0)
             return true;
         std::cerr << "<ddd0107d> Unsupported TERM value: " << term;
     }
