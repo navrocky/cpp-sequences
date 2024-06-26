@@ -68,6 +68,7 @@ include:
     - '[ "${CI_DEFAULT_BRANCH}" == "${CI_COMMIT_REF_NAME}" ] && docker push ${BUILD_IMAGE}:${LATEST_TAG} || true'
   only:
     - master
+    - tags
     - merge_requests
 
 prepare:smolensk:
@@ -96,6 +97,7 @@ prepare:smolensk:
     - cp build/app/signer .
   only:
     - master
+    - tags
     - merge_requests
   artifacts:
     paths:
@@ -139,6 +141,7 @@ compile:smolensk-csp-debug:
       junit: junit.xml
   only:
     - master
+    - tags
     - merge_requests
 
 .test-unit:
@@ -215,6 +218,7 @@ tests:units:smolensk-csp:
     - '[ "${CI_DEFAULT_BRANCH}" == "${CI_COMMIT_REF_NAME}" ] && docker push ${IMAGE}:${LATEST_TAG} || true'
   only:
     - master
+    - tags
     - merge_requests
 
 build:smolensk:
