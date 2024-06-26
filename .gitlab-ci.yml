@@ -118,9 +118,9 @@ compile:smolensk-csp:
     BUILD_IMAGE_WITH_TAG: ${BUILD_IMAGE}:${BASE_TAG}-smolensk
 
 compile:smolensk-csp-debug:
-    extends: .compile
-    needs: ["prepare:smolensk"]
-    variables:
+  extends: .compile
+  needs: ["prepare:smolensk"]
+  variables:
     BUILD_VARIANT: smolensk-csp
     ADDITIONAL_DEFINITIONS: -DUSE_CRYPTOPRO=yes -DCMAKE_BUILD_TYPE=Debug
     BUILD_IMAGE_WITH_TAG: ${BUILD_IMAGE}:${BASE_TAG}-smolensk
