@@ -19,6 +19,7 @@ GracefulShutdown::GracefulShutdown(
 {
     connect(requestHandler.get(), &RequestHandler::requestsInFlightChanged, this,
         &GracefulShutdown::onRequestsInFlightChanged);
+    connect(&timer, &QTimer::timeout, this, &GracefulShutdown::onTimeout);
 }
 
 void GracefulShutdown::shutdown()
@@ -29,23 +30,34 @@ void GracefulShutdown::shutdown()
         return;
     }
 
-    QTimer::singleShot(timeoutInMs, this, &GracefulShutdown::onCloseByTimeout);
-
     qCDebug(log) << "<139758e4> Close HTTP server";
     httpServer->close();
 
     if (requestsInFlight == 0) {
         emit onClose();
     } else {
-        qCInfo(log) << "<ce120e9b> Shutdown started";
+        timer.start(timeoutInMs);
+        qCInfo(log) << "<ce120e9b> Shutdown started. Requests in flight:" << requestsInFlight;
     }
 }
 
 void GracefulShutdown::onRequestsInFlightChanged(int v)
 {
     requestsInFlight = v;
-    if (shutdownActive && v == 0) {
+    if (!shutdownActive)
+        return;
+    timer.stop();
+    if (v == 0) {
         qCDebug(log) << "<81769003> All requests finished";
         emit onClose();
+    } else {
+        qCInfo(log) << "<cd4dde29> Shutdown in progress... Requests in flight:" << requestsInFlight;
+        timer.start(timeoutInMs);
     }
+}
+
+void GracefulShutdown::onTimeout()
+{
+    timer.stop();
+    emit onCloseByTimeout();
 }
