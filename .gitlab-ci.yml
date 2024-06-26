@@ -87,7 +87,6 @@ prepare:smolensk:
     - cd build
     - >
       cmake -G Ninja
-      -DCMAKE_BUILD_TYPE=Release
       -DBUILD_VARIANT=${BUILD_VARIANT}
       -DUSE_OPENTELEMETRY=yes
       -DUSE_OPENSSL=yes
@@ -107,6 +106,7 @@ compile:smolensk:
   needs: ["prepare:smolensk"]
   variables:
     BUILD_VARIANT: smolensk
+    ADDITIONAL_DEFINITIONS: -DCMAKE_BUILD_TYPE=Release
     BUILD_IMAGE_WITH_TAG: ${BUILD_IMAGE}:${BASE_TAG}-smolensk
 
 compile:smolensk-csp:
@@ -114,7 +114,15 @@ compile:smolensk-csp:
   needs: ["prepare:smolensk"]
   variables:
     BUILD_VARIANT: smolensk-csp
-    ADDITIONAL_DEFINITIONS: -DUSE_CRYPTOPRO=yes
+    ADDITIONAL_DEFINITIONS: -DUSE_CRYPTOPRO=yes -DCMAKE_BUILD_TYPE=Release
+    BUILD_IMAGE_WITH_TAG: ${BUILD_IMAGE}:${BASE_TAG}-smolensk
+
+compile:smolensk-csp-debug:
+    extends: .compile
+    needs: ["prepare:smolensk"]
+    variables:
+    BUILD_VARIANT: smolensk-csp
+    ADDITIONAL_DEFINITIONS: -DUSE_CRYPTOPRO=yes -DCMAKE_BUILD_TYPE=Debug
     BUILD_IMAGE_WITH_TAG: ${BUILD_IMAGE}:${BASE_TAG}-smolensk
 
 # TESTS STAGE
