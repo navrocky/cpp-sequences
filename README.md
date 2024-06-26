@@ -28,17 +28,6 @@ docker run -d --name signer \
   -c /config.yml
 ```
 
-Запуск с поддержкой смарт-карт (rutoken, jacarta):
-
-```sh
-docker run -d --name signer \
-  --device=/dev/bus/usb \
-  -p 8505:8505 \
-  -v config.yml:/config.yml \
-  harbor.rnds.pro/rnds/signer:smolensk-csp \
-  -c /config.yml
-```
-
 ### Переменные среды
 
 Имеется возможность переопределить значения в конфиге для всех параметров используя специальный паттерн имени
@@ -135,14 +124,14 @@ sudo cp -r scripts/keys/* /var/opt/cprocsp/keys/$USER/
 Хорошая статья по изготовлению тестового контейнера с ключом для подписи:
 http://blog.pws.ru/2014/05/15/crypto-pro-test-cert/
 
-#### Криптоконтейнеры
+### Криптоконтейнеры
 
 Просмотр контейнеров:
 ```sh
 /opt/cprocsp/bin/amd64/csptest -keyset -enum_cont -fqcn -verifyc
 ```
 
-#### Хранилище сертификатов
+### Хранилище сертификатов
 
 Добавление сертификата в хранилище:
 
@@ -156,13 +145,47 @@ http://blog.pws.ru/2014/05/15/crypto-pro-test-cert/
 /opt/cprocsp/bin/amd64/certmgr -list -store uMy
 ```
 
-#### Считыватели
+### Работа со смарт-картами и считывателями
 
 Просмотр списка активных считывателей:
 
 ```sh
 /opt/cprocsp/bin/amd64/list_pcsc
 ```
+
+#### Запуск в докере с поддержкой смарт-карт (rutoken, jacarta)
+
+При данном запуске внутри контейнера запускается демон смарт-карт и захватывает
+физические устройства. Важно: на хостовой машине демон смарт-карт не должен быть запущен.
+
+```sh
+docker run -d --name signer \
+  --device=/dev/bus/usb \
+  -p 8505:8505 \
+  -v config.yml:/config.yml \
+  harbor.rnds.pro/rnds/signer:smolensk-csp \
+  -c /config.yml
+```
+
+#### Запуск в докере с поддержкой смарт-карт и использованием хостового демона смарткарт
+
+Данный способ позволяет запустить несколько контейнеров сайнера (замасштабировать), использующих один демон смарткарт 
+и одно физическое устройство.
+
+```sh
+docker run -d --name signer \
+  -v /var/run/pcscd/pcscd.comm:/var/run/pcscd/pcscd.comm \
+  -p 8505:8505 \
+  -v config.yml:/config.yml \
+  harbor.rnds.pro/rnds/signer:smolensk-csp \
+  -c /config.yml
+```
+
+При вызове этой команды необходимо правильно указать путь к хостовому сокету `pcscd` (в примере указан 
+`/var/run/pcscd/pcscd.comm`).
+
+В случае использования `podman` вместо `docker` при запуске необходимо добавить ключ `--priveleged` для правильного 
+монтирования сокета и конфига.
 
 ### Тестовые сертификаты
 

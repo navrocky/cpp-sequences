@@ -10,10 +10,13 @@ FROM rnds.harbor.rnds.pro/rnds/astra_linux_se_smolensk:1.7.5-slim
 
 RUN set -ex && \
     apt-get update && \
-    apt-get install -y --no-install-recommends locales libxml2 libqt5core5a libqt5concurrent5 libqt5network5 \
+    apt-get install -y --no-install-recommends locales libxml2 libqt5core5a libqt5concurrent5 libqt5network5 curl \
         libgost-astra pcscd opensc && \
     sed -i 's/^# *\(ru_RU.UTF-8\)/\1/' /etc/locale.gen && locale-gen && \
-    rm -rf /var/cache/apt /var/lib/apt/lists/*
+    rm -rf /var/cache/apt /var/lib/apt/lists/* && \
+    curl -O https://library.rnds.pro/repository/public-blob/rutoken/librtpkcs11ecp_2.14.1.0-1_amd64.deb && \
+    dpkg -i librtpkcs11ecp_2.14.1.0-1_amd64.deb && \
+    rm librtpkcs11ecp_2.14.1.0-1_amd64.deb
 
 ENV LC_ALL=ru_RU.UTF-8
 ENV LANG=ru_RU.UTF-8
