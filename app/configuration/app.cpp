@@ -43,7 +43,11 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
 
     telemetryConf = std::make_shared<Configuration::Telemetry>();
 
-    auto requestHandler = std::make_shared<RequestHandler>(config["username"].reqStr(), config["password"].reqStr());
+    auto requestHandler = std::make_shared<RequestHandler>(RequestHandler::Opts {
+        .username = config["username"].reqStr(),
+        .password = config["password"].reqStr(),
+        .maxRequestsInFlight = config["maxRequestsInFlight"].optInt(100),
+    });
 
     auto smev3XmlSigner = std::make_shared<XML::Smev3Signer>(provider);
 

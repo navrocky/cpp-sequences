@@ -40,7 +40,7 @@ HttpServer::HttpServer(const Options& opts, const RequestHandlerPtr& requestHand
     serverConfig.maxRequestSize = opts.getOrDefault("maxRequestSize", 1024 * 1024);
     serverConfig.maxMultipartSize = opts.getOrDefault("maxMultipartSize", 10 * 1024 * 1024);
     serverConfig.responseTimeout = opts.getOrDefault("responseTimeout", 5 * 60);
-    qCDebug(log) << "<1f3b16a1> Max incoming request size:" << serverConfig.maxRequestSize
+    qCDebug(log) << "<1f3b16a1> Initialized: max incoming request size:" << serverConfig.maxRequestSize
                  << "bytes, max multipart request size:" << serverConfig.maxMultipartSize;
 
     server = std::make_shared<::HttpServer>(serverConfig, requestHandler.get());

@@ -15,6 +15,7 @@ set(SOURCES
     metrics/impl/attr_iterator.cpp
     metrics/impl/counter.h
     metrics/impl/histogram.h
+    metrics/impl/gauge.h
     metrics/impl/prometheus_exporter.h
     metrics/impl/prometheus_exporter.cpp
 )

@@ -19,6 +19,12 @@ Telemetry::Metrics::HistogramPtr<double> Provider::createDoubleHistogram(const Q
     return std::make_shared<Impl::Histogram<double>>();
 }
 
+Telemetry::Metrics::HistogramPtr<uint64_t> Provider::createUIntHistogram(const QString& name,
+    const QString& description, const QString& unit, Telemetry::Metrics::BucketAggregationPtr<double> aggregation) const
+{
+    return std::make_shared<Impl::Histogram<uint64_t>>();
+}
+
 }
 }
 }
