@@ -84,9 +84,10 @@ int main(int argc, char* argv[])
         configValueProviders->add<EnvConfigValueProvider>();
 
         auto initialConfig = loadConfig(configValueProviders, configFile);
+        opts.setConfig(initialConfig);
         auto configReloadingInterval = opts.getOrDefault("configReloadInterval", 5000);
         qCDebug(log) << "<46e44574> Check for config changes every" << configReloadingInterval << "ms";
-        Core::ConfigChangeDetector configChangeDetector(opts.getOrDefault("configReloadInterval", 5000), initialConfig,
+        Core::ConfigChangeDetector configChangeDetector(configReloadingInterval, initialConfig,
             [&]() { return loadConfig(configValueProviders, configFile); });
 
         AppReloader appReloader(initialConfig, [&](const ConfigNode& config) {
