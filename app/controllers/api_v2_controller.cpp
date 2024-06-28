@@ -66,14 +66,16 @@ ApiV2Controller::ApiV2Controller(const Crypto::ProviderPtr& provider, const Requ
     , getCertRequests(Telemetry::Metrics::Provider::instance()->createUIntCounter(
           "api_v2_cert_info_requests", tr("API V2: Number of get certificate requests")))
 {
-    addRoute(Method::Post, "^/v2/calc_digest$", true, this, &ApiV2Controller::calcDigest);
-    addRoute(Method::Post, "^/v2/raw_sign$", true, this, &ApiV2Controller::rawSign);
-    addRoute(Method::Post, "^/v2/raw_sign_verify$", true, this, &ApiV2Controller::rawSignVerify);
-    addRoute(Method::Post, "^/v2/cms_sign$", true, this, &ApiV2Controller::cmsSign);
-    addRoute(Method::Post, "^/v2/cms_sign_verify$", true, this, &ApiV2Controller::cmsSignVerify);
-    addRoute(Method::Post, "^/v2/xml_sign$", true, this, &ApiV2Controller::xmlSign);
-    addRoute(Method::Post, "^/v2/xml_sign_verify$", true, this, &ApiV2Controller::xmlSignVerify);
-    addRoute(Method::Get, "^/v2/get_cert_info$", true, this, &ApiV2Controller::getCertInfo);
+    RequestHandler::RouteOpts routeOpts = { .protectedMethod = true, .heavy = true };
+
+    addRoute(Method::Post, "^/v2/calc_digest$", routeOpts, this, &ApiV2Controller::calcDigest);
+    addRoute(Method::Post, "^/v2/raw_sign$", routeOpts, this, &ApiV2Controller::rawSign);
+    addRoute(Method::Post, "^/v2/raw_sign_verify$", routeOpts, this, &ApiV2Controller::rawSignVerify);
+    addRoute(Method::Post, "^/v2/cms_sign$", routeOpts, this, &ApiV2Controller::cmsSign);
+    addRoute(Method::Post, "^/v2/cms_sign_verify$", routeOpts, this, &ApiV2Controller::cmsSignVerify);
+    addRoute(Method::Post, "^/v2/xml_sign$", routeOpts, this, &ApiV2Controller::xmlSign);
+    addRoute(Method::Post, "^/v2/xml_sign_verify$", routeOpts, this, &ApiV2Controller::xmlSignVerify);
+    addRoute(Method::Get, "^/v2/get_cert_info$", routeOpts, this, &ApiV2Controller::getCertInfo);
 }
 
 HttpPromise ApiV2Controller::calcDigest(HttpDataPtr data)

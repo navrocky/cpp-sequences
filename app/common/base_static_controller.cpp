@@ -10,7 +10,7 @@ BaseStaticController::BaseStaticController(const QString& resourcesPath, const R
 
 void BaseStaticController::addStaticRoute(Method method, QString pathRx, bool protectedMethod)
 {
-    addRoute(method, pathRx, protectedMethod, this, &BaseStaticController::handleStatic);
+    addRoute(method, pathRx, { .protectedMethod = protectedMethod }, this, &BaseStaticController::handleStatic);
 }
 
 QString concatPaths(const QString& p1, const QString& p2)

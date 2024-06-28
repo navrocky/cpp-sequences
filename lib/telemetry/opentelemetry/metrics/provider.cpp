@@ -8,6 +8,7 @@
 
 #include "../../core/metrics/bucket_aggregation.h"
 #include "impl/counter.h"
+#include "impl/gauge.h"
 #include "impl/histogram.h"
 #include "impl/prometheus_exporter.h"
 
@@ -67,6 +68,24 @@ Telemetry::Metrics::HistogramPtr<double> Provider::createDoubleHistogram(const Q
 
     return std::make_shared<OpenTelemetry::Metrics::Impl::Histogram<double>>(
         d->getMeter()->CreateDoubleHistogram(name.toStdString(), description.toStdString(), unit.toStdString()));
+}
+
+Telemetry::Metrics::HistogramPtr<uint64_t> Provider::createUIntHistogram(const QString& name,
+    const QString& description, const QString& unit, Telemetry::Metrics::BucketAggregationPtr<double> aggregation) const
+{
+    if (aggregation) {
+        configureAggregation(name, aggregation);
+    }
+
+    return std::make_shared<OpenTelemetry::Metrics::Impl::Histogram<uint64_t>>(
+        d->getMeter()->CreateUInt64Histogram(name.toStdString(), description.toStdString(), unit.toStdString()));
+}
+
+Telemetry::Metrics::GaugePtr<int64_t> Provider::createIntGauge(
+    const QString& name, const QString& description, const QString& unit) const
+{
+    return std::make_shared<OpenTelemetry::Metrics::Impl::Gauge<int64_t>>(
+        d->getMeter()->CreateInt64ObservableGauge(name.toStdString(), description.toStdString(), unit.toStdString()));
 }
 
 void Provider::configureAggregation(
