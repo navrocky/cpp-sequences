@@ -51,7 +51,7 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
         .onHung =
             [](const auto& info) {
                 qCCritical(log) << "<bd05dc1f> Terminating on hung with exit code 2";
-                exit(2);
+                _exit(2);
             },
     });
 
@@ -99,7 +99,7 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
             emit shutdowned();
         } else {
             qCWarning(log) << "<d0f22e85> Timeout reached. Terminating with exit code 1";
-            exit(1);
+            _exit(1);
         }
     });
 
