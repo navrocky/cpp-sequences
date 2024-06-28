@@ -11,6 +11,9 @@ provider: ${SIGNER_PROVIDER:-csp}
 # Таймаут на генерацию ответа в секундах
 #responseTimeout: 300
 
+# Максимальное количество соединений
+maxConnections: 200
+
 # Максимальный размер входящего запроса в байтах
 maxRequestSize: 1048576
 
