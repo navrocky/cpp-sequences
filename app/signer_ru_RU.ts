@@ -210,12 +210,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="common/request_handler.cpp" line="186"/>
+        <location filename="common/request_handler.cpp" line="202"/>
         <source>Specified URL not found:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="common/request_handler.cpp" line="189"/>
+        <location filename="common/request_handler.cpp" line="205"/>
         <source>Not found</source>
         <translation type="unfinished"></translation>
     </message>

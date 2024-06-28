@@ -10,6 +10,8 @@
 
 #include <lib/telemetry/core/metrics/definitions.h>
 
+#include "requests_watch_dog.h"
+
 class RequestHandler : public HttpRequestHandler {
     Q_OBJECT
 public:
@@ -17,6 +19,7 @@ public:
         QString username;
         QString password;
         int maxRequestsInFlight = 100;
+        RequestsWatchDogPtr watchDog;
     };
 
     RequestHandler(const Opts& opts);
@@ -57,4 +60,5 @@ private:
     std::vector<Route> routes;
     std::atomic_int requestsInFlight;
     std::atomic_int heavyRequestsInFlight;
+    std::atomic_int64_t currentRequestId;
 };
