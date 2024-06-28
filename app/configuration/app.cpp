@@ -50,8 +50,8 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
         .timeLimitInMsecs = watchDogConfig["timeLimitInMsecs"].optInt(20000),
         .onHung =
             [](const auto& info) {
-                qCCritical(log) << "<bd05dc1f> Terminating on hung with exit code 2";
-                _exit(2);
+                qCCritical(log) << "<bd05dc1f> Terminating on hung requests";
+                _exit(1);
             },
     });
 
@@ -98,7 +98,7 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
         if (shutdownForReload) {
             emit shutdowned();
         } else {
-            qCWarning(log) << "<d0f22e85> Timeout reached. Terminating with exit code 1";
+            qCWarning(log) << "<d0f22e85> Timeout reached. Terminating";
             _exit(1);
         }
     });

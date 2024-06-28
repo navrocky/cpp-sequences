@@ -43,7 +43,7 @@ private:
     std::unique_ptr<QThread> thread;
     std::map<RequestId, Request> requests;
     QMutex mutex;
-    bool finish;
+    bool finish = false;
 };
 
 using RequestsWatchDogPtr = std::shared_ptr<RequestsWatchDog>;

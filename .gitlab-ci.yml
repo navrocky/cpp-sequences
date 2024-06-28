@@ -124,7 +124,7 @@ compile:smolensk-csp-debug:
   needs: ["prepare:smolensk"]
   variables:
     BUILD_VARIANT: smolensk-csp-debug
-    ADDITIONAL_DEFINITIONS: -DUSE_CRYPTOPRO=yes -DCMAKE_BUILD_TYPE=Debug
+    ADDITIONAL_DEFINITIONS: -DUSE_CRYPTOPRO=yes -DCMAKE_BUILD_TYPE=Debug -DUSE_DEBUG_TOOLS=yes
     BUILD_IMAGE_WITH_TAG: ${BUILD_IMAGE}:${BASE_TAG}-smolensk
 
 # TESTS STAGE

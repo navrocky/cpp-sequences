@@ -13,7 +13,7 @@ RequestsWatchDog::RequestsWatchDog(const Opts& opts)
     : opts(opts)
     , thread(QThread::create([this]() { watchThread(); }))
 {
-    qCDebug(log).nospace() << "<773ea83e> Initialized: checkIntervalInMsecs=" << opts.checkIntervalInMsecs
+    qCInfo(log).nospace() << "<773ea83e> Initialized: checkIntervalInMsecs=" << opts.checkIntervalInMsecs
                            << ", timeLimitInMsecs=" << opts.timeLimitInMsecs;
     thread->start();
 }
