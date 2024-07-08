@@ -237,6 +237,14 @@ build:smolensk-csp:
     BUILD_VARIANT: smolensk-csp
     DOCKER_FILE: ./ci/smolensk-csp.Dockerfile
 
+build:smolensk-csp-debug:
+  extends: .build
+  needs: ["compile:smolensk-csp-debug", "tests:units:smolensk-csp"]
+  variables:
+    BUILD_IMAGE_WITH_TAG: ${BUILD_IMAGE}:${BASE_TAG}-smolensk
+    BUILD_VARIANT: smolensk-csp-debug
+    DOCKER_FILE: ./ci/smolensk-csp-debug.Dockerfile
+
 deploy:readme:
   extends: .publish-readme-to-harbor
   needs: ["build:smolensk"]
