@@ -30,6 +30,7 @@ private:
     void logRoutes();
 
     Telemetry::Metrics::CounterPtr<uint64_t> totalRequests;
+    Telemetry::Metrics::CounterPtr<uint64_t> failedRequests;
     Telemetry::Metrics::HistogramPtr<double> requestDurations;
     HttpRequestRouter router;
 

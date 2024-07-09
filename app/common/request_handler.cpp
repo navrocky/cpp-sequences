@@ -22,6 +22,8 @@ namespace Metrics = Telemetry::Metrics;
 RequestHandler::RequestHandler(const QString& username, const QString& password)
     : totalRequests(Metrics::Provider::instance()->createUIntCounter(
           "http_server_requests_total", tr("Total requests count"), tr("Unit")))
+    , failedRequests(Metrics::Provider::instance()->createUIntCounter(
+          "http_server_requests_failed", tr("Failed requests count"), tr("Unit")))
     , requestDurations(Metrics::Provider::instance()->createDoubleHistogram("http_server_request_duration_seconds",
           tr("Histogram of request latencies"), tr("Seconds"),
           std::make_shared<Metrics::ExplicitBucketAggregation<double>>(
@@ -65,12 +67,20 @@ HttpPromise RequestHandler::handle(HttpDataPtr data)
     auto current = ++requestsInFlight;
     emit requestsInFlightChanged(current);
 
+    totalRequests->inc({
+        { "method", data->request->method() },
+        { "path", data->request->uriStr() },
+    });
+
     return handleImpl(data).then([this, timer](std::shared_ptr<HttpData> data) {
-        totalRequests->inc({
-            { "code", (int)data->response->status() },
-            { "method", data->request->method() },
-            { "path", data->request->uriStr() },
-        });
+        int status = int(data->response->status());
+        if (status < 200 || status > 299) {
+            failedRequests->inc({
+                { "status", (int)data->response->status() },
+                { "method", data->request->method() },
+                { "path", data->request->uriStr() },
+            });
+        }
 
         requestDurations->record((double)timer->nsecsElapsed() / 1000'000'000.0,
             {
