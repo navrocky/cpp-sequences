@@ -94,8 +94,8 @@ QString HttpController::getRequestHost(const HttpRequest& request)
     return QString("%1://%2").arg(proto, host);
 }
 
-void HttpController::addRoute(
-    Method method, QString pathRx, bool protectedMethod, std::function<HttpPromise(HttpDataPtr)> handler)
+void HttpController::addRoute(Method method, QString pathRx, const RequestHandler::RouteOpts& routeOpts,
+    std::function<HttpPromise(HttpDataPtr)> handler)
 {
     QString m;
     switch (method) {
@@ -106,7 +106,7 @@ void HttpController::addRoute(
             m = "POST";
             break;
     }
-    requestHandler->addRoute(m, pathRx, protectedMethod, handler,
+    requestHandler->addRoute(m, pathRx, routeOpts, handler,
         std::bind(&HttpController::handleError, this, std::placeholders::_1, std::placeholders::_2));
 }
 

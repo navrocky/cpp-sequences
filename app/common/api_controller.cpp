@@ -4,6 +4,8 @@
 
 #include <lib/core/exception.h>
 
+#include "request_handler.h"
+
 namespace {
 Q_LOGGING_CATEGORY(log, "ApiController")
 }
@@ -32,10 +34,6 @@ HttpPromise ApiController::handleError(HttpDataPtr data, const std::exception& e
         message = QString::fromUtf8(e.what());
     }
 
-    QJsonObject o;
-    o["code"] = code;
-    o["error"] = message;
-    o["uid"] = uid;
-    data->response->setStatus(codeToStatus(code), QJsonDocument(o));
+    data->response->setStatus(codeToStatus(code), RequestHandler::renderErrorJson(code, message, uid));
     return HttpPromise::resolve(data);
 }

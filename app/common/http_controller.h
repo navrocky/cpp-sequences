@@ -9,6 +9,7 @@
 #pragma GCC diagnostic pop
 
 #include "definitions.h"
+#include "request_handler.h"
 
 class HttpController : public QObject {
     Q_OBJECT
@@ -27,13 +28,14 @@ public:
 
 protected:
     template <typename T>
-    void addRoute(
-        Method method, QString pathRx, bool protectedMethod, T* instance, HttpPromise (T::*handler)(HttpDataPtr data))
+    void addRoute(Method method, QString pathRx, const RequestHandler::RouteOpts& routeOpts, T* instance,
+        HttpPromise (T::*handler)(HttpDataPtr data))
     {
-        return addRoute(method, pathRx, protectedMethod, std::bind(handler, instance, std::placeholders::_1));
+        return addRoute(method, pathRx, routeOpts, std::bind(handler, instance, std::placeholders::_1));
     }
 
-    void addRoute(Method method, QString pathRx, bool protectedMethod, std::function<HttpPromise(HttpDataPtr)> handler);
+    void addRoute(Method method, QString pathRx, const RequestHandler::RouteOpts& routeOpts,
+        std::function<HttpPromise(HttpDataPtr)> handler);
 
     virtual HttpPromise handleError(HttpDataPtr data, const std::exception& e);
 

@@ -6,7 +6,14 @@
 #include <QString>
 #include <QVariant>
 
+#include "exception.h"
+
 namespace Core {
+
+class ConfigNodeException : public Core::Exception {
+public:
+    ConfigNodeException(const QString& type, const QString& message, const QStringList& path);
+};
 
 class ConfigValueProvider {
 public:
@@ -53,6 +60,8 @@ public:
     QString reqStr() const;
 
     bool optBool(bool defaultValue = false) const;
+
+    int optInt(int defaultValue = 0) const;
 
     const QList<ConfigNode> optList() const;
     const QList<ConfigNode> reqList() const;

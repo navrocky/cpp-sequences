@@ -38,6 +38,8 @@ set(SOURCES
     common/api_controller.cpp
     common/base_static_controller.h
     common/base_static_controller.cpp
+    common/requests_watch_dog.h
+    common/requests_watch_dog.cpp
     configuration/app.h
     configuration/app.cpp
     configuration/logger.cpp

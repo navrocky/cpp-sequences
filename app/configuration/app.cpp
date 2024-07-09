@@ -3,6 +3,7 @@
 #include <QLoggingCategory>
 
 #include <common/request_handler.h>
+#include <common/requests_watch_dog.h>
 #include <lib/crypto/provider_factory.h>
 #include <lib/xml/smev3_signer.h>
 #ifdef USE_OPENSSL
@@ -43,7 +44,23 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
 
     telemetryConf = std::make_shared<Configuration::Telemetry>();
 
-    auto requestHandler = std::make_shared<RequestHandler>(config["username"].reqStr(), config["password"].reqStr());
+    auto watchDogConfig = config.follow("watchDog");
+    auto requestsWatchDog = std::make_shared<RequestsWatchDog>(RequestsWatchDog::Opts {
+        .checkIntervalInMsecs = watchDogConfig["checkIntervalInMsecs"].optInt(1000),
+        .timeLimitInMsecs = watchDogConfig["timeLimitInMsecs"].optInt(20000),
+        .onHung =
+            [](const auto& info) {
+                qCCritical(log) << "<bd05dc1f> Terminating on hung requests";
+                _exit(1);
+            },
+    });
+
+    auto requestHandler = std::make_shared<RequestHandler>(RequestHandler::Opts {
+        .username = config["username"].reqStr(),
+        .password = config["password"].reqStr(),
+        .maxRequestsInFlight = config["maxRequestsInFlight"].optInt(100),
+        .watchDog = requestsWatchDog,
+    });
 
     auto smev3XmlSigner = std::make_shared<XML::Smev3Signer>(provider);
 
@@ -81,8 +98,8 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
         if (shutdownForReload) {
             emit shutdowned();
         } else {
-            qCWarning(log) << "<d0f22e85> Timeout reached. Terminating with exit code 1";
-            exit(1);
+            qCWarning(log) << "<d0f22e85> Timeout reached. Terminating";
+            _exit(1);
         }
     });
 

@@ -8,6 +8,7 @@
 #include <lib/core/exception.h>
 #include <lib/telemetry/core/metrics/bucket_aggregation.h>
 #include <lib/telemetry/core/metrics/counter.h>
+#include <lib/telemetry/core/metrics/gauge.h>
 #include <lib/telemetry/core/metrics/histogram.h>
 #include <lib/telemetry/core/metrics/provider.h>
 
@@ -19,37 +20,80 @@ Q_LOGGING_CATEGORY(log, "RequestHandler");
 
 namespace Metrics = Telemetry::Metrics;
 
-RequestHandler::RequestHandler(const QString& username, const QString& password)
-    : totalRequests(Metrics::Provider::instance()->createUIntCounter(
+RequestHandler::RequestHandler(const Opts& opts)
+    : opts(opts)
+    , totalRequestsCounter(Metrics::Provider::instance()->createUIntCounter(
           "http_server_requests_total", tr("Total requests count"), tr("Unit")))
-    , failedRequests(Metrics::Provider::instance()->createUIntCounter(
+    , failedRequestsCounter(Metrics::Provider::instance()->createUIntCounter(
           "http_server_requests_failed", tr("Failed requests count"), tr("Unit")))
-    , requestDurations(Metrics::Provider::instance()->createDoubleHistogram("http_server_request_duration_seconds",
-          tr("Histogram of request latencies"), tr("Seconds"),
+    , requestDurationsHistogram(Metrics::Provider::instance()->createDoubleHistogram(
+          "http_server_request_duration_seconds", tr("Histogram of request latencies"), tr("Seconds"),
           std::make_shared<Metrics::ExplicitBucketAggregation<double>>(
               std::vector<double> { 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10 })))
+    , heavyRequestsInFlightGauge(Metrics::Provider::instance()->createIntGauge(
+          "http_server_heavy_requests_in_flight", tr("Current number of heavy requests in incoming que"), tr("Number")))
     , requestsInFlight(0)
-    , username(username.trimmed())
-    , password(password.trimmed())
+    , heavyRequestsInFlight(0)
+    , currentRequestId(0)
 {
+    this->opts.username = this->opts.username.trimmed();
+    this->opts.password = this->opts.password.trimmed();
+
     if (log().isDebugEnabled()) {
         QTimer::singleShot(0, this, &RequestHandler::logRoutes);
     }
+
+    qCDebug(log).nospace() << "<d5c7d7d1> Initialized: username=" << opts.username
+                           << ", maxRequestsInFlight=" << opts.maxRequestsInFlight;
 }
 
-void RequestHandler::addRoute(const QString& method, const QString& pathRx, bool protectedMethod,
+void RequestHandler::addRoute(const QString& method, const QString& pathRx, const RouteOpts& routeOpts,
     const std::function<HttpPromise(HttpDataPtr)>& handler,
     const std::function<HttpPromise(HttpDataPtr, const std::exception&)>& errorHandler)
 {
-    router.addRoute(method, pathRx, [handler, protectedMethod, this, errorHandler](HttpDataPtr data) {
+    router.addRoute(method, pathRx, [handler, routeOpts, this, errorHandler](HttpDataPtr data) {
         try {
-            if (protectedMethod)
+            if (routeOpts.protectedMethod)
                 checkBasicAuth(data);
-            auto result = handler(data);
+
+            if (routeOpts.heavy) {
+                if (heavyRequestsInFlight >= opts.maxRequestsInFlight) {
+                    qCDebug(log).noquote() << "<fbe491e0> Request rejected "
+                                           << QString("%1 %2").arg(data->request->method(), data->request->uriStr())
+                                           << ". Too many requests. Current limit is" << opts.maxRequestsInFlight;
+
+                    data->response->setStatus(HttpStatus::TooManyRequests,
+                        renderErrorJson("TOO_MANY_REQUESTS",
+                            QString("The limit of incoming requests has been reached. Current limit is %1")
+                                .arg(opts.maxRequestsInFlight),
+                            "0a51b7e9"));
+                    return HttpPromise::resolve(data);
+                }
+                ++heavyRequestsInFlight;
+                updateHeavyRequestsHistogram();
+            }
+
+            auto result = handler(data).then([this, routeOpts](HttpDataPtr data) {
+                if (routeOpts.heavy) {
+                    --heavyRequestsInFlight;
+                    updateHeavyRequestsHistogram();
+                }
+                return HttpPromise::resolve(data);
+            });
             if (errorHandler)
-                result = result.fail([data, errorHandler](const std::exception& e) { return errorHandler(data, e); });
+                result = result.fail([data, errorHandler, routeOpts, this](const std::exception& e) {
+                    if (routeOpts.heavy) {
+                        --heavyRequestsInFlight;
+                        updateHeavyRequestsHistogram();
+                    }
+                    return errorHandler(data, e);
+                });
             return result;
         } catch (const std::exception& e) {
+            if (routeOpts.heavy) {
+                --heavyRequestsInFlight;
+                updateHeavyRequestsHistogram();
+            }
             if (errorHandler)
                 return errorHandler(data, e);
             else
@@ -59,40 +103,72 @@ void RequestHandler::addRoute(const QString& method, const QString& pathRx, bool
     routes.push_back(Route { method, pathRx });
 }
 
+QJsonDocument RequestHandler::renderErrorJson(const QString& code, const QString& message, const QString& uid)
+{
+    QJsonObject o;
+    if (!code.isEmpty())
+        o["code"] = code;
+    o["error"] = message;
+    if (!uid.isEmpty())
+        o["uid"] = uid;
+    return QJsonDocument(o);
+}
+
 HttpPromise RequestHandler::handle(HttpDataPtr data)
 {
     auto timer = std::make_shared<QElapsedTimer>();
     timer->start();
 
+    auto requestId = ++currentRequestId;
+    if (opts.watchDog)
+        opts.watchDog->startRequest(requestId);
+
     auto current = ++requestsInFlight;
     emit requestsInFlightChanged(current);
 
-    totalRequests->inc({
+    totalRequestsCounter->inc({
         { "method", data->request->method() },
         { "path", data->request->uriStr() },
     });
 
-    return handleImpl(data).then([this, timer](std::shared_ptr<HttpData> data) {
-        int status = int(data->response->status());
-        if (status < 200 || status > 299) {
-            failedRequests->inc({
-                { "status", (int)data->response->status() },
+    return handleImpl(data)
+        .then([this, timer, requestId](std::shared_ptr<HttpData> data) {
+            int status = int(data->response->status());
+            if (status < 200 || status > 299) {
+                failedRequestsCounter->inc({
+                    { "status", (int)data->response->status() },
+                    { "method", data->request->method() },
+                    { "path", data->request->uriStr() },
+                });
+            }
+
+            requestDurationsHistogram->record((double)timer->nsecsElapsed() / 1000'000'000.0,
+                {
+                    { "method", data->request->method() },
+                    { "path", data->request->uriStr() },
+                });
+
+            auto current = --requestsInFlight;
+            emit requestsInFlightChanged(current);
+
+            if (opts.watchDog)
+                opts.watchDog->stopRequest(requestId);
+
+            return data;
+        })
+        .fail([requestId, this, data](const std::exception& err) {
+            failedRequestsCounter->inc({
+                { "status", 0 },
                 { "method", data->request->method() },
                 { "path", data->request->uriStr() },
             });
-        }
 
-        requestDurations->record((double)timer->nsecsElapsed() / 1000'000'000.0,
-            {
-                { "method", data->request->method() },
-                { "path", data->request->uriStr() },
-            });
-
-        auto current = --requestsInFlight;
-        emit requestsInFlightChanged(current);
-
-        return data;
-    });
+            auto current = --requestsInFlight;
+            emit requestsInFlightChanged(current);
+            if (opts.watchDog)
+                opts.watchDog->stopRequest(requestId);
+            return HttpPromise::reject(err);
+        });
 }
 
 QStringList headersToList(
@@ -162,7 +238,7 @@ void RequestHandler::checkBasicAuth(HttpDataPtr data)
         throw Core::Exception(Core::StdError::IllegalArgument, "<52b712c4> Invalid basic auth value");
     auto reqUsername = pair[0].trimmed();
     auto reqPassword = pair[1].trimmed();
-    if (reqUsername != username || reqPassword != password)
+    if (reqUsername != opts.username || reqPassword != opts.password)
         throw Core::Exception(Core::StdError::Forbidden, "<9792e5da> Wrong username or password");
 }
 
@@ -176,3 +252,5 @@ void RequestHandler::logRoutes()
     }
     qCDebug(log).noquote() << sl.join("\n");
 }
+
+void RequestHandler::updateHeavyRequestsHistogram() { heavyRequestsInFlightGauge->record(heavyRequestsInFlight); }

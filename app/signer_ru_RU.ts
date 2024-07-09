@@ -180,32 +180,50 @@
 <context>
     <name>RequestHandler</name>
     <message>
-        <location filename="common/request_handler.cpp" line="24"/>
+        <location filename="common/request_handler.cpp" line="26"/>
         <source>Total requests count</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="common/request_handler.cpp" line="24"/>
+        <location filename="common/request_handler.cpp" line="26"/>
+        <location filename="common/request_handler.cpp" line="29"/>
         <source>Unit</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="common/request_handler.cpp" line="26"/>
+        <location filename="common/request_handler.cpp" line="29"/>
+        <source>Failed requests count</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="common/request_handler.cpp" line="31"/>
+        <location filename="common/request_handler.cpp" line="34"/>
         <source>Histogram of request latencies</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="common/request_handler.cpp" line="26"/>
+        <location filename="common/request_handler.cpp" line="31"/>
+        <location filename="common/request_handler.cpp" line="34"/>
         <source>Seconds</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="common/request_handler.cpp" line="132"/>
+        <location filename="common/request_handler.cpp" line="39"/>
+        <source>Current number of heavy requests in incoming que</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="common/request_handler.cpp" line="39"/>
+        <source>Number</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="common/request_handler.cpp" line="229"/>
         <source>Specified URL not found:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="common/request_handler.cpp" line="135"/>
+        <location filename="common/request_handler.cpp" line="232"/>
         <source>Not found</source>
         <translation type="unfinished"></translation>
     </message>
