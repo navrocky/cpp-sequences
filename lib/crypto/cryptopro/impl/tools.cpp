@@ -130,9 +130,10 @@ Wrapper<ProviderInfo> createProvider(const ConfigPtr& config, const QString& cer
 
     auto keyStore = key && !key->store.isEmpty() ? key->store : config->keyStore;
 
-    auto name = getContainerName(keyStore, keyName).toUtf8();
+    auto name = getContainerName(keyStore, keyName).toStdU32String();
+    static_assert(sizeof(name.c_str()[0]) == sizeof(wchar_t), "<0606bf17> wchar_t must be 4 byte size");
 
-    if (!CryptAcquireContext(&provInfo.hProv, name.data(), nullptr, DefaultProvType, 0)) {
+    if (!CryptAcquireContextW(&provInfo.hProv, (const wchar_t*)(name.c_str()), nullptr, DefaultProvType, 0)) {
         QString type = Core::StdError::InternalError;
         switch (GetLastError()) {
             case 2148073494:
