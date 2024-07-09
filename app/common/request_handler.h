@@ -53,6 +53,7 @@ private:
 
     Opts opts;
     Telemetry::Metrics::CounterPtr<uint64_t> totalRequestsCounter;
+    Telemetry::Metrics::CounterPtr<uint64_t> failedRequestsCounter;
     Telemetry::Metrics::HistogramPtr<double> requestDurationsHistogram;
     Telemetry::Metrics::GaugePtr<int64_t> heavyRequestsInFlightGauge;
     HttpRequestRouter router;

@@ -24,6 +24,8 @@ RequestHandler::RequestHandler(const Opts& opts)
     : opts(opts)
     , totalRequestsCounter(Metrics::Provider::instance()->createUIntCounter(
           "http_server_requests_total", tr("Total requests count"), tr("Unit")))
+    , failedRequestsCounter(Metrics::Provider::instance()->createUIntCounter(
+          "http_server_requests_failed", tr("Failed requests count"), tr("Unit")))
     , requestDurationsHistogram(Metrics::Provider::instance()->createDoubleHistogram(
           "http_server_request_duration_seconds", tr("Histogram of request latencies"), tr("Seconds"),
           std::make_shared<Metrics::ExplicitBucketAggregation<double>>(
@@ -124,13 +126,21 @@ HttpPromise RequestHandler::handle(HttpDataPtr data)
     auto current = ++requestsInFlight;
     emit requestsInFlightChanged(current);
 
+    totalRequestsCounter->inc({
+        { "method", data->request->method() },
+        { "path", data->request->uriStr() },
+    });
+
     return handleImpl(data)
         .then([this, timer, requestId](std::shared_ptr<HttpData> data) {
-            totalRequestsCounter->inc({
-                { "code", (int)data->response->status() },
-                { "method", data->request->method() },
-                { "path", data->request->uriStr() },
-            });
+            int status = int(data->response->status());
+            if (status < 200 || status > 299) {
+                failedRequestsCounter->inc({
+                    { "status", (int)data->response->status() },
+                    { "method", data->request->method() },
+                    { "path", data->request->uriStr() },
+                });
+            }
 
             requestDurationsHistogram->record((double)timer->nsecsElapsed() / 1000'000'000.0,
                 {
@@ -146,7 +156,13 @@ HttpPromise RequestHandler::handle(HttpDataPtr data)
 
             return data;
         })
-        .fail([requestId, this](const std::exception& err) {
+        .fail([requestId, this, data](const std::exception& err) {
+            failedRequestsCounter->inc({
+                { "status", 0 },
+                { "method", data->request->method() },
+                { "path", data->request->uriStr() },
+            });
+
             auto current = --requestsInFlight;
             emit requestsInFlightChanged(current);
             if (opts.watchDog)

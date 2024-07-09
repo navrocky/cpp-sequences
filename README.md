@@ -176,8 +176,8 @@ docker run -d --name signer \
 docker run -d --name signer \
   -v /var/run/pcscd/pcscd.comm:/var/run/pcscd/pcscd.comm \
   -p 8505:8505 \
-  -v config.yml:/config.yml \
-  harbor.rnds.pro/rnds/signer:smolensk-csp \
+  -v ./config.yml:/config.yml \
+  harbor.rnds.pro/rnds/signer-cpp:smolensk-csp \
   -c /config.yml
 ```
 

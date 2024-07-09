@@ -31,13 +31,13 @@ bool isColorsSupported()
             return true;
         if (strcmp(colorTerm, "24bit") == 0)
             return true;
-
         std::cerr << "<e3e75fa3> Unsupported COLORTERM value: " << colorTerm;
     }
 
     auto term = std::getenv("TERM");
     if (term) {
-        if (strcmp(term, "xterm-256color") == 0)
+        auto termStr = QString::fromLocal8Bit(term);
+        if (termStr.startsWith("xterm") || termStr.startsWith("tmux") || termStr.startsWith("screen"))
             return true;
         std::cerr << "<ddd0107d> Unsupported TERM value: " << term;
     }

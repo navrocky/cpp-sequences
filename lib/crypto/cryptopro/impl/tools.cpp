@@ -1,5 +1,7 @@
 #include "tools.h"
 
+#include <vector>
+
 #include <QDebug>
 #include <QTextCodec>
 
@@ -75,11 +77,11 @@ Wrapper<PCCERT_CONTEXT> loadCertFromStore(const ConfigPtr& config, const QString
             break;
     }
 
-    wchar_t certStoreName[certStoreConfig->name.size() + 1];
+    std::vector<wchar_t> certStoreName(certStoreConfig->name.size() + 1);
     certStoreName[certStoreConfig->name.size()] = 0;
-    certStoreConfig->name.toWCharArray(certStoreName);
+    certStoreConfig->name.toWCharArray(certStoreName.data());
 
-    auto hCertStore = CertOpenStore(CERT_STORE_PROV_SYSTEM, 0, 0, flags, certStoreName);
+    auto hCertStore = CertOpenStore(CERT_STORE_PROV_SYSTEM, 0, 0, flags, certStoreName.data());
     if (hCertStore == 0)
         throw CPCSPException("<24e56278> Cannot open cert store");
     auto certStore = wrap(hCertStore, [](auto h) {
@@ -137,7 +139,7 @@ Wrapper<ProviderInfo> createProvider(const ConfigPtr& config, const QString& cer
                 type = Core::StdError::NotFound;
                 break;
         }
-            throw CPCSPException(type, QString("<84a00695> Cannot acquire context: certAlias=%1").arg(certAlias));
+        throw CPCSPException(type, QString("<84a00695> Cannot acquire context: certAlias=%1").arg(certAlias));
     }
 
     auto wrapped = wrap(provInfo, [](const auto& h) {
@@ -152,8 +154,8 @@ Wrapper<ProviderInfo> createProvider(const ConfigPtr& config, const QString& cer
         auto pin = key->pin.toUtf8();
         if (pinChecker->isBlocked(certAlias, pin)) {
             throw Core::InternalErrorException(QString("<76ee9d8e> Pin blocked for container \"%1\". "
-                                         "Please check your configuration and restart Signer.")
-                                     .arg(certAlias));
+                                                       "Please check your configuration and restart Signer.")
+                                                   .arg(certAlias));
         }
 
         if (!CryptSetProvParam(provInfo.hProv, PP_SIGNATURE_PIN, (const BYTE*)pin.data(), 0)) {
