@@ -91,6 +91,7 @@ prepare:smolensk:
       -DBUILD_VARIANT=${BUILD_VARIANT}
       -DUSE_OPENTELEMETRY=yes
       -DUSE_OPENSSL=yes
+      -DUSE_SQL_STORAGE=yes
       ${ADDITIONAL_DEFINITIONS} ..
     - ninja signer
     - cd ..
@@ -149,7 +150,7 @@ compile:smolensk-csp-debug:
   script:
     - mkdir -p build
     - cd build
-    - cmake -G Ninja -DCMAKE_BUILD_TYPE=Release -DUSE_OPENSSL=yes ${ADDITIONAL_DEFINITIONS} ..
+    - cmake -G Ninja -DCMAKE_BUILD_TYPE=Release -DUSE_OPENSSL=yes -DUSE_SQL_STORAGE=yes ${ADDITIONAL_DEFINITIONS} ..
     - ninja signer-test
     - cd ..
     - build/test/signer-test -r junit -o junit.xml
@@ -159,7 +160,7 @@ compile:smolensk-csp-debug:
   script:
     - mkdir -p build
     - cd build
-    - cmake -G Ninja -DCMAKE_BUILD_TYPE=Release -DUSE_OPENSSL=yes ${ADDITIONAL_DEFINITIONS} ..
+    - cmake -G Ninja -DCMAKE_BUILD_TYPE=Release -DUSE_OPENSSL=yes -DUSE_SQL_STORAGE=yes ${ADDITIONAL_DEFINITIONS} ..
     - ninja signer signer-integration-test
     - cd ..
     - export SIGNER_BINARY=build/app/signer

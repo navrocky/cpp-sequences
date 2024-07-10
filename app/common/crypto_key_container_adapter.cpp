@@ -12,7 +12,8 @@ nonstd::optional<Crypto::KeyContainer> CryptoKeyContainerAdapter::provide(
     const ContextPtr& ctx, const QString& nameOrAliasOrId) const
 {
     auto service = kcService.lock();
-    auto list = service->findAll(ctx, { .idOrNameOrAlias = nameOrAliasOrId }, { .limit = 1 });
+    auto list = service->findAll(
+        ctx, KeyContainers::KeyContainersFilter { .idOrNameOrAlias = nameOrAliasOrId }, { .limit = 1 });
     auto kc = list >> firstOrNull();
     if (!kc)
         return nonstd::nullopt;

@@ -84,7 +84,7 @@ Node DerCoder::readNode(const DecoderCtx& ctx)
 
     auto startPos = ctx.buf->pos();
     auto value = ctx.buf->read(length);
-    if (value.size() != length)
+    if (value.size() != (int)length)
         throw DecoderException(QString("<1841b551> Cannot read value of size: %1").arg(length), ctx);
 
     switch (result.type.tag) {

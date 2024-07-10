@@ -21,7 +21,7 @@ namespace HTTP {
 namespace {
 Q_LOGGING_CATEGORY(log, "RequestHandler");
 
-HttpPromise handleMiddlewares(int index, const std::vector<MiddlewarePtr>& middlewares, const HttpDataPtr& data)
+HttpPromise handleMiddlewares(size_t index, const std::vector<MiddlewarePtr>& middlewares, const HttpDataPtr& data)
 {
     if (index < middlewares.size()) {
         auto middleware = middlewares[index];

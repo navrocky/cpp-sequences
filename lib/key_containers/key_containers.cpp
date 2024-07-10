@@ -130,18 +130,24 @@ Id KeyContainersService::upload(const ContextPtr& ctx, const NewKeyContainer& co
         auto containerId = opts.idGenerator->generate();
 
         // check for existing by name
-        if (!opts.repository->findAll(tx, { .idOrNameOrAlias = validatedContainer.name, .groups = { group } }, { .limit = 1 })
+        if (!opts.repository
+                 ->findAll(tx, KeyContainersFilter { .idOrNameOrAlias = validatedContainer.name, .groups = { group } },
+                     { .limit = 1 })
                  .empty())
             throw Core::AlreadyExistsException(
-                QString("<e4f460a4> Container with name \"%1\" conflicting with existing").arg(validatedContainer.name));
+                QString("<e4f460a4> Container with name \"%1\" conflicting with existing")
+                    .arg(validatedContainer.name));
 
         // check for existing by alias
         if (!validatedContainer.alias.isEmpty()
-            && !opts.repository->findAll(
-                                   tx, { .idOrNameOrAlias = validatedContainer.alias, .groups = { group } }, { .limit = 1 })
+            && !opts.repository
+                    ->findAll(tx,
+                        KeyContainersFilter { .idOrNameOrAlias = validatedContainer.alias, .groups = { group } },
+                        { .limit = 1 })
                     .empty())
             throw Core::AlreadyExistsException(
-                QString("<16d8b399> Container with alias \"%1\" conflicting with existing").arg(validatedContainer.name));
+                QString("<16d8b399> Container with alias \"%1\" conflicting with existing")
+                    .arg(validatedContainer.name));
 
         auto now = QDateTime::currentDateTime();
 
@@ -184,7 +190,7 @@ UserInfo KeyContainersService::findOrCreateUserInfo(const ContextPtr& ctx, const
         throw Core::IllegalArgumentException("<324c657c> Current user does not have external id");
 
     auto foundUserInfo = opts.usersInfoRepository->findOne(tx,
-        {
+        UsersInfoFilter {
             .externalId = ctx->userInfo->id,
             .name = ctx->userInfo->login,
             .email = ctx->userInfo->email,

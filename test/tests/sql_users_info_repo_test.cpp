@@ -25,13 +25,13 @@ TEST_CASE("SQL users info repository", "[db]")
         DB::runWithRWTransaction(c, [&](auto tx) { r.save(tx, user); });
 
         DB::runWithROTransaction(c, [&](auto tx) {
-            REQUIRE(r.findOne(tx, { .ids = { "1", "2" } }) == user);
-            REQUIRE(r.findOne(tx, { .ids = { "1", "2" } }) == user);
-            REQUIRE(r.findOne(tx, { .ids = { "3" } }) == nonstd::nullopt);
-            REQUIRE(r.findOne(tx, { .name = "john" }) == user);
-            REQUIRE(r.findOne(tx, { .email = "john@example.com" }) == user);
-            REQUIRE(r.findOne(tx, { .externalId = "123" }) == user);
-            REQUIRE(r.findOne(tx, { .externalId = "124" }) == nonstd::nullopt);
+            REQUIRE(r.findOne(tx, KeyContainers::UsersInfoFilter { .ids = { "1", "2" } }) == user);
+            REQUIRE(r.findOne(tx, KeyContainers::UsersInfoFilter { .ids = { "1", "2" } }) == user);
+            REQUIRE(r.findOne(tx, KeyContainers::UsersInfoFilter { .ids = { "3" } }) == nonstd::nullopt);
+            REQUIRE(r.findOne(tx, KeyContainers::UsersInfoFilter { .name = "john" }) == user);
+            REQUIRE(r.findOne(tx, KeyContainers::UsersInfoFilter { .email = "john@example.com" }) == user);
+            REQUIRE(r.findOne(tx, KeyContainers::UsersInfoFilter { .externalId = "123" }) == user);
+            REQUIRE(r.findOne(tx, KeyContainers::UsersInfoFilter { .externalId = "124" }) == nonstd::nullopt);
         });
     }
     SECTION("Save twice")
@@ -40,7 +40,7 @@ TEST_CASE("SQL users info repository", "[db]")
             r.save(tx, user);
             user.name = "Peter";
             r.save(tx, user);
-            REQUIRE(r.findOne(tx, { .name = "Peter" }) == user);
+            REQUIRE(r.findOne(tx, KeyContainers::UsersInfoFilter { .name = "Peter" }) == user);
         });
     }
 }

@@ -58,13 +58,20 @@ TEST_CASE("SQL key containers repository", "[db]")
             auto k = r.findAll(tx);
 
             REQUIRE(r.findAll(tx) == std::vector<KeyContainer> { kc1, kc2, kc3 });
-            REQUIRE(r.findAll(tx, { .alias = "esia" }) == std::vector<KeyContainer> { kc1 });
-            REQUIRE(r.findAll(tx, { .ids = { "1" } }) == std::vector<KeyContainer> { kc1 });
-            REQUIRE(r.findAll(tx, { .groups = { "org1" } }) == std::vector<KeyContainer> { kc1 });
-            REQUIRE(r.findAll(tx, { .idOrNameOrAlias = "esia" }) == std::vector<KeyContainer> { kc1 });
-            REQUIRE(r.findAll(tx, { .idOrNameOrAlias = "esia key container" }) == std::vector<KeyContainer> { kc1 });
-            REQUIRE(r.findAll(tx, { .idOrNameOrAlias = "1" }) == std::vector<KeyContainer> { kc1 });
-            REQUIRE(r.findAll(tx, { .ownerExternalId = "124" }) == std::vector<KeyContainer> { kc2, kc3 });
+            REQUIRE(r.findAll(tx, KeyContainers::KeyContainersFilter { .alias = "esia" })
+                == std::vector<KeyContainer> { kc1 });
+            REQUIRE(r.findAll(tx, KeyContainers::KeyContainersFilter { .ids = { "1" } })
+                == std::vector<KeyContainer> { kc1 });
+            REQUIRE(r.findAll(tx, KeyContainers::KeyContainersFilter { .groups = { "org1" } })
+                == std::vector<KeyContainer> { kc1 });
+            REQUIRE(r.findAll(tx, KeyContainers::KeyContainersFilter { .idOrNameOrAlias = "esia" })
+                == std::vector<KeyContainer> { kc1 });
+            REQUIRE(r.findAll(tx, KeyContainers::KeyContainersFilter { .idOrNameOrAlias = "esia key container" })
+                == std::vector<KeyContainer> { kc1 });
+            REQUIRE(r.findAll(tx, KeyContainers::KeyContainersFilter { .idOrNameOrAlias = "1" })
+                == std::vector<KeyContainer> { kc1 });
+            REQUIRE(r.findAll(tx, KeyContainers::KeyContainersFilter { .ownerExternalId = "124" })
+                == std::vector<KeyContainer> { kc2, kc3 });
             REQUIRE(r.findAll(tx, {}, { .limit = 1 }) == std::vector<KeyContainer> { kc1 });
             REQUIRE(r.findAll(tx, {}, { .from = 1 }) == std::vector<KeyContainer> { kc2, kc3 });
             REQUIRE(r.findAll(tx, {}, { .from = 1, .limit = 2 }) == std::vector<KeyContainer> { kc2, kc3 });
