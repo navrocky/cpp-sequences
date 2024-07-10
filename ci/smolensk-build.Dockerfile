@@ -1,14 +1,14 @@
 FROM rnds.harbor.rnds.pro/rnds/astra_linux_se_smolensk:1.7.5-slim
 
-RUN apt-get update && apt-get install -y git g++ ninja-build libxml2-dev qtbase5-dev qttools5-dev zlib1g-dev curl \
-    libcurl4-openssl-dev libssl-dev libgost-astra
+RUN apt-get update && apt-get install --no-install-recommends -y git g++ ninja-build libxml2-dev qtbase5-dev qttools5-dev zlib1g-dev curl \
+    libcurl4-openssl-dev libssl-dev libgost-astra pcscd
 
 # minimum supported version cmake for qtcreator with docker and opentelemetry
 ENV CMAKE_VERSION=3.26.1
 
 RUN set -ex && \
     mkdir -p /tmp/cmake && cd /tmp/cmake && \
-    curl -LO https://github.com/Kitware/CMake/releases/download/v${CMAKE_VERSION}/cmake-${CMAKE_VERSION}-linux-x86_64.tar.gz && \
+    curl -O https://qlibrary.rnds.pro/repository/public-blob/cmake/cmake-${CMAKE_VERSION}-linux-x86_64.tar.gz && \
     tar xzf cmake-*.tar.gz && ls && \
     cd cmake-*-linux-x86_64 && \
     cp -R * /usr/ && \
@@ -28,26 +28,33 @@ RUN echo 'export PATH="${PATH}:/opt/cprocsp/sbin/amd64/:/opt/cprocsp/bin/amd64/"
     chmod +x /etc/profile.d/cprocsp_path.sh
 
 # install CryptoPro CSP
+
+ENV CRYPTOPRO_CSP_VERSION=5.0.13000
+
 RUN set -ex && \
     cd /tmp && \
-    curl -k https://library.rnds.pro/repository/public-blob/cryptopro/linux-amd64_deb-5.0.12000.tgz -o linux-amd64_deb.tgz && \
-    tar xf linux-amd64_deb.tgz -C . && \
-    rm linux-amd64_deb.tgz && \
+    curl -O https://qlibrary.rnds.pro/repository/public-blob/cryptopro/linux-amd64_deb-${CRYPTOPRO_CSP_VERSION}.tgz && \
+    tar xf linux-amd64_deb-${CRYPTOPRO_CSP_VERSION}.tgz -C . && \
+    rm *.tgz && \
     cd linux-amd64_deb && \
-    ./install.sh cprocsp-rdr-pcsc cprocsp-rdr-rutoken cprocsp-rdr-cryptoki && \
+    ./install.sh cprocsp-rdr-pcsc cprocsp-rdr-rutoken cprocsp-rdr-cryptoki cprocsp-rdr-jacarta && \
     dpkg -i lsb-cprocsp-devel_*.deb && \
     rm -rf /tmp/*
 
 COPY scripts/keys/ /var/opt/cprocsp/keys/root/
 
+ENV OPENTELEMETRY_CPP_VERSION=1.8.3
+
 RUN set -ex && cd /tmp && \
-    git clone --recursive --branch v1.8.3 https://github.com/open-telemetry/opentelemetry-cpp && \
-    cd /tmp/opentelemetry-cpp && \
+    curl -O https://qlibrary.rnds.pro/repository/public-blob/opentelemetry-cpp/opentelemetry-cpp-${OPENTELEMETRY_CPP_VERSION}.tar.gz && \
+    tar xzf opentelemetry-cpp-${OPENTELEMETRY_CPP_VERSION}.tar.gz && \
+    rm opentelemetry-cpp-${OPENTELEMETRY_CPP_VERSION}.tar.gz && \
+    cd /tmp/opentelemetry-cpp-${OPENTELEMETRY_CPP_VERSION} && \
     mkdir -p build && cd build && \
     cmake -G Ninja -DCMAKE_INSTALL_PREFIX=/usr -DOPENTELEMETRY_INSTALL=ON -DCMAKE_BUILD_TYPE=Release \
           -DWITH_PROMETHEUS=ON -DBUILD_TESTING=OFF -DWITH_BENCHMARK=OFF -DWITH_EXAMPLES=OFF .. && \
     ninja install && \
-    rm -rf /tmp/opentelemetry-cpp
+    rm -rf /tmp/opentelemetry-cpp-${OPENTELEMETRY_CPP_VERSION}
 
 # install gost cert in cert storage
 COPY integration_test/resources/test_gost12_256.der /tmp/test_gost12_256.der

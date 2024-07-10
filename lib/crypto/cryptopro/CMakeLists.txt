@@ -28,6 +28,10 @@ set(SOURCES
     impl/key_containers_file_store.cpp
     impl/name_file.h
     impl/name_file.cpp
+    impl/pin_blocker.h
+    impl/pin_blocker.cpp
+    impl/mutex.h
+    impl/mutex.cpp
     impl/definitions.h
 )
 

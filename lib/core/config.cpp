@@ -60,6 +60,11 @@ QMap<QString, QVariant> mapKeysToLower(const QMap<QString, QVariant>& m)
 }
 }
 
+ConfigNodeException::ConfigNodeException(const QString& type, const QString& message, const QStringList& path)
+    : Core::Exception(type, QString("%1, path=%2").arg(message, path.join(".")))
+{
+}
+
 ConfigNode::ConfigNode() { }
 
 ConfigNode::ConfigNode(const QVariant& n, const QStringList& path)
@@ -104,14 +109,82 @@ ConfigNode ConfigNode::follow(const QString& path) const
 }
 
 template <typename T>
+nonstd::optional<T> convertVariant(const QVariant& v, const QStringList& path)
+{
+    return nonstd::nullopt;
+}
+
+template <>
+nonstd::optional<QString> convertVariant(const QVariant& v, const QStringList& path)
+{
+    switch (v.type()) {
+        case QVariant::String:
+            return v.toString();
+        default:
+            throw ConfigNodeException(StdError::IllegalArgument, "<04126252> String value expected", path);
+    }
+}
+
+template <>
+nonstd::optional<QList<QVariant>> convertVariant(const QVariant& v, const QStringList& path)
+{
+    if (!v.canConvert<QList<QVariant>>())
+        throw ConfigNodeException(StdError::IllegalArgument, "<fb7033ef> List value expected", path);
+    return v.value<QList<QVariant>>();
+}
+
+template <>
+nonstd::optional<int> convertVariant(const QVariant& v, const QStringList& path)
+{
+    switch (v.type()) {
+        case QVariant::String: {
+            bool ok;
+            auto res = v.toString().toInt(&ok);
+            if (!ok)
+                throw ConfigNodeException(StdError::IllegalArgument, "<b9498cc7> Invalid integer format", path);
+            return res;
+        }
+        case QVariant::Int:
+            return v.toInt();
+        default:
+            throw ConfigNodeException(StdError::IllegalArgument, "<04126252> Integer value expected", path);
+    }
+    return nonstd::nullopt;
+}
+
+template <>
+nonstd::optional<bool> convertVariant(const QVariant& v, const QStringList& path)
+{
+    switch (v.type()) {
+        case QVariant::String: {
+            auto s = v.toString().toLower().trimmed();
+            if (s == "true" || s == "on" || s == "1")
+                return true;
+            else if (s == "false" || s == "off" || s == "0")
+                return false;
+            else
+                throw ConfigNodeException(
+                    StdError::IllegalArgument, QString("<a865714a> Invalid boolean value: %1").arg(s), path);
+        }
+        case QVariant::Bool:
+            return v.toBool();
+        default:
+            throw ConfigNodeException(StdError::IllegalArgument, "<35fc653f> Boolean value expected", path);
+    }
+}
+
+template <typename T>
 nonstd::optional<T> optVal(const QVariant& v, const QString& typeName, const QStringList& path)
 {
     if (v.isNull())
         return nonstd::nullopt;
-    if (!v.canConvert<T>())
-        throw IllegalArgumentException(
-            QString("<a2d214af> Expected %1 value by path: %2").arg(typeName, path.join(".")));
-    return v.value<T>();
+
+    auto res = convertVariant<T>(v, path);
+    if (!res.has_value())
+        throw ConfigNodeException(
+            StdError::IllegalArgument, QString("<a2d214af> Expected %1 value").arg(typeName), path);
+
+    return res;
 }
 
 template <typename T>
@@ -128,6 +201,10 @@ T reqVal(const QVariant& v, const QString& typeName, const QStringList& path)
 QString ConfigNode::optStr() const { return optVal<QString>(node, "string", path).value_or(QString()); }
 
 QString ConfigNode::reqStr() const { return reqVal<QString>(node, "string", path); }
+
+bool ConfigNode::optBool(bool defaultValue) const { return optVal<bool>(node, "boolean", path).value_or(defaultValue); }
+
+int ConfigNode::optInt(int defaultValue) const { return optVal<int>(node, "integer", path).value_or(defaultValue); }
 
 QList<ConfigNode> varListToNodes(const QList<QVariant>& list, const QStringList& path)
 {

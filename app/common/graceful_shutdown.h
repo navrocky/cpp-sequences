@@ -7,6 +7,8 @@
 
 #include <http/definitions.h>
 
+#include <QTimer>
+
 class GracefulShutdown : public QObject {
     Q_OBJECT
 public:
@@ -18,6 +20,7 @@ public slots:
 
 private slots:
     void onRequestsInFlightChanged(int);
+    void onTimeout();
 
 signals:
     void onClose();
@@ -29,4 +32,5 @@ private:
     std::atomic_bool shutdownActive;
     int requestsInFlight;
     int timeoutInMs;
+    QTimer timer;
 };

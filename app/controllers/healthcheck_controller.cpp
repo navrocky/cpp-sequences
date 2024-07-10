@@ -3,7 +3,7 @@
 HealthcheckController::HealthcheckController(const HTTP::RequestHandlerPtr& requestHandler, QObject* parent)
     : HTTP::Controller(requestHandler, parent)
 {
-    addRoute(Method::Get, "^/healthcheck$", false, this, &HealthcheckController::healthcheck);
+    addRoute(Method::Get, "^/healthcheck$", {}, this, &HealthcheckController::healthcheck);
 }
 
 HttpPromise HealthcheckController::healthcheck(HttpDataPtr data)

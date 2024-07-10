@@ -13,7 +13,7 @@ namespace Impl {
 
 class CertInfoFetcher : public Crypto::CertInfoFetcher {
 public:
-    CertInfoFetcher(const ConfigPtr& config);
+    CertInfoFetcher(const ConfigPtr& config, const MutexPtr& m);
 
     Info get(const ContextPtr& ctx, const QString& certAlias) const override;
 
@@ -21,6 +21,7 @@ private:
     Wrapper<PCCERT_CONTEXT> getCertCtx(const QString& certAlias) const;
 
     ConfigPtr config;
+    MutexPtr m;
 };
 
 }

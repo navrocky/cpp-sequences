@@ -66,14 +66,16 @@ ApiV2Controller::ApiV2Controller(const Crypto::ProviderPtr& provider, const HTTP
     , getCertRequests(Telemetry::Metrics::Provider::instance()->createUIntCounter(
           "api_v2_cert_info_requests", tr("API V2: Number of get certificate requests")))
 {
-    addRoute(Method::Post, "^/v2/calc_digest$", true, this, &ApiV2Controller::calcDigest);
-    addRoute(Method::Post, "^/v2/raw_sign$", true, this, &ApiV2Controller::rawSign);
-    addRoute(Method::Post, "^/v2/raw_sign_verify$", true, this, &ApiV2Controller::rawSignVerify);
-    addRoute(Method::Post, "^/v2/cms_sign$", true, this, &ApiV2Controller::cmsSign);
-    addRoute(Method::Post, "^/v2/cms_sign_verify$", true, this, &ApiV2Controller::cmsSignVerify);
-    addRoute(Method::Post, "^/v2/xml_sign$", true, this, &ApiV2Controller::xmlSign);
-    addRoute(Method::Post, "^/v2/xml_sign_verify$", true, this, &ApiV2Controller::xmlSignVerify);
-    addRoute(Method::Get, "^/v2/get_cert_info$", true, this, &ApiV2Controller::getCertInfo);
+    HTTP::RequestHandler::RouteOpts routeOpts = { .protectedMethod = true, .heavy = true };
+
+    addRoute(Method::Post, "^/v2/calc_digest$", routeOpts, this, &ApiV2Controller::calcDigest);
+    addRoute(Method::Post, "^/v2/raw_sign$", routeOpts, this, &ApiV2Controller::rawSign);
+    addRoute(Method::Post, "^/v2/raw_sign_verify$", routeOpts, this, &ApiV2Controller::rawSignVerify);
+    addRoute(Method::Post, "^/v2/cms_sign$", routeOpts, this, &ApiV2Controller::cmsSign);
+    addRoute(Method::Post, "^/v2/cms_sign_verify$", routeOpts, this, &ApiV2Controller::cmsSignVerify);
+    addRoute(Method::Post, "^/v2/xml_sign$", routeOpts, this, &ApiV2Controller::xmlSign);
+    addRoute(Method::Post, "^/v2/xml_sign_verify$", routeOpts, this, &ApiV2Controller::xmlSignVerify);
+    addRoute(Method::Get, "^/v2/get_cert_info$", routeOpts, this, &ApiV2Controller::getCertInfo);
 }
 
 HttpPromise ApiV2Controller::calcDigest(HttpDataPtr data)
@@ -94,8 +96,7 @@ HttpPromise ApiV2Controller::calcDigest(HttpDataPtr data)
                 << ", data=" << dataToProcess.size() << " bytes";
         }
 
-        auto digestValue
-            = digest->calc(ctx, Crypto::Digest::stringToAlgorithm(algorithmName), dataToProcess);
+        auto digestValue = digest->calc(ctx, Crypto::Digest::stringToAlgorithm(algorithmName), dataToProcess);
 
         QJsonObject o;
         o["digest"] = QString(digestValue.toBase64());
@@ -105,8 +106,8 @@ HttpPromise ApiV2Controller::calcDigest(HttpDataPtr data)
 }
 
 template <typename T>
-HttpPromise sign(ApiV2Controller* handler, const ContextPtr& ctx, const T& signer, const HttpDataPtr& data, const QString& type,
-    Telemetry::Metrics::CounterPtr<uint64_t> counter)
+HttpPromise sign(ApiV2Controller* handler, const ContextPtr& ctx, const T& signer, const HttpDataPtr& data,
+    const QString& type, Telemetry::Metrics::CounterPtr<uint64_t> counter)
 {
     return handler->handleAsync([handler, ctx, data, signer, type, counter]() {
         auto certAlias = handler->requireParameter(data, "cert");
@@ -131,8 +132,8 @@ HttpPromise sign(ApiV2Controller* handler, const ContextPtr& ctx, const T& signe
 }
 
 template <typename T>
-HttpPromise verify(ApiV2Controller* handler, const ContextPtr& ctx, const T& signer, const HttpDataPtr& data, const QString& type,
-    Telemetry::Metrics::CounterPtr<uint64_t> counter)
+HttpPromise verify(ApiV2Controller* handler, const ContextPtr& ctx, const T& signer, const HttpDataPtr& data,
+    const QString& type, Telemetry::Metrics::CounterPtr<uint64_t> counter)
 {
     return handler->handleAsync([handler, ctx, data, signer, type, counter]() {
         auto certAlias = handler->requireParameter(data, "cert");
@@ -147,7 +148,8 @@ HttpPromise verify(ApiV2Controller* handler, const ContextPtr& ctx, const T& sig
         if (log().isDebugEnabled()) {
             qCDebug(log).noquote().nospace()
                 << data->requestId << " <fe08e507> Verify " << type << " sign: cert=" << certAlias
-                << ", signature=" << dataToProcess.size() << " bytes" << ", data=" << dataToProcess.size() << " bytes";
+                << ", signature=" << dataToProcess.size() << " bytes"
+                << ", data=" << dataToProcess.size() << " bytes";
         }
 
         auto valid = signer->verify(ctx, dataToProcess, signature, certAlias);

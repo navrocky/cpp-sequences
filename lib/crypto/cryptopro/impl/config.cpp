@@ -27,6 +27,7 @@ Config::Config(const ConfigNode& config)
             throw Core::InternalErrorException("<da27615e> Cannot detect current username");
         keyStoreDir = QString("/var/opt/cprocsp/keys/%1").arg(name);
     }
+    disableParallelQueries = config["disableParallelQueries"].optBool(false);
 }
 
 const Key* Config::findKeyByName(const QString& name) const

@@ -11,6 +11,7 @@
 #include <lib/core/wrapper.h>
 
 #include "tools.h"
+#include "mutex.h"
 
 namespace Crypto {
 namespace CryptoPro {
@@ -72,8 +73,9 @@ ALG_ID getHashAlgForSignAlg(const QString& alg)
 
 }
 
-Signer::Signer(const ConfigPtr& config)
+Signer::Signer(const ConfigPtr& config, const MutexPtr& m)
     : config(config)
+    , m(m)
 {
 }
 
@@ -90,6 +92,7 @@ Wrapper<HCRYPTKEY> importPublicKey(HCRYPTPROV hProv, PCCERT_CONTEXT cert)
 
 Data Signer::sign(const ContextPtr& ctx, const Data& data, const QString& certAlias) const
 {
+    auto lock = m->getLock();
     auto prov = createProvider(config, certAlias);
 
     auto hashAlgId = getHashAlgForSignAlg(getSignatureAlgorithm((*prov).hProv, (*prov).keySpec));
@@ -127,6 +130,7 @@ bool verifyImpl(const Data& data, const Data& signature, HCRYPTPROV prov, HCRYPT
 
 bool Signer::verify(const ContextPtr& ctx, const Data& data, const Data& signature, const QString& certAlias) const
 {
+    auto lock = m->getLock();
     Wrapper<ProviderInfo> prov;
     Wrapper<HCRYPTKEY> pubKey;
     QString pubKeyAlg;
@@ -153,6 +157,7 @@ bool Signer::verify(const ContextPtr& ctx, const Data& data, const Data& signatu
 
 bool Signer::verify(const ContextPtr& ctx, const Data& data, const Data& signature, const Data& cert) const
 {
+    auto lock = m->getLock();
     auto prov = createEmptyProvider();
 
     auto certCtx = CertCreateCertificateContext(Encoding, (const BYTE*)cert.data(), cert.size());

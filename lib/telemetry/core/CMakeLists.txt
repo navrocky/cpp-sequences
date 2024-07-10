@@ -10,6 +10,7 @@ set(SOURCES
     metrics/counter.h
     metrics/histogram.h
     metrics/bucket_aggregation.h
+    metrics/gauge.h
 )
 
 set(DEPS

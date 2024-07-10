@@ -5,13 +5,15 @@
 #include <lib/core/finalize.h>
 
 #include "tools.h"
+#include "mutex.h"
 
 namespace Crypto {
 namespace CryptoPro {
 namespace Impl {
 
-CertInfoFetcher::CertInfoFetcher(const ConfigPtr& config)
+CertInfoFetcher::CertInfoFetcher(const ConfigPtr& config, const MutexPtr& m)
     : config(config)
+    , m(m)
 {
 }
 
@@ -37,6 +39,7 @@ QString getName(PCCERT_CONTEXT ctx, DWORD flags)
 
 CertInfoFetcher::Info CertInfoFetcher::get(const ContextPtr& ctx, const QString& certAlias) const
 {
+    auto lock = m->getLock();
     auto cert = getCertCtx(certAlias);
     auto ci = (*cert)->pCertInfo;
     Info info;

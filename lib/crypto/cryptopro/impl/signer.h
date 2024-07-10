@@ -11,7 +11,7 @@ namespace Impl {
 
 class Signer : public Crypto::Signer {
 public:
-    Signer(const ConfigPtr& config);
+    Signer(const ConfigPtr& config, const MutexPtr& m);
 
     Data sign(const ContextPtr& ctx, const Data& data, const QString& certAlias) const override;
     bool verify(
@@ -20,6 +20,7 @@ public:
 
 private:
     ConfigPtr config;
+    MutexPtr m;
 };
 
 }

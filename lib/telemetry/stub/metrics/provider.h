@@ -12,6 +12,8 @@ public:
         const QString& name, const QString& description, const QString& unit) const override;
     Telemetry::Metrics::HistogramPtr<double> createDoubleHistogram(const QString& name, const QString& description,
         const QString& unit, Telemetry::Metrics::BucketAggregationPtr<double> aggregation) const override;
+    Telemetry::Metrics::HistogramPtr<uint64_t> createUIntHistogram(const QString& name, const QString& description,
+        const QString& unit, Telemetry::Metrics::BucketAggregationPtr<double> aggregation) const override;
 };
 
 }

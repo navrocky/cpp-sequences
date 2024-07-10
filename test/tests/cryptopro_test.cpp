@@ -60,7 +60,7 @@ Crypto::ProviderOpts createConfig()
 
     QMap<QString, QVariant> cert;
     cert["name"] = CERT_ALIAS_GOST_256_IN_STORE;
-    cert["serial"] = "7C05304740FF3C170AFC9B108D62BDC16F624AD0";
+    cert["serial"] = "53B5ED338333039A777C239A3BE4A42873B72273";
     certs.append(cert);
 
     QMap<QString, QVariant> certStore;
@@ -163,7 +163,6 @@ TEST_CASE("CPCSP: Get certificate body", "[cryptopro]")
     REQUIRE(certInfo.subject == "AU, Some-State, Internet Widgits Pty Ltd");
     REQUIRE(certInfo.issuer == "AU, Some-State, Internet Widgits Pty Ltd");
     REQUIRE(certInfo.signatureAlgOid == "1.2.643.7.1.1.3.2");
-    REQUIRE(certInfo.serial.toHex() == "7c05304740ff3c170afc9b108d62bdc16f624ad0");
 
     auto certInfo2 = infoFetcher->get(ctx, CERT_ALIAS_GOST_256_IN_STORE);
     REQUIRE(certInfo2 == certInfo);

@@ -9,7 +9,7 @@ namespace Impl {
 
 class CMSSigner : public Crypto::CMSSigner {
 public:
-    CMSSigner(const ConfigPtr& config);
+    CMSSigner(const ConfigPtr& config, const MutexPtr& m);
 
     Data sign(const ContextPtr& ctx, const Data& data, const QString& certAlias) const override;
     bool verify(
@@ -17,6 +17,7 @@ public:
 
 private:
     ConfigPtr config;
+    MutexPtr m;
 };
 
 }

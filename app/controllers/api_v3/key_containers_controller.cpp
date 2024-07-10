@@ -18,7 +18,8 @@ KeyContainersController::KeyContainersController(const HTTP::RequestHandlerPtr& 
     , uploadRequests(Telemetry::Metrics::Provider::instance()->createUIntCounter(
           "api_v1_raw_sign_requests", tr("API V3: Number of key containers upload requests")))
 {
-    addRoute(Method::Post, "^/v3/key_containers$", true, this, &KeyContainersController::upload);
+    addRoute(Method::Post, "^/v3/key_containers$", { .protectedMethod = true, .heavy = true }, this,
+        &KeyContainersController::upload);
 }
 
 HttpPromise KeyContainersController::upload(HttpDataPtr data)

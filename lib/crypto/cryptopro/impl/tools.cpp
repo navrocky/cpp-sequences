@@ -1,5 +1,7 @@
 #include "tools.h"
 
+#include <vector>
+
 #include <QDebug>
 #include <QTextCodec>
 
@@ -8,6 +10,7 @@
 #include <lib/core/finalize.h>
 
 #include "config.h"
+#include "pin_blocker.h"
 
 namespace Crypto {
 namespace CryptoPro {
@@ -75,11 +78,11 @@ Wrapper<PCCERT_CONTEXT> loadCertFromStore(const ConfigPtr& config, const QString
             break;
     }
 
-    wchar_t certStoreName[certStoreConfig->name.size() + 1];
+    std::vector<wchar_t> certStoreName(certStoreConfig->name.size() + 1);
     certStoreName[certStoreConfig->name.size()] = 0;
-    certStoreConfig->name.toWCharArray(certStoreName);
+    certStoreConfig->name.toWCharArray(certStoreName.data());
 
-    auto hCertStore = CertOpenStore(CERT_STORE_PROV_SYSTEM, 0, 0, flags, certStoreName);
+    auto hCertStore = CertOpenStore(CERT_STORE_PROV_SYSTEM, 0, 0, flags, certStoreName.data());
     if (hCertStore == 0)
         throw CPCSPException("<24e56278> Cannot open cert store");
     auto certStore = wrap(hCertStore, [](auto h) {
@@ -111,6 +114,8 @@ DWORD keyTypeToSpec(const QString& certAlias, const QString& type)
     }
 }
 
+Q_GLOBAL_STATIC(PinBlocker, pinChecker)
+
 Wrapper<ProviderInfo> createProvider(const ConfigPtr& config, const QString& certAlias)
 {
     auto key = config->findKeyByName(certAlias);
@@ -126,16 +131,17 @@ Wrapper<ProviderInfo> createProvider(const ConfigPtr& config, const QString& cer
 
     auto keyStore = key && !key->store.isEmpty() ? key->store : config->keyStore;
 
-    auto name = getContainerName(keyStore, keyName).toUtf8();
+    auto name = getContainerName(keyStore, keyName).toStdU32String();
+    static_assert(sizeof(name.c_str()[0]) == sizeof(wchar_t), "<0606bf17> wchar_t must be 4 byte size");
 
-    if (!CryptAcquireContext(&provInfo.hProv, name.data(), nullptr, DefaultProvType, 0)) {
+    if (!CryptAcquireContextW(&provInfo.hProv, (const wchar_t*)(name.c_str()), nullptr, DefaultProvType, 0)) {
         QString type = Core::StdError::InternalError;
         switch (GetLastError()) {
             case 2148073494:
                 type = Core::StdError::NotFound;
                 break;
         }
-        throw CPCSPException(type, "<84a00695> Cannot acquire context");
+        throw CPCSPException(type, QString("<84a00695> Cannot acquire context: certAlias=%1").arg(certAlias));
     }
 
     auto wrapped = wrap(provInfo, [](const auto& h) {
@@ -144,9 +150,20 @@ Wrapper<ProviderInfo> createProvider(const ConfigPtr& config, const QString& cer
     });
 
     if (key) {
+        // Если при открытии контейнера получаем ошибку pin кода, то сайнер приостанавливает дальнейшую работу
+        // с этим ключом до дальнейшего перезапуска. Эта блокировка необходима для того, чтобы не блокировались
+        // аппатные ключи из-за исчерпания попыток ввода некорректного пин кода.
         auto pin = key->pin.toUtf8();
-        if (!CryptSetProvParam(provInfo.hProv, PP_SIGNATURE_PIN, (const BYTE*)pin.data(), 0))
-            throw CPCSPException("<dd21c537> Cannot set pin");
+        if (pinChecker->isBlocked(certAlias, pin)) {
+            throw Core::InternalErrorException(QString("<76ee9d8e> Pin blocked for container \"%1\". "
+                                                       "Please check your configuration and restart Signer.")
+                                                   .arg(certAlias));
+        }
+
+        if (!CryptSetProvParam(provInfo.hProv, PP_SIGNATURE_PIN, (const BYTE*)pin.data(), 0)) {
+            pinChecker->block(certAlias, pin);
+            throw CPCSPException(QString("<dd21c537> Cannot set pin: certAlias=%1").arg(certAlias));
+        }
     }
 
     return wrapped;

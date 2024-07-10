@@ -3,6 +3,7 @@
 #include <QLoggingCategory>
 
 #include <http/request_handler.h>
+#include <http/requests_watch_dog.h>
 #include <lib/auth/config_roles_repository.h>
 #include <lib/auth/config_users_repository.h>
 #include <lib/auth/permissions_service.h>
@@ -74,6 +75,16 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
     telemetryConf = make_shared<Configuration::Telemetry>();
 
     auto smev3XmlSigner = make_shared<XML::Smev3Signer>(provider);
+    auto watchDogConfig = config.follow("watchDog");
+    auto requestsWatchDog = std::make_shared<HTTP::RequestsWatchDog>(HTTP::RequestsWatchDog::Opts {
+        .checkIntervalInMsecs = watchDogConfig["checkIntervalInMsecs"].optInt(1000),
+        .timeLimitInMsecs = watchDogConfig["timeLimitInMsecs"].optInt(20000),
+        .onHung =
+            [](const auto& info) {
+                qCCritical(log) << "<bd05dc1f> Terminating on hung requests";
+                _exit(1);
+            },
+    });
 
     auto idGenerator = make_shared<Core::UuidIdGenerator>();
     auto rolesRepository = make_shared<Auth::ConfigRolesRepository>(config);
@@ -82,7 +93,12 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
         .rolesRepository = rolesRepository,
     });
 
-    auto requestHandler = make_shared<HTTP::RequestHandler>();
+    auto requestHandler = std::make_shared<HTTP::RequestHandler>(HTTP::RequestHandler::Opts {
+        .username = config["username"].reqStr(),
+        .password = config["password"].reqStr(),
+        .maxRequestsInFlight = config["maxRequestsInFlight"].optInt(100),
+        .watchDog = requestsWatchDog,
+    });
     requestHandler->addMiddleware(make_shared<BasicAuthMiddleware>(usersRepository));
     requestHandler->addMiddleware(make_shared<CheckProtectedMiddleware>());
 
@@ -137,8 +153,8 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
         if (shutdownForReload) {
             emit shutdowned();
         } else {
-            qCWarning(log) << "<d0f22e85> Timeout reached. Terminating with exit code 1";
-            exit(1);
+            qCWarning(log) << "<d0f22e85> Timeout reached. Terminating";
+            _exit(1);
         }
     });
 

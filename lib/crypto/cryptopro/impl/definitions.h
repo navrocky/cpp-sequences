@@ -12,6 +12,9 @@ using ConfigPtr = std::shared_ptr<const Config>;
 class KeyContainersFileStore;
 using KeyContainersFileStorePtr = std::shared_ptr<KeyContainersFileStore>;
 
+class Mutex;
+using MutexPtr = std::shared_ptr<Mutex>;
+
 }
 }
 }

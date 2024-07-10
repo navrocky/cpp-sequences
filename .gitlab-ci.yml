@@ -68,6 +68,7 @@ include:
     - '[ "${CI_DEFAULT_BRANCH}" == "${CI_COMMIT_REF_NAME}" ] && docker push ${BUILD_IMAGE}:${LATEST_TAG} || true'
   only:
     - master
+    - tags
     - merge_requests
 
 prepare:smolensk:
@@ -87,7 +88,6 @@ prepare:smolensk:
     - cd build
     - >
       cmake -G Ninja
-      -DCMAKE_BUILD_TYPE=Release
       -DBUILD_VARIANT=${BUILD_VARIANT}
       -DUSE_OPENTELEMETRY=yes
       -DUSE_OPENSSL=yes
@@ -97,6 +97,7 @@ prepare:smolensk:
     - cp build/app/signer .
   only:
     - master
+    - tags
     - merge_requests
   artifacts:
     paths:
@@ -107,6 +108,7 @@ compile:smolensk:
   needs: ["prepare:smolensk"]
   variables:
     BUILD_VARIANT: smolensk
+    ADDITIONAL_DEFINITIONS: -DCMAKE_BUILD_TYPE=Release
     BUILD_IMAGE_WITH_TAG: ${BUILD_IMAGE}:${BASE_TAG}-smolensk
 
 compile:smolensk-csp:
@@ -114,7 +116,15 @@ compile:smolensk-csp:
   needs: ["prepare:smolensk"]
   variables:
     BUILD_VARIANT: smolensk-csp
-    ADDITIONAL_DEFINITIONS: -DUSE_CRYPTOPRO=yes
+    ADDITIONAL_DEFINITIONS: -DUSE_CRYPTOPRO=yes -DCMAKE_BUILD_TYPE=Release
+    BUILD_IMAGE_WITH_TAG: ${BUILD_IMAGE}:${BASE_TAG}-smolensk
+
+compile:smolensk-csp-debug:
+  extends: .compile
+  needs: ["prepare:smolensk"]
+  variables:
+    BUILD_VARIANT: smolensk-csp-debug
+    ADDITIONAL_DEFINITIONS: -DUSE_CRYPTOPRO=yes -DCMAKE_BUILD_TYPE=Debug -DUSE_DEBUG_TOOLS=yes
     BUILD_IMAGE_WITH_TAG: ${BUILD_IMAGE}:${BASE_TAG}-smolensk
 
 # TESTS STAGE
@@ -131,6 +141,7 @@ compile:smolensk-csp:
       junit: junit.xml
   only:
     - master
+    - tags
     - merge_requests
 
 .test-unit:
@@ -207,6 +218,7 @@ tests:units:smolensk-csp:
     - '[ "${CI_DEFAULT_BRANCH}" == "${CI_COMMIT_REF_NAME}" ] && docker push ${IMAGE}:${LATEST_TAG} || true'
   only:
     - master
+    - tags
     - merge_requests
 
 build:smolensk:
@@ -224,6 +236,14 @@ build:smolensk-csp:
     BUILD_IMAGE_WITH_TAG: ${BUILD_IMAGE}:${BASE_TAG}-smolensk
     BUILD_VARIANT: smolensk-csp
     DOCKER_FILE: ./ci/smolensk-csp.Dockerfile
+
+build:smolensk-csp-debug:
+  extends: .build
+  needs: ["compile:smolensk-csp-debug", "tests:units:smolensk-csp"]
+  variables:
+    BUILD_IMAGE_WITH_TAG: ${BUILD_IMAGE}:${BASE_TAG}-smolensk
+    BUILD_VARIANT: smolensk-csp-debug
+    DOCKER_FILE: ./ci/smolensk-csp-debug.Dockerfile
 
 deploy:readme:
   extends: .publish-readme-to-harbor

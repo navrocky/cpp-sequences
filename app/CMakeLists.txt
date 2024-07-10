@@ -12,7 +12,7 @@ set(CMAKE_AUTORCC ON)
 
 find_package(Qt5 REQUIRED COMPONENTS Core LinguistTools Concurrent)
 
-set(TS_FILES signer_ru_RU.ts)
+set(TS_FILES )
 
 include_directories(${CMAKE_CURRENT_SOURCE_DIR})
 
@@ -30,6 +30,8 @@ set(SOURCES
     common/graceful_shutdown.cpp
     common/crypto_key_container_adapter.h
     common/crypto_key_container_adapter.cpp
+    http/requests_watch_dog.h
+    http/requests_watch_dog.cpp
     http/definitions.h
     http/request_handler.h
     http/request_handler.cpp

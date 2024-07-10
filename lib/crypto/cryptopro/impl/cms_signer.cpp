@@ -6,6 +6,7 @@
 #include <lib/core/finalize.h>
 #include <lib/core/wrapper.h>
 
+#include "mutex.h"
 #include "tools.h"
 
 namespace Crypto {
@@ -67,13 +68,15 @@ Wrapper<PCCERT_CONTEXT> createCertContext(const ConfigPtr& config, const QString
 
 }
 
-CMSSigner::CMSSigner(const ConfigPtr& config)
+CMSSigner::CMSSigner(const ConfigPtr& config, const MutexPtr& m)
     : config(config)
+    , m(m)
 {
 }
 
 Data CMSSigner::sign(const ContextPtr& ctx, const Data& data, const QString& certAlias) const
 {
+    auto lock = m->getLock();
     auto certCtx = createCertContext(config, certAlias);
 
     PCCERT_CONTEXT pCertCtx = *certCtx;
@@ -109,6 +112,7 @@ Data CMSSigner::sign(const ContextPtr& ctx, const Data& data, const QString& cer
 
 bool CMSSigner::verify(const ContextPtr& ctx, const Data& data, const Data& signature, const QString& certAlias) const
 {
+    auto lock = m->getLock();
     CRYPT_VERIFY_MESSAGE_PARA stVerifyMessagePara;
     ZeroMemory(&stVerifyMessagePara, sizeof(CRYPT_VERIFY_MESSAGE_PARA));
     stVerifyMessagePara.cbSize = sizeof(CRYPT_VERIFY_MESSAGE_PARA);
