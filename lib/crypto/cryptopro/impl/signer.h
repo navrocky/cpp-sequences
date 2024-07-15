@@ -2,6 +2,8 @@
 
 #include <QString>
 
+#include <lib/core/required_ptr.h>
+
 #include "../../signer.h"
 #include "definitions.h"
 
@@ -11,7 +13,13 @@ namespace Impl {
 
 class Signer : public Crypto::Signer {
 public:
-    Signer(const ConfigPtr& config, const MutexPtr& m);
+    struct Opts {
+        RequiredPtr<Config> config;
+        RequiredPtr<Mutex> m;
+        RequiredPtr<CryptoContextProvider> cryptoContextProvider;
+    };
+
+    Signer(const Opts& opts);
 
     Data sign(const ContextPtr& ctx, const Data& data, const QString& certAlias) const override;
     bool verify(
@@ -19,8 +27,7 @@ public:
     bool verify(const ContextPtr& ctx, const Data& data, const Data& signature, const Data& cert) const override;
 
 private:
-    ConfigPtr config;
-    MutexPtr m;
+    Opts opts;
 };
 
 }

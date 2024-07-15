@@ -4,16 +4,15 @@
 
 #include <lib/core/finalize.h>
 
-#include "tools.h"
 #include "mutex.h"
+#include "tools.h"
 
 namespace Crypto {
 namespace CryptoPro {
 namespace Impl {
 
-CertInfoFetcher::CertInfoFetcher(const ConfigPtr& config, const MutexPtr& m)
-    : config(config)
-    , m(m)
+CertInfoFetcher::CertInfoFetcher(const Opts& opts)
+    : opts(opts)
 {
 }
 
@@ -39,8 +38,8 @@ QString getName(PCCERT_CONTEXT ctx, DWORD flags)
 
 CertInfoFetcher::Info CertInfoFetcher::get(const ContextPtr& ctx, const QString& certAlias) const
 {
-    auto lock = m->getLock();
-    auto cert = getCertCtx(certAlias);
+    auto lock = opts.m->getLock();
+    auto cert = getCertCtx(ctx, certAlias);
     auto ci = (*cert)->pCertInfo;
     Info info;
     info.signatureAlgOid = ci->SignatureAlgorithm.pszObjId;
@@ -55,13 +54,13 @@ CertInfoFetcher::Info CertInfoFetcher::get(const ContextPtr& ctx, const QString&
     return info;
 }
 
-Wrapper<PCCERT_CONTEXT> CertInfoFetcher::getCertCtx(const QString& certAlias) const
+Wrapper<PCCERT_CONTEXT> CertInfoFetcher::getCertCtx(const ContextPtr& ctx, const QString& certAlias) const
 {
-    auto cert = loadCertFromStore(config, certAlias);
+    auto cert = loadCertFromStore(opts.config, certAlias);
     if (cert.isNotEmpty())
         return cert;
 
-    auto prov = createProvider(config, certAlias);
+    auto prov = opts.cryptoContextProvider->createByName(ctx, certAlias);
 
     HCRYPTKEY hKey;
     if (!CryptGetUserKey((*prov).hProv, (*prov).keySpec, &hKey))
@@ -78,11 +77,11 @@ Wrapper<PCCERT_CONTEXT> CertInfoFetcher::getCertCtx(const QString& certAlias) co
     if (!CryptGetKeyParam(hKey, KP_CERTIFICATE, body.data(), &certSize, 0))
         throw CPCSPException("<91e001a9>");
 
-    auto ctx = CertCreateCertificateContext(Encoding, body.data(), body.size());
-    if (!ctx)
+    auto certCtx = CertCreateCertificateContext(Encoding, body.data(), body.size());
+    if (!certCtx)
         throw CPCSPException("<20bb7552> Cannot create cert context");
 
-    return wrap(ctx, [](PCCERT_CONTEXT ctx) {
+    return wrap(certCtx, [](PCCERT_CONTEXT ctx) {
         if (!CertFreeCertificateContext(ctx))
             throw CPCSPException("<432e9082>");
     });

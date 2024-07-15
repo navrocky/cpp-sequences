@@ -17,6 +17,8 @@ struct KeyContainer {
     };
 
     QString name;
+    QString group;
+    QString pin;
     std::vector<File> files;
 };
 
@@ -43,6 +45,11 @@ public:
     /// Валидация может сконвертировать файлы в удобный для хранения формат, скорректировать имя на основании файлов
     /// контейнера
     virtual void validate(const ContextPtr& ctx, KeyContainer& keyContainer) const = 0;
+
+    /// Удаление контейнера из внутреннего хранилища. Некоторые криптопровайдеры держат контейнеры у себя в своих
+    /// локальных хранилищах, если пользователь удаляет контейнер через API надо подчистить его ещё во внутреннем
+    /// хранилище.
+    virtual void remove(const ContextPtr& ctx, const KeyContainer& keyContainer) const = 0;
 };
 
 }

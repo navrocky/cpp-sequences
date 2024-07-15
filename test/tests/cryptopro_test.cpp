@@ -14,6 +14,7 @@
 #include <lib/crypto/cryptopro/impl/key_containers.h>
 #include <lib/crypto/cryptopro/impl/key_containers_file_store.h>
 #include <lib/crypto/cryptopro/impl/name_file.h>
+#include <lib/crypto/cryptopro/impl/tools.h>
 #include <lib/crypto/cryptopro/provider.h>
 #include <lib/crypto/digest.h>
 #include <lib/crypto/signer.h>
@@ -252,7 +253,17 @@ TEST_CASE("CPCSP: Key containers", "[cryptopro]")
     auto store = std::make_shared<Crypto::CryptoPro::Impl::KeyContainersFileStore>(conf->keyStoreDir);
     Crypto::KeyContainer cont = { .files = readContainerFiles("../../scripts/keys/testrgos.000") };
 
-    Crypto::CryptoPro::Impl::KeyContainers keyContainers(store, conf);
+    auto cryptoContextProvider = std::make_shared<Crypto::CryptoPro::Impl::CryptoContextProvider>(
+        Crypto::CryptoPro::Impl::CryptoContextProvider::Opts {
+            .config = conf,
+            .keyContainerProvider = opts.keyContainerProvider,
+            .store = store,
+        });
+
+    Crypto::CryptoPro::Impl::KeyContainers keyContainers(Crypto::CryptoPro::Impl::KeyContainers::Opts {
+        .store = store,
+        .cryptoContextProvider = cryptoContextProvider,
+    });
 
     SECTION("Validate empty key container")
     {

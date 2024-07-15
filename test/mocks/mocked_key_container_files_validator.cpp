@@ -1,3 +1,8 @@
 #include "mocked_key_container_files_validator.h"
 
-void MockedKeyContainerFilesValidator::validate(const ContextPtr& ctx, KeyContainers::NewKeyContainer& keyContainer) { }
+void MockedKeyContainersCryptoProvider::validate(const ContextPtr& ctx, KeyContainers::NewKeyContainer& keyContainer) {
+}
+
+void MockedKeyContainersCryptoProvider::remove(const ContextPtr& ctx, const KeyContainers::KeyContainer& keyContainer)
+{
+}

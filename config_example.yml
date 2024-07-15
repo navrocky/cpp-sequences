@@ -53,7 +53,17 @@ roles:
 db:
   # Возможные значения: QPSQL, QSQLITE, MEM
   driver: QPSQL
+
+  # driver: QPSQL
   port: 5432
+  host: localhost
+  database: signer
+  user: signer
+  password: signer
+
+  # driver: QSQLITE
+  # database: /var/run/signer/db.sqlite
+  # database: ":memory:"
 
 # CryptoPro CSP
 csp:

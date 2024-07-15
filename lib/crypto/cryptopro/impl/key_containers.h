@@ -1,5 +1,7 @@
 #pragma once
 
+#include <lib/core/required_ptr.h>
+
 #include "../../key_containers.h"
 #include "definitions.h"
 
@@ -9,15 +11,21 @@ namespace Impl {
 
 class KeyContainers : public Crypto::KeyContainers {
 public:
-    KeyContainers(const KeyContainersFileStorePtr& store, const ConfigPtr& config);
+    struct Opts {
+        RequiredPtr<KeyContainersFileStore> store;
+        RequiredPtr<CryptoContextProvider> cryptoContextProvider;
+    };
+
+    KeyContainers(const Opts& opts);
+
     void validate(const ContextPtr& ctx, KeyContainer& keyContainer) const override;
+    void remove(const ContextPtr& ctx, const KeyContainer& keyContainer) const override;
 
 private:
     void checkAndFixFileNames(KeyContainerFiles& files) const;
-    void validateContainer(const KeyContainerFiles& files) const;
+    void validateContainer(const KeyContainer& kc) const;
 
-    KeyContainersFileStorePtr store;
-    ConfigPtr config;
+    Opts opts;
 };
 }
 }

@@ -65,9 +65,9 @@ public:
     LAZY_FACTORY(Crypto::ProviderPtr, cryptoProvider)
     ([]() { return Crypto::ProviderPtr(std::make_shared<MockedCryptoProvider>()); });
 
-    LAZY_FACTORY(KeyContainers::KeyContainerFilesValidatorPtr, keyContainerFilesValidator)
+    LAZY_FACTORY(KeyContainers::CryptoProviderPtr, keyContainerFilesValidator)
     ([]() {
-        return KeyContainers::KeyContainerFilesValidatorPtr(std::make_shared<MockedKeyContainerFilesValidator>());
+        return KeyContainers::CryptoProviderPtr(std::make_shared<MockedKeyContainersCryptoProvider>());
     });
 
     LAZY_FACTORY(KeyContainers::KeyContainersServicePtr, keyContainersService)

@@ -7,7 +7,7 @@
 
 // Links crypto provider and key containers service together
 class CryptoKeyContainerAdapter : public Crypto::KeyContainerProvider,
-                                  public KeyContainers::KeyContainerFilesValidator {
+                                  public KeyContainers::CryptoProvider {
 public:
     struct Opts {
         RequiredPtr<DB::Connection> dbConnection;
@@ -22,6 +22,7 @@ public:
         const ContextPtr& ctx, const QString& nameOrAliasOrId) const override;
 
     void validate(const ContextPtr& ctx, KeyContainers::NewKeyContainer& keyContainer) override;
+    void remove(const ContextPtr& ctx, const KeyContainers::KeyContainer& keyContainer) override;
 
 private:
     Opts opts;

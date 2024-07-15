@@ -25,8 +25,8 @@ tags:
     description: Устаревшее API работы с Signer (не рекомендуется к использованию в новых проектах)
   - name: v2
     description: Устаревшее API
-  - name: v3
-    description: Новое API работы с Signer
+  - name: v3/key_containers
+    description: Управление крипто-контейнерами
   - name: other
     description: Разное
 paths:
@@ -603,9 +603,46 @@ paths:
         - BasicAuth: []
 
   /v3/key_containers:
+    get:
+      tags:
+        - v3/key_containers
+      security:
+        - BasicAuth: []
+      summary: Получение списка загруженных крипто-контейнеров
+      parameters:
+        - in: query
+          name: from
+          description: Начать с записи с указанным последовательным номером
+          required: false
+          schema:
+            type: integer
+          example: 0
+        - in: query
+          name: limit
+          description: Ограничить выборку указанным количеством записей
+          required: false
+          schema:
+            type: integer
+          example: 10
+      responses:
+        '200':
+          description: Список загруженных крипто-контейнеров
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/PaginatedResponse'
+                  - type: object
+                    required:
+                      - items
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/KeyContainer'
     post:
       tags:
-        - v3
+        - v3/key_containers
       security:
         - BasicAuth: []
       summary: Загрузка крипто-контейнера из файла
@@ -637,6 +674,10 @@ paths:
                     Название группы, которой будет принадлежать контейнер. Если группа не указана, присваивается группа
                     пользователя
                   example: group
+                pin:
+                  type: string
+                  description: >
+                    PIN код контейнера
                 metadata:
                   type: string
                   description: Дополнительные метаданные, ассоциированные с контейнером
@@ -661,6 +702,24 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/KeyContainerUploadResult'
+
+  /v3/key_containers/{id}:
+    delete:
+      tags:
+        - v3/key_containers
+      security:
+        - BasicAuth: []
+      summary: Удаление контейнера
+      parameters:
+        - in: path
+          name: id
+          description: Идентификатор удаляемого контейнера
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Удалено успешно
 
   /healthcheck:
     get:
@@ -837,6 +896,45 @@ components:
         uid:
           type: string
           description: Уникальный идентификатор ошибки
+    KeyContainer:
+      type: object
+      required:
+        - id
+      properties:
+        id:
+          type: string
+          description: Идентификатор контейнера
+        name:
+          type: string
+          description: Имя контейнера
+        alias:
+          type: string
+          description: Алиас контейнера
+        group:
+          type: string
+          description: Группа пользователей, которой доступен этот контейнер
+        created_at:
+          type: string
+          description: Дата и время загрузки
+        metadata:
+          type: object
+          description: Дополнительные метаданные
+
+    PaginatedResponse:
+      type: object
+      required:
+        - total
+        - items
+      properties:
+        total:
+          type: integer
+          description: Общее количество записей в базе соответствующих фильтру
+        items:
+          type: array
+          items:
+            type: object
+            description: Список записей
+            properties: {}
   securitySchemes:
     BasicAuth:
       type: http

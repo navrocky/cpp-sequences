@@ -27,6 +27,7 @@ public:
                                    "id VARCHAR(32) PRIMARY KEY, "
                                    "name VARCHAR NOT NULL, "
                                    "alias VARCHAR, "
+                                   "pin VARCHAR, "
                                    "user_info_id VARCHAR(32) REFERENCES users_info(id), "
                                    "created_at TIMESTAMP with time zone NOT NULL, "
                                    "group_name VARCHAR, "

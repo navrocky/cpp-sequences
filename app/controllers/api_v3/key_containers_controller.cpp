@@ -7,6 +7,9 @@
 #include <lib/telemetry/core/metrics/counter.h>
 #include <lib/telemetry/core/metrics/provider.h>
 
+#include "../../http/base_json_serialization.h"
+#include "../../http/tools.h"
+
 namespace ApiV3 {
 
 Q_LOGGING_CATEGORY(log, "ApiV3::KeyContainersController")
@@ -20,6 +23,10 @@ KeyContainersController::KeyContainersController(const HTTP::RequestHandlerPtr& 
 {
     addRoute(Method::Post, "^/v3/key_containers$", { .protectedMethod = true, .heavy = true }, this,
         &KeyContainersController::upload);
+    addRoute(Method::Get, "^/v3/key_containers$", { .protectedMethod = true, .heavy = true }, this,
+        &KeyContainersController::list);
+    addRoute(Method::Delete, "^/v3/key_containers/(?<id>\\w+)$", { .protectedMethod = true, .heavy = true }, this,
+        &KeyContainersController::remove);
 }
 
 HttpPromise KeyContainersController::upload(HttpDataPtr data)
@@ -29,10 +36,11 @@ HttpPromise KeyContainersController::upload(HttpDataPtr data)
         if (mime != "multipart/form-data")
             throw Core::IllegalArgumentException("<28c6863c> Unsupported content type");
 
-        auto name = tryGetStrParameter(data, "name");
-        auto alias = tryGetStrParameter(data, "alias");
-        auto group = tryGetStrParameter(data, "group");
-        auto metaJson = tryGetStrParameter(data, "metadata");
+        auto name = optParameter(data, "name").asString();
+        auto alias = optParameter(data, "alias").asString();
+        auto group = optParameter(data, "group").asString();
+        auto pin = optParameter(data, "pin").asString();
+        auto metaJson = optParameter(data, "metadata").asString();
         QVariant metadata;
         if (!metaJson.isEmpty())
             metadata = Core::Json::parseDocument(metaJson.toUtf8()).toVariant();
@@ -51,6 +59,7 @@ HttpPromise KeyContainersController::upload(HttpDataPtr data)
                 .name = name,
                 .alias = alias,
                 .group = group,
+                .pin = pin,
                 .metadata = metadata,
                 .files = files,
             });
@@ -61,4 +70,46 @@ HttpPromise KeyContainersController::upload(HttpDataPtr data)
         return data;
     });
 }
+
+HttpPromise KeyContainersController::list(HttpDataPtr data)
+{
+    return handleAsync([this, data]() {
+        auto ctx = getCtx(data);
+
+        KeyContainers::KeyContainersFilter filter = {};
+
+        auto response = keyContainersService->findAll(ctx, filter, HTTP::pagingFromGetRequest(data));
+
+        data->response->setStatus(HttpStatus::Ok, toJsonDocument(response));
+        return data;
+    });
+}
+
+HttpPromise KeyContainersController::remove(HttpDataPtr data)
+{
+    return handleAsync([this, data]() {
+        auto ctx = getCtx(data);
+        auto id = requireParameter(data, "id").asString();
+        keyContainersService->deleteById(ctx, id);
+        data->response->setStatus(HttpStatus::Ok);
+        return data;
+    });
+}
+}
+
+template <>
+QJsonValue toJson(const KeyContainers::KeyContainer& kc)
+{
+    QJsonObject o;
+    o["id"] = kc.id;
+    if (!kc.name.isEmpty())
+        o["name"] = kc.name;
+    if (!kc.alias.isEmpty())
+        o["alias"] = kc.alias;
+    if (!kc.group.isEmpty())
+        o["group"] = kc.group;
+    o["created_at"] = kc.createdAt.toUTC().toString(Qt::DateFormat::ISODate);
+    if (!kc.metadata.isNull())
+        o["metadata"] = QJsonValue::fromVariant(kc.metadata);
+    return o;
 }

@@ -9,6 +9,10 @@ public:
     {
         // all fine
     }
+    void remove(const ContextPtr& ctx, const Crypto::KeyContainer& keyContainer) const override
+    {
+        // nothing to do
+    }
 };
 
 Crypto::DigestPtr MockedCryptoProvider::getDigest() const { throw Core::TODOException("<548b2b2d>"); }

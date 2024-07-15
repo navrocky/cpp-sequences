@@ -83,7 +83,7 @@ HttpPromise ApiV2Controller::calcDigest(HttpDataPtr data)
     auto digest = provider->getDigest();
     return handleAsync([this, data, digest]() {
         auto ctx = getCtx(data);
-        auto algorithmName = requireParameter(data, "algorithm");
+        auto algorithmName = requireParameter(data, "algorithm").asString();
         auto dataToProcess = data->request->body();
 
         calcDigestRequests->inc({
@@ -110,7 +110,7 @@ HttpPromise sign(ApiV2Controller* handler, const ContextPtr& ctx, const T& signe
     const QString& type, Telemetry::Metrics::CounterPtr<uint64_t> counter)
 {
     return handler->handleAsync([handler, ctx, data, signer, type, counter]() {
-        auto certAlias = handler->requireParameter(data, "cert");
+        auto certAlias = handler->requireParameter(data, "cert").asString();
         auto dataToProcess = data->request->body();
 
         counter->inc({
@@ -136,8 +136,8 @@ HttpPromise verify(ApiV2Controller* handler, const ContextPtr& ctx, const T& sig
     const QString& type, Telemetry::Metrics::CounterPtr<uint64_t> counter)
 {
     return handler->handleAsync([handler, ctx, data, signer, type, counter]() {
-        auto certAlias = handler->requireParameter(data, "cert");
-        auto signature = QByteArray::fromBase64(handler->requireParameter(data, "signature").toUtf8());
+        auto certAlias = handler->requireParameter(data, "cert").asString();
+        auto signature = QByteArray::fromBase64(handler->requireParameter(data, "signature").asString().toUtf8());
 
         counter->inc({
             { "cert", certAlias },
@@ -192,7 +192,7 @@ HttpPromise ApiV2Controller::getCertInfo(HttpDataPtr data)
     auto fetcher = provider->getCertInfoFetcher();
     return handleAsync([this, data, fetcher]() {
         auto ctx = getCtx(data);
-        auto certAlias = requireParameter(data, "cert");
+        auto certAlias = requireParameter(data, "cert").asString();
 
         getCertRequests->inc({
             { "cert", certAlias },
@@ -221,10 +221,10 @@ HttpPromise ApiV2Controller::xmlSign(HttpDataPtr data)
         auto ctx = getCtx(data);
         validateContentType(data, *xmlContentTypes);
 
-        auto references = requireParameter(data, "references");
-        auto target = requireParameter(data, "target");
-        auto certAlias = requireParameter(data, "cert");
-        auto algorithmStr = requireParameter(data, "algorithm");
+        auto references = requireParameter(data, "references").asString();
+        auto target = requireParameter(data, "target").asString();
+        auto certAlias = requireParameter(data, "cert").asString();
+        auto algorithmStr = requireParameter(data, "algorithm").asString();
         auto dataToProcess = data->request->body();
 
         auto algorithm = algorithmFromStr(algorithmStr);

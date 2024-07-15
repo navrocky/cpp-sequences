@@ -97,6 +97,12 @@ QString KeyContainersFileStore::generateUniqueNameForContainer(const QString& na
     }
 }
 
+bool KeyContainersFileStore::isContainerExists(const QString& name)
+{
+    auto dir = getContainerDirByName(name);
+    return !dir.isEmpty();
+}
+
 QString KeyContainersFileStore::getContainerDirByName(const QString& name)
 {
     QDir d(containersPath);

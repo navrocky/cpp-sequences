@@ -17,17 +17,6 @@ ApiController::ApiController(const RequestHandlerPtr& requestHandler, QObject* p
 {
 }
 
-QString ApiController::tryGetStrParameter(const HttpDataPtr& data, const QString& name) const
-{
-    auto v = data->request->formField(name);
-    if (!v.isEmpty()) {
-        if (v[v.length() - 1] == '\r')
-            v = v.chopped(1);
-        return v;
-    }
-    return data->request->parameter(name);
-}
-
 HttpPromise ApiController::handleError(HttpDataPtr data, const std::exception& e)
 {
     qCCritical(log).noquote() << data->requestId << e.what();
@@ -49,27 +38,6 @@ HttpPromise ApiController::handleError(HttpDataPtr data, const std::exception& e
 
     data->response->setStatus(codeToStatus(code), RequestHandler::renderErrorJson(code, message, uid));
     return HttpPromise::resolve(data);
-}
-
-QString ApiController::requireStrParameter(const HttpDataPtr& data, const QString& name) const
-{
-    auto v = data->request->formField(name);
-    if (!v.isEmpty()) {
-        if (v[v.length() - 1] == '\r')
-            v = v.chopped(1);
-        if (!v.isEmpty())
-            return v;
-    }
-    return requireParameter(data, name);
-}
-
-QByteArray ApiController::requireDataParameter(const HttpDataPtr& data, const QString& name) const
-{
-    auto f = data->request->formFile(name);
-    if (f.file)
-        return f.file->readAll();
-    auto param = requireStrParameter(data, name);
-    return param.toUtf8();
 }
 
 }

@@ -14,6 +14,8 @@ public:
 
 private:
     HttpPromise upload(HttpDataPtr data);
+    HttpPromise list(HttpDataPtr data);
+    HttpPromise remove(HttpDataPtr data);
 
     KeyContainers::KeyContainersServicePtr keyContainersService;
     Telemetry::Metrics::CounterPtr<uint64_t> uploadRequests;

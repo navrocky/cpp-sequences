@@ -12,36 +12,52 @@ MemKeyContainersRepository::MemKeyContainersRepository(const KeyContainers::User
 {
 }
 
-std::vector<KeyContainers::KeyContainer> MemKeyContainersRepository::findAll(
+bool MemKeyContainersRepository::doFilter(
+    const DB::ROTransactionPtr& tx, const KeyContainersFilter& filter, const KeyContainer& c)
+{
+    if (!filter.ids.empty()) {
+        if (!(filter.ids >> contains(c.id)))
+            return false;
+    }
+    if (!filter.alias.isEmpty())
+        throw Core::TODOException("<869229cf>");
+    if (!filter.idOrNameOrAlias.isEmpty()) {
+        if (c.name != filter.idOrNameOrAlias && c.id != filter.idOrNameOrAlias && c.alias != filter.idOrNameOrAlias)
+            return false;
+    }
+    if (!filter.name.isEmpty())
+        throw Core::TODOException("<7397aa7e>");
+    if (!filter.ownerExternalId.isEmpty()) {
+        auto userInfo = userInfoRepository->findOne(tx, { .ids = { c.userInfoId } });
+        if (!userInfo)
+            return false;
+        if (userInfo->externalId != filter.ownerExternalId)
+            return false;
+    }
+    if (!filter.groups.empty()) {
+        if (!(filter.groups >> contains(c.group)))
+            return false;
+    }
+    return true;
+}
+
+size_t MemKeyContainersRepository::count(const DB::ROTransactionPtr& tx, const KeyContainersFilter& filter)
+{
+    size_t cnt = 0;
+    for (const auto& c : containers) {
+        if (doFilter(tx, filter, c.second))
+            cnt++;
+    }
+    return cnt;
+}
+
+std::vector<KeyContainer> MemKeyContainersRepository::findAll(
     const DB::ROTransactionPtr& tx, const KeyContainers::KeyContainersFilter& filter, const Paging& paging)
 {
     std::vector<KeyContainers::KeyContainer> result;
     for (const auto& c : containers) {
-        if (!filter.ids.empty()) {
-            if (!(filter.ids >> contains(c.second.id)))
-                continue;
-        }
-        if (!filter.alias.isEmpty())
-            throw Core::TODOException("<869229cf>");
-        if (!filter.idOrNameOrAlias.isEmpty()) {
-            if (c.second.name != filter.idOrNameOrAlias && c.second.id != filter.idOrNameOrAlias
-                && c.second.alias != filter.idOrNameOrAlias)
-                continue;
-        }
-        if (!filter.name.isEmpty())
-            throw Core::TODOException("<7397aa7e>");
-        if (!filter.ownerExternalId.isEmpty()) {
-            auto userInfo = userInfoRepository->findOne(tx, { .ids = { c.second.userInfoId } });
-            if (!userInfo)
-                continue;
-            if (userInfo->externalId != filter.ownerExternalId)
-                continue;
-        }
-        if (!filter.groups.empty()) {
-            if (!(filter.groups >> contains(c.second.group)))
-                continue;
-        }
-        result.push_back(c.second);
+        if (doFilter(tx, filter, c.second))
+            result.push_back(c.second);
     }
     return getPage(result, paging);
 }
@@ -51,4 +67,11 @@ void MemKeyContainersRepository::save(const DB::RWTransactionPtr& tx, const KeyC
     containers[c.id] = c;
 }
 
+void MemKeyContainersRepository::remove(const DB::RWTransactionPtr& tx, const Id& id)
+{
+    auto it = containers.find(id);
+    if (it == containers.end())
+        throw Core::NotFoundException("<8146d199> Container not found");
+    containers.erase(it);
+}
 }

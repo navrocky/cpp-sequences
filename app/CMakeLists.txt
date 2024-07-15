@@ -47,6 +47,9 @@ set(SOURCES
     http/server.cpp
     http/tools.h
     http/tools.cpp
+    http/parameters.h
+    http/parameters.cpp
+    http/base_json_serialization.h
     configuration/app.h
     configuration/app.cpp
     configuration/logger.cpp
@@ -120,7 +123,7 @@ set_source_files_properties(resources/static.qrc PROPERTIES QT_SKIP_QUICKCOMPILE
 add_executable(${TARGET}
     ${SOURCES}
     ${RESOURCES}
-    ${TS_FILES}   
+    ${TS_FILES}
 )
 target_link_libraries(${TARGET} Qt5::Core Qt5::Concurrent ${DEPS})
 

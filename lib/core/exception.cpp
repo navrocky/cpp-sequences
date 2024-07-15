@@ -88,6 +88,11 @@ AuthorizationNeededException::AuthorizationNeededException(const QString& uid)
 {
 }
 
+ForbiddenException::ForbiddenException(const QString& message)
+    : Exception(StdError::Forbidden, message)
+{
+}
+
 ForbiddenException::ForbiddenException(const QString& uid, const std::set<QString>& requiredPermissions)
     : Exception(StdError::Forbidden,
           QString("%1 Insufficient permissions: %2").arg(uid, requiredPermissions >> joinToString(", ")))

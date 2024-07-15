@@ -16,6 +16,7 @@ public:
     void saveContainerFiles(const QString& name, const KeyContainerFiles& files);
     void deleteContainerFiles(const QString& name);
     QString generateUniqueNameForContainer(const QString& name);
+    bool isContainerExists(const QString& name);
 
 private:
     QString getContainerDirByName(const QString& name);

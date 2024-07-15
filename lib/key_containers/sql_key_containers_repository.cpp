@@ -14,6 +14,8 @@ namespace KeyContainers {
 
 namespace {
 
+const char* KEY_CONTAINERS_TABLE_NAME = "key_containers";
+
 KeyContainer rowToKeyContainer(const QSqlQuery& q)
 {
     auto m = getValueByName(q, "metadata");
@@ -26,6 +28,7 @@ KeyContainer rowToKeyContainer(const QSqlQuery& q)
         .id = getValueByName(q, "id").toString(),
         .name = getValueByName(q, "name").toString(),
         .alias = getValueByName(q, "alias").toString(),
+        .pin = getValueByName(q, "pin").toString(),
         .userInfoId = getValueByName(q, "user_info_id").toString(),
         .createdAt = getValueByName(q, "created_at").toDateTime(),
         .group = getValueByName(q, "group_name").toString(),
@@ -33,14 +36,8 @@ KeyContainer rowToKeyContainer(const QSqlQuery& q)
     };
 }
 
-}
-
-std::vector<KeyContainer> SqlKeyContainersRepository::findAll(
-    const DB::ROTransactionPtr& tx, const KeyContainersFilter& filter, const Paging& paging)
+ConditionPtr filterCondition(const SelectBuilderPtr& b, const KeyContainersFilter& filter)
 {
-    std::vector<KeyContainer> result;
-    auto b = select()->allFields()->fromTable("key_containers", "kc");
-
     std::vector<ConditionPtr> conds;
     if (!filter.alias.isEmpty()) {
         conds.push_back(eq(ident("alias", "kc"), value(filter.alias)));
@@ -62,8 +59,33 @@ std::vector<KeyContainer> SqlKeyContainersRepository::findAll(
         b->join("users_info", "ui", eq(ident("user_info_id", "kc"), ident("id", "ui")));
         conds.push_back(eq(ident("external_id", "ui"), value(filter.ownerExternalId)));
     }
+    return combineWithAnd(conds);
+}
 
-    b->where(combineWithAnd(conds));
+}
+
+size_t SqlKeyContainersRepository::count(const DB::ROTransactionPtr& tx, const KeyContainersFilter& filter)
+{
+    auto b = select()->count()->fromTable(KEY_CONTAINERS_TABLE_NAME, "kc");
+    b->where(filterCondition(b, filter));
+
+    auto q = executeQuery(Connection::getSqlDatabase(tx), b);
+    if (!q.next())
+        throw Core::InternalErrorException("<a263abca>");
+    bool ok;
+    auto v = q.value(0).toInt(&ok);
+    if (!ok)
+        throw Core::InternalErrorException("<9d6294e1>");
+    return v;
+}
+
+std::vector<KeyContainer> SqlKeyContainersRepository::findAll(
+    const DB::ROTransactionPtr& tx, const KeyContainersFilter& filter, const Paging& paging)
+{
+    std::vector<KeyContainer> result;
+    auto b = select()->allFields()->fromTable(KEY_CONTAINERS_TABLE_NAME, "kc");
+
+    b->where(filterCondition(b, filter));
 
     applyPaging(b, paging);
 
@@ -77,10 +99,11 @@ std::vector<KeyContainer> SqlKeyContainersRepository::findAll(
 void SqlKeyContainersRepository::save(const DB::RWTransactionPtr& tx, const KeyContainer& c)
 {
     executeQuery(Connection::getSqlDatabase(tx),
-        insertInto("key_containers")
+        insertInto(KEY_CONTAINERS_TABLE_NAME)
             ->add("id", c.id)
             ->add("name", c.name)
             ->add("alias", c.alias)
+            ->add("pin", c.pin)
             ->add("user_info_id", c.userInfoId)
             ->add("created_at", c.createdAt)
             ->add("group_name", c.group)
@@ -88,4 +111,9 @@ void SqlKeyContainersRepository::save(const DB::RWTransactionPtr& tx, const KeyC
             ->onConflictUpdateAll("id"));
 }
 
+void SqlKeyContainersRepository::remove(const DB::RWTransactionPtr& tx, const Id& id)
+{
+    executeQuery(
+        Connection::getSqlDatabase(tx), deleteFrom(KEY_CONTAINERS_TABLE_NAME)->where(eq(ident("id"), value(id))));
+}
 }

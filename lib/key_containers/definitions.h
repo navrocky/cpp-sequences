@@ -16,7 +16,7 @@ using KeyContainersServicePtr = std::shared_ptr<KeyContainersService>;
 class UsersInfoRepository;
 using UsersInfoRepositoryPtr = std::shared_ptr<UsersInfoRepository>;
 
-class KeyContainerFilesValidator;
-using KeyContainerFilesValidatorPtr = std::shared_ptr<KeyContainerFilesValidator>;
+class CryptoProvider;
+using CryptoProviderPtr = std::shared_ptr<CryptoProvider>;
 
 }

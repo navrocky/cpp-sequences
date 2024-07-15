@@ -64,7 +64,6 @@ log:
   - CryptAcquireContext
   - CryptReleaseContext
   - CryptGetUserKey
-  - CryptGetUserKey
   - CryptDestroyKey
   - CryptGetKeyParam
   - CryptSetProvParam

@@ -120,6 +120,11 @@ void KeyContainers::validate(const ContextPtr& ctx, KeyContainer& keyContainer) 
     keyContainer.files = validatedFiles;
 }
 
+void KeyContainers::remove(const ContextPtr& ctx, const KeyContainer& keyContainer) const
+{
+    // контейнеры не хранятся на файловой системе, ничего не делаем
+}
+
 }
 }
 }

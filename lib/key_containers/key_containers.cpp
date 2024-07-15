@@ -8,6 +8,7 @@
 #include <lib/auth/std_permissions.h>
 #include <lib/core/exception.h>
 #include <lib/core/std_tools.h>
+#include <lib/core/types.h>
 #include <lib/crypto/blob_format_detector.h>
 #include <lib/crypto/key_containers.h>
 #include <lib/crypto/provider.h>
@@ -28,13 +29,17 @@ KeyContainersService::KeyContainersService(const Opts& opts)
 {
 }
 
-std::vector<KeyContainer> KeyContainersService::findAll(
+PaginatedResult<KeyContainer> KeyContainersService::findAll(
     const ContextPtr& ctx, const KeyContainersFilter& filter, const Paging& paging)
 {
     KeyContainersFilter finalFilter = filter;
     checkPermissionsForFind(ctx, finalFilter);
-    return DB::runWithROTransaction(
-        opts.dbConnection, [&](auto tx) { return opts.repository->findAll(tx, finalFilter, paging); });
+    return DB::runWithROTransaction(opts.dbConnection, [&](auto tx) {
+        return PaginatedResult<KeyContainer> {
+            .total = opts.repository->count(tx, finalFilter),
+            .items = opts.repository->findAll(tx, finalFilter, paging),
+        };
+    });
 }
 
 nonstd::optional<KeyContainer> KeyContainersService::findById(const ContextPtr& ctx, const Id& id)
@@ -157,6 +162,7 @@ Id KeyContainersService::upload(const ContextPtr& ctx, const NewKeyContainer& co
             .id = containerId,
             .name = validatedContainer.name,
             .alias = validatedContainer.alias,
+            .pin = validatedContainer.pin,
             .userInfoId = userInfo.id,
             .createdAt = now,
             .group = group,
@@ -178,6 +184,42 @@ Id KeyContainersService::upload(const ContextPtr& ctx, const NewKeyContainer& co
 
         return containerId;
     });
+}
+
+void KeyContainersService::deleteById(const ContextPtr& ctx, const Id& id)
+{
+    auto groupSpec = opts.permissionsService->checkPermission(ctx, Auth::StdPermissions::CONTAINERS_DELETE);
+    nonstd::optional<KeyContainer> kc;
+
+    DB::runWithRWTransaction(opts.dbConnection, [&](const auto& tx) {
+        kc = opts.repository->findAll(tx, KeyContainersFilter { .ids = { id } }, { .limit = 1 }) >> firstOrNull();
+        if (!kc)
+            throw Core::NotFoundException(QString("<5f878ff0> Key container not found by id: %1").arg(id));
+
+        switch (groupSpec) {
+            case Auth::Permission::GroupSpecifier::ALL:
+                // разрешено удалять контейнеры всех групп
+                break;
+            case Auth::Permission::GroupSpecifier::OWN_GROUP:
+                // разрешено удалять контейнеры только своей группы
+                if (!(ctx->userInfo->groups >> contains(kc->group)))
+                    throw Core::ForbiddenException("<c6085446> Cannot delete container of another group");
+                break;
+            case Auth::Permission::GroupSpecifier::ONLY_OWN:
+                // разрешено удалять только свои контейнеры
+                auto userInfo = opts.usersInfoRepository->findOne(tx, { .ids = { kc->userInfoId } });
+                if (!userInfo)
+                    throw Core::InternalErrorException("<cf8cc3fa>");
+
+                if (ctx->userInfo->id != userInfo->externalId)
+                    throw Core::ForbiddenException("<89bdb546> Cannot delete someone else's container");
+                break;
+        }
+
+        opts.repository->remove(tx, id);
+    });
+
+    opts.containerFilesValidator->remove(ctx, *kc);
 }
 
 UserInfo KeyContainersService::findOrCreateUserInfo(const ContextPtr& ctx, const DB::RWTransactionPtr& tx)
@@ -238,6 +280,6 @@ bool operator==(const KeyContainerFile& kcf1, const KeyContainerFile& kcf2)
         && kcf1.body == kcf2.body;
 }
 
-KeyContainerFilesValidator::~KeyContainerFilesValidator() { }
+CryptoProvider::~CryptoProvider() { }
 
 }

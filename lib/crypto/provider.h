@@ -9,7 +9,7 @@ namespace Crypto {
 
 struct ProviderOpts {
     Core::ConfigNode config;
-    RequiredPtr<const KeyContainerProvider> keyContainerProvider;
+    RequiredPtr<KeyContainerProvider> keyContainerProvider;
 };
 
 /// Крипто-провайдер

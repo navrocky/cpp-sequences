@@ -46,8 +46,8 @@ HttpPromise sign(ApiV1Controller* handler, const ContextPtr& ctx, const Crypto::
     const HttpDataPtr& data, const QString& type, Telemetry::Metrics::CounterPtr<uint64_t> counter)
 {
     return handler->handleAsync([ctx, handler, data, provider, signer, type, counter]() {
-        auto certAlias = handler->requireStrParameter(data, "cert").trimmed();
-        auto content = handler->requireDataParameter(data, "content");
+        auto certAlias = HTTP::RequiredParameter(data, "cert").asString().trimmed();
+        auto content = handler->requireParameter(data, "content").asByteArray();
 
         counter->inc({
             { "cert", certAlias },
@@ -87,10 +87,10 @@ HttpPromise ApiV1Controller::rawSignVerify(HttpDataPtr data)
 {
     return handleAsync([this, data]() {
         auto ctx = getCtx(data);
-        auto certAlias = requireStrParameter(data, "cert").trimmed();
-        auto signatureBase64 = requireStrParameter(data, "signature");
+        auto certAlias = requireParameter(data, "cert").asString().trimmed();
+        auto signatureBase64 = requireParameter(data, "signature").asString();
         auto signature = QByteArray::fromBase64(signatureBase64.toUtf8());
-        auto content = requireDataParameter(data, "content");
+        auto content = requireParameter(data, "content").asByteArray();
 
         rawSignVerifyRequests->inc({
             { "cert", certAlias },
@@ -122,8 +122,8 @@ HttpPromise ApiV1Controller::calcCertDigest(HttpDataPtr data)
 {
     return handleAsync([this, data]() {
         auto ctx = getCtx(data);
-        auto certAlias = requireStrParameter(data, "cert");
-        auto algorithm = requireStrParameter(data, "algorithm");
+        auto certAlias = requireParameter(data, "cert").asString();
+        auto algorithm = requireParameter(data, "algorithm").asString();
 
         calcCertDigestRequests->inc({
             { "cert", certAlias },
@@ -150,10 +150,10 @@ HttpPromise ApiV1Controller::xmlDSig(HttpDataPtr data)
 {
     return handleAsync([this, data]() {
         auto ctx = getCtx(data);
-        auto content = requireDataParameter(data, "content");
-        auto references = requireStrParameter(data, "references");
-        auto target = requireStrParameter(data, "target");
-        auto cert = requireStrParameter(data, "cert");
+        auto content = requireParameter(data, "content").asByteArray();
+        auto references = requireParameter(data, "references").asString();
+        auto target = requireParameter(data, "target").asString();
+        auto cert = requireParameter(data, "cert").asString();
 
         calcCertDigestRequests->inc({
             { "cert", cert },

@@ -93,6 +93,12 @@ SelectBuilderPtr SelectBuilder::allFields()
     return sharedThis<SelectBuilder>();
 }
 
+SelectBuilderPtr SelectBuilder::count()
+{
+    fields.push_back(raw("count(*)"));
+    return sharedThis<SelectBuilder>();
+}
+
 SelectBuilderPtr SelectBuilder::where(const ConditionPtr& condition)
 {
     whereCondition = condition;
@@ -331,5 +337,44 @@ QString JoinBuilder::getSql() const
 }
 
 std::vector<QVariant> JoinBuilder::getValues() const { return onCondition->getValues(); }
+
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+DeleteFromBuilderPtr deleteFrom(const QString& tableName) { return std::make_shared<DeleteFromBuilder>(tableName); }
+
+DeleteFromBuilder::DeleteFromBuilder(const QString& tableName)
+    : tableName(tableName)
+{
+}
+
+SelectBuilderPtr DeleteFromBuilder::where(const ConditionPtr& condition)
+{
+    whereCondition = condition;
+    return sharedThis<SelectBuilder>();
+}
+
+QString DeleteFromBuilder::getSql() const
+{
+    QStringList sl;
+    sl << "DELETE FROM" << tableName;
+    if (whereCondition) {
+        auto whereSql = whereCondition->getSql();
+        if (!whereSql.isEmpty()) {
+            sl << "WHERE";
+            sl << whereCondition->getSql();
+        }
+    }
+    return sl.join(" ");
+}
+
+std::vector<QVariant> DeleteFromBuilder::getValues() const
+{
+    std::vector<QVariant> result;
+    if (whereCondition) {
+        result += whereCondition->getValues();
+    }
+    return result;
+}
+
 }
 }

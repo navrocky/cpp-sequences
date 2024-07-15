@@ -11,6 +11,7 @@
 #include <lib/core/context.h>
 
 #include "definitions.h"
+#include "parameters.h"
 #include "request_handler.h"
 
 namespace HTTP {
@@ -20,15 +21,22 @@ class Controller : public QObject {
 public:
     enum class Method {
         Get,
-        Post
+        Post,
+        Delete
     };
 
     Controller(const RequestHandlerPtr& requestHandler, QObject* parent = nullptr);
 
-    static QString requireParameter(const HttpDataPtr& data, const QString& parameterName);
     static HttpPromise handleAsync(const std::function<HttpDataPtr()>& block);
     static QString renderStatusPage(const QString& title, const QString& body);
     static QString getRequestHost(const HttpRequest& request);
+
+    // static QString tryGetStrParameter(const HttpDataPtr& data, const QString& name);
+    // static QString requireStrParameter(const HttpDataPtr& data, const QString& name);
+    // static QByteArray requireDataParameter(const HttpDataPtr& data, const QString& name);
+
+    static RequiredParameter requireParameter(const HttpDataPtr& data, const QString& name);
+    static OptionalParameter optParameter(const HttpDataPtr& data, const QString& name);
 
 protected:
     template <typename T>

@@ -55,8 +55,6 @@ TEST_CASE("SQL key containers repository", "[db]")
             r.save(tx, kc2);
             r.save(tx, kc3);
 
-            auto k = r.findAll(tx);
-
             REQUIRE(r.findAll(tx) == std::vector<KeyContainer> { kc1, kc2, kc3 });
             REQUIRE(r.findAll(tx, KeyContainers::KeyContainersFilter { .alias = "esia" })
                 == std::vector<KeyContainer> { kc1 });
@@ -75,6 +73,23 @@ TEST_CASE("SQL key containers repository", "[db]")
             REQUIRE(r.findAll(tx, {}, { .limit = 1 }) == std::vector<KeyContainer> { kc1 });
             REQUIRE(r.findAll(tx, {}, { .from = 1 }) == std::vector<KeyContainer> { kc2, kc3 });
             REQUIRE(r.findAll(tx, {}, { .from = 1, .limit = 2 }) == std::vector<KeyContainer> { kc2, kc3 });
+
+            REQUIRE(r.count(tx, {}) == 3);
+            REQUIRE(r.count(tx, KeyContainers::KeyContainersFilter { .ownerExternalId = "124" }) == 2);
+        });
+    }
+
+    SECTION("Save and delete")
+    {
+        DB::runWithRWTransaction(c, [&](auto tx) {
+            usersInfoRepo.save(tx, u1);
+            usersInfoRepo.save(tx, u2);
+            r.save(tx, kc1);
+            r.save(tx, kc2);
+
+            r.remove(tx, kc1.id);
+
+            REQUIRE(r.findAll(tx) == std::vector<KeyContainer> { kc2 });
         });
     }
 }

@@ -15,6 +15,9 @@ using KeyContainersFileStorePtr = std::shared_ptr<KeyContainersFileStore>;
 class Mutex;
 using MutexPtr = std::shared_ptr<Mutex>;
 
+class CryptoContextProvider;
+using CryptoContextProviderPtr = std::shared_ptr<CryptoContextProvider>;
+
 }
 }
 }

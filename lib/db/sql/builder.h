@@ -184,6 +184,7 @@ class SelectBuilder : public Builder {
 public:
     SelectBuilderPtr fromTable(const QString& tableName, const QString& alias = QString());
     SelectBuilderPtr allFields();
+    SelectBuilderPtr count();
     SelectBuilderPtr where(const ConditionPtr& condition);
     SelectBuilderPtr join(const QString& tableName, const QString& alias, const ConditionPtr& cond);
     SelectBuilderPtr limit(int v);
@@ -203,5 +204,25 @@ private:
 
 SelectBuilderPtr select();
 
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+class DeleteFromBuilder;
+using DeleteFromBuilderPtr = std::shared_ptr<DeleteFromBuilder>;
+
+class DeleteFromBuilder : public Builder {
+public:
+    DeleteFromBuilder(const QString& tableName);
+
+    SelectBuilderPtr where(const ConditionPtr& condition);
+
+    QString getSql() const override;
+    std::vector<QVariant> getValues() const override;
+
+private:
+    QString tableName;
+    ConditionPtr whereCondition;
+};
+
+DeleteFromBuilderPtr deleteFrom(const QString& tableName);
 }
 }

@@ -64,6 +64,7 @@ public:
 
 class ForbiddenException : public Exception {
 public:
+    ForbiddenException(const QString& message);
     ForbiddenException(const QString& uid, const std::set<QString>& requiredPermissions);
 };
 

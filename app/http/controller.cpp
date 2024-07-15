@@ -20,15 +20,6 @@ Controller::Controller(const RequestHandlerPtr& requestHandler, QObject* parent)
 {
 }
 
-QString Controller::requireParameter(const HttpDataPtr& data, const QString& parameterName)
-{
-    auto value = data->request->parameter(parameterName);
-    if (value.isEmpty())
-        throw Core::Exception(
-            Core::StdError::ArgumentRequired, QObject::tr("<4939e784> \"%1\" parameter required").arg(parameterName));
-    return value;
-}
-
 HttpPromise Controller::handleAsync(const std::function<HttpDataPtr()>& block)
 {
     return QtPromise::resolve(QtConcurrent::run([block]() {
@@ -97,6 +88,16 @@ QString Controller::getRequestHost(const HttpRequest& request)
     return QString("%1://%2").arg(proto, host);
 }
 
+RequiredParameter Controller::requireParameter(const HttpDataPtr& data, const QString& name)
+{
+    return RequiredParameter(data, name);
+}
+
+OptionalParameter Controller::optParameter(const HttpDataPtr& data, const QString& name)
+{
+    return OptionalParameter(data, name);
+}
+
 void Controller::addRoute(Method method, QString pathRx, const RequestHandler::RouteOpts& routeOpts,
     std::function<HttpPromise(HttpDataPtr)> handler)
 {
@@ -107,6 +108,9 @@ void Controller::addRoute(Method method, QString pathRx, const RequestHandler::R
             break;
         case Method::Post:
             m = "POST";
+            break;
+        case Method::Delete:
+            m = "DELETE";
             break;
     }
     requestHandler->addRoute(m, pathRx, routeOpts, handler,

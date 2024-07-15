@@ -25,6 +25,7 @@ struct KeyContainer {
     Id id;
     QString name;
     QString alias;
+    QString pin;
     Id userInfoId;
     QDateTime createdAt;
     QString group;
@@ -54,10 +55,12 @@ struct KeyContainersFilter {
 class KeyContainersRepository {
 public:
     virtual ~KeyContainersRepository() { }
+    virtual size_t count(const DB::ROTransactionPtr& tx, const KeyContainersFilter& filter) = 0;
     virtual std::vector<KeyContainer> findAll(
         const DB::ROTransactionPtr& tx, const KeyContainersFilter& filter, const Paging& paging)
         = 0;
     virtual void save(const DB::RWTransactionPtr& tx, const KeyContainer& c) = 0;
+    virtual void remove(const DB::RWTransactionPtr& tx, const Id& id) = 0;
 };
 
 class KeyContainerFilesRepository {
@@ -78,14 +81,16 @@ struct NewKeyContainer {
     QString name;
     QString alias;
     QString group;
+    QString pin;
     QVariant metadata;
     NewKeyContainerFiles files;
 };
 
-class KeyContainerFilesValidator {
+class CryptoProvider {
 public:
-    virtual ~KeyContainerFilesValidator();
+    virtual ~CryptoProvider();
     virtual void validate(const ContextPtr& ctx, NewKeyContainer& keyContainer) = 0;
+    virtual void remove(const ContextPtr& ctx, const KeyContainer& keyContainer) = 0;
 };
 
 class KeyContainersService {
@@ -97,13 +102,13 @@ public:
         RequiredPtr<KeyContainerFilesRepository> filesRepository;
         RequiredPtr<UsersInfoRepository> usersInfoRepository;
         RequiredPtr<Auth::PermissionsService> permissionsService;
-        RequiredPtr<KeyContainerFilesValidator> containerFilesValidator;
+        RequiredPtr<CryptoProvider> containerFilesValidator;
     };
 
     KeyContainersService(const Opts& opts);
 
-    std::vector<KeyContainer> findAll(const ContextPtr& ctx, const KeyContainersFilter& filter = KeyContainersFilter(),
-        const Paging& paging = Paging());
+    PaginatedResult<KeyContainer> findAll(const ContextPtr& ctx,
+        const KeyContainersFilter& filter = KeyContainersFilter(), const Paging& paging = Paging());
     nonstd::optional<KeyContainer> findById(const ContextPtr& ctx, const Id& id);
     Id upload(const ContextPtr& ctx, const NewKeyContainer& container);
     void deleteById(const ContextPtr& ctx, const Id& id);

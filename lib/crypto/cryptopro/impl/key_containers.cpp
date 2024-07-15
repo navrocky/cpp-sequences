@@ -34,9 +34,8 @@ Q_GLOBAL_STATIC_WITH_ARGS(std::set<QString>, VALID_FILE_NAMES,
 
 }
 
-KeyContainers::KeyContainers(const KeyContainersFileStorePtr& store, const ConfigPtr& config)
-    : store(store)
-    , config(config)
+KeyContainers::KeyContainers(const Opts& opts)
+    : opts(opts)
 {
 }
 
@@ -66,26 +65,26 @@ void KeyContainers::checkAndFixFileNames(KeyContainerFiles& files) const
     }
 }
 
-void KeyContainers::validateContainer(const KeyContainerFiles& files) const
+void KeyContainers::validateContainer(const KeyContainer& kc) const
 {
     // пытаемся разместить контейнер со случайным именем и открыть контекст
     auto containerName = Core::UuidIdGenerator().generate();
-    store->saveContainerFiles(containerName, files);
+    opts.store->saveContainerFiles(containerName, kc.files);
     finalize
     {
         try {
-            store->deleteContainerFiles(containerName);
+            opts.store->deleteContainerFiles(containerName);
         } catch (const Core::Exception& e) {
             qCCritical(log) << e.what();
         }
     };
-    createProvider(config, containerName);
+    createProvider(kc.pin, kc.name, "HDImage");
 }
 
 void KeyContainers::validate(const ContextPtr& ctx, KeyContainer& keyContainer) const
 {
     checkAndFixFileNames(keyContainer.files);
-    validateContainer(keyContainer.files);
+    validateContainer(keyContainer);
 
     // Ищем name.key в файлах
     auto nameFileIt = std::find_if(
@@ -99,11 +98,17 @@ void KeyContainers::validate(const ContextPtr& ctx, KeyContainer& keyContainer) 
     if (keyContainer.name.isEmpty()) {
         // если имя не передано, то берем его из файла
         keyContainer.name = nf.getName();
-    } else {
-        // если в keyContainer передано имя, то это имя прописываем в файл
-        nf.setName(keyContainer.name);
-        nameFile.body = nf.getData();
     }
+
+    // прописываем в файл полное имя контейнера с группой
+    nf.setName(getContainerFullName(keyContainer.group, keyContainer.name));
+    nameFile.body = nf.getData();
+}
+
+void KeyContainers::remove(const ContextPtr& ctx, const KeyContainer& keyContainer) const
+{
+    auto fullName = getContainerFullName(keyContainer.group, keyContainer.name);
+    opts.store->deleteContainerFiles(fullName);
 }
 
 }
