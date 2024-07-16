@@ -3,6 +3,7 @@
 #include <lib/3rdparty/catch/catch.hpp>
 
 #include <lib/auth/std_permissions.h>
+#include <lib/core/std_tools.h>
 #include <lib/key_containers/key_containers.h>
 
 #include <lib/core/id_generator.h>
@@ -18,11 +19,17 @@ namespace {
 
 struct Configuration {
     ContextPtr ctx;
-    ContextPtr ctxMikeNoGroup;
     KeyContainers::KeyContainersServicePtr keyContainersService;
     KeyContainers::KeyContainersRepositoryPtr keyContainersRepository;
     KeyContainers::KeyContainerFilesRepositoryPtr keyContainerFilesRepository;
 };
+
+static const QString ROLE_UPLOADERS = "uploaders";
+static const QString ROLE_SIGNERS = "signers";
+static const QString ROLE_GROUP_MANAGERS = "group_managers";
+
+static const QString GROUP_1 = "group1";
+static const QString GROUP_2 = "group2";
 
 Configuration createConfiguration()
 {
@@ -30,32 +37,28 @@ Configuration createConfiguration()
 
     auto ctx = mockContext({
         .id = "1",
-        .groups = { "group1", "group2" },
-        .roles = { "signers", "uploaders" },
-    });
-
-    auto ctxMikeNoGroup = mockContext({
-        .id = "2",
-        .roles = { "signers", "uploaders" },
+        .groups = { GROUP_1, GROUP_2 },
+        .roles = { ROLE_UPLOADERS, ROLE_SIGNERS },
     });
 
     m.rolesRepository = []() {
         std::vector<Auth::Role> roles = {
             {
-                .name = "uploaders",
+                .name = ROLE_UPLOADERS,
                 .permissions = {
-                    { .name = Auth::StdPermissions::CONTAINERS_UPLOAD },
-                    { .name = Auth::StdPermissions::CONTAINERS_DELETE },
+                    { .name = Auth::StdPermissions::CONTAINERS_READ, .groups = Auth::Permission::GroupSpecifier::ONLY_OWN },
+                    { .name = Auth::StdPermissions::CONTAINERS_UPLOAD, .groups = Auth::Permission::GroupSpecifier::ONLY_OWN },
+                    { .name = Auth::StdPermissions::CONTAINERS_DELETE, .groups = Auth::Permission::GroupSpecifier::ONLY_OWN },
                 }
             },
             {
-                .name = "signers",
+                .name = ROLE_SIGNERS,
                 .permissions = {
-                    {.name = Auth::StdPermissions::CONTAINERS_READ, .groups = Auth::Permission::GroupSpecifier::OWN_GROUP }
+                    { .name = Auth::StdPermissions::CONTAINERS_READ, .groups = Auth::Permission::GroupSpecifier::OWN_GROUP },
                 }
             },
             {
-                .name = "group_managers",
+                .name = ROLE_GROUP_MANAGERS,
                 .permissions = {
                     { .name = Auth::StdPermissions::CONTAINERS_READ, .groups = Auth::Permission::GroupSpecifier::OWN_GROUP },
                     { .name = Auth::StdPermissions::CONTAINERS_UPLOAD, .groups = Auth::Permission::GroupSpecifier::OWN_GROUP },
@@ -70,35 +73,45 @@ Configuration createConfiguration()
 
     return {
         .ctx = ctx,
-        .ctxMikeNoGroup = ctxMikeNoGroup,
         .keyContainersService = keyContainersService,
         .keyContainersRepository = m.keyContainersRepository(),
         .keyContainerFilesRepository = m.keyContainerFilesRepository(),
     };
 }
 
+using Ids = std::set<Id>;
+
+Ids mapToId(const std::vector<KeyContainers::KeyContainer>& containers)
+{
+    return containers >> mapToVector([](auto kc) { return kc.id; }) >> toSet();
+}
+
 }
 
 TEST_CASE("Upload key containers", "[key_containers]")
 {
-    SECTION("with upload permission")
+    SECTION("With upload permission")
     {
         auto c = createConfiguration();
         auto fileBody = QString("body").toLatin1();
-        c.keyContainersService->upload(c.ctx,
-            {
-                .name = "test",
-                .group = "group1",
-                .files = { {
-                    .name = "file1",
-                    .body = fileBody,
-                } },
-            });
+
+        auto kc = mockKeyContainer({
+            .group = GROUP_1,
+            .files = { {
+                .name = "file1",
+                .body = fileBody,
+            } },
+        });
+
+        auto id = c.keyContainersService->upload(c.ctx, kc);
+
         auto containersRepo
             = std::dynamic_pointer_cast<KeyContainers::MemKeyContainersRepository>(c.keyContainersRepository);
         REQUIRE(!containersRepo->containers.empty());
         auto container = containersRepo->containers.begin()->second;
-        REQUIRE(container.group == "group1");
+        REQUIRE(container.id == id);
+        REQUIRE(container.name == kc.name);
+        REQUIRE(container.group == kc.group);
 
         auto containerFilesRepo
             = std::dynamic_pointer_cast<KeyContainers::MemKeyContainerFilesRepository>(c.keyContainerFilesRepository);
@@ -109,72 +122,89 @@ TEST_CASE("Upload key containers", "[key_containers]")
         REQUIRE(file.body == fileBody);
     }
 
-    SECTION("without upload permission")
+    SECTION("Upload and find by id")
     {
         auto c = createConfiguration();
-        c.ctx->userInfo->roles.clear();
-        REQUIRE_THROWS_WITH(c.keyContainersService->upload(c.ctx,
-                                {
-                                    .name = "test",
-                                }),
-            Contains("Insufficient permissions: CONTAINERS_UPLOAD"));
-    }
-
-    SECTION("and find by id")
-    {
-        auto c = createConfiguration();
-        auto id = c.keyContainersService->upload(c.ctx, { .name = "test" });
+        auto id = c.keyContainersService->upload(c.ctx, mockKeyContainer());
         auto kc = c.keyContainersService->findById(c.ctx, id);
         REQUIRE(kc->id == id);
     }
 
-    SECTION("read only own")
+    SECTION("Error without upload permission")
     {
         auto c = createConfiguration();
-        c.keyContainersService->upload(c.ctx, { .name = "test" });
-
-        auto id = c.keyContainersService->upload(c.ctxMikeNoGroup, { .name = "test2" });
-
-        auto r = c.keyContainersService->findAll(c.ctxMikeNoGroup, {}, {});
-        REQUIRE(r.items.size() == 1);
-        REQUIRE(r.items[0].id == id);
+        auto ctx = mockContext();
+        REQUIRE_THROWS_WITH(c.keyContainersService->upload(ctx, mockKeyContainer()),
+            Contains("Insufficient permissions: CONTAINERS_UPLOAD"));
     }
 
-    SECTION("conflict by name on the same group")
+    SECTION("Read only own")
     {
         auto c = createConfiguration();
-        c.keyContainersService->upload(c.ctx, { .name = "test", .group = "group1" });
-        REQUIRE_THROWS(c.keyContainersService->upload(c.ctx, { .name = "test", .group = "group1" }));
-        c.keyContainersService->upload(c.ctx, { .name = "test", .group = "group2" });
+
+        auto user1Ctx = mockContext({ .id = "1", .roles = { ROLE_UPLOADERS } });
+        auto user2Ctx = mockContext({ .id = "2", .roles = { ROLE_UPLOADERS } });
+
+        auto id1 = c.keyContainersService->upload(user1Ctx, mockKeyContainer({ .name = "test1" }));
+        auto id2 = c.keyContainersService->upload(user2Ctx, mockKeyContainer({ .name = "test2" }));
+
+        REQUIRE(mapToId(c.keyContainersService->findAll(user1Ctx).items) == Ids { id1 });
+        REQUIRE(mapToId(c.keyContainersService->findAll(user2Ctx).items) == Ids { id2 });
     }
 
-    SECTION("to someone else's group")
+    SECTION("Conflict by name on the same group")
     {
         auto c = createConfiguration();
-        auto ctxMike = mockContext({
+        c.keyContainersService->upload(c.ctx, mockKeyContainer({ .group = GROUP_1 }));
+        REQUIRE_THROWS(c.keyContainersService->upload(c.ctx, mockKeyContainer({ .group = GROUP_1 })));
+        c.keyContainersService->upload(c.ctx, mockKeyContainer({ .group = GROUP_2 }));
+    }
+
+    SECTION("Cannot upload to someone else's group")
+    {
+        auto c = createConfiguration();
+        auto ctx = mockContext({
+            .groups = { GROUP_2 },
+            .roles = { ROLE_UPLOADERS },
+        });
+        REQUIRE_THROWS(c.keyContainersService->upload(ctx, mockKeyContainer({ .group = GROUP_1 })));
+    }
+
+    SECTION("Use first user group for upload")
+    {
+        auto c = createConfiguration();
+        auto ctx = mockContext({
+            .groups = { GROUP_1 },
+            .roles = { ROLE_UPLOADERS },
+        });
+        auto id = c.keyContainersService->upload(ctx, mockKeyContainer({}));
+        REQUIRE(c.keyContainersService->findById(ctx, id).value().group == GROUP_1);
+    }
+
+    SECTION("Read only own group")
+    {
+        auto c = createConfiguration();
+
+        auto user1Ctx = mockContext({
+            .id = "1",
+            .groups = { GROUP_1 },
+            .roles = { ROLE_UPLOADERS },
+        });
+        auto user2Ctx = mockContext({
             .id = "2",
-            .login = "Mike",
-            .groups = { "group2" },
-            .roles = { "uploaders" },
+            .groups = { GROUP_2 },
+            .roles = { ROLE_UPLOADERS },
+        });
+        auto user3Ctx = mockContext({
+            .id = "3",
+            .groups = { GROUP_1 },
+            .roles = { ROLE_SIGNERS },
         });
 
-        REQUIRE_THROWS(c.keyContainersService->upload(ctxMike, { .name = "test", .group = "group1" }));
-    }
+        auto id1 = c.keyContainersService->upload(user1Ctx, mockKeyContainer({}));
+        c.keyContainersService->upload(user2Ctx, mockKeyContainer({}));
 
-    SECTION("read only own group")
-    {
-        auto c = createConfiguration();
-        c.ctx->userInfo->groups = { "group1" };
-
-        auto ctxMike = mockContext({
-            .id = "2",
-            .login = "Mike",
-            .groups = { "group2" },
-            .roles = { "uploaders" },
-        });
-
-        c.keyContainersService->upload(c.ctx, { .name = "test" });
-        c.keyContainersService->upload(ctxMike, { .name = "test" });
+        REQUIRE(mapToId(c.keyContainersService->findAll(user3Ctx).items) == Ids { id1 });
     }
 }
 

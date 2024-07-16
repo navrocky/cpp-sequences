@@ -104,6 +104,7 @@ Id KeyContainersService::upload(const ContextPtr& ctx, const NewKeyContainer& co
     // check for permissions to add to group
     auto permGroups = opts.permissionsService->checkPermission(ctx, Auth::StdPermissions::CONTAINERS_UPLOAD);
 
+    // use first group of user if group is not specified
     auto group = container.group;
     if (group.isEmpty() && !ctx->userInfo->groups.empty()) {
         group = *ctx->userInfo->groups.begin();
@@ -264,7 +265,10 @@ void KeyContainersService::checkPermissionsForFind(const ContextPtr& ctx, KeyCon
             break;
         case Auth::Permission::GroupSpecifier::OWN_GROUP:
             // only allow containers of your own group
-            filter.groups &= ctx->userInfo->groups;
+            if (filter.groups.empty())
+                filter.groups = ctx->userInfo->groups;
+            else
+                filter.groups &= ctx->userInfo->groups;
             break;
         case Auth::Permission::GroupSpecifier::ONLY_OWN:
             // only allow your own containers

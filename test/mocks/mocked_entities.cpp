@@ -2,7 +2,7 @@
 
 #include <QJsonDocument>
 
-KeyContainers::UserInfo mockUserInfo(const KeyContainers::UserInfo& ui)
+KC::UserInfo mockUserInfo(const KC::UserInfo& ui)
 {
     return {
         .id = ui.id.isEmpty() ? "1" : ui.id,
@@ -16,20 +16,15 @@ KeyContainers::UserInfo mockUserInfo(const KeyContainers::UserInfo& ui)
     };
 }
 
-KeyContainers::KeyContainer mockKeyContainer()
+KC::NewKeyContainer mockKeyContainer(const KC::NewKeyContainer& kc)
 {
-    return {
-        .id = "1",
-        .name = "esia key container",
-        .alias = "esia",
-        .userInfoId = "1",
-        .createdAt = QDateTime::fromString("2024-01-01T12:00:00Z", Qt::DateFormat::ISODate),
-        .group = "org1",
-        .metadata = QJsonDocument::fromJson("{\"additional\":\"data\"}").toVariant(),
-    };
+    auto res = kc;
+    if (res.name.isEmpty())
+        res.name = "test";
+    return res;
 }
 
-KeyContainers::KeyContainerFile mockKeyContainerFile()
+KC::KeyContainerFile mockKeyContainerFile()
 {
     return {
         .id = "1",
@@ -43,10 +38,10 @@ ContextPtr mockContext(const User& ui) { return std::make_shared<Context>(Contex
 
 User mockUser(const User& user)
 {
-    return User {
-        .id = user.id.isEmpty() ? "1" : user.id,
-        .login = user.login.isEmpty() ? "John" : user.login,
-        .groups = user.groups.empty() ? std::set<QString> { "group1", "group2" } : user.groups,
-        .roles = user.roles.empty() ? std::set<QString> { "signers", "uploaders" } : user.roles,
-    };
+    auto result = user;
+    if (result.id.isEmpty())
+        result.id = "1";
+    if (result.login.isEmpty())
+        result.login = "John";
+    return result;
 }

@@ -78,7 +78,7 @@ void KeyContainers::validateContainer(const KeyContainer& kc) const
             qCCritical(log) << e.what();
         }
     };
-    createProvider(kc.pin, kc.name, "HDImage");
+    createProvider(kc.pin, containerName, "HDImage");
 }
 
 void KeyContainers::validate(const ContextPtr& ctx, KeyContainer& keyContainer) const

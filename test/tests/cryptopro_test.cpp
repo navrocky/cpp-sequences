@@ -274,17 +274,18 @@ TEST_CASE("CPCSP: Key containers", "[cryptopro]")
     SECTION("Validate key container without name")
     {
         keyContainers.validate(ctx, cont);
-        REQUIRE(cont.name == "test_gost12_256");
+        REQUIRE(cont.name.toStdString() == "test_gost12_256");
     }
 
     SECTION("Validate key container with specified name")
     {
         cont.name = "my_container";
+        cont.group = "group";
         keyContainers.validate(ctx, cont);
-        REQUIRE(cont.name == "my_container");
+        REQUIRE(cont.name.toStdString() == "my_container");
         auto nameIt
             = std::find_if(cont.files.begin(), cont.files.end(), [](const auto& f) { return f.name == "name.key"; });
         Crypto::CryptoPro::Impl::NameFile nf(nameIt->body);
-        REQUIRE(nf.getName() == "my_container");
+        REQUIRE(nf.getName().toStdString() == "group/my_container");
     }
 }
