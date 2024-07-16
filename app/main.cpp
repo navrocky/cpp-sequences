@@ -21,7 +21,6 @@
 #include "../config.h"
 #include "common/banner.h"
 #include "common/config_loader.h"
-#include "common/options.h"
 #include "configuration/app.h"
 #include "configuration/logger.h"
 

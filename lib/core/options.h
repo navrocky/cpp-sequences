@@ -1,15 +1,17 @@
 #pragma once
 
-#include <lib/core/config.h>
-#include <lib/core/exception.h>
+#include "config.h"
+#include "exception.h"
+
+namespace Core {
 
 class Options {
 public:
-    Options(const QString& envPrefix, const Core::ConfigNode& config, const QString& path = "");
+    Options(const QString& envPrefix, const ConfigNode& config = ConfigNode(), const QString& path = "");
 
     Options getGroup(const QString& path) const;
 
-    void setConfig(const Core::ConfigNode& config);
+    void setConfig(const ConfigNode& config);
 
     template <typename T>
     bool get(const QString& path, T& outValue) const
@@ -33,8 +35,8 @@ public:
         if (get(path, v))
             return v;
         else
-            throw Core::Exception(
-                Core::StdError::ArgumentRequired, QString("<7feaabb9> Option required: %1").arg(getFullPath(path)));
+            throw Exception(
+                StdError::ArgumentRequired, QString("<7feaabb9> Option required: %1").arg(getFullPath(path)));
     }
 
     template <typename T>
@@ -53,6 +55,8 @@ protected:
 
 private:
     QString envPrefix;
-    Core::ConfigNode config;
+    ConfigNode config;
     QString path;
 };
+
+}

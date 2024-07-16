@@ -1,6 +1,6 @@
 #pragma once
 
-#include <common/options.h>
+#include <lib/core/options.h>
 #include <lib/db/definitions.h>
 #include <lib/key_containers/definitions.h>
 
@@ -8,7 +8,7 @@ namespace Configuration {
 
 class Storages {
 public:
-    Storages(const Options& opts);
+    Storages(const Core::Options& opts);
 
     DB::ConnectionPtr dbConnection;
     KeyContainers::KeyContainersRepositoryPtr keyContainersRepo;
@@ -16,8 +16,8 @@ public:
     KeyContainers::UsersInfoRepositoryPtr usersInfoRepo;
 
 private:
-    void initSql(const Options& opts, const QString& driver);
-    void initMemory(const Options& opts);
+    void initSql(const Core::Options& opts, const QString& driver);
+    void initMemory(const Core::Options& opts);
 };
 
 }

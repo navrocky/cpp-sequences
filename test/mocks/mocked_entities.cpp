@@ -2,6 +2,10 @@
 
 #include <QJsonDocument>
 
+#include <lib/core/id_generator.h>
+
+Id mockId() { return Core::UuidIdGenerator().generate(); }
+
 KC::UserInfo mockUserInfo(const KC::UserInfo& ui)
 {
     return {
@@ -16,7 +20,7 @@ KC::UserInfo mockUserInfo(const KC::UserInfo& ui)
     };
 }
 
-KC::NewKeyContainer mockKeyContainer(const KC::NewKeyContainer& kc)
+KC::NewKeyContainer mockNewKeyContainer(const KC::NewKeyContainer& kc)
 {
     auto res = kc;
     if (res.name.isEmpty())
@@ -44,4 +48,20 @@ User mockUser(const User& user)
     if (result.login.isEmpty())
         result.login = "John";
     return result;
+}
+
+KeyContainers::KeyContainer mockKeyContainer(const KeyContainers::KeyContainer& kc)
+{
+    auto res = kc;
+    if (res.id.isEmpty())
+        res.id = "1";
+    if (res.name.isEmpty())
+        res.name = "esia key container";
+    if (res.alias.isEmpty())
+        res.alias = "esia";
+    if (res.group.isEmpty())
+        res.group = "org1";
+    if (res.createdAt.isNull())
+        res.createdAt = QDateTime::fromString("2024-01-01T12:00:00Z", Qt::DateFormat::ISODate);
+    return res;
 }

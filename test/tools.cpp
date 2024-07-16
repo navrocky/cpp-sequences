@@ -4,6 +4,7 @@
 
 #include <lib/core/exception.h>
 #include <lib/core/finalize.h>
+#include <lib/core/options.h>
 #include <lib/db/sql/connection.h>
 #include <lib/db/sql/migration_executor.h>
 #include <lib/db/sql/migrations.h>
@@ -35,15 +36,19 @@ void writeFile(const QString& name, const QByteArray& data)
 }
 
 #ifdef USE_SQL_STORAGE
+
 DB::ConnectionPtr createTestSqlConnection()
 {
+    auto opts = Core::Options("SIGNER_");
+    auto dbOpts = opts.getGroup("db");
+
     DB::ConnectionPtr connection = std::make_shared<DB::Sql::Connection>(DB::Sql::Connection::Opts {
         .driver = "QPSQL",
-        .hostName = "localhost",
-        .port = 25432,
-        .databaseName = "signer",
-        .userName = "signer",
-        .password = "signer",
+        .hostName = dbOpts.getOrDefault<QString>("host", "localhost"),
+        .port = dbOpts.getOrDefault<int>("port", 25432),
+        .databaseName = dbOpts.getOrDefault<QString>("database", "signer"),
+        .userName = dbOpts.getOrDefault<QString>("user", "signer"),
+        .password = dbOpts.getOrDefault<QString>("password", "signer"),
     });
 
     DB::runWithROTransaction(connection, [](auto tx) {

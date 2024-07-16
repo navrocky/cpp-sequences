@@ -24,7 +24,7 @@ namespace Configuration {
 class App : public Core::Application {
     Q_OBJECT
 public:
-    App(const Core::ConfigNode& config, Logger& loggerConfiguration, Options& opts);
+    App(const Core::ConfigNode& config, Logger& loggerConfiguration, Core::Options& opts);
 
     void shutdown() override;
 

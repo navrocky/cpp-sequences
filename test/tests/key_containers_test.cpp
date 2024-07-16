@@ -95,7 +95,7 @@ TEST_CASE("Upload key containers", "[key_containers]")
         auto c = createConfiguration();
         auto fileBody = QString("body").toLatin1();
 
-        auto kc = mockKeyContainer({
+        auto kc = mockNewKeyContainer({
             .group = GROUP_1,
             .files = { {
                 .name = "file1",
@@ -125,7 +125,7 @@ TEST_CASE("Upload key containers", "[key_containers]")
     SECTION("Upload and find by id")
     {
         auto c = createConfiguration();
-        auto id = c.keyContainersService->upload(c.ctx, mockKeyContainer());
+        auto id = c.keyContainersService->upload(c.ctx, mockNewKeyContainer());
         auto kc = c.keyContainersService->findById(c.ctx, id);
         REQUIRE(kc->id == id);
     }
@@ -134,7 +134,7 @@ TEST_CASE("Upload key containers", "[key_containers]")
     {
         auto c = createConfiguration();
         auto ctx = mockContext();
-        REQUIRE_THROWS_WITH(c.keyContainersService->upload(ctx, mockKeyContainer()),
+        REQUIRE_THROWS_WITH(c.keyContainersService->upload(ctx, mockNewKeyContainer()),
             Contains("Insufficient permissions: CONTAINERS_UPLOAD"));
     }
 
@@ -145,8 +145,8 @@ TEST_CASE("Upload key containers", "[key_containers]")
         auto user1Ctx = mockContext({ .id = "1", .roles = { ROLE_UPLOADERS } });
         auto user2Ctx = mockContext({ .id = "2", .roles = { ROLE_UPLOADERS } });
 
-        auto id1 = c.keyContainersService->upload(user1Ctx, mockKeyContainer({ .name = "test1" }));
-        auto id2 = c.keyContainersService->upload(user2Ctx, mockKeyContainer({ .name = "test2" }));
+        auto id1 = c.keyContainersService->upload(user1Ctx, mockNewKeyContainer({ .name = "test1" }));
+        auto id2 = c.keyContainersService->upload(user2Ctx, mockNewKeyContainer({ .name = "test2" }));
 
         REQUIRE(mapToId(c.keyContainersService->findAll(user1Ctx).items) == Ids { id1 });
         REQUIRE(mapToId(c.keyContainersService->findAll(user2Ctx).items) == Ids { id2 });
@@ -155,9 +155,9 @@ TEST_CASE("Upload key containers", "[key_containers]")
     SECTION("Conflict by name on the same group")
     {
         auto c = createConfiguration();
-        c.keyContainersService->upload(c.ctx, mockKeyContainer({ .group = GROUP_1 }));
-        REQUIRE_THROWS(c.keyContainersService->upload(c.ctx, mockKeyContainer({ .group = GROUP_1 })));
-        c.keyContainersService->upload(c.ctx, mockKeyContainer({ .group = GROUP_2 }));
+        c.keyContainersService->upload(c.ctx, mockNewKeyContainer({ .group = GROUP_1 }));
+        REQUIRE_THROWS(c.keyContainersService->upload(c.ctx, mockNewKeyContainer({ .group = GROUP_1 })));
+        c.keyContainersService->upload(c.ctx, mockNewKeyContainer({ .group = GROUP_2 }));
     }
 
     SECTION("Cannot upload to someone else's group")
@@ -167,7 +167,7 @@ TEST_CASE("Upload key containers", "[key_containers]")
             .groups = { GROUP_2 },
             .roles = { ROLE_UPLOADERS },
         });
-        REQUIRE_THROWS(c.keyContainersService->upload(ctx, mockKeyContainer({ .group = GROUP_1 })));
+        REQUIRE_THROWS(c.keyContainersService->upload(ctx, mockNewKeyContainer({ .group = GROUP_1 })));
     }
 
     SECTION("Use first user group for upload")
@@ -177,7 +177,7 @@ TEST_CASE("Upload key containers", "[key_containers]")
             .groups = { GROUP_1 },
             .roles = { ROLE_UPLOADERS },
         });
-        auto id = c.keyContainersService->upload(ctx, mockKeyContainer({}));
+        auto id = c.keyContainersService->upload(ctx, mockNewKeyContainer({}));
         REQUIRE(c.keyContainersService->findById(ctx, id).value().group == GROUP_1);
     }
 
@@ -201,8 +201,8 @@ TEST_CASE("Upload key containers", "[key_containers]")
             .roles = { ROLE_SIGNERS },
         });
 
-        auto id1 = c.keyContainersService->upload(user1Ctx, mockKeyContainer({}));
-        c.keyContainersService->upload(user2Ctx, mockKeyContainer({}));
+        auto id1 = c.keyContainersService->upload(user1Ctx, mockNewKeyContainer({}));
+        c.keyContainersService->upload(user2Ctx, mockNewKeyContainer({}));
 
         REQUIRE(mapToId(c.keyContainersService->findAll(user3Ctx).items) == Ids { id1 });
     }

@@ -44,7 +44,7 @@ Log::ConsoleAppender::ColorMode stringToColorMode(const QString& v)
     throw Core::IllegalArgumentException(QString("<7470e369> Unsupported 'colors' value: %1").arg(v));
 }
 
-void Logger::applyConfig(const Options& opts)
+void Logger::applyConfig(const Core::Options& opts)
 {
     auto group = opts.getGroup("log");
 

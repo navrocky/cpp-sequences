@@ -20,8 +20,6 @@ set(SOURCES
     main.cpp
     common/config_loader.h
     common/config_loader.cpp
-    common/options.h
-    common/options.cpp
     common/banner.h
     common/banner.cpp
     common/system_signal_handler.h

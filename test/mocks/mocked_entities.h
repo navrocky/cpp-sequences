@@ -5,8 +5,10 @@
 
 namespace KC = KeyContainers;
 
+Id mockId();
 KC::UserInfo mockUserInfo(const KC::UserInfo& ui = KC::UserInfo());
-KC::NewKeyContainer mockKeyContainer(const KC::NewKeyContainer& kc = KC::NewKeyContainer());
+KC::NewKeyContainer mockNewKeyContainer(const KC::NewKeyContainer& kc = KC::NewKeyContainer());
+KC::KeyContainer mockKeyContainer(const KC::KeyContainer& kc = KC::KeyContainer());
 KC::KeyContainerFile mockKeyContainerFile();
 
 User mockUser(const User& user = User());

@@ -16,7 +16,7 @@
 
 namespace Configuration {
 
-Storages::Storages(const Options& opts)
+Storages::Storages(const Core::Options& opts)
 {
     auto dbOpts = opts.getGroup("db");
 
@@ -31,7 +31,7 @@ Storages::Storages(const Options& opts)
     }
 }
 
-void Storages::initSql(const Options& opts, const QString& driver)
+void Storages::initSql(const Core::Options& opts, const QString& driver)
 {
 #ifdef USE_SQL_STORAGE
     dbConnection = std::make_shared<DB::Sql::Connection>(DB::Sql::Connection::Opts {
@@ -56,7 +56,7 @@ void Storages::initSql(const Options& opts, const QString& driver)
 #endif
 }
 
-void Storages::initMemory(const Options& opts)
+void Storages::initMemory(const Core::Options& opts)
 {
     dbConnection = std::make_shared<DB::Mem::Connection>();
     usersInfoRepo = std::make_shared<KeyContainers::MemUsersInfoRepository>();

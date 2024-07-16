@@ -4,7 +4,7 @@
 
 #include <QString>
 
-#include <common/options.h>
+#include <lib/core/options.h>
 
 #include "definitions.h"
 
@@ -14,7 +14,7 @@ namespace HTTP {
 
 class Server {
 public:
-    Server(const Options& opts, const RequestHandlerPtr& requestHandler);
+    Server(const Core::Options& opts, const RequestHandlerPtr& requestHandler);
 
     int getPort() const { return port; }
     const std::shared_ptr<HttpServer>& getServer() const { return server; }

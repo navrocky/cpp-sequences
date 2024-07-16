@@ -27,7 +27,7 @@ QString generateRequestId(HttpRequest* request)
         return QUuid::createUuid().toString().replace('-', "");
 }
 
-Server::Server(const Options& opts, const RequestHandlerPtr& requestHandler)
+Server::Server(const Core::Options& opts, const RequestHandlerPtr& requestHandler)
     : requestHandler(requestHandler)
 {
     port = opts.getOrDefault("port", 8505);

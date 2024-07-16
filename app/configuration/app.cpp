@@ -37,7 +37,7 @@ namespace {
 Q_LOGGING_CATEGORY(log, "App")
 }
 
-App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfiguration, Options& opts)
+App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfiguration, Core::Options& opts)
     : shutdownForReload(false)
 {
     opts.setConfig(config);

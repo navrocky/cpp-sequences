@@ -58,7 +58,7 @@ TEST_CASE("SQL key containers repository", "[db]")
             REQUIRE(r.findAll(tx) == std::vector<KeyContainer> { kc1, kc2, kc3 });
             REQUIRE(r.findAll(tx, KeyContainers::KeyContainersFilter { .alias = "esia" })
                 == std::vector<KeyContainer> { kc1 });
-            REQUIRE(r.findAll(tx, KeyContainers::KeyContainersFilter { .ids = { "1" } })
+            REQUIRE(r.findAll(tx, KeyContainers::KeyContainersFilter { .ids = { kc1.id } })
                 == std::vector<KeyContainer> { kc1 });
             REQUIRE(r.findAll(tx, KeyContainers::KeyContainersFilter { .groups = { "org1" } })
                 == std::vector<KeyContainer> { kc1 });
@@ -66,7 +66,7 @@ TEST_CASE("SQL key containers repository", "[db]")
                 == std::vector<KeyContainer> { kc1 });
             REQUIRE(r.findAll(tx, KeyContainers::KeyContainersFilter { .idOrNameOrAlias = "esia key container" })
                 == std::vector<KeyContainer> { kc1 });
-            REQUIRE(r.findAll(tx, KeyContainers::KeyContainersFilter { .idOrNameOrAlias = "1" })
+            REQUIRE(r.findAll(tx, KeyContainers::KeyContainersFilter { .idOrNameOrAlias = kc1.id })
                 == std::vector<KeyContainer> { kc1 });
             REQUIRE(r.findAll(tx, KeyContainers::KeyContainersFilter { .ownerExternalId = "124" })
                 == std::vector<KeyContainer> { kc2, kc3 });
