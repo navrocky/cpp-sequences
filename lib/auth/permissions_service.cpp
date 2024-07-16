@@ -15,7 +15,7 @@ PermissionsService::PermissionsService(const Opts& opts)
 {
 }
 
-nonstd::optional<Permission::GroupSpecifier> PermissionsService::hasPermission(
+std::optional<Permission::GroupSpecifier> PermissionsService::hasPermission(
     const ContextPtr& ctx, const QString& permissionName)
 {
     Permissions permissions;
@@ -30,7 +30,7 @@ nonstd::optional<Permission::GroupSpecifier> PermissionsService::hasPermission(
     auto it
         = std::find_if(permissions.begin(), permissions.end(), [&](const auto& p) { return p.name == permissionName; });
     if (it == permissions.end())
-        return nonstd::nullopt;
+        return std::nullopt;
     return it->groups;
 }
 

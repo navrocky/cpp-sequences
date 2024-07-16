@@ -76,12 +76,12 @@ X509CertKeyContainersRepository::X509CertKeyContainersRepository(const KeyContai
 {
 }
 
-nonstd::optional<QByteArray> X509CertKeyContainersRepository::readContainerFile(
+std::optional<QByteArray> X509CertKeyContainersRepository::readContainerFile(
     const ContextPtr& ctx, const QString& name, const QString& fileName)
 {
     auto kc = provider->provide(ctx, name);
     if (!kc)
-        return nonstd::nullopt;
+        return std::nullopt;
     const auto& files = kc->files;
     auto it = std::find_if(files.begin(), files.end(), [&fileName](const auto& f) { return f.name == fileName; });
     if (it == files.end())

@@ -1,9 +1,10 @@
 #include "config.h"
 
+#include <optional>
+
 #include <QRegularExpression>
 
 #include "exception.h"
-#include "optional.hpp"
 
 namespace Core {
 
@@ -109,13 +110,13 @@ ConfigNode ConfigNode::follow(const QString& path) const
 }
 
 template <typename T>
-nonstd::optional<T> convertVariant(const QVariant& v, const QStringList& path)
+std::optional<T> convertVariant(const QVariant& v, const QStringList& path)
 {
-    return nonstd::nullopt;
+    return std::nullopt;
 }
 
 template <>
-nonstd::optional<QString> convertVariant(const QVariant& v, const QStringList& path)
+std::optional<QString> convertVariant(const QVariant& v, const QStringList& path)
 {
     switch (v.type()) {
         case QVariant::String:
@@ -126,7 +127,7 @@ nonstd::optional<QString> convertVariant(const QVariant& v, const QStringList& p
 }
 
 template <>
-nonstd::optional<QList<QVariant>> convertVariant(const QVariant& v, const QStringList& path)
+std::optional<QList<QVariant>> convertVariant(const QVariant& v, const QStringList& path)
 {
     if (!v.canConvert<QList<QVariant>>())
         throw ConfigNodeException(StdError::IllegalArgument, "<fb7033ef> List value expected", path);
@@ -134,7 +135,7 @@ nonstd::optional<QList<QVariant>> convertVariant(const QVariant& v, const QStrin
 }
 
 template <>
-nonstd::optional<int> convertVariant(const QVariant& v, const QStringList& path)
+std::optional<int> convertVariant(const QVariant& v, const QStringList& path)
 {
     switch (v.type()) {
         case QVariant::String: {
@@ -149,11 +150,11 @@ nonstd::optional<int> convertVariant(const QVariant& v, const QStringList& path)
         default:
             throw ConfigNodeException(StdError::IllegalArgument, "<04126252> Integer value expected", path);
     }
-    return nonstd::nullopt;
+    return std::nullopt;
 }
 
 template <>
-nonstd::optional<bool> convertVariant(const QVariant& v, const QStringList& path)
+std::optional<bool> convertVariant(const QVariant& v, const QStringList& path)
 {
     switch (v.type()) {
         case QVariant::String: {
@@ -174,10 +175,10 @@ nonstd::optional<bool> convertVariant(const QVariant& v, const QStringList& path
 }
 
 template <typename T>
-nonstd::optional<T> optVal(const QVariant& v, const QString& typeName, const QStringList& path)
+std::optional<T> optVal(const QVariant& v, const QString& typeName, const QStringList& path)
 {
     if (v.isNull())
-        return nonstd::nullopt;
+        return std::nullopt;
 
     auto res = convertVariant<T>(v, path);
     if (!res.has_value())

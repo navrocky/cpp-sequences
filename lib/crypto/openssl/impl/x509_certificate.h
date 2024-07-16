@@ -1,8 +1,7 @@
 #pragma once
 
 #include <openssl/ossl_typ.h>
-
-#include <lib/core/optional.hpp>
+#include <optional>
 
 #include "config.h"
 #include "definitions.h"
@@ -17,7 +16,7 @@ public:
     X509Certificate(X509* cert);
     ~X509Certificate();
 
-    static nonstd::optional<QByteArray> tryReadPEMDataByName(const ConfigPtr& config, const QString& name);
+    static std::optional<QByteArray> tryReadPEMDataByName(const ConfigPtr& config, const QString& name);
     static X509CertificatePtr readPEM(const QByteArray& data, const QString& name);
     static X509CertificatePtr readDER(const QByteArray& data);
 

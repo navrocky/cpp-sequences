@@ -10,10 +10,10 @@ class ConfigUsersRepository : public UsersRepository {
 public:
     ConfigUsersRepository(const Core::ConfigNode& configNode);
 
-    nonstd::optional<User> findByLogin(const QString& userName) override;
+    std::optional<User> findByLogin(const QString& userName) override;
 
 private:
-    nonstd::optional<User> findByLoginImpl(const QString& userName);
+    std::optional<User> findByLoginImpl(const QString& userName);
 
     std::vector<User> users;
 };

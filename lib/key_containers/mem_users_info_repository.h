@@ -8,7 +8,7 @@ namespace KeyContainers {
 
 class MemUsersInfoRepository : public KeyContainers::UsersInfoRepository {
 public:
-    nonstd::optional<KeyContainers::UserInfo> findOne(
+    std::optional<KeyContainers::UserInfo> findOne(
         const DB::ROTransactionPtr& tx, const KeyContainers::UsersInfoFilter& filter) override;
     void save(const DB::RWTransactionPtr& tx, const KeyContainers::UserInfo& info) override;
 

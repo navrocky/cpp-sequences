@@ -38,12 +38,12 @@ HttpPromise BasicAuthMiddleware::process(HttpDataPtr data)
     return HttpPromise::resolve(data);
 }
 
-nonstd::optional<BasicAuthMiddleware::BasicAuth> BasicAuthMiddleware::parseBasicAuthHeaderValue(
+std::optional<BasicAuthMiddleware::BasicAuth> BasicAuthMiddleware::parseBasicAuthHeaderValue(
     const QString& headerValue)
 {
     auto m = basicAuthRx->match(headerValue);
     if (!m.hasMatch())
-        return nonstd::nullopt;
+        return std::nullopt;
     auto pair = QString::fromUtf8(QByteArray::fromBase64(m.captured(1).toUtf8())).split(":");
     if (pair.size() != 2)
         throw Core::Exception(Core::StdError::IllegalArgument, "<52b712c4> Invalid basic auth value");

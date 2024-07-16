@@ -1,5 +1,6 @@
 #pragma once
 
+#include <optional>
 #include <set>
 #include <vector>
 
@@ -11,7 +12,6 @@
 #include <lib/auth/definitions.h>
 #include <lib/core/context.h>
 #include <lib/core/id_generator.h>
-#include <lib/core/optional.hpp>
 #include <lib/core/required_ptr.h>
 #include <lib/crypto/definitions.h>
 #include <lib/db/connection.h>
@@ -109,7 +109,7 @@ public:
 
     PaginatedResult<KeyContainer> findAll(const ContextPtr& ctx,
         const KeyContainersFilter& filter = KeyContainersFilter(), const Paging& paging = Paging());
-    nonstd::optional<KeyContainer> findById(const ContextPtr& ctx, const Id& id);
+    std::optional<KeyContainer> findById(const ContextPtr& ctx, const Id& id);
     Id upload(const ContextPtr& ctx, const NewKeyContainer& container);
     void deleteById(const ContextPtr& ctx, const Id& id);
 

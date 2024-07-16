@@ -1,11 +1,11 @@
 #pragma once
 
+#include <optional>
 #include <vector>
 
 #include <QString>
 
 #include <lib/core/definitions.h>
-#include <lib/core/optional.hpp>
 
 namespace Crypto {
 
@@ -33,7 +33,7 @@ public:
 
     /// Возвращает информацию о ключевом контейнере по запросу
     /// @param nameOrAliasOrId имя, алиас или идентификатор ключевого контейнера
-    virtual nonstd::optional<KeyContainer> provide(const ContextPtr& ctx, const QString& nameOrAliasOrId) const = 0;
+    virtual std::optional<KeyContainer> provide(const ContextPtr& ctx, const QString& nameOrAliasOrId) const = 0;
 };
 
 class KeyContainers {

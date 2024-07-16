@@ -1,11 +1,11 @@
 #pragma once
 
 #include <set>
+#include <optional>
 
 #include <http/middleware.h>
 
 #include <lib/auth/definitions.h>
-#include <lib/core/optional.hpp>
 
 struct BasicAuthUser {
     QString login;
@@ -26,7 +26,7 @@ private:
         QString password;
     };
 
-    nonstd::optional<BasicAuth> parseBasicAuthHeaderValue(const QString& headerValue);
+    std::optional<BasicAuth> parseBasicAuthHeaderValue(const QString& headerValue);
 
     Auth::UsersRepositoryPtr usersRepository;
 };

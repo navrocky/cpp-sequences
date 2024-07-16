@@ -1,14 +1,14 @@
 #pragma once
 
+#include <optional>
 #include <vector>
 
 #include <QString>
 
 #include <lib/core/definitions.h>
-#include <lib/core/optional.hpp>
 
-#include "definitions.h"
 #include "../../definitions.h"
+#include "definitions.h"
 
 namespace Crypto {
 namespace OpenSSL {
@@ -53,9 +53,7 @@ public:
     PrivateKeyPtr findKeyByName(const ContextPtr& ctx, const QString& name) override;
 
 private:
-    nonstd::optional<QByteArray> readContainerFile(const ContextPtr& ctx,
-                                                   const QString& name,
-                                                   const QString& fileName);
+    std::optional<QByteArray> readContainerFile(const ContextPtr& ctx, const QString& name, const QString& fileName);
 
     KeyContainerProviderPtr provider;
 };

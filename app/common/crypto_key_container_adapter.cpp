@@ -9,7 +9,7 @@ CryptoKeyContainerAdapter::CryptoKeyContainerAdapter(Opts&& opts)
 {
 }
 
-nonstd::optional<Crypto::KeyContainer> CryptoKeyContainerAdapter::provide(
+std::optional<Crypto::KeyContainer> CryptoKeyContainerAdapter::provide(
     const ContextPtr& ctx, const QString& nameOrAliasOrId) const
 {
     auto service = kcService.lock();
@@ -17,7 +17,7 @@ nonstd::optional<Crypto::KeyContainer> CryptoKeyContainerAdapter::provide(
         ctx, KeyContainers::KeyContainersFilter { .idOrNameOrAlias = nameOrAliasOrId }, { .limit = 1 });
     auto kc = list.items >> firstOrNull();
     if (!kc)
-        return nonstd::nullopt;
+        return std::nullopt;
 
     auto files = DB::runWithROTransaction(
         opts.dbConnection, [this, &kc](const auto& tx) { return opts.kcFilesRepo->findByContainerId(tx, kc->id); });

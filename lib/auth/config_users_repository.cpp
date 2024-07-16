@@ -50,13 +50,13 @@ ConfigUsersRepository::ConfigUsersRepository(const Core::ConfigNode& configNode)
     }
 }
 
-nonstd::optional<User> ConfigUsersRepository::findByLogin(const QString& userName) { return findByLoginImpl(userName); }
+std::optional<User> ConfigUsersRepository::findByLogin(const QString& userName) { return findByLoginImpl(userName); }
 
-nonstd::optional<User> ConfigUsersRepository::findByLoginImpl(const QString& userName)
+std::optional<User> ConfigUsersRepository::findByLoginImpl(const QString& userName)
 {
     auto it = std::find_if(users.begin(), users.end(), [&](const auto& u) { return u.login == userName; });
     if (it == users.end())
-        return nonstd::nullopt;
+        return std::nullopt;
     return *it;
 }
 

@@ -65,12 +65,12 @@ QByteArray X509Certificate::getBody() const
     return result;
 }
 
-nonstd::optional<QByteArray> X509Certificate::tryReadPEMDataByName(const ConfigPtr& config, const QString& name)
+std::optional<QByteArray> X509Certificate::tryReadPEMDataByName(const ConfigPtr& config, const QString& name)
 {
     auto keyPath = QDir(QDir(config->keysDir).absoluteFilePath(name)).absoluteFilePath("cert.pem");
 
     if (!QFileInfo::exists(keyPath))
-        return nonstd::nullopt;
+        return std::nullopt;
 
     QFile f(keyPath);
     if (!f.open(QFile::ReadOnly))

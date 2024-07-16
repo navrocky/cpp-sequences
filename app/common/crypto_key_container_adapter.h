@@ -18,7 +18,7 @@ public:
     std::weak_ptr<KeyContainers::KeyContainersService> kcService;
     std::weak_ptr<const Crypto::Provider> cryptoProvider;
 
-    nonstd::optional<Crypto::KeyContainer> provide(
+    std::optional<Crypto::KeyContainer> provide(
         const ContextPtr& ctx, const QString& nameOrAliasOrId) const override;
 
     void validate(const ContextPtr& ctx, KeyContainers::NewKeyContainer& keyContainer) override;

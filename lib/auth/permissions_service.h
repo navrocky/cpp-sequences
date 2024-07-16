@@ -17,7 +17,7 @@ public:
         RolesRepositoryPtr rolesRepository;
     };
     PermissionsService(const Opts& opts);
-    nonstd::optional<Permission::GroupSpecifier> hasPermission(const ContextPtr& ctx,
+    std::optional<Permission::GroupSpecifier> hasPermission(const ContextPtr& ctx,
                                                                const QString& permissionName);
     Permission::GroupSpecifier checkPermission(const ContextPtr& ctx, const QString& permissionName);
 

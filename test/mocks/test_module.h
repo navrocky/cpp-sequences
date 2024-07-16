@@ -2,11 +2,11 @@
 
 #include <functional>
 #include <memory>
+#include <optional>
 
 #include <lib/auth/permissions_service.h>
 #include <lib/core/exception.h>
 #include <lib/core/id_generator.h>
-#include <lib/core/optional.hpp>
 #include <lib/db/mem/connection.h>
 #include <lib/key_containers/key_containers.h>
 #include <lib/key_containers/mem_key_container_files_repository.h>
@@ -25,7 +25,7 @@ Factory<T> lazy(const Factory<T>& f)
 {
     struct Context {
         Factory<T> f;
-        nonstd::optional<T> v;
+        std::optional<T> v;
     };
     auto ctx = std::make_shared<Context>(Context { .f = f });
     return [ctx]() {
@@ -66,9 +66,7 @@ public:
     ([]() { return Crypto::ProviderPtr(std::make_shared<MockedCryptoProvider>()); });
 
     LAZY_FACTORY(KeyContainers::CryptoProviderPtr, keyContainerFilesValidator)
-    ([]() {
-        return KeyContainers::CryptoProviderPtr(std::make_shared<MockedKeyContainersCryptoProvider>());
-    });
+    ([]() { return KeyContainers::CryptoProviderPtr(std::make_shared<MockedKeyContainersCryptoProvider>()); });
 
     LAZY_FACTORY(KeyContainers::KeyContainersServicePtr, keyContainersService)
     ([this]() {

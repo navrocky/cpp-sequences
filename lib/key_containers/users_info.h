@@ -1,11 +1,11 @@
 #pragma once
 
+#include <optional>
 #include <set>
 
 #include <QDateTime>
 #include <QString>
 
-#include <lib/core/optional.hpp>
 #include <lib/core/types.h>
 #include <lib/db/connection.h>
 
@@ -33,8 +33,8 @@ struct UsersInfoFilter {
 class UsersInfoRepository {
 public:
     virtual ~UsersInfoRepository() { }
-    // virtual nonstd::optional<UserInfo> findById(const DB::ROTransactionPtr& tx, const Id& id) = 0;
-    virtual nonstd::optional<UserInfo> findOne(const DB::ROTransactionPtr& tx, const UsersInfoFilter& filter) = 0;
+    // virtual std::optional<UserInfo> findById(const DB::ROTransactionPtr& tx, const Id& id) = 0;
+    virtual std::optional<UserInfo> findOne(const DB::ROTransactionPtr& tx, const UsersInfoFilter& filter) = 0;
     virtual void save(const DB::RWTransactionPtr& tx, const UserInfo& info) = 0;
 };
 

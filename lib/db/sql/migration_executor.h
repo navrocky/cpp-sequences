@@ -1,6 +1,6 @@
 #pragma once
 
-#include <lib/core/optional.hpp>
+#include <optional>
 
 #include "migration.h"
 
@@ -15,7 +15,7 @@ public:
 
 private:
     void ensureMigrationTableExists();
-    nonstd::optional<DataMigration::Descriptor> findMigrationByKey(const QString& key);
+    std::optional<DataMigration::Descriptor> findMigrationByKey(const QString& key);
     void saveMigration(const DataMigration::Descriptor& d);
     bool hasNewerMigrations(const QString& key);
 

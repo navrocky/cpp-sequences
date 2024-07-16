@@ -5,7 +5,7 @@
 
 namespace KeyContainers {
 
-nonstd::optional<KeyContainers::UserInfo> MemUsersInfoRepository::findOne(
+std::optional<KeyContainers::UserInfo> MemUsersInfoRepository::findOne(
     const DB::ROTransactionPtr& tx, const KeyContainers::UsersInfoFilter& filter)
 {
     for (const auto& p : infos) {
@@ -26,7 +26,7 @@ nonstd::optional<KeyContainers::UserInfo> MemUsersInfoRepository::findOne(
         return p.second;
     }
 
-    return nonstd::nullopt;
+    return std::nullopt;
 }
 
 void MemUsersInfoRepository::save(const DB::RWTransactionPtr& tx, const KeyContainers::UserInfo& info)

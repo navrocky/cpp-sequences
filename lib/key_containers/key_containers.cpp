@@ -14,7 +14,6 @@
 #include <lib/crypto/provider.h>
 
 using namespace std;
-using namespace nonstd;
 
 namespace KeyContainers {
 
@@ -42,7 +41,7 @@ PaginatedResult<KeyContainer> KeyContainersService::findAll(
     });
 }
 
-nonstd::optional<KeyContainer> KeyContainersService::findById(const ContextPtr& ctx, const Id& id)
+std::optional<KeyContainer> KeyContainersService::findById(const ContextPtr& ctx, const Id& id)
 {
     KeyContainersFilter filter = { .ids = { id } };
     checkPermissionsForFind(ctx, filter);
@@ -190,7 +189,7 @@ Id KeyContainersService::upload(const ContextPtr& ctx, const NewKeyContainer& co
 void KeyContainersService::deleteById(const ContextPtr& ctx, const Id& id)
 {
     auto groupSpec = opts.permissionsService->checkPermission(ctx, Auth::StdPermissions::CONTAINERS_DELETE);
-    nonstd::optional<KeyContainer> kc;
+    std::optional<KeyContainer> kc;
 
     DB::runWithRWTransaction(opts.dbConnection, [&](const auto& tx) {
         kc = opts.repository->findAll(tx, KeyContainersFilter { .ids = { id } }, { .limit = 1 }) >> firstOrNull();

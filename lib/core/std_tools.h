@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <memory>
+#include <optional>
 #include <set>
 #include <tuple>
 
@@ -9,7 +10,6 @@
 #include <QStringList>
 
 #include "exception.h"
-#include "optional.hpp"
 
 ///////////////////////////////////////////////////////////////////////////////
 // Set intersection: set1 & set2, set1 &= set2
@@ -92,9 +92,9 @@ struct FirstOrNullMarker { };
 inline FirstOrNullMarker firstOrNull() { return {}; }
 
 template <typename T>
-inline nonstd::optional<T> operator>>(const std::vector<T>& s, const FirstOrNullMarker& marker)
+inline std::optional<T> operator>>(const std::vector<T>& s, const FirstOrNullMarker& marker)
 {
-    return !s.empty() ? nonstd::optional<T>(s[0]) : nonstd::nullopt;
+    return !s.empty() ? std::optional<T>(s[0]) : std::nullopt;
 }
 
 ///////////////////////////////////////////////////////////////////////////////

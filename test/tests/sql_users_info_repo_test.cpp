@@ -27,11 +27,11 @@ TEST_CASE("SQL users info repository", "[db]")
         DB::runWithROTransaction(c, [&](auto tx) {
             REQUIRE(r.findOne(tx, KeyContainers::UsersInfoFilter { .ids = { "1", "2" } }) == user);
             REQUIRE(r.findOne(tx, KeyContainers::UsersInfoFilter { .ids = { "1", "2" } }) == user);
-            REQUIRE(r.findOne(tx, KeyContainers::UsersInfoFilter { .ids = { "3" } }) == nonstd::nullopt);
+            REQUIRE(r.findOne(tx, KeyContainers::UsersInfoFilter { .ids = { "3" } }) == std::nullopt);
             REQUIRE(r.findOne(tx, KeyContainers::UsersInfoFilter { .name = "john" }) == user);
             REQUIRE(r.findOne(tx, KeyContainers::UsersInfoFilter { .email = "john@example.com" }) == user);
             REQUIRE(r.findOne(tx, KeyContainers::UsersInfoFilter { .externalId = "123" }) == user);
-            REQUIRE(r.findOne(tx, KeyContainers::UsersInfoFilter { .externalId = "124" }) == nonstd::nullopt);
+            REQUIRE(r.findOne(tx, KeyContainers::UsersInfoFilter { .externalId = "124" }) == std::nullopt);
         });
     }
     SECTION("Save twice")

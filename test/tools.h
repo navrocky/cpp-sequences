@@ -1,11 +1,10 @@
 #pragma once
 
+#include <vector>
+
 #include <QByteArray>
 #include <QString>
 
-#include <vector>
-
-#include <lib/core/optional.hpp>
 #include <lib/core/types.h>
 #include <lib/db/connection.h>
 

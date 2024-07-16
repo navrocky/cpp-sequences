@@ -78,7 +78,7 @@ void MigrationExecutor::ensureMigrationTableExists()
         db));
 }
 
-nonstd::optional<DataMigration::Descriptor> MigrationExecutor::findMigrationByKey(const QString& key)
+std::optional<DataMigration::Descriptor> MigrationExecutor::findMigrationByKey(const QString& key)
 {
     QSqlQuery q(db);
     q.prepare(QString("SELECT key, name, crc32 FROM \"%1\" WHERE key = ? LIMIT 1").arg(migrationsTableName));
@@ -86,7 +86,7 @@ nonstd::optional<DataMigration::Descriptor> MigrationExecutor::findMigrationByKe
     q.exec();
     checkQueryResult(q);
     if (!q.next())
-        return nonstd::nullopt;
+        return std::nullopt;
     return DataMigration::Descriptor {
         .key = q.value(0).toString(), .name = q.value(1).toString(), .crc32 = q.value(2).toUInt()
     };

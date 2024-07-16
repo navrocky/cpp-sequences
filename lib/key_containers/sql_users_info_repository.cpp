@@ -30,7 +30,7 @@ UserInfo rowToUserInfo(const QSqlQuery& q)
 
 }
 
-nonstd::optional<UserInfo> SqlUsersInfoRepository::findOne(
+std::optional<UserInfo> SqlUsersInfoRepository::findOne(
     const DB::ROTransactionPtr& tx, const UsersInfoFilter& filter)
 {
     auto b = select()->allFields()->fromTable("users_info");
@@ -53,7 +53,7 @@ nonstd::optional<UserInfo> SqlUsersInfoRepository::findOne(
 
     auto q = executeQuery(Connection::getSqlDatabase(tx), b);
     if (!q.next())
-        return nonstd::nullopt;
+        return std::nullopt;
     return rowToUserInfo(q);
 }
 

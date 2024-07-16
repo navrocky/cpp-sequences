@@ -28,8 +28,8 @@ Crypto::KeyContainersPtr MockedCryptoProvider::getKeyContainers() const
     return std::make_shared<MockedKeyContainers>();
 }
 
-nonstd::optional<Crypto::KeyContainer> MockedKeyContainerProvider::provide(
+std::optional<Crypto::KeyContainer> MockedKeyContainerProvider::provide(
     const ContextPtr& ctx, const QString& nameOrAliasOrId) const
 {
-    return nonstd::nullopt;
+    return std::nullopt;
 }
