@@ -2,15 +2,17 @@
 
 #include <lib/core/exception.h>
 #include <lib/db/mem/connection.h>
-#include <lib/db/sql/connection.h>
-#include <lib/db/sql/migration_executor.h>
-#include <lib/db/sql/migrations.h>
 #include <lib/key_containers/mem_key_container_files_repository.h>
 #include <lib/key_containers/mem_key_containers_repository.h>
 #include <lib/key_containers/mem_users_info_repository.h>
 #include <lib/key_containers/sql_key_container_files_repository.h>
 #include <lib/key_containers/sql_key_containers_repository.h>
 #include <lib/key_containers/sql_users_info_repository.h>
+#ifdef USE_SQL_STORAGE
+#include <lib/db/sql/connection.h>
+#include <lib/db/sql/migration_executor.h>
+#include <lib/db/sql/migrations.h>
+#endif
 
 namespace Configuration {
 
@@ -31,6 +33,7 @@ Storages::Storages(const Options& opts)
 
 void Storages::initSql(const Options& opts, const QString& driver)
 {
+#ifdef USE_SQL_STORAGE
     dbConnection = std::make_shared<DB::Sql::Connection>(DB::Sql::Connection::Opts {
         .driver = driver,
         .hostName = opts.getOrDefault<QString>("host", ""),
@@ -48,6 +51,9 @@ void Storages::initSql(const Options& opts, const QString& driver)
         DB::Sql::MigrationExecutor executor(DB::Sql::Connection::getSqlDatabase(tx));
         executor.applyMigrations(DB::Sql::getMigrations());
     });
+#else
+    throw Core::InternalErrorException("<c06933de> SQL storage support disabled during build");
+#endif
 }
 
 void Storages::initMemory(const Options& opts)

@@ -7,6 +7,7 @@ set(SOURCES
     metrics/provider.cpp
     metrics/impl/counter.h
     metrics/impl/histogram.h
+    metrics/impl/gauge.h
 )
 
 set(DEPS

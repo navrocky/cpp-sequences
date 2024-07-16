@@ -1,6 +1,7 @@
 #include "provider.h"
 
 #include "impl/counter.h"
+#include "impl/gauge.h"
 #include "impl/histogram.h"
 
 namespace Telemetry {
@@ -23,6 +24,12 @@ Telemetry::Metrics::HistogramPtr<uint64_t> Provider::createUIntHistogram(const Q
     const QString& description, const QString& unit, Telemetry::Metrics::BucketAggregationPtr<double> aggregation) const
 {
     return std::make_shared<Impl::Histogram<uint64_t>>();
+}
+
+Telemetry::Metrics::GaugePtr<int64_t> Provider::createIntGauge(
+    const QString& name, const QString& description, const QString& unit) const
+{
+    return std::make_shared<Impl::Gauge<int64_t>>();
 }
 
 }

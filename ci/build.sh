@@ -61,6 +61,7 @@ case ${COMMAND} in
             -DUSE_OPENTELEMETRY=yes \
             -DUSE_OPENSSL=yes \
             -DUSE_CRYPTOPRO=yes \
+            -DUSE_SQL_STORAGE=yes \
             /sources
         ninja signer
     ;;

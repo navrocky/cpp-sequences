@@ -8,19 +8,7 @@
 namespace HTTP {
 
 template <typename T>
-T variantAs(const QVariant&)
-{
-    static_assert(false, "Not implemented");
-}
-
-template <>
-QString variantAs<QString>(const QVariant&);
-
-template <>
-int variantAs<int>(const QVariant&);
-
-template <>
-QByteArray variantAs<QByteArray>(const QVariant&);
+T variantAs(const QVariant&);
 
 class BaseParameter {
 public:

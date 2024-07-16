@@ -9,10 +9,7 @@
 #include <lib/core/types.h>
 
 template <typename T>
-QJsonValue toJson(const T&)
-{
-    static_assert(false, "toJson not implemented for type");
-}
+QJsonValue toJson(const T&);
 
 template <typename T>
 QJsonDocument toJsonDocument(const T& v)

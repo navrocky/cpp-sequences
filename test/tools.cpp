@@ -34,6 +34,7 @@ void writeFile(const QString& name, const QByteArray& data)
         throw Core::InternalErrorException("<0e693ce0> Cannot write data");
 }
 
+#ifdef USE_SQL_STORAGE
 DB::ConnectionPtr createTestSqlConnection()
 {
     DB::ConnectionPtr connection = std::make_shared<DB::Sql::Connection>(DB::Sql::Connection::Opts {
@@ -53,3 +54,4 @@ DB::ConnectionPtr createTestSqlConnection()
 
     return connection;
 }
+#endif
