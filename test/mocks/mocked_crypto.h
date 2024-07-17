@@ -14,6 +14,7 @@ public:
 
 class MockedKeyContainerProvider : public Crypto::KeyContainerProvider {
 public:
-    std::optional<Crypto::KeyContainer> provide(
-        const ContextPtr& ctx, const QString& nameOrAliasOrId) const override;
+    std::function<std::optional<Crypto::KeyContainer>(const QString& nameOrAliasOrId)> onProvide;
+
+    std::optional<Crypto::KeyContainer> provide(const ContextPtr& ctx, const QString& nameOrAliasOrId) const override;
 };

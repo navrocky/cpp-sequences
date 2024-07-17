@@ -2,15 +2,16 @@
 
 #include <QCryptographicHash>
 
+#include "roles.h"
 #include <lib/core/std_tools.h>
 
 namespace Auth {
 
-ConfigUsersRepository::ConfigUsersRepository(const Core::ConfigNode& configNode)
+ConfigUsersRepository::ConfigUsersRepository(const Opts& opts)
 {
-    auto username = configNode["username"].optStr().trimmed();
+    auto username = opts.configNode["username"].optStr().trimmed();
     if (!username.isEmpty()) {
-        auto password = configNode["password"].reqStr().trimmed();
+        auto password = opts.configNode["password"].reqStr().trimmed();
         User u = {
             .id = username,
             .login = username,
@@ -20,7 +21,7 @@ ConfigUsersRepository::ConfigUsersRepository(const Core::ConfigNode& configNode)
         users.push_back(u);
     }
 
-    for (const auto& n : configNode["users"].optList()) {
+    for (const auto& n : opts.configNode["users"].optList()) {
 
         QString passwordSha256 = n["passwordSha256"].optStr();
         QString password = n["password"].optStr();
@@ -40,7 +41,13 @@ ConfigUsersRepository::ConfigUsersRepository(const Core::ConfigNode& configNode)
             .email = n["email"].optStr(),
             .passwordSha256 = passwordSha256,
             .groups = n["groups"].optList() >> mapToVector([](const auto& n) { return n.reqStr(); }) >> toSet(),
-            .roles = n["roles"].optList() >> mapToVector([](const auto& n) { return n.reqStr(); }) >> toSet(),
+            .roles = n["roles"].optList() >> mapToVector([&](const auto& n) {
+                auto roleName = n.reqStr();
+                if (opts.rolesRepository->findAll({ .roleNames = { roleName } }).empty())
+                    throw Core::IllegalArgumentException(
+                        QString("<dc227e14> Role \"%1\" undefined for user \"%2\"").arg(roleName, login));
+                return roleName;
+            }) >> toSet(),
         };
 
         if (std::find_if(users.begin(), users.end(), [&login](const auto& u) { return u.id == login; }) != users.end())

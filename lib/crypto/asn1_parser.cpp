@@ -1,5 +1,7 @@
 #include "asn1_parser.h"
 
+#include <QTextCodec>
+
 #include <lib/core/exception.h>
 
 namespace Crypto {
@@ -154,20 +156,39 @@ void DerCoder::write(const Node& node, const QByteArray& value, QBuffer& buf)
         throw Core::InternalErrorException("<89e878a8>");
 }
 
+auto getTextCodec(const char* name)
+{
+    auto codec = QTextCodec::codecForName(name);
+    if (!codec)
+        throw Core::InternalErrorException(QString("<fa155827> Codec not found: %1").arg(name));
+    return codec;
+}
+
+static const char* CP1251_CODEC = "CP1251";
+
 QString Node::toString() const
 {
-    if (type.tag != TypeStandardTags::IA5_STRING && type.tag != TypeStandardTags::UTF8_STRING
-        && type.tag != TypeStandardTags::PRINTABLE_STRING)
-        throw Core::IllegalArgumentException("<442964da> Not a string");
+    switch (type.tag) {
+        case TypeStandardTags::IA5_STRING:
+            return getTextCodec(CP1251_CODEC)->toUnicode(value);
+        case TypeStandardTags::UTF8_STRING:
+        case TypeStandardTags::PRINTABLE_STRING:
+            return QString::fromUtf8(value);
+        default:
+            throw Core::IllegalArgumentException("<442964da> Not a string");
+    }
+}
 
-    return QString::fromUtf8(value);
+void Node::setIA5String(const QString& s)
+{
+    type.tag = TypeStandardTags::IA5_STRING;
+    value = getTextCodec(CP1251_CODEC)->fromUnicode(s);
 }
 
 Node Node::asIA5String(const QString& s)
 {
     Node result;
-    result.type.tag = TypeStandardTags::IA5_STRING;
-    result.value = s.toUtf8();
+    result.setIA5String(s);
     return result;
 }
 }

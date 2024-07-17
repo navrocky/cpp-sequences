@@ -28,7 +28,16 @@ KeyContainersService::KeyContainersService(const Opts& opts)
 {
 }
 
-PaginatedResult<KeyContainer> KeyContainersService::findAll(
+std::vector<KeyContainer> KeyContainersService::findAll(
+    const ContextPtr& ctx, const KeyContainersFilter& filter, const Paging& paging)
+{
+    KeyContainersFilter finalFilter = filter;
+    checkPermissionsForFind(ctx, finalFilter);
+    return DB::runWithROTransaction(
+        opts.dbConnection, [&](auto tx) { return opts.repository->findAll(tx, finalFilter, paging); });
+}
+
+PaginatedResult<KeyContainer> KeyContainersService::findAllAndCount(
     const ContextPtr& ctx, const KeyContainersFilter& filter, const Paging& paging)
 {
     KeyContainersFilter finalFilter = filter;
@@ -128,12 +137,11 @@ Id KeyContainersService::upload(const ContextPtr& ctx, const NewKeyContainer& co
     auto validatedContainer = container;
     unpackZipFiles(validatedContainer.files);
 
-    // validate key container files
-    opts.containerFilesValidator->validate(ctx, validatedContainer);
+    // validate key container
+    auto containerId = opts.idGenerator->generate();
+    opts.containerFilesValidator->validate(ctx, containerId, validatedContainer);
 
     return DB::runWithRWTransaction(opts.dbConnection, [&](auto tx) {
-        auto containerId = opts.idGenerator->generate();
-
         // check for existing by name
         if (!opts.repository
                  ->findAll(tx, KeyContainersFilter { .idOrNameOrAlias = validatedContainer.name, .groups = { group } },

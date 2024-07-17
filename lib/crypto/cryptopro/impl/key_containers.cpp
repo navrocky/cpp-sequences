@@ -10,8 +10,11 @@
 #include <lib/core/finalize.h>
 #include <lib/core/id_generator.h>
 
+#include "config.h"
 #include "key_containers_file_store.h"
+#include "mutex.h"
 #include "name_file.h"
+#include "signer.h"
 #include "tools.h"
 
 namespace Crypto {
@@ -65,11 +68,25 @@ void KeyContainers::checkAndFixFileNames(KeyContainerFiles& files) const
     }
 }
 
-void KeyContainers::validateContainer(const KeyContainer& kc) const
+class ValidationKeyContainerProvider : public KeyContainerProvider {
+public:
+    ValidationKeyContainerProvider(const KeyContainer& kc)
+        : kc(kc)
+    {
+    }
+    std::optional<KeyContainer> provide(const ContextPtr& ctx, const QString& nameOrAliasOrId) const override
+    {
+        return kc;
+    }
+
+private:
+    KeyContainer kc;
+};
+
+void KeyContainers::validateContainer(const ContextPtr& ctx, const KeyContainer& kc) const
 {
     // пытаемся разместить контейнер со случайным именем и открыть контекст
     auto containerName = Core::UuidIdGenerator().generate();
-    opts.store->saveContainerFiles(containerName, kc.files);
     finalize
     {
         try {
@@ -78,13 +95,34 @@ void KeyContainers::validateContainer(const KeyContainer& kc) const
             qCCritical(log) << e.what();
         }
     };
-    createProvider(kc.pin, containerName, "HDImage");
+
+    KeyContainer kcCopy = kc;
+    kcCopy.group = QString();
+    kcCopy.name = containerName;
+
+    auto keyContainerProvider = std::make_shared<ValidationKeyContainerProvider>(kcCopy);
+
+    ConfigPtr config;
+
+    auto cryptoContextProvider = std::make_shared<Crypto::CryptoPro::Impl::CryptoContextProvider>(
+        Crypto::CryptoPro::Impl::CryptoContextProvider::Opts {
+            .config = config,
+            .keyContainerProvider = keyContainerProvider,
+            .store = opts.store,
+        });
+
+    Signer signer(Signer::Opts {
+        .config = config,
+        .m = opts.mutex,
+        .cryptoContextProvider = cryptoContextProvider,
+    });
+    signer.sign(ctx, QByteArray(), containerName);
 }
 
 void KeyContainers::validate(const ContextPtr& ctx, KeyContainer& keyContainer) const
 {
     checkAndFixFileNames(keyContainer.files);
-    validateContainer(keyContainer);
+    validateContainer(ctx, keyContainer);
 
     // Ищем name.key в файлах
     auto nameFileIt = std::find_if(
@@ -94,14 +132,10 @@ void KeyContainers::validate(const ContextPtr& ctx, KeyContainer& keyContainer) 
     auto& nameFile = *nameFileIt;
     NameFile nf(nameFile.body);
 
-    // если сам контейнер рабочий, то определяемся с именем контейнера
-    if (keyContainer.name.isEmpty()) {
-        // если имя не передано, то берем его из файла
-        keyContainer.name = nf.getName();
-    }
-
     // прописываем в файл полное имя контейнера с группой
-    nf.setName(getContainerFullName(keyContainer.group, keyContainer.name));
+    // если указано было имя, то берем его, иначе берем ID в качестве имени
+    auto name = keyContainer.name.isEmpty() ? keyContainer.id : keyContainer.name;
+    nf.setName(getContainerFullName(keyContainer.group, name));
     nameFile.body = nf.getData();
 }
 

@@ -193,19 +193,19 @@ Wrapper<ProviderInfo> CryptoContextProvider::createByName(const ContextPtr& ctx,
 {
     QString pin;
     QString keyName = certAlias;
-    QString keyStore = opts.config->keyStore;
+    QString keyStore = opts.config ? opts.config->keyStore : "HDImage";
 
     auto kc = opts.keyContainerProvider->provide(ctx, certAlias);
     if (kc.has_value()) {
         // получаем информацию о ключе из БД
-        auto fullName = getContainerFullName(kc->group, kc->name);
+        auto fullName = getContainerFullName(kc->group, kc->name.isEmpty() ? kc->id : kc->name);
         if (!opts.store->isContainerExists(fullName)) {
             // если ещё ключ не был сохранен в хранилище КриптоПРО - сохраняем
             opts.store->saveContainerFiles(fullName, kc->files);
         }
         keyName = fullName;
         pin = kc->pin;
-    } else {
+    } else if (opts.config) {
         // получаем информацию о ключе из настроек
         auto key = opts.config->findKeyByName(certAlias);
         if (key) {
@@ -232,7 +232,10 @@ Wrapper<ProviderInfo> CryptoContextProvider::createEmpty()
     });
 }
 
-QString getContainerFullName(const QString& group, const QString& name) { return QString("%1/%2").arg(group, name); }
+QString getContainerFullName(const QString& group, const QString& name)
+{
+    return group.isEmpty() ? name : QString("%1/%2").arg(group, name);
+}
 
 }
 }

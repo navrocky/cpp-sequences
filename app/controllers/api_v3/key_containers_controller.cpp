@@ -78,7 +78,7 @@ HttpPromise KeyContainersController::list(HttpDataPtr data)
 
         KeyContainers::KeyContainersFilter filter = {};
 
-        auto response = keyContainersService->findAll(ctx, filter, HTTP::pagingFromGetRequest(data));
+        auto response = keyContainersService->findAllAndCount(ctx, filter, HTTP::pagingFromGetRequest(data));
 
         data->response->setStatus(HttpStatus::Ok, toJsonDocument(response));
         return data;

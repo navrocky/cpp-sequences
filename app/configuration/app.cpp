@@ -88,7 +88,10 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
 
     auto idGenerator = make_shared<Core::UuidIdGenerator>();
     auto rolesRepository = make_shared<Auth::ConfigRolesRepository>(config);
-    auto usersRepository = make_shared<Auth::ConfigUsersRepository>(config);
+    auto usersRepository = make_shared<Auth::ConfigUsersRepository>(Auth::ConfigUsersRepository::Opts {
+        .configNode = config,
+        .rolesRepository = rolesRepository,
+    });
     auto permissionService = make_shared<Auth::PermissionsService>(Auth::PermissionsService::Opts {
         .rolesRepository = rolesRepository,
     });

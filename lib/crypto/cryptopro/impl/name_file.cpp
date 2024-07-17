@@ -18,7 +18,8 @@ QString NameFile::getName() const
     if (node.children.size() != 1)
         throw Core::IllegalArgumentException("<6defb260>");
     auto textNode = node.children[0];
-    return textNode.toString();
+    QString s = textNode.toString();
+    return s;
 }
 
 void NameFile::setName(const QString& name)
@@ -29,7 +30,7 @@ void NameFile::setName(const QString& name)
     auto& textNode = node.children[0];
     if (textNode.type.tag != Asn1::TypeStandardTags::IA5_STRING)
         throw Core::IllegalArgumentException("<409290bc>");
-    textNode.value = name.toUtf8();
+    textNode.setIA5String(name);
     data = Asn1::DerCoder::encode(node);
 }
 

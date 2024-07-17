@@ -12,6 +12,7 @@ namespace Impl {
 class KeyContainers : public Crypto::KeyContainers {
 public:
     struct Opts {
+        RequiredPtr<Mutex> mutex;
         RequiredPtr<KeyContainersFileStore> store;
         RequiredPtr<CryptoContextProvider> cryptoContextProvider;
     };
@@ -23,7 +24,7 @@ public:
 
 private:
     void checkAndFixFileNames(KeyContainerFiles& files) const;
-    void validateContainer(const KeyContainer& kc) const;
+    void validateContainer(const ContextPtr& ctx, const KeyContainer& kc) const;
 
     Opts opts;
 };

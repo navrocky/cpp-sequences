@@ -89,7 +89,7 @@ struct NewKeyContainer {
 class CryptoProvider {
 public:
     virtual ~CryptoProvider();
-    virtual void validate(const ContextPtr& ctx, NewKeyContainer& keyContainer) = 0;
+    virtual void validate(const ContextPtr& ctx, const Id& id, NewKeyContainer& keyContainer) = 0;
     virtual void remove(const ContextPtr& ctx, const KeyContainer& keyContainer) = 0;
 };
 
@@ -107,7 +107,9 @@ public:
 
     KeyContainersService(const Opts& opts);
 
-    PaginatedResult<KeyContainer> findAll(const ContextPtr& ctx,
+    std::vector<KeyContainer> findAll(const ContextPtr& ctx, const KeyContainersFilter& filter = KeyContainersFilter(),
+        const Paging& paging = Paging());
+    PaginatedResult<KeyContainer> findAllAndCount(const ContextPtr& ctx,
         const KeyContainersFilter& filter = KeyContainersFilter(), const Paging& paging = Paging());
     std::optional<KeyContainer> findById(const ContextPtr& ctx, const Id& id);
     Id upload(const ContextPtr& ctx, const NewKeyContainer& container);

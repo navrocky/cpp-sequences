@@ -14,7 +14,7 @@ namespace Impl {
 class Signer : public Crypto::Signer {
 public:
     struct Opts {
-        RequiredPtr<Config> config;
+        ConfigPtr config;
         RequiredPtr<Mutex> m;
         RequiredPtr<CryptoContextProvider> cryptoContextProvider;
     };

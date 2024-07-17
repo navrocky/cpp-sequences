@@ -2,13 +2,19 @@
 
 #include <lib/core/config.h>
 
+#include "definitions.h"
 #include "users.h"
 
 namespace Auth {
 
 class ConfigUsersRepository : public UsersRepository {
 public:
-    ConfigUsersRepository(const Core::ConfigNode& configNode);
+    struct Opts {
+        Core::ConfigNode configNode;
+        RolesRepositoryPtr rolesRepository;
+    };
+
+    ConfigUsersRepository(const Opts& opts);
 
     std::optional<User> findByLogin(const QString& userName) override;
 

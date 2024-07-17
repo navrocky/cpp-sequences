@@ -25,7 +25,7 @@ public:
 
         checkQueryResult(QSqlQuery("CREATE TABLE key_containers("
                                    "id VARCHAR(32) PRIMARY KEY, "
-                                   "name VARCHAR NOT NULL, "
+                                   "name VARCHAR, "
                                    "alias VARCHAR, "
                                    "pin VARCHAR, "
                                    "user_info_id VARCHAR(32) REFERENCES users_info(id), "

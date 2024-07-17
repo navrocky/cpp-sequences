@@ -31,5 +31,5 @@ Crypto::KeyContainersPtr MockedCryptoProvider::getKeyContainers() const
 std::optional<Crypto::KeyContainer> MockedKeyContainerProvider::provide(
     const ContextPtr& ctx, const QString& nameOrAliasOrId) const
 {
-    return std::nullopt;
+    return onProvide ? onProvide(nameOrAliasOrId) : std::nullopt;
 }

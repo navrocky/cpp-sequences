@@ -7,7 +7,7 @@ namespace CryptoPro {
 namespace Impl {
 
 struct Config;
-using ConfigPtr = std::shared_ptr<const Config>;
+using ConfigPtr = std::shared_ptr<Config>;
 
 class KeyContainersFileStore;
 using KeyContainersFileStorePtr = std::shared_ptr<KeyContainersFileStore>;

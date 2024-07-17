@@ -148,8 +148,8 @@ TEST_CASE("Upload key containers", "[key_containers]")
         auto id1 = c.keyContainersService->upload(user1Ctx, mockNewKeyContainer({ .name = "test1" }));
         auto id2 = c.keyContainersService->upload(user2Ctx, mockNewKeyContainer({ .name = "test2" }));
 
-        REQUIRE(mapToId(c.keyContainersService->findAll(user1Ctx).items) == Ids { id1 });
-        REQUIRE(mapToId(c.keyContainersService->findAll(user2Ctx).items) == Ids { id2 });
+        REQUIRE(mapToId(c.keyContainersService->findAll(user1Ctx)) == Ids { id1 });
+        REQUIRE(mapToId(c.keyContainersService->findAll(user2Ctx)) == Ids { id2 });
     }
 
     SECTION("Conflict by name on the same group")
@@ -204,7 +204,7 @@ TEST_CASE("Upload key containers", "[key_containers]")
         auto id1 = c.keyContainersService->upload(user1Ctx, mockNewKeyContainer({}));
         c.keyContainersService->upload(user2Ctx, mockNewKeyContainer({}));
 
-        REQUIRE(mapToId(c.keyContainersService->findAll(user3Ctx).items) == Ids { id1 });
+        REQUIRE(mapToId(c.keyContainersService->findAll(user3Ctx)) == Ids { id1 });
     }
 }
 

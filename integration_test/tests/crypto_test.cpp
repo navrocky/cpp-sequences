@@ -25,12 +25,12 @@ TEST_CASE("Get cert info", "[crypto]")
             auto data = QByteArray::fromBase64(base64);
             auto md5 = QCryptographicHash::hash(data, QCryptographicHash::Md5);
 
-            REQUIRE(o["signatureAlgOid"].toString() == "1.2.643.7.1.1.3.2");
-            REQUIRE(o["subject"].toString() == "AU, Some-State, Internet Widgits Pty Ltd");
-            REQUIRE(o["issuer"].toString() == "AU, Some-State, Internet Widgits Pty Ltd");
-            REQUIRE(o["serial"].toString() == "7c05304740ff3c170afc9b108d62bdc16f624ad0");
-            REQUIRE(o["notBefore"].toString() == "2023-03-20T12:55:21Z");
-            REQUIRE(o["notAfter"].toString() == "2024-03-19T12:55:21Z");
+            REQUIRE(o["signatureAlgOid"].toString().toStdString() == "1.2.643.7.1.1.3.2");
+            REQUIRE(o["subject"].toString().toStdString() == "AU, Some-State, Internet Widgits Pty Ltd");
+            REQUIRE(o["issuer"].toString().toStdString() == "AU, Some-State, Internet Widgits Pty Ltd");
+            REQUIRE(o["serial"].toString().toStdString() == "7c05304740ff3c170afc9b108d62bdc16f624ad0");
+            REQUIRE(o["notBefore"].toString().toStdString() == "2023-03-20T12:55:21Z");
+            REQUIRE(o["notAfter"].toString().toStdString() == "2024-03-19T12:55:21Z");
 
             QFile f(getResourceFilePath("test_gost12_256.der"));
             REQUIRE(f.open(QFile::ReadOnly));

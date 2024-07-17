@@ -15,7 +15,7 @@ std::optional<Crypto::KeyContainer> CryptoKeyContainerAdapter::provide(
     auto service = kcService.lock();
     auto list = service->findAll(
         ctx, KeyContainers::KeyContainersFilter { .idOrNameOrAlias = nameOrAliasOrId }, { .limit = 1 });
-    auto kc = list.items >> firstOrNull();
+    auto kc = list >> firstOrNull();
     if (!kc)
         return std::nullopt;
 
@@ -23,6 +23,7 @@ std::optional<Crypto::KeyContainer> CryptoKeyContainerAdapter::provide(
         opts.dbConnection, [this, &kc](const auto& tx) { return opts.kcFilesRepo->findByContainerId(tx, kc->id); });
 
     return Crypto::KeyContainer {
+        .id = kc->id,
         .name = kc->name,
         .group = kc->group,
         .pin = kc->pin,
@@ -35,9 +36,11 @@ std::optional<Crypto::KeyContainer> CryptoKeyContainerAdapter::provide(
     };
 }
 
-void CryptoKeyContainerAdapter::validate(const ContextPtr& ctx, KeyContainers::NewKeyContainer& keyContainer)
+void CryptoKeyContainerAdapter::validate(
+    const ContextPtr& ctx, const Id& id, KeyContainers::NewKeyContainer& keyContainer)
 {
     Crypto::KeyContainer validatedContainer = {
+        .id = id,
         .name = keyContainer.name,
         .group = keyContainer.group,
         .pin = keyContainer.pin,
@@ -66,5 +69,10 @@ void CryptoKeyContainerAdapter::validate(const ContextPtr& ctx, KeyContainers::N
 void CryptoKeyContainerAdapter::remove(const ContextPtr& ctx, const KeyContainers::KeyContainer& keyContainer)
 {
     auto provider = cryptoProvider.lock();
-    provider->getKeyContainers()->remove(ctx, Crypto::KeyContainer { .name = keyContainer.name });
+    provider->getKeyContainers()->remove(ctx,
+        Crypto::KeyContainer {
+            .id = keyContainer.id,
+            .name = keyContainer.name,
+            .group = keyContainer.group,
+        });
 }

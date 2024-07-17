@@ -33,19 +33,24 @@ watchDog:
 
 # Список пользователей для Basic авторизации
 users:
-  - login: second_admin
+  - login: org1_admin
     password: 123456
-    roles: [admins]
+    roles: [group_admins]
+    groups: [org1]
+  - login: org2_admin
+    password: 123456
+    roles: [group_admins]
+    groups: [org2]
   - login: signer
     passwordSha256: "61b4c705859f4158d38090c1e38e8fdc4f3d29db007f012766276aa498835cf6"
     roles: [signers]
 
 # Список ролей пользователей
 roles:
-  - name: admins
+  - name: group_admins
     permissions:
-      - CONTAINERS_UPLOAD:ALL
-      - CONTAINERS_READ:ALL
+      - CONTAINERS_UPLOAD:OWN_GROUP
+      - CONTAINERS_READ:OWN_GROUP
   - name: signers
     permissions:
       - CONTAINERS_READ:OWN_GROUP

@@ -16,6 +16,7 @@ struct KeyContainer {
         QByteArray body;
     };
 
+    QString id;
     QString name;
     QString group;
     QString pin;

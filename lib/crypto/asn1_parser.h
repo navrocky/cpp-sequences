@@ -56,6 +56,7 @@ struct Node {
     std::vector<Node> children;
 
     QString toString() const;
+    void setIA5String(const QString& s);
     static Node asIA5String(const QString& s);
 };
 

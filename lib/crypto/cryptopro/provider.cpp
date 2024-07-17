@@ -46,6 +46,7 @@ Provider::Provider(const ProviderOpts& opts)
     });
 
     keyContainers = std::make_shared<Impl::KeyContainers>(Impl::KeyContainers::Opts {
+        .mutex = m,
         .store = store,
         .cryptoContextProvider = cryptoContextProvider,
     });

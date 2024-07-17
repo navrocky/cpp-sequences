@@ -13,6 +13,7 @@
 using namespace std;
 using namespace Catch;
 using namespace QtPromise;
+using Catch::Matchers::Contains;
 
 TEST_CASE("Gracefull shutdown when idle", "[shutdown]")
 {
@@ -84,9 +85,11 @@ TEST_CASE("Gracefull shutdown with timeout when handle requests", "[shutdown]")
 
         REQUIRE(result.exitStatus == QProcess::NormalExit);
         REQUIRE(result.exitCode == 1);
-        REQUIRE(result.stdout.contains("<6583f7d9> Signal handled: SIGTERM"));
-        REQUIRE(result.stdout.contains("<139758e4> Close HTTP server"));
-        REQUIRE(result.stdout.contains("<ce120e9b> Shutdown started"));
-        REQUIRE(result.stderr.contains("<d0f22e85> Timeout reached. Terminating with exit code 1"));
+        auto stdout = result.stdout.toStdString();
+        auto stderr = result.stderr.toStdString();
+        REQUIRE_THAT(stdout, Contains("<6583f7d9> Signal handled: SIGTERM"));
+        REQUIRE_THAT(stdout, Contains("<139758e4> Close HTTP server"));
+        REQUIRE_THAT(stdout, Contains("<ce120e9b> Shutdown started"));
+        REQUIRE_THAT(stderr, Contains("<d0f22e85> Timeout reached"));
     });
 }

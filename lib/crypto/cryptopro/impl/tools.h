@@ -41,7 +41,7 @@ QString getContainerFullName(const QString& group, const QString& name);
 class CryptoContextProvider {
 public:
     struct Opts {
-        RequiredPtr<Config> config;
+        ConfigPtr config;
         RequiredPtr<KeyContainerProvider> keyContainerProvider;
         RequiredPtr<KeyContainersFileStore> store;
     };
