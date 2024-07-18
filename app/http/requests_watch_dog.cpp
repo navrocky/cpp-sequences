@@ -12,21 +12,41 @@ Q_LOGGING_CATEGORY(log, "RequestsWatchDog")
 namespace HTTP {
 
 RequestsWatchDog::RequestsWatchDog(const Opts& opts)
-    : opts(opts)
-    , thread(QThread::create([this]() { watchThread(); }))
 {
-    qCInfo(log).nospace() << "<773ea83e> Initialized: checkIntervalInMsecs=" << opts.checkIntervalInMsecs
-                           << ", timeLimitInMsecs=" << opts.timeLimitInMsecs;
+    qCDebug(log).nospace() << "<773ea83e> Initialized: checkIntervalInMsecs=" << opts.checkIntervalInMsecs
+                          << ", timeLimitInMsecs=" << opts.timeLimitInMsecs;
+    if (opts.checkIntervalInMsecs == 0) {
+        qCDebug(log) << "<54c2f2eb> Disabled";
+        return;
+    }
+
+    thread.reset(new QThread());
+    watcher.reset(new Impl::Watcher(opts));
+    watcher->moveToThread(thread.get());
     thread->start();
 }
 
 RequestsWatchDog::~RequestsWatchDog()
 {
-    finish = true;
+    thread->quit();
     thread->wait();
 }
 
-void RequestsWatchDog::startRequest(RequestId id)
+void RequestsWatchDog::startRequest(RequestId id) { watcher->startRequest(id); }
+
+void RequestsWatchDog::stopRequest(RequestId id) { watcher->stopRequest(id); }
+
+namespace Impl {
+
+Watcher::Watcher(const RequestsWatchDog::Opts& opts)
+    : opts(opts)
+{
+    timer.setInterval(opts.checkIntervalInMsecs);
+    connect(&timer, &QTimer::timeout, this, &Watcher::check);
+    timer.start();
+}
+
+void Watcher::startRequest(RequestId id)
 {
     QMutexLocker lock(&mutex);
     requests[id] = {
@@ -35,28 +55,25 @@ void RequestsWatchDog::startRequest(RequestId id)
     };
 }
 
-void RequestsWatchDog::stopRequest(RequestId id)
+void Watcher::stopRequest(RequestId id)
 {
     QMutexLocker lock(&mutex);
     requests.erase(id);
 }
 
-void RequestsWatchDog::watchThread()
+void Watcher::check()
 {
-    while (!finish) {
-        auto count = getHungRequestCount();
-        HungInfo info = { .requestCount = count };
-        if (count > 0) {
-            qCCritical(log) << "<1a618167> There are" << info.requestCount << "hung request(s) for"
-                            << opts.timeLimitInMsecs << "msec";
-            if (opts.onHung)
-                opts.onHung(info);
-        }
-        QThread::msleep(opts.checkIntervalInMsecs);
+    auto count = getHungRequestCount();
+    RequestsWatchDog::HungInfo info = { .requestCount = count };
+    if (count > 0) {
+        qCCritical(log) << "<1a618167> There are" << info.requestCount << "hung request(s) for" << opts.timeLimitInMsecs
+                        << "msec";
+        if (opts.onHung)
+            opts.onHung(info);
     }
 }
 
-int RequestsWatchDog::getHungRequestCount()
+int Watcher::getHungRequestCount()
 {
     QMutexLocker lock(&mutex);
     auto now = QDateTime::currentDateTime();
@@ -68,5 +85,5 @@ int RequestsWatchDog::getHungRequestCount()
     }
     return hungRequests;
 }
-
+}
 }
