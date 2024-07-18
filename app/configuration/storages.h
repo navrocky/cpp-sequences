@@ -1,0 +1,23 @@
+#pragma once
+
+#include <lib/core/options.h>
+#include <lib/db/definitions.h>
+#include <lib/key_containers/definitions.h>
+
+namespace Configuration {
+
+class Storages {
+public:
+    Storages(const Core::Options& opts);
+
+    DB::ConnectionPtr dbConnection;
+    KeyContainers::KeyContainersRepositoryPtr keyContainersRepo;
+    KeyContainers::KeyContainerFilesRepositoryPtr keyContainerFilesRepo;
+    KeyContainers::UsersInfoRepositoryPtr usersInfoRepo;
+
+private:
+    void initSql(const Core::Options& opts, const QString& driver);
+    void initMemory(const Core::Options& opts);
+};
+
+}

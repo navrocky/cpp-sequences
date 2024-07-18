@@ -9,4 +9,5 @@ IndentCaseLabels: true
 AlwaysBreakTemplateDeclarations: true
 BraceWrapping:
   AfterEnum: false
+AlignEscapedNewlines: Left
 ...

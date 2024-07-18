@@ -2,20 +2,18 @@
 
 #include <lib/core/exception.h>
 
-DebugController::DebugController(const RequestHandlerPtr& requestHandler, QObject* parent)
+DebugController::DebugController(const HTTP::RequestHandlerPtr& requestHandler, QObject* parent)
     : ApiController(requestHandler, parent)
 {
     addRoute(Method::Get, "^/debug/long_request$", { .heavy = true }, this, &DebugController::longRequest);
     addRoute(Method::Get, "^/debug/error$", {}, this, &DebugController::errorRequest);
-    addRoute(Method::Get, "^/debug/protected$", {}, this, &DebugController::protectedMethodRequest);
+    addRoute(
+        Method::Get, "^/debug/protected$", { .protectedMethod = true }, this, &DebugController::protectedMethodRequest);
 }
 
 HttpPromise DebugController::longRequest(HttpDataPtr data)
 {
-    bool ok;
-    auto duration = requireParameter(data, "duration").toInt(&ok);
-    if (!ok)
-        throw Core::IllegalArgumentException("<93367048> Invalid duration parameter");
+    auto duration = requireParameter(data, "duration").asInt();
     QStringList sl;
     sl << "<p>" << tr("This request was executed in %1 msec").arg(duration) << "</p>";
 
@@ -25,8 +23,8 @@ HttpPromise DebugController::longRequest(HttpDataPtr data)
 
 HttpPromise DebugController::errorRequest(HttpDataPtr data)
 {
-    auto type = requireParameter(data, "type");
-    auto message = requireParameter(data, "message");
+    auto type = requireParameter(data, "type").asString();
+    auto message = requireParameter(data, "message").asString();
     throw Core::Exception(type, message);
 }
 

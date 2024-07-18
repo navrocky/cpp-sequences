@@ -4,6 +4,10 @@
 
 #include <lib/core/exception.h>
 #include <lib/core/finalize.h>
+#include <lib/core/options.h>
+#include <lib/db/sql/connection.h>
+#include <lib/db/sql/migration_executor.h>
+#include <lib/db/sql/migrations.h>
 
 #define xstr(s) str(s)
 #define str(s) #s
@@ -30,3 +34,29 @@ void writeFile(const QString& name, const QByteArray& data)
     if (f.write(data) != data.size())
         throw Core::InternalErrorException("<0e693ce0> Cannot write data");
 }
+
+#ifdef USE_SQL_STORAGE
+
+DB::ConnectionPtr createTestSqlConnection()
+{
+    auto opts = Core::Options("SIGNER_");
+    auto dbOpts = opts.getGroup("db");
+
+    DB::ConnectionPtr connection = std::make_shared<DB::Sql::Connection>(DB::Sql::Connection::Opts {
+        .driver = "QPSQL",
+        .hostName = dbOpts.getOrDefault<QString>("host", "localhost"),
+        .port = dbOpts.getOrDefault<int>("port", 25432),
+        .databaseName = dbOpts.getOrDefault<QString>("database", "signer"),
+        .userName = dbOpts.getOrDefault<QString>("user", "signer"),
+        .password = dbOpts.getOrDefault<QString>("password", "signer"),
+    });
+
+    DB::runWithROTransaction(connection, [](auto tx) {
+        DB::Sql::MigrationExecutor executor(DB::Sql::Connection::getSqlDatabase(tx));
+        executor.clearDb();
+        executor.applyMigrations(DB::Sql::getMigrations());
+    });
+
+    return connection;
+}
+#endif

@@ -1,29 +1,28 @@
 #pragma once
 
-#include <memory>
-
 #include <openssl/ossl_typ.h>
+#include <optional>
 
 #include "config.h"
+#include "definitions.h"
 #include "public_key.h"
 
 namespace Crypto {
 namespace OpenSSL {
 namespace Impl {
-class X509Certificate;
-using X509CertificatePtr = std::shared_ptr<X509Certificate>;
 
 class X509Certificate {
 public:
     X509Certificate(X509* cert);
     ~X509Certificate();
 
-    static X509CertificatePtr readByName(const ConfigPtr& config, const QString& name);
-    static QByteArray readPEMDataByName(const ConfigPtr& config, const QString& name);
+    static std::optional<QByteArray> tryReadPEMDataByName(const ConfigPtr& config, const QString& name);
     static X509CertificatePtr readPEM(const QByteArray& data, const QString& name);
     static X509CertificatePtr readDER(const QByteArray& data);
 
     X509* getCert() const { return cert; }
+
+    static bool isPEMCert(const QByteArray& data);
 
     QByteArray getBody() const;
     QString getSignAlgOid() const;

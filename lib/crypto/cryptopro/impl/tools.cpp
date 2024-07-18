@@ -9,6 +9,8 @@
 
 #include <lib/core/finalize.h>
 
+#include "config.h"
+#include "key_containers_file_store.h"
 #include "pin_blocker.h"
 
 namespace Crypto {
@@ -27,6 +29,16 @@ QString getLastErrorMsg()
     return codec->toUnicode((const char*)lpMsgBuf).trimmed();
 }
 
+DWORD detectKeySpec(HCRYPTPROV prov)
+{
+    HCRYPTKEY hKey;
+    if (CryptGetUserKey(prov, AT_KEYEXCHANGE, &hKey)) {
+        finalize { CryptDestroyKey(hKey); };
+        return AT_KEYEXCHANGE;
+    }
+    return AT_SIGNATURE;
+}
+
 CPCSPException::CPCSPException(const QString& type, const QString& msg)
     : Core::Exception(type, QString("%1: %2 (%3)").arg(msg, getLastErrorMsg()).arg(GetLastError()))
 {
@@ -37,7 +49,7 @@ CPCSPException::CPCSPException(const QString& msg)
 {
 }
 
-QString getContainerName(const QString& keyStore, const QString& certAlias)
+QString getContainerPath(const QString& keyStore, const QString& certAlias)
 {
     return QString("\\\\.\\%1\\%2").arg(keyStore, certAlias);
 }
@@ -115,22 +127,11 @@ DWORD keyTypeToSpec(const QString& certAlias, const QString& type)
 
 Q_GLOBAL_STATIC(PinBlocker, pinChecker)
 
-Wrapper<ProviderInfo> createProvider(const ConfigPtr& config, const QString& certAlias)
+Wrapper<ProviderInfo> createProvider(QString pin, QString keyName, QString keyStore)
 {
-    auto key = config->findKeyByName(certAlias);
-
     ProviderInfo provInfo;
-    provInfo.keySpec = AT_KEYEXCHANGE;
 
-    QString keyName = certAlias;
-    if (key) {
-        keyName = key->name;
-        provInfo.keySpec = keyTypeToSpec(certAlias, key->type);
-    }
-
-    auto keyStore = key && !key->store.isEmpty() ? key->store : config->keyStore;
-
-    auto name = getContainerName(keyStore, keyName).toStdU32String();
+    auto name = getContainerPath(keyStore, keyName).toStdU32String();
     static_assert(sizeof(name.c_str()[0]) == sizeof(wchar_t), "<0606bf17> wchar_t must be 4 byte size");
 
     if (!CryptAcquireContextW(&provInfo.hProv, (const wchar_t*)(name.c_str()), nullptr, DefaultProvType, 0)) {
@@ -140,28 +141,30 @@ Wrapper<ProviderInfo> createProvider(const ConfigPtr& config, const QString& cer
                 type = Core::StdError::NotFound;
                 break;
         }
-        throw CPCSPException(type, QString("<84a00695> Cannot acquire context: certAlias=%1").arg(certAlias));
+        throw CPCSPException(type, QString("<84a00695> Cannot acquire context: keyName=%1").arg(keyName));
     }
+
+    provInfo.keySpec = detectKeySpec(provInfo.hProv);
 
     auto wrapped = wrap(provInfo, [](const auto& h) {
         if (!CryptReleaseContext(h.hProv, 0))
             throw CPCSPException("<d7a5e05c>");
     });
 
-    if (key) {
+    if (!pin.isEmpty()) {
         // Если при открытии контейнера получаем ошибку pin кода, то сайнер приостанавливает дальнейшую работу
         // с этим ключом до дальнейшего перезапуска. Эта блокировка необходима для того, чтобы не блокировались
         // аппатные ключи из-за исчерпания попыток ввода некорректного пин кода.
-        auto pin = key->pin.toUtf8();
-        if (pinChecker->isBlocked(certAlias, pin)) {
+        if (pinChecker->isBlocked(keyName, pin)) {
             throw Core::InternalErrorException(QString("<76ee9d8e> Pin blocked for container \"%1\". "
                                                        "Please check your configuration and restart Signer.")
-                                                   .arg(certAlias));
+                                                   .arg(keyName));
         }
 
-        if (!CryptSetProvParam(provInfo.hProv, PP_SIGNATURE_PIN, (const BYTE*)pin.data(), 0)) {
-            pinChecker->block(certAlias, pin);
-            throw CPCSPException(QString("<dd21c537> Cannot set pin: certAlias=%1").arg(certAlias));
+        auto pinData = pin.toUtf8();
+        if (!CryptSetProvParam(provInfo.hProv, PP_SIGNATURE_PIN, (const BYTE*)pinData.data(), 0)) {
+            pinChecker->block(keyName, pin);
+            throw CPCSPException(QString("<dd21c537> Cannot set pin: keyName=%1").arg(keyName));
         }
     }
 
@@ -179,6 +182,59 @@ Wrapper<ProviderInfo> createEmptyProvider()
         if (!CryptReleaseContext(h.hProv, 0))
             throw CPCSPException("<35b087da>");
     });
+}
+
+CryptoContextProvider::CryptoContextProvider(const Opts& opts)
+    : opts(opts)
+{
+}
+
+Wrapper<ProviderInfo> CryptoContextProvider::createByName(const ContextPtr& ctx, const QString& certAlias)
+{
+    QString pin;
+    QString keyName = certAlias;
+    QString keyStore = opts.config ? opts.config->keyStore : "HDImage";
+
+    auto kc = opts.keyContainerProvider->provide(ctx, certAlias);
+    if (kc.has_value()) {
+        // получаем информацию о ключе из БД
+        auto fullName = getContainerFullName(kc->group, kc->name.isEmpty() ? kc->id : kc->name);
+        if (!opts.store->isContainerExists(fullName)) {
+            // если ещё ключ не был сохранен в хранилище КриптоПРО - сохраняем
+            opts.store->saveContainerFiles(fullName, kc->files);
+        }
+        keyName = fullName;
+        pin = kc->pin;
+    } else if (opts.config) {
+        // получаем информацию о ключе из настроек
+        auto key = opts.config->findKeyByName(certAlias);
+        if (key) {
+            keyName = key->name;
+            if (!key->store.isEmpty())
+                keyStore = key->store;
+            pin = key->pin;
+        }
+    }
+
+    return createProvider(pin, keyName, keyStore);
+}
+
+Wrapper<ProviderInfo> CryptoContextProvider::createEmpty()
+{
+    ProviderInfo provInfo;
+    provInfo.keySpec = AT_KEYEXCHANGE;
+    if (!CryptAcquireContext(&provInfo.hProv, nullptr, nullptr, DefaultProvType, 0))
+        throw CPCSPException("<4f754ff4> Cannot acquire context");
+
+    return wrap(provInfo, [](auto h) {
+        if (!CryptReleaseContext(h.hProv, 0))
+            throw CPCSPException("<35b087da>");
+    });
+}
+
+QString getContainerFullName(const QString& group, const QString& name)
+{
+    return group.isEmpty() ? name : QString("%1/%2").arg(group, name);
 }
 
 }

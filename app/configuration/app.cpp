@@ -2,9 +2,20 @@
 
 #include <QLoggingCategory>
 
-#include <common/request_handler.h>
-#include <common/requests_watch_dog.h>
+#include <http/request_handler.h>
+#include <http/requests_watch_dog.h>
+#include <lib/auth/config_roles_repository.h>
+#include <lib/auth/config_users_repository.h>
+#include <lib/auth/permissions_service.h>
+#include <lib/core/id_generator.h>
+#include <lib/core/std_tools.h>
+#include <lib/crypto/key_containers.h>
 #include <lib/crypto/provider_factory.h>
+#include <lib/db/sql/connection.h>
+#include <lib/key_containers/key_containers.h>
+#include <lib/key_containers/sql_key_container_files_repository.h>
+#include <lib/key_containers/sql_key_containers_repository.h>
+#include <lib/key_containers/sql_users_info_repository.h>
 #include <lib/xml/smev3_signer.h>
 #ifdef USE_OPENSSL
 #include <lib/crypto/openssl/provider.h>
@@ -13,17 +24,26 @@
 #include <lib/crypto/cryptopro/provider.h>
 #endif
 
+#include "../auth/basic_auth_middleware.h"
+#include "../auth/check_protected_middleware.h"
+#include "../common/crypto_key_container_adapter.h"
+#include "storages.h"
+
+using namespace std;
+
 namespace Configuration {
 
 namespace {
 Q_LOGGING_CATEGORY(log, "App")
 }
 
-App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfiguration, Options& opts)
+App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfiguration, Core::Options& opts)
     : shutdownForReload(false)
 {
     opts.setConfig(config);
     loggerConfiguration.applyConfig(opts);
+
+    Storages storages(opts);
 
     Crypto::ProviderFactory providers;
 
@@ -37,15 +57,26 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
     providers.reg<Crypto::CryptoPro::Provider>();
 #endif
 
+    auto cryptoKeyContainerAdapter = std::make_shared<CryptoKeyContainerAdapter>(CryptoKeyContainerAdapter::Opts {
+        .dbConnection = storages.dbConnection,
+        .kcFilesRepo = storages.keyContainerFilesRepo,
+    });
+
     auto providerName = opts.require<QString>("provider");
-    auto providerConfig = config[providerName];
-    auto provider = providers.build(providerName, providerConfig);
+
+    Crypto::ProviderOpts providerOpts = {
+        .config = config[providerName],
+        .keyContainerProvider = cryptoKeyContainerAdapter,
+    };
+
+    auto provider = providers.build(providerName, providerOpts);
     qCInfo(log) << "<697f3598> Use crypto provider:" << providerName;
 
-    telemetryConf = std::make_shared<Configuration::Telemetry>();
+    telemetryConf = make_shared<Configuration::Telemetry>();
 
+    auto smev3XmlSigner = make_shared<XML::Smev3Signer>(provider);
     auto watchDogConfig = config.follow("watchDog");
-    auto requestsWatchDog = std::make_shared<RequestsWatchDog>(RequestsWatchDog::Opts {
+    auto requestsWatchDog = std::make_shared<HTTP::RequestsWatchDog>(HTTP::RequestsWatchDog::Opts {
         .checkIntervalInMsecs = watchDogConfig["checkIntervalInMsecs"].optInt(1000),
         .timeLimitInMsecs = watchDogConfig["timeLimitInMsecs"].optInt(20000),
         .onHung =
@@ -55,30 +86,57 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
             },
     });
 
-    auto requestHandler = std::make_shared<RequestHandler>(RequestHandler::Opts {
+    auto idGenerator = make_shared<Core::UuidIdGenerator>();
+    auto rolesRepository = make_shared<Auth::ConfigRolesRepository>(config);
+    auto usersRepository = make_shared<Auth::ConfigUsersRepository>(Auth::ConfigUsersRepository::Opts {
+        .configNode = config,
+        .rolesRepository = rolesRepository,
+    });
+    auto permissionService = make_shared<Auth::PermissionsService>(Auth::PermissionsService::Opts {
+        .rolesRepository = rolesRepository,
+    });
+
+    auto requestHandler = std::make_shared<HTTP::RequestHandler>(HTTP::RequestHandler::Opts {
         .username = config["username"].reqStr(),
         .password = config["password"].reqStr(),
         .maxRequestsInFlight = config["maxRequestsInFlight"].optInt(100),
         .watchDog = requestsWatchDog,
     });
+    requestHandler->addMiddleware(make_shared<BasicAuthMiddleware>(usersRepository));
+    requestHandler->addMiddleware(make_shared<CheckProtectedMiddleware>());
 
-    auto smev3XmlSigner = std::make_shared<XML::Smev3Signer>(provider);
+    auto keyContainersService
+        = make_shared<KeyContainers::KeyContainersService>(KeyContainers::KeyContainersService::Opts {
+            .dbConnection = storages.dbConnection,
+            .idGenerator = idGenerator,
+            .repository = storages.keyContainersRepo,
+            .filesRepository = storages.keyContainerFilesRepo,
+            .usersInfoRepository = storages.usersInfoRepo,
+            .permissionsService = permissionService,
+            .containerFilesValidator = cryptoKeyContainerAdapter,
+        });
 
-    healthCheckController = std::make_shared<HealthcheckController>(requestHandler);
-    mainPageController = std::make_shared<MainPageController>(requestHandler);
-    apiV1Controller = std::make_shared<ApiV1Controller>(provider, requestHandler, smev3XmlSigner);
-    apiV2Controller = std::make_shared<ApiV2Controller>(provider, requestHandler, smev3XmlSigner);
+    cryptoKeyContainerAdapter->cryptoProvider = provider;
+    cryptoKeyContainerAdapter->kcService = keyContainersService;
+
+    healthCheckController = make_shared<HealthcheckController>(requestHandler);
+    mainPageController = make_shared<MainPageController>(requestHandler);
+    apiV1Controller = make_shared<ApiV1Controller>(provider, requestHandler, smev3XmlSigner);
+    apiV2Controller = make_shared<ApiV2Controller>(provider, requestHandler, smev3XmlSigner);
+
+    apiV3KeyContainerController = make_shared<ApiV3::KeyContainersController>(requestHandler, keyContainersService);
+
 #ifdef USE_DEBUG_TOOLS
-    debugController = std::make_shared<DebugController>(requestHandler);
+    debugController = make_shared<DebugController>(requestHandler);
 #endif
     telemetryConf->configureRequestHandler(requestHandler);
 
-    httpServerConf = std::make_shared<HttpServer>(opts, requestHandler);
+    httpServer = make_shared<HTTP::Server>(opts, requestHandler);
 
-    systemSignalHandler = std::make_shared<SystemSignalHandler>(SystemSignalHandler::Term | SystemSignalHandler::Int);
+    systemSignalHandler = make_shared<SystemSignalHandler>(SystemSignalHandler::Term | SystemSignalHandler::Int);
 
-    gracefulShutdown = std::make_shared<GracefulShutdown>(
-        httpServerConf->getServer(), requestHandler, opts.getOrDefault("shutdownTimeout", 10000));
+    gracefulShutdown = make_shared<GracefulShutdown>(
+        httpServer->getServer(), requestHandler, opts.getOrDefault("shutdownTimeout", 10000));
 
     QObject::connect(systemSignalHandler.get(), &SystemSignalHandler::onSignal, gracefulShutdown.get(), [&]() {
         shutdownForReload = false;
@@ -104,10 +162,10 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
     });
 
     // static controllers must be latest in initialization sequence
-    swaggerController = std::make_shared<SwaggerController>(requestHandler);
-    staticController = std::make_shared<StaticController>(requestHandler);
+    swaggerController = make_shared<SwaggerController>(requestHandler);
+    staticController = make_shared<StaticController>(requestHandler);
 
-    qCInfo(log) << "<a2518af6> Signer listening on port:" << httpServerConf->getPort();
+    qCInfo(log) << "<a2518af6> Signer listening on port:" << httpServer->getPort();
 }
 
 void App::shutdown()

@@ -3,21 +3,22 @@
 #include <QLoggingCategory>
 #include <QTimer>
 
-#include <common/request_handler.h>
+#include <http/request_handler.h>
 
 namespace {
 Q_LOGGING_CATEGORY(log, "GracefulShutdown")
 }
 
-GracefulShutdown::GracefulShutdown(
-    const std::shared_ptr<HttpServer>& httpServer, const RequestHandlerPtr& requestHandler, int timeoutInMs)
+GracefulShutdown::GracefulShutdown(const std::shared_ptr<HttpServer>& httpServer,
+                                   const HTTP::RequestHandlerPtr& requestHandler,
+                                   int timeoutInMs)
     : httpServer(httpServer)
     , requestHandler(requestHandler)
     , shutdownActive(false)
     , requestsInFlight(0)
     , timeoutInMs(timeoutInMs)
 {
-    connect(requestHandler.get(), &RequestHandler::requestsInFlightChanged, this,
+    connect(requestHandler.get(), &HTTP::RequestHandler::requestsInFlightChanged, this,
         &GracefulShutdown::onRequestsInFlightChanged);
     connect(&timer, &QTimer::timeout, this, &GracefulShutdown::onTimeout);
 }

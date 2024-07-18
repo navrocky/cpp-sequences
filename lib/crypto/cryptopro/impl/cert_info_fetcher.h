@@ -2,10 +2,10 @@
 
 #include <cpcsp/CSP_WinCrypt.h>
 
+#include <lib/core/required_ptr.h>
 #include <lib/core/wrapper.h>
 
 #include "../../cert_info_fetcher.h"
-#include "config.h"
 #include "definitions.h"
 
 namespace Crypto {
@@ -14,15 +14,20 @@ namespace Impl {
 
 class CertInfoFetcher : public Crypto::CertInfoFetcher {
 public:
-    CertInfoFetcher(const ConfigPtr& config, const MutexPtr& m);
+    struct Opts {
+        RequiredPtr<Config> config;
+        RequiredPtr<Mutex> m;
+        RequiredPtr<CryptoContextProvider> cryptoContextProvider;
+    };
 
-    Info get(const QString& requestId, const QString& certAlias) const override;
+    CertInfoFetcher(const Opts& opts);
+
+    Info get(const ContextPtr& ctx, const QString& certAlias) const override;
 
 private:
-    Wrapper<PCCERT_CONTEXT> getCertCtx(const QString& certAlias) const;
+    Wrapper<PCCERT_CONTEXT> getCertCtx(const ContextPtr& ctx, const QString& certAlias) const;
 
-    ConfigPtr config;
-    MutexPtr m;
+    Opts opts;
 };
 
 }

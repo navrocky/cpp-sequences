@@ -2,7 +2,15 @@
 
 #include "definitions.h"
 
+#include <lib/core/config.h>
+#include <lib/core/required_ptr.h>
+
 namespace Crypto {
+
+struct ProviderOpts {
+    Core::ConfigNode config;
+    RequiredPtr<KeyContainerProvider> keyContainerProvider;
+};
 
 /// Крипто-провайдер
 class Provider {
@@ -19,6 +27,9 @@ public:
 
     /// @brief Получение класса, отвечающего за получение информации о сертификате
     virtual CertInfoFetcherPtr getCertInfoFetcher() const = 0;
+
+    /// @brief Получение класса, отвечающего за работу с ключевыми контейнерами
+    virtual KeyContainersPtr getKeyContainers() const = 0;
 };
 
 }

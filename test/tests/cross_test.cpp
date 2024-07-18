@@ -4,6 +4,7 @@
 #include <test/tools.h>
 
 #include <lib/core/config.h>
+#include <lib/core/context.h>
 #include <lib/core/exception.h>
 #include <lib/crypto/cert_info_fetcher.h>
 #include <lib/crypto/cms_signer.h>
@@ -12,10 +13,11 @@
 #include <lib/crypto/openssl/provider.h>
 #include <lib/crypto/signer.h>
 
+#include "../mocks/mocked_crypto.h"
+
 using namespace std;
 using namespace Catch;
 
-static const QString requestId = "1";
 static const QString STORE = "HDIMAGE";
 static const QString KEY_ALIAS_GOST_256 = "test_gost12_256";
 
@@ -45,6 +47,8 @@ Core::ConfigNode createCPConfig()
     return Core::ConfigNode(config);
 }
 
+static auto ctx = std::make_shared<Context>();
+
 }
 
 TEST_CASE("OpenSSL vs CryptoPro", "[sslvscsp]")
@@ -53,47 +57,53 @@ TEST_CASE("OpenSSL vs CryptoPro", "[sslvscsp]")
     auto cpConfig = createCPConfig();
     auto data = readResource("smev3_data.xml");
 
+    Crypto::ProviderOpts sslOpts
+        = { .config = sslConfig, .keyContainerProvider = std::make_shared<MockedKeyContainerProvider>() };
+
+    Crypto::ProviderOpts cpOpts
+        = { .config = cpConfig, .keyContainerProvider = std::make_shared<MockedKeyContainerProvider>() };
+
     SECTION("Info")
     {
-        auto sslFetcher = Crypto::OpenSSL::Provider(sslConfig).getCertInfoFetcher();
-        auto cpFetcher = Crypto::CryptoPro::Provider(cpConfig).getCertInfoFetcher();
+        auto sslFetcher = Crypto::OpenSSL::Provider(sslOpts).getCertInfoFetcher();
+        auto cpFetcher = Crypto::CryptoPro::Provider(cpOpts).getCertInfoFetcher();
 
-        auto sslInfo = sslFetcher->get(requestId, KEY_ALIAS_GOST_256);
-        auto cpInfo = cpFetcher->get(requestId, KEY_ALIAS_GOST_256);
+        auto sslInfo = sslFetcher->get(ctx, KEY_ALIAS_GOST_256);
+        auto cpInfo = cpFetcher->get(ctx, KEY_ALIAS_GOST_256);
         REQUIRE(sslInfo == cpInfo);
     }
 
     SECTION("Hash")
     {
-        auto sslDigest = Crypto::OpenSSL::Provider(sslConfig).getDigest();
-        auto cpDigest = Crypto::CryptoPro::Provider(cpConfig).getDigest();
+        auto sslDigest = Crypto::OpenSSL::Provider(sslOpts).getDigest();
+        auto cpDigest = Crypto::CryptoPro::Provider(cpOpts).getDigest();
 
-        auto sslHash = sslDigest->calc(requestId, Crypto::Digest::Algorithm::GOST_3411_2012_256, data);
-        auto cpHash = cpDigest->calc(requestId, Crypto::Digest::Algorithm::GOST_3411_2012_256, data);
+        auto sslHash = sslDigest->calc(ctx, Crypto::Digest::Algorithm::GOST_3411_2012_256, data);
+        auto cpHash = cpDigest->calc(ctx, Crypto::Digest::Algorithm::GOST_3411_2012_256, data);
         REQUIRE(sslHash == cpHash);
     }
 
     SECTION("Raw")
     {
-        auto sslSigner = Crypto::OpenSSL::Provider(sslConfig).getSigner();
-        auto cpSigner = Crypto::CryptoPro::Provider(cpConfig).getSigner();
+        auto sslSigner = Crypto::OpenSSL::Provider(sslOpts).getSigner();
+        auto cpSigner = Crypto::CryptoPro::Provider(cpOpts).getSigner();
 
-        auto sslSignature = sslSigner->sign(requestId, data, KEY_ALIAS_GOST_256);
-        auto cpSignature = cpSigner->sign(requestId, data, KEY_ALIAS_GOST_256);
+        auto sslSignature = sslSigner->sign(ctx, data, KEY_ALIAS_GOST_256);
+        auto cpSignature = cpSigner->sign(ctx, data, KEY_ALIAS_GOST_256);
 
-        REQUIRE(sslSigner->verify(requestId, data, cpSignature, KEY_ALIAS_GOST_256));
-        REQUIRE(cpSigner->verify(requestId, data, sslSignature, KEY_ALIAS_GOST_256));
+        REQUIRE(sslSigner->verify(ctx, data, cpSignature, KEY_ALIAS_GOST_256));
+        REQUIRE(cpSigner->verify(ctx, data, sslSignature, KEY_ALIAS_GOST_256));
     }
 
     SECTION("CMS")
     {
-        auto sslSigner = Crypto::OpenSSL::Provider(sslConfig).getCMSSigner();
-        auto cpSigner = Crypto::CryptoPro::Provider(cpConfig).getCMSSigner();
+        auto sslSigner = Crypto::OpenSSL::Provider(sslOpts).getCMSSigner();
+        auto cpSigner = Crypto::CryptoPro::Provider(cpOpts).getCMSSigner();
 
-        auto sslSignature = sslSigner->sign(requestId, data, KEY_ALIAS_GOST_256);
-        auto cpSignature = cpSigner->sign(requestId, data, KEY_ALIAS_GOST_256);
+        auto sslSignature = sslSigner->sign(ctx, data, KEY_ALIAS_GOST_256);
+        auto cpSignature = cpSigner->sign(ctx, data, KEY_ALIAS_GOST_256);
 
-        REQUIRE(cpSigner->verify(requestId, data, sslSignature, KEY_ALIAS_GOST_256));
-        REQUIRE(sslSigner->verify(requestId, data, cpSignature, KEY_ALIAS_GOST_256));
+        REQUIRE(cpSigner->verify(ctx, data, sslSignature, KEY_ALIAS_GOST_256));
+        REQUIRE(sslSigner->verify(ctx, data, cpSignature, KEY_ALIAS_GOST_256));
     }
 }

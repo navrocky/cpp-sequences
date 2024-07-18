@@ -22,9 +22,17 @@ set(SOURCES
     digest.h
     digest.cpp
     cert_info_fetcher.h
+    key_containers.h
+    blob_format_detector.h
+    blob_format_detector.cpp
+    asn1_parser.h
+    asn1_parser.cpp
+    pem_parser.h
+    pem_parser.cpp
 )
 
-add_library(${TARGET} ${SOURCES})
+add_library(${TARGET} ${SOURCES}
+)
 
 target_link_libraries(${TARGET}
     Qt5::Core

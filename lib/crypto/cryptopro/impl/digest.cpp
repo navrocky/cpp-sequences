@@ -50,7 +50,7 @@ Digest::Digest(MutexPtr m)
 {
 }
 
-Data Digest::calc(const QString& requestId, Crypto::Digest::Algorithm algorithm, const Data& data) const
+Data Digest::calc(const ContextPtr& ctx, Crypto::Digest::Algorithm algorithm, const Data& data) const
 {
     auto lock = m->getLock();
     switch (algorithm) {

@@ -1,9 +1,8 @@
 #pragma once
 
-#include <stdexcept>
-
 #include <QException>
 #include <QString>
+#include <set>
 
 namespace Core {
 
@@ -53,6 +52,22 @@ public:
     NotFoundException(const QString& message);
 };
 
+class AlreadyExistsException : public Exception {
+public:
+    AlreadyExistsException(const QString& message);
+};
+
+class AuthorizationNeededException : public Exception {
+public:
+    AuthorizationNeededException(const QString& uid);
+};
+
+class ForbiddenException : public Exception {
+public:
+    ForbiddenException(const QString& message);
+    ForbiddenException(const QString& uid, const std::set<QString>& requiredPermissions);
+};
+
 namespace StdError {
 extern const QString InternalError;
 extern const QString ArgumentRequired;
@@ -61,6 +76,8 @@ extern const QString NotFound;
 extern const QString NotImplemented;
 extern const QString Unauthorized;
 extern const QString Forbidden;
+extern const QString AlreadyExists;
+extern const QString AuthorizationNeeded;
 }
 
 }

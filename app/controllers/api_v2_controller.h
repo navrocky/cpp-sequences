@@ -4,12 +4,12 @@
 #include <lib/telemetry/core/metrics/definitions.h>
 #include <lib/xml/definitions.h>
 
-#include <common/api_controller.h>
+#include <http/api_controller.h>
 
-class ApiV2Controller : public ApiController {
+class ApiV2Controller : public HTTP::ApiController {
     Q_OBJECT
 public:
-    ApiV2Controller(const Crypto::ProviderPtr& provider, const RequestHandlerPtr& requestHandler,
+    ApiV2Controller(const Crypto::ProviderPtr& provider, const HTTP::RequestHandlerPtr& requestHandler,
         const XML::SignerPtr& xmlSigner, QObject* parent = nullptr);
 
 private:

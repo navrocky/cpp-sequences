@@ -24,7 +24,9 @@ tags:
   - name: v1
     description: Устаревшее API работы с Signer (не рекомендуется к использованию в новых проектах)
   - name: v2
-    description: Новое API работы с Signer
+    description: Устаревшее API
+  - name: v3/key_containers
+    description: Управление крипто-контейнерами
   - name: other
     description: Разное
 paths:
@@ -600,6 +602,125 @@ paths:
       security:
         - BasicAuth: []
 
+  /v3/key_containers:
+    get:
+      tags:
+        - v3/key_containers
+      security:
+        - BasicAuth: []
+      summary: Получение списка загруженных крипто-контейнеров
+      parameters:
+        - in: query
+          name: from
+          description: Начать с записи с указанным последовательным номером
+          required: false
+          schema:
+            type: integer
+          example: 0
+        - in: query
+          name: limit
+          description: Ограничить выборку указанным количеством записей
+          required: false
+          schema:
+            type: integer
+          example: 10
+      responses:
+        '200':
+          description: Список загруженных крипто-контейнеров
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/PaginatedResponse'
+                  - type: object
+                    required:
+                      - items
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/KeyContainer'
+    post:
+      tags:
+        - v3/key_containers
+      security:
+        - BasicAuth: []
+      summary: Загрузка крипто-контейнера из файла
+      description: |
+            Для OpenSSL поддерживаются форматы сертификата и ключа `PEM` и `DER`. 
+            
+            Для КриптоПро CSP поддерживается формат контейнеров КриптоПРО (6 файлов). 
+            
+            Так же поддерживается загрузка ZIP архива с файлами.
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - file
+              properties:
+                name:
+                  type: string
+                  description: Имя контейнера
+                  example: name
+                alias:
+                  type: string
+                  description: Дополнительное имя контейнера
+                  example: alias
+                group:
+                  type: string
+                  description: >
+                    Название группы, которой будет принадлежать контейнер. Если группа не указана, присваивается группа
+                    пользователя
+                  example: group
+                pin:
+                  type: string
+                  description: >
+                    PIN код контейнера
+                metadata:
+                  type: string
+                  description: Дополнительные метаданные, ассоциированные с контейнером
+                  example: |
+                    {
+                      "key": "value"
+                    }
+                file:
+                  type: array
+                  items:
+                    type: string
+                    format: binary
+            encoding:
+              meta:
+                contentType: application/json
+              file:
+                contentType: application/zip, application/x-pem-file, application/pkix-cert, application/x-pkcs12
+      responses:
+        '200':
+          description: Результат загрузки с ID нового контейнера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KeyContainerUploadResult'
+
+  /v3/key_containers/{id}:
+    delete:
+      tags:
+        - v3/key_containers
+      security:
+        - BasicAuth: []
+      summary: Удаление контейнера
+      parameters:
+        - in: path
+          name: id
+          description: Идентификатор удаляемого контейнера
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Удалено успешно
+
   /healthcheck:
     get:
       tags:
@@ -757,6 +878,12 @@ components:
         signatureAlgOid:
           type: string
           description: Алгоритм подписи сертификата
+    KeyContainerUploadResult:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Идентификатор загруженного крипто-контейнера
     Error:
       type: object
       properties:
@@ -769,6 +896,45 @@ components:
         uid:
           type: string
           description: Уникальный идентификатор ошибки
+    KeyContainer:
+      type: object
+      required:
+        - id
+      properties:
+        id:
+          type: string
+          description: Идентификатор контейнера
+        name:
+          type: string
+          description: Имя контейнера
+        alias:
+          type: string
+          description: Алиас контейнера
+        group:
+          type: string
+          description: Группа пользователей, которой доступен этот контейнер
+        created_at:
+          type: string
+          description: Дата и время загрузки
+        metadata:
+          type: object
+          description: Дополнительные метаданные
+
+    PaginatedResponse:
+      type: object
+      required:
+        - total
+        - items
+      properties:
+        total:
+          type: integer
+          description: Общее количество записей в базе соответствующих фильтру
+        items:
+          type: array
+          items:
+            type: object
+            description: Список записей
+            properties: {}
   securitySchemes:
     BasicAuth:
       type: http

@@ -17,8 +17,10 @@
 #include "impl/cms_signer.h"
 #include "impl/config.h"
 #include "impl/digest.h"
+#include "impl/key_containers.h"
 #include "impl/signer.h"
 #include "impl/tools.h"
+#include "impl/x509_cert_repository.h"
 
 namespace Crypto {
 namespace OpenSSL {
@@ -29,15 +31,21 @@ Q_LOGGING_CATEGORY(log, "OpenSSL::Provider")
 void finalizeProvider() { OPENSSL_cleanup(); }
 }
 
-Provider::Provider(const Core::ConfigNode& config)
+Provider::Provider(const ProviderOpts& opts)
 {
-    auto cfg = std::make_shared<Impl::Config>(config);
+    auto cfg = std::make_shared<Impl::Config>(opts.config);
     init(cfg);
 
+    auto certKeyRepo = std::make_shared<Impl::X509CertKeyProxyRepository>(std::vector<Impl::X509CertKeyRepositoryPtr> {
+        std::make_shared<Impl::X509CertKeyContainersRepository>(opts.keyContainerProvider),
+        std::make_shared<Impl::X509CertKeyFileRepository>(cfg),
+    });
+
     digest = std::make_shared<Impl::Digest>();
-    signer = std::make_shared<Impl::Signer>(cfg);
-    cmsSigner = std::make_shared<Impl::CMSSigner>(cfg);
-    certInfoFetcher = std::make_shared<Impl::CertInfoFetcher>(cfg);
+    signer = std::make_shared<Impl::Signer>(Impl::Signer::Opts { .certKeyRepo = certKeyRepo });
+    cmsSigner = std::make_shared<Impl::CMSSigner>(Impl::CMSSigner::Opts { .certKeyRepo = certKeyRepo });
+    certInfoFetcher = std::make_shared<Impl::CertInfoFetcher>(Impl::CertInfoFetcher::Opts { .certKeyRepo = certKeyRepo });
+    keyContainers = std::make_shared<Impl::KeyContainers>();
 }
 
 Provider::~Provider() { }
@@ -51,6 +59,8 @@ SignerPtr Provider::getSigner() const { return signer; }
 CMSSignerPtr Provider::getCMSSigner() const { return cmsSigner; }
 
 CertInfoFetcherPtr Provider::getCertInfoFetcher() const { return certInfoFetcher; }
+
+KeyContainersPtr Provider::getKeyContainers() const { return keyContainers; }
 
 void Provider::init(const Impl::ConfigPtr& config)
 {

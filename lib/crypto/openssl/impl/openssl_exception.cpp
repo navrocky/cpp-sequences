@@ -17,10 +17,10 @@ QString getErrorString(unsigned long errorCode)
 
 OpenSSLException::OpenSSLException(int errorCode, const QString& type, const QString& message)
     : Core::Exception(type,
-        QString("%1, error: 0x%2, %3")
-            .arg(message)
-            .arg(errorCode, 8, 16, QLatin1Char('0'))
-            .arg(getErrorString(errorCode)))
+          QString("%1, error: 0x%2, %3")
+              .arg(message)
+              .arg(errorCode, 8, 16, QLatin1Char('0'))
+              .arg(getErrorString(errorCode)))
 {
 }
 

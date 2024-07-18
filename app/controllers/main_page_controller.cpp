@@ -1,7 +1,7 @@
 #include "main_page_controller.h"
 
-MainPageController::MainPageController(const RequestHandlerPtr& requestHandler, QObject* parent)
-    : HttpController(requestHandler, parent)
+MainPageController::MainPageController(const HTTP::RequestHandlerPtr& requestHandler, QObject* parent)
+    : HTTP::Controller(requestHandler, parent)
 {
     addRoute(Method::Get, "^/$", {}, this, &MainPageController::mainPage);
 }
@@ -9,16 +9,11 @@ MainPageController::MainPageController(const RequestHandlerPtr& requestHandler, 
 HttpPromise MainPageController::mainPage(HttpDataPtr data)
 {
     QStringList sl;
-    sl << "<p>" << tr("This is a cryptographic service with the following features:") << "</p>"
-       << "<ul>"
-       << "<li>" << tr("sign binary and text data") << "</li>"
-       << "<li>" << tr("verify signature of signed data") << "</li>"
-       << "<li>" << tr("calculate digest (hash)") << "</li>"
-       << "<li>" << tr("sign XML with XMLDSig algorithm and SMEV specific") << "</li>"
-       << "<li>" << tr("getting certificate info") << "</li>"
-       << "</ul>"
-       << "<p>" << tr("Enabled options:") << "</p>"
-       << "<ul>"
+    sl << "<p>" << tr("This is a cryptographic service with the following features:") << "</p>" << "<ul>" << "<li>"
+       << tr("sign binary and text data") << "</li>" << "<li>" << tr("verify signature of signed data") << "</li>"
+       << "<li>" << tr("calculate digest (hash)") << "</li>" << "<li>"
+       << tr("sign XML with XMLDSig algorithm and SMEV specific") << "</li>" << "<li>" << tr("getting certificate info")
+       << "</li>" << "</ul>" << "<p>" << tr("Enabled options:") << "</p>" << "<ul>"
 #ifdef USE_OPENSSL
        << "<li>" << tr("OpenSSL provider") << "</li>"
 #endif
@@ -28,8 +23,7 @@ HttpPromise MainPageController::mainPage(HttpDataPtr data)
 #ifdef USE_OPENTELEMETRY
        << "<li>" << tr("metrics (OpenTelemetry)") << "</li>"
 #endif
-       << "</ul>"
-       << "<p><a href=\"swagger/\">" << tr("Open API") << "</a></p>";
+       << "</ul>" << "<p><a href=\"swagger/\">" << tr("Open API") << "</a></p>";
 
     data->response->setStatus(HttpStatus::Ok, renderStatusPage(tr("Signer"), sl.join("")), "text/html");
     return HttpPromise::resolve(data);

@@ -2,20 +2,21 @@
 
 #include <openssl/x509.h>
 
+#include "x509_cert_repository.h"
 #include "x509_certificate.h"
 
 namespace Crypto {
 namespace OpenSSL {
 namespace Impl {
 
-CertInfoFetcher::CertInfoFetcher(const ConfigPtr& config)
-    : config(config)
+CertInfoFetcher::CertInfoFetcher(const Opts& opts)
+    : opts(opts)
 {
 }
 
-CertInfoFetcher::Info CertInfoFetcher::get(const QString& requestId, const QString& certAlias) const
+CertInfoFetcher::Info CertInfoFetcher::get(const ContextPtr& ctx, const QString& certAlias) const
 {
-    auto cert = X509Certificate::readByName(config, certAlias);
+    auto cert = opts.certKeyRepo->getCertByName(ctx, certAlias);
 
     CertInfoFetcher::Info info;
     info.body = cert->getBody();

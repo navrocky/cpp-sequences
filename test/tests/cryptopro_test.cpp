@@ -1,15 +1,27 @@
 // clazy:excludeall=non-pod-global-static
 
+#include <QDir>
+
 #include <lib/3rdparty/catch/catch.hpp>
 #include <test/tools.h>
 
 #include <lib/core/config.h>
+#include <lib/core/context.h>
 #include <lib/core/exception.h>
+#include <lib/core/finalize.h>
 #include <lib/crypto/cert_info_fetcher.h>
 #include <lib/crypto/cms_signer.h>
+#include <lib/crypto/cryptopro/impl/config.h>
+#include <lib/crypto/cryptopro/impl/key_containers.h>
+#include <lib/crypto/cryptopro/impl/key_containers_file_store.h>
+#include <lib/crypto/cryptopro/impl/mutex.h>
+#include <lib/crypto/cryptopro/impl/name_file.h>
+#include <lib/crypto/cryptopro/impl/tools.h>
 #include <lib/crypto/cryptopro/provider.h>
 #include <lib/crypto/digest.h>
 #include <lib/crypto/signer.h>
+
+#include "../mocks/mocked_crypto.h"
 
 using namespace std;
 using namespace Catch;
@@ -23,6 +35,8 @@ static const QString KEY_ALIAS_RSA_4096 = "test_rsa_4096";
 static const QString requestId = "1";
 
 namespace {
+static auto ctx = std::make_shared<Context>();
+
 Core::ConfigNode createConfig()
 {
     QMap<QString, QVariant> config;
@@ -61,30 +75,39 @@ Core::ConfigNode createConfig()
 
     return Core::ConfigNode(config);
 }
+
+Crypto::ProviderOpts createProviderOpts()
+{
+    return Crypto::ProviderOpts {
+        .config = createConfig(),
+        .keyContainerProvider = std::make_shared<MockedKeyContainerProvider>(),
+    };
+}
+
 }
 
 TEST_CASE("CPCSP: Calc hash", "[cryptopro]")
 {
-    auto config = createConfig();
+    auto config = createProviderOpts();
     auto data = readResource("smev3_data.xml");
     auto digest = Crypto::CryptoPro::Provider(config).getDigest();
 
     SECTION("GOST 3411-2012-256")
     {
-        auto hash = digest->calc(requestId, Crypto::Digest::Algorithm::GOST_3411_2012_256, data);
+        auto hash = digest->calc(ctx, Crypto::Digest::Algorithm::GOST_3411_2012_256, data);
         REQUIRE(hash.size() == 32);
     }
 
     SECTION("GOST 3411-2012-512")
     {
-        auto hash = digest->calc(requestId, Crypto::Digest::Algorithm::GOST_3411_2012_512, data);
+        auto hash = digest->calc(ctx, Crypto::Digest::Algorithm::GOST_3411_2012_512, data);
         REQUIRE(hash.size() == 64);
     }
 }
 
 TEST_CASE("CPCSP: Sign RAW", "[cryptopro]")
 {
-    auto config = createConfig();
+    auto config = createProviderOpts();
     auto signer = Crypto::CryptoPro::Provider(config).getSigner();
     auto data = readResource("smev3_data.xml");
 
@@ -93,14 +116,14 @@ TEST_CASE("CPCSP: Sign RAW", "[cryptopro]")
         {
             SECTION("Sign data with private key alias test")
             {
-                auto signature = signer->sign(requestId, data, keyAlias);
+                auto signature = signer->sign(ctx, data, keyAlias);
                 REQUIRE(signature.size() == signatureSize);
             }
 
             SECTION("Verify signature")
             {
-                auto signature = signer->sign(requestId, data, keyAlias);
-                bool result = signer->verify(requestId, data, signature, keyAlias);
+                auto signature = signer->sign(ctx, data, keyAlias);
+                bool result = signer->verify(ctx, data, signature, keyAlias);
                 REQUIRE(result);
             }
         }
@@ -114,7 +137,7 @@ TEST_CASE("CPCSP: Sign RAW", "[cryptopro]")
 
 TEST_CASE("CPCSP: Sign CMS", "[cryptopro]")
 {
-    auto config = createConfig();
+    auto config = createProviderOpts();
     auto signer = Crypto::CryptoPro::Provider(config).getCMSSigner();
     auto data = readResource("smev3_data.xml");
 
@@ -123,14 +146,14 @@ TEST_CASE("CPCSP: Sign CMS", "[cryptopro]")
         {
             SECTION("Sign data with private key alias test")
             {
-                auto signature = signer->sign(requestId, data, keyAlias);
+                auto signature = signer->sign(ctx, data, keyAlias);
                 REQUIRE(signature.size() == signatureSize);
             }
 
             SECTION("Verify signature")
             {
-                auto signature = signer->sign(requestId, data, keyAlias);
-                bool result = signer->verify(requestId, data, signature, keyAlias);
+                auto signature = signer->sign(ctx, data, keyAlias);
+                bool result = signer->verify(ctx, data, signature, keyAlias);
                 REQUIRE(result);
             }
         }
@@ -144,24 +167,155 @@ TEST_CASE("CPCSP: Sign CMS", "[cryptopro]")
 
 TEST_CASE("CPCSP: Get certificate body", "[cryptopro]")
 {
-    QString requestId = "1";
-    auto config = createConfig();
+    auto config = createProviderOpts();
     auto infoFetcher = Crypto::CryptoPro::Provider(config).getCertInfoFetcher();
-    auto certInfo = infoFetcher->get(requestId, KEY_ALIAS_GOST_256);
+    auto certInfo = infoFetcher->get(ctx, KEY_ALIAS_GOST_256);
     REQUIRE(certInfo.body.size() == 493);
     REQUIRE(certInfo.subject == "AU, Some-State, Internet Widgits Pty Ltd");
     REQUIRE(certInfo.issuer == "AU, Some-State, Internet Widgits Pty Ltd");
     REQUIRE(certInfo.signatureAlgOid == "1.2.643.7.1.1.3.2");
 
-    auto certInfo2 = infoFetcher->get(requestId, CERT_ALIAS_GOST_256_IN_STORE);
+    auto certInfo2 = infoFetcher->get(ctx, CERT_ALIAS_GOST_256_IN_STORE);
     REQUIRE(certInfo2 == certInfo);
 }
 
 TEST_CASE("CPCSP: Verify signature with cert from cert store", "[cryptopro]")
 {
-    auto config = createConfig();
+    auto config = createProviderOpts();
     auto signer = Crypto::CryptoPro::Provider(config).getSigner();
     auto data = readResource("smev3_data.xml");
-    auto signature = signer->sign(requestId, data, KEY_ALIAS_GOST_256);
-    REQUIRE(signer->verify(requestId, data, signature, CERT_ALIAS_GOST_256_IN_STORE));
+    auto signature = signer->sign(ctx, data, KEY_ALIAS_GOST_256);
+    REQUIRE(signer->verify(ctx, data, signature, CERT_ALIAS_GOST_256_IN_STORE));
+}
+
+TEST_CASE("CPCSP: Read and change container name in name file", "[cryptopro]")
+{
+    auto nameFileData = readResource("name.key");
+    Crypto::CryptoPro::Impl::NameFile nameFile(nameFileData);
+    REQUIRE(nameFile.getName() == "test_rsa_2048");
+    nameFile.setName("test_name");
+    REQUIRE(nameFile.getName() == "test_name");
+    REQUIRE(nameFile.getData() != nameFileData);
+    nameFile.setName("test_rsa_2048");
+    REQUIRE(nameFile.getData() == nameFileData);
+}
+
+std::vector<Crypto::KeyContainer::File> readContainerFiles(const QString& path)
+{
+    auto entries = QDir(getResourceFilePath(path)).entryInfoList(QDir::Files);
+    return entries >> mapToVector([](const QFileInfo& fi) {
+        QFile file(fi.absoluteFilePath());
+        if (!file.open(QFile::ReadOnly))
+            throw Core::InternalErrorException("<dff595a7>");
+        return Crypto::KeyContainer::File {
+            .name = fi.fileName(),
+            .body = file.readAll(),
+        };
+    });
+}
+
+TEST_CASE("CPCSP: Key containers file store", "[cryptopro]")
+{
+    QString keysDir = QDir().tempPath() + QDir::separator() + "keys";
+    QDir(keysDir).removeRecursively();
+    auto copyCommand = QString("cp -r \"%1\" \"%2\"").arg(getResourceFilePath("../../scripts/keys"), QDir().tempPath());
+    if (system(copyCommand.toStdString().c_str()) != 0)
+        throw Core::InternalErrorException("<c0dbb551>");
+
+    Crypto::CryptoPro::Impl::KeyContainersFileStore store(keysDir);
+
+    SECTION("Find container files by name")
+    {
+        auto files = store.findContainerFilesByName("test_rsa_2048");
+        REQUIRE(!files.empty());
+    }
+
+    SECTION("Generate unique name")
+    {
+        auto name = store.generateUniqueNameForContainer("test_rsa_2048");
+        REQUIRE(name == "testrsa2.000");
+        auto name2 = store.generateUniqueNameForContainer("testrgos");
+        REQUIRE(name2 == "testrgos.002");
+    }
+
+    SECTION("Save container")
+    {
+        auto files = readContainerFiles("../../scripts/keys/testrgos.000");
+        store.saveContainerFiles("test_gost_2048", files);
+        auto filesFromStore = store.findContainerFilesByName("test_gost_2048");
+        REQUIRE(!filesFromStore.empty());
+    }
+
+    SECTION("Error is save empty container")
+    {
+        std::vector<Crypto::KeyContainer::File> files;
+        auto entriesBefore = QDir(keysDir).entryList(QDir::NoDotAndDotDot | QDir::Dirs);
+        REQUIRE_THROWS_WITH(store.saveContainerFiles("test_gost_2048", files), Contains("<63024216>"));
+        auto entriesAfter = QDir(keysDir).entryList(QDir::NoDotAndDotDot | QDir::Dirs);
+        REQUIRE(entriesBefore == entriesAfter);
+    }
+}
+
+TEST_CASE("CPCSP: Key containers", "[cryptopro]")
+{
+    auto opts = createProviderOpts();
+    auto conf = std::make_shared<Crypto::CryptoPro::Impl::Config>(opts.config);
+    auto store = std::make_shared<Crypto::CryptoPro::Impl::KeyContainersFileStore>(conf->keyStoreDir);
+    Id containerId = "123";
+    Crypto::KeyContainer cont = {
+        .id = containerId,
+        .name = containerId,
+        .pin = "123456",
+        .files = readContainerFiles("../../scripts/keys/testrgos.000"),
+    };
+
+    std::static_pointer_cast<MockedKeyContainerProvider>(opts.keyContainerProvider)->onProvide =
+        [&](const QString& id) { return id == containerId ? std::optional<Crypto::KeyContainer>(cont) : std::nullopt; };
+
+    auto cryptoContextProvider = std::make_shared<Crypto::CryptoPro::Impl::CryptoContextProvider>(
+        Crypto::CryptoPro::Impl::CryptoContextProvider::Opts {
+            .config = conf,
+            .keyContainerProvider = opts.keyContainerProvider,
+            .store = store,
+        });
+
+    Crypto::CryptoPro::Impl::KeyContainers keyContainers(Crypto::CryptoPro::Impl::KeyContainers::Opts {
+        .mutex = std::make_shared<Crypto::CryptoPro::Impl::Mutex>(false),
+        .store = store,
+        .cryptoContextProvider = cryptoContextProvider,
+    });
+
+    SECTION("Validate empty key container")
+    {
+        Crypto::KeyContainer cont;
+        REQUIRE_THROWS_WITH(keyContainers.validate(ctx, cont), Contains("<a4426879>"));
+    }
+
+    SECTION("Validate key container without name")
+    {
+        keyContainers.validate(ctx, cont);
+        REQUIRE(cont.name.toStdString() == cont.id.toStdString());
+    }
+
+    SECTION("Validate key container with specified name")
+    {
+        cont.name = "my_container";
+        cont.group = "group";
+        keyContainers.validate(ctx, cont);
+        REQUIRE(cont.name.toStdString() == "my_container");
+        auto nameIt
+            = std::find_if(cont.files.begin(), cont.files.end(), [](const auto& f) { return f.name == "name.key"; });
+        Crypto::CryptoPro::Impl::NameFile nf(nameIt->body);
+        REQUIRE(nf.getName().toStdString() == "group/my_container");
+    }
+
+    SECTION("Access to container by ID")
+    {
+        auto signer = Crypto::CryptoPro::Provider(opts).getSigner();
+        auto dataToSign = QByteArray(10, ' ');
+        auto result = signer->sign(ctx, dataToSign, containerId);
+        finalize { store->deleteContainerFiles(containerId); };
+
+        REQUIRE(!result.isEmpty());
+    }
 }

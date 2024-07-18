@@ -28,9 +28,14 @@ set(SOURCES
     impl/tools.cpp
     impl/cert_info_fetcher.h
     impl/cert_info_fetcher.cpp
+    impl/key_containers.h
+    impl/key_containers.cpp
+    impl/x509_cert_repository.h
+    impl/x509_cert_repository.cpp
 )
 
-add_library(${TARGET} ${SOURCES})
+add_library(${TARGET} ${SOURCES}
+    impl/definitions.h)
 
 target_link_libraries(${TARGET}
     Qt5::Core

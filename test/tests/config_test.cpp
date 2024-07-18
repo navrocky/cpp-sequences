@@ -1,7 +1,5 @@
 // clazy:excludeall=non-pod-global-static
 
-#include <stdlib.h>
-
 #include <QMap>
 
 #include <lib/3rdparty/catch/catch.hpp>

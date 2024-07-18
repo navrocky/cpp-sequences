@@ -2,6 +2,8 @@
 
 #include <QString>
 
+#include <lib/core/definitions.h>
+
 #include "definitions.h"
 
 namespace Crypto {
@@ -28,7 +30,7 @@ public:
     /// @param algorithm алгоритм хэширования
     /// @param data данные для хэширования
     /// @return хэш данных
-    virtual Data calc(const QString& requestId, Algorithm algorithm, const Data& data) const = 0;
+    virtual Data calc(const ContextPtr& ctx, Algorithm algorithm, const Data& data) const = 0;
 };
 
 }

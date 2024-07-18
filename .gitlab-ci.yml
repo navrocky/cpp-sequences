@@ -91,6 +91,7 @@ prepare:smolensk:
       -DBUILD_VARIANT=${BUILD_VARIANT}
       -DUSE_OPENTELEMETRY=yes
       -DUSE_OPENSSL=yes
+      -DUSE_SQL_STORAGE=yes
       ${ADDITIONAL_DEFINITIONS} ..
     - ninja signer
     - cd ..
@@ -146,20 +147,30 @@ compile:smolensk-csp-debug:
 
 .test-unit:
   extends: .test-base
+  services:
+    - name: postgres:15-alpine
+      alias: db
+      variables:
+        POSTGRES_DB: signer
+        POSTGRES_USER: signer
+        POSTGRES_PASSWORD: signer
   script:
     - mkdir -p build
     - cd build
-    - cmake -G Ninja -DCMAKE_BUILD_TYPE=Release -DUSE_OPENSSL=yes ${ADDITIONAL_DEFINITIONS} ..
+    - cmake -G Ninja -DCMAKE_BUILD_TYPE=Release -DUSE_OPENSSL=yes -DUSE_SQL_STORAGE=yes ${ADDITIONAL_DEFINITIONS} ..
     - ninja signer-test
     - cd ..
-    - build/test/signer-test -r junit -o junit.xml
+    - >
+      SIGNER_DB_HOST=db
+      SIGNER_DB_PORT=5432
+      build/test/signer-test -r junit -o junit.xml
 
 .test-integration:
   extends: .test-base
   script:
     - mkdir -p build
     - cd build
-    - cmake -G Ninja -DCMAKE_BUILD_TYPE=Release -DUSE_OPENSSL=yes ${ADDITIONAL_DEFINITIONS} ..
+    - cmake -G Ninja -DCMAKE_BUILD_TYPE=Release -DUSE_OPENSSL=yes -DUSE_SQL_STORAGE=yes ${ADDITIONAL_DEFINITIONS} ..
     - ninja signer signer-integration-test
     - cd ..
     - export SIGNER_BINARY=build/app/signer
@@ -178,13 +189,12 @@ tests:units:smolensk-csp:
     ADDITIONAL_DEFINITIONS: -DUSE_CRYPTOPRO=yes
     BUILD_IMAGE_WITH_TAG: ${BUILD_IMAGE}:${BASE_TAG}-smolensk
 
-# disable integration test because it failed by unknown reason, failed first test all other run fine
-#tests:integration:smolensk-csp:
-#  extends: .test-integration
-#  needs: ["prepare:smolensk"]
-#  variables:
-#    ADDITIONAL_DEFINITIONS: -DUSE_CRYPTOPRO=yes -DUSE_DEBUG_TOOLS=yes
-#    BUILD_IMAGE_WITH_TAG: ${BUILD_IMAGE}:${BASE_TAG}-smolensk
+tests:integration:smolensk-csp:
+ extends: .test-integration
+ needs: ["prepare:smolensk"]
+ variables:
+   ADDITIONAL_DEFINITIONS: -DUSE_CRYPTOPRO=yes -DUSE_DEBUG_TOOLS=yes
+   BUILD_IMAGE_WITH_TAG: ${BUILD_IMAGE}:${BASE_TAG}-smolensk
 
 # BUILD STAGE
 
@@ -230,8 +240,7 @@ build:smolensk:
 
 build:smolensk-csp:
   extends: .build
-#  needs: ["compile:smolensk-csp", "tests:units:smolensk-csp", "tests:integration:smolensk-csp"]
-  needs: ["compile:smolensk-csp", "tests:units:smolensk-csp"]
+  needs: ["compile:smolensk-csp", "tests:units:smolensk-csp", "tests:integration:smolensk-csp"]
   variables:
     BUILD_IMAGE_WITH_TAG: ${BUILD_IMAGE}:${BASE_TAG}-smolensk
     BUILD_VARIANT: smolensk-csp

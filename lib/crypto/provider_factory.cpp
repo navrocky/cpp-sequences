@@ -4,7 +4,7 @@
 
 namespace Crypto {
 
-ProviderPtr ProviderFactory::build(const QString& name, const Core::ConfigNode& config) const
+ProviderPtr ProviderFactory::build(const QString& name, const ProviderOpts& opts) const
 {
     auto it = providers.find(name.toStdString());
     if (it == providers.end()) {
@@ -15,7 +15,7 @@ ProviderPtr ProviderFactory::build(const QString& name, const Core::ConfigNode& 
         throw Core::Exception(Core::StdError::IllegalArgument,
             QString("<3ee36783> Unknown provider: %1, supported providers: %2").arg(name, sl.join(", ")));
     }
-    return it->second(config);
+    return it->second(opts);
 }
 
 }

@@ -1,11 +1,11 @@
 #pragma once
 
-#include <common/http_controller.h>
+#include <http/controller.h>
 
-class MainPageController : public HttpController {
+class MainPageController : public HTTP::Controller {
     Q_OBJECT
 public:
-    MainPageController(const RequestHandlerPtr& requestHandler, QObject* parent = nullptr);
+    MainPageController(const HTTP::RequestHandlerPtr& requestHandler, QObject* parent = nullptr);
 
 private:
     HttpPromise mainPage(HttpDataPtr data);

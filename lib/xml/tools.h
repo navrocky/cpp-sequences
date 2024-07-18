@@ -1,8 +1,8 @@
 #pragma once
 
-#include <libxml/tree.h>
+#include <optional>
 
-#include <lib/core/optional.hpp>
+#include <libxml/tree.h>
 
 #include "string.h"
 
@@ -10,7 +10,7 @@ namespace XML {
 
 namespace Internal {
 template <typename Ret, typename T>
-Ret blockResultDeducer(nonstd::optional<Ret> (T::*)(xmlNodePtr) const)
+Ret blockResultDeducer(std::optional<Ret> (T::*)(xmlNodePtr) const)
 {
 }
 }
@@ -32,9 +32,9 @@ bool walkXML(xmlNodePtr node, const Block& block)
 }
 
 template <typename Block, typename Result = decltype(Internal::blockResultDeducer(&Block::operator()))>
-nonstd::optional<Result> walkXMLAndReturn(xmlNodePtr node, const Block& block)
+std::optional<Result> walkXMLAndReturn(xmlNodePtr node, const Block& block)
 {
-    nonstd::optional<Result> result;
+    std::optional<Result> result;
     walkXML(node, [&block, &result](xmlNodePtr n) {
         auto res = block(n);
         if (res.has_value()) {

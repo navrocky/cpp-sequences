@@ -379,7 +379,8 @@ bool HttpRequest::parseMultiFormBody(QTcpSocket *socket, HttpResponse *response)
                     tmpFormData->file->seek(0);
 
                     // Store to form files
-                    formFiles_.emplace(tmpFormData->name, FormFile {tmpFormData->file, tmpFormData->filename});
+
+                    formFiles_.push_back(FormFile {tmpFormData->name, tmpFormData->file, tmpFormData->filename});
                 }
                 else
                 {
@@ -658,21 +659,21 @@ std::unordered_map<QString, QString> HttpRequest::formFields() const
     return formFields_;
 }
 
-std::unordered_map<QString, FormFile> HttpRequest::formFiles() const
+std::vector<FormFile> HttpRequest::formFiles() const
 {
     return formFiles_;
 }
 
-QString HttpRequest::formFile(QString key) const
+QString HttpRequest::formField(QString key) const
 {
     auto it = formFields_.find(key);
     return it != formFields_.end() ? it->second : "";
 }
 
-FormFile HttpRequest::formField(QString key) const
+FormFile HttpRequest::formFile(QString key) const
 {
-    auto it = formFiles_.find(key);
-    return it != formFiles_.end() ? it->second : FormFile();
+    auto it = std::find_if(formFiles_.begin(), formFiles_.end(), [&](const auto& f){ return f.name == key; });
+    return it != formFiles_.end() ? *it : FormFile();
 }
 
 QByteArray HttpRequest::body() const
@@ -968,8 +969,8 @@ bool HttpRequest::header(QString key, QUrl *value) const
 HttpRequest::~HttpRequest()
 {
     // Delete each temporary file (will automatically close it)
-    for (auto kv : formFiles_)
-        delete kv.second.file;
+    for (auto ff : formFiles_)
+        delete ff.file;
     formFiles_.clear();
 
     // Delete temporary form data (should always be deleted while parsing, but this may occur if an error happens)

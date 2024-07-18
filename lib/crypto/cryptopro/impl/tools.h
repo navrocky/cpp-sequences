@@ -7,8 +7,11 @@
 
 #include <lib/core/exception.h>
 #include <lib/core/wrapper.h>
+#include <lib/core/required_ptr.h>
+#include <lib/core/context.h>
 
-#include "config.h"
+#include "../../definitions.h"
+#include "definitions.h"
 
 namespace Crypto {
 namespace CryptoPro {
@@ -26,13 +29,31 @@ public:
 };
 
 struct ProviderInfo {
-    HCRYPTPROV hProv;
-    DWORD keySpec;
+    HCRYPTPROV hProv = 0;
+    DWORD keySpec = AT_KEYEXCHANGE;
 };
 
-Wrapper<ProviderInfo> createEmptyProvider();
-Wrapper<ProviderInfo> createProvider(const ConfigPtr& config, const QString& certAlias);
+Wrapper<ProviderInfo> createProvider(QString pin, QString keyName, QString keyStore);
 Wrapper<PCCERT_CONTEXT> loadCertFromStore(const ConfigPtr& config, const QString& certAlias);
+
+QString getContainerFullName(const QString& group, const QString& name);
+
+class CryptoContextProvider {
+public:
+    struct Opts {
+        ConfigPtr config;
+        RequiredPtr<KeyContainerProvider> keyContainerProvider;
+        RequiredPtr<KeyContainersFileStore> store;
+    };
+
+    CryptoContextProvider(const Opts& opts);
+
+    Wrapper<ProviderInfo> createByName(const ContextPtr& ctx, const QString& certAlias);
+    Wrapper<ProviderInfo> createEmpty();
+
+private:
+    Opts opts;
+};
 
 }
 }

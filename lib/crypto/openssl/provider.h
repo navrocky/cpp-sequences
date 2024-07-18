@@ -14,7 +14,7 @@ using ConfigPtr = std::shared_ptr<const Config>;
 
 class Provider : public Crypto::Provider {
 public:
-    Provider(const Core::ConfigNode& config);
+    Provider(const ProviderOpts& opts);
     ~Provider();
 
     static QString name() { return "openssl"; }
@@ -26,14 +26,16 @@ public:
     SignerPtr getSigner() const override;
     CMSSignerPtr getCMSSigner() const override;
     CertInfoFetcherPtr getCertInfoFetcher() const override;
+    KeyContainersPtr getKeyContainers() const override;
 
 private:
     void init(const Impl::ConfigPtr& config);
 
-    DigestPtr digest;
-    SignerPtr signer;
-    CMSSignerPtr cmsSigner;
-    CertInfoFetcherPtr certInfoFetcher;
+    std::shared_ptr<const Digest> digest;
+    std::shared_ptr<const Signer> signer;
+    std::shared_ptr<const CMSSigner> cmsSigner;
+    std::shared_ptr<const CertInfoFetcher> certInfoFetcher;
+    std::shared_ptr<const KeyContainers> keyContainers;
 };
 
 }

@@ -1,6 +1,6 @@
 #include "signer.h"
 
-#include <stdexcept>
+// #include <stdexcept>
 #include <vector>
 
 #include <cpcsp/CSP_WinCrypt.h>
@@ -10,8 +10,8 @@
 #include <lib/core/finalize.h>
 #include <lib/core/wrapper.h>
 
-#include "tools.h"
 #include "mutex.h"
+#include "tools.h"
 
 namespace Crypto {
 namespace CryptoPro {
@@ -73,9 +73,8 @@ ALG_ID getHashAlgForSignAlg(const QString& alg)
 
 }
 
-Signer::Signer(const ConfigPtr& config, const MutexPtr& m)
-    : config(config)
-    , m(m)
+Signer::Signer(const Opts& opts)
+    : opts(opts)
 {
 }
 
@@ -90,10 +89,10 @@ Wrapper<HCRYPTKEY> importPublicKey(HCRYPTPROV hProv, PCCERT_CONTEXT cert)
     });
 }
 
-Data Signer::sign(const QString& requestId, const Data& data, const QString& certAlias) const
+Data Signer::sign(const ContextPtr& ctx, const Data& data, const QString& certAlias) const
 {
-    auto lock = m->getLock();
-    auto prov = createProvider(config, certAlias);
+    auto lock = opts.m->getLock();
+    auto prov = opts.cryptoContextProvider->createByName(ctx, certAlias);
 
     auto hashAlgId = getHashAlgForSignAlg(getSignatureAlgorithm((*prov).hProv, (*prov).keySpec));
     auto hash = calcHash((*prov).hProv, hashAlgId, data);
@@ -128,20 +127,20 @@ bool verifyImpl(const Data& data, const Data& signature, HCRYPTPROV prov, HCRYPT
     return true;
 }
 
-bool Signer::verify(const QString& requestId, const Data& data, const Data& signature, const QString& certAlias) const
+bool Signer::verify(const ContextPtr& ctx, const Data& data, const Data& signature, const QString& certAlias) const
 {
-    auto lock = m->getLock();
+    auto lock = opts.m->getLock();
     Wrapper<ProviderInfo> prov;
     Wrapper<HCRYPTKEY> pubKey;
     QString pubKeyAlg;
 
-    auto cert = loadCertFromStore(config, certAlias);
+    auto cert = loadCertFromStore(opts.config, certAlias);
     if (cert.isNotEmpty()) {
-        prov = createEmptyProvider();
+        prov = opts.cryptoContextProvider->createEmpty();
         pubKey = importPublicKey((*prov).hProv, *cert);
         pubKeyAlg = (*cert)->pCertInfo->SignatureAlgorithm.pszObjId;
     } else {
-        prov = createProvider(config, certAlias);
+        prov = opts.cryptoContextProvider->createByName(ctx, certAlias);
         HCRYPTKEY hKey;
         if (!CryptGetUserKey((*prov).hProv, (*prov).keySpec, &hKey))
             throw CPCSPException("<0eb19c9e> Cannot get public key");
@@ -155,20 +154,20 @@ bool Signer::verify(const QString& requestId, const Data& data, const Data& sign
     return verifyImpl(data, signature, (*prov).hProv, *pubKey, pubKeyAlg);
 }
 
-bool Signer::verify(const QString& requestId, const Data& data, const Data& signature, const Data& cert) const
+bool Signer::verify(const ContextPtr& ctx, const Data& data, const Data& signature, const Data& cert) const
 {
-    auto lock = m->getLock();
-    auto prov = createEmptyProvider();
+    auto lock = opts.m->getLock();
+    auto prov = opts.cryptoContextProvider->createEmpty();
 
-    auto ctx = CertCreateCertificateContext(Encoding, (const BYTE*)cert.data(), cert.size());
+    auto certCtx = CertCreateCertificateContext(Encoding, (const BYTE*)cert.data(), cert.size());
     finalize
     {
-        if (!CertFreeCertificateContext(ctx))
+        if (!CertFreeCertificateContext(certCtx))
             throw CPCSPException("<3b75902e>");
     };
 
-    auto pubKey = importPublicKey((*prov).hProv, ctx);
-    auto pubKeyAlg = ctx->pCertInfo->SignatureAlgorithm.pszObjId;
+    auto pubKey = importPublicKey((*prov).hProv, certCtx);
+    auto pubKeyAlg = certCtx->pCertInfo->SignatureAlgorithm.pszObjId;
 
     return verifyImpl(data, signature, (*prov).hProv, *pubKey, pubKeyAlg);
 }

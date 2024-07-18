@@ -29,9 +29,10 @@ const char* getHashOidByKeyOid(const char* keyOid)
         Core::StdError::IllegalArgument, QString("<89cd0fe4> Unsupported key algorithm: %1").arg(keyOid));
 }
 
-Wrapper<PCCERT_CONTEXT> createCertContext(const ConfigPtr& config, const QString& certAlias)
+Wrapper<PCCERT_CONTEXT> createCertContext(
+    const ContextPtr& ctx, const CryptoContextProviderPtr& cryptoContextProvider, const QString& certAlias)
 {
-    auto prov = createProvider(config, certAlias);
+    auto prov = cryptoContextProvider->createByName(ctx, certAlias);
     HCRYPTKEY hKey;
     if (!CryptGetUserKey((*prov).hProv, (*prov).keySpec, &hKey))
         throw CPCSPException("<f9b86ae1>");
@@ -68,16 +69,15 @@ Wrapper<PCCERT_CONTEXT> createCertContext(const ConfigPtr& config, const QString
 
 }
 
-CMSSigner::CMSSigner(const ConfigPtr& config, const MutexPtr& m)
-    : config(config)
-    , m(m)
+CMSSigner::CMSSigner(const Opts& opts)
+    : opts(opts)
 {
 }
 
-Data CMSSigner::sign(const QString& requestId, const Data& data, const QString& certAlias) const
+Data CMSSigner::sign(const ContextPtr& ctx, const Data& data, const QString& certAlias) const
 {
-    auto lock = m->getLock();
-    auto certCtx = createCertContext(config, certAlias);
+    auto lock = opts.m->getLock();
+    auto certCtx = createCertContext(ctx, opts.cryptoContextProvider, certAlias);
 
     PCCERT_CONTEXT pCertCtx = *certCtx;
 
@@ -110,10 +110,9 @@ Data CMSSigner::sign(const QString& requestId, const Data& data, const QString& 
     return signature;
 }
 
-bool CMSSigner::verify(
-    const QString& requestId, const Data& data, const Data& signature, const QString& certAlias) const
+bool CMSSigner::verify(const ContextPtr& ctx, const Data& data, const Data& signature, const QString& certAlias) const
 {
-    auto lock = m->getLock();
+    auto lock = opts.m->getLock();
     CRYPT_VERIFY_MESSAGE_PARA stVerifyMessagePara;
     ZeroMemory(&stVerifyMessagePara, sizeof(CRYPT_VERIFY_MESSAGE_PARA));
     stVerifyMessagePara.cbSize = sizeof(CRYPT_VERIFY_MESSAGE_PARA);

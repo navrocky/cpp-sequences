@@ -26,15 +26,57 @@ maxRequestSize: 10485760
 
 # Проверка зависших запросов, которая завершает приложение с ошибкой при их обнаружении
 watchDog:
-  # Интервал проверки в миллисекундах
+  # Интервал проверки в миллисекундах (0 - выключает проверку)
   # checkIntervalInMsecs: 1000
   # Максимально допустимое время исполнения запроса в миллисекундах
   # timeLimitInMsecs: 20000
+
+# Список пользователей для Basic авторизации
+users:
+  - login: org1_admin
+    password: 123456
+    roles: [group_admins]
+    groups: [org1]
+  - login: org2_admin
+    password: 123456
+    roles: [group_admins]
+    groups: [org2]
+  - login: signer
+    passwordSha256: "61b4c705859f4158d38090c1e38e8fdc4f3d29db007f012766276aa498835cf6"
+    roles: [signers]
+
+# Список ролей пользователей
+roles:
+  - name: group_admins
+    permissions:
+      - CONTAINERS_UPLOAD:OWN_GROUP
+      - CONTAINERS_READ:OWN_GROUP
+  - name: signers
+    permissions:
+      - CONTAINERS_READ:OWN_GROUP
+
+db:
+  # Возможные значения: QPSQL, QSQLITE, MEM
+  driver: QPSQL
+
+  # driver: QPSQL
+  port: 5432
+  host: localhost
+  database: signer
+  user: signer
+  password: signer
+
+  # driver: QSQLITE
+  # database: /var/run/signer/db.sqlite
+  # database: ":memory:"
 
 # CryptoPro CSP
 csp:
   # Хранилище контейнеров
   keyStore: HDImage
+
+  # Путь к ключевым контейнерам. По умолчанию используется стандартный.
+  # keyStoreDir: /var/opt/cprocsp/keys/<username>
 
   # Отключение параллельных запросов при использовании функций КриптоПРО. Включение запрета на параллельность может
   # исправить ошибки зависания функций КриптоПРО при работе с аппаратными токенами, в частности с Рутокен ЭЦП.

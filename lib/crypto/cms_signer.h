@@ -1,5 +1,7 @@
 #pragma once
 
+#include <lib/core/definitions.h>
+
 #include "definitions.h"
 
 namespace Crypto {
@@ -12,15 +14,14 @@ public:
     /// @param data данные для подписи
     /// @param certAlias имя сертификата
     /// @return данные подписи
-    virtual Data sign(const QString& requestId, const Data& data, const QString& certAlias) const = 0;
+    virtual Data sign(const ContextPtr& ctx, const Data& data, const QString& certAlias) const = 0;
 
     /// @brief Проверить подпись данных
     /// @param data данные
     /// @param signature подпись
     /// @param certAlias имя сертификата
     /// @return true, если подпись верная
-    virtual bool verify(
-        const QString& requestId, const Data& data, const Data& signature, const QString& certAlias) const
+    virtual bool verify(const ContextPtr& ctx, const Data& data, const Data& signature, const QString& certAlias) const
         = 0;
 };
 

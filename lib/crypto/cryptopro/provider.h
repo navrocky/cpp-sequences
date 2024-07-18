@@ -9,7 +9,7 @@ namespace CryptoPro {
 
 class Provider : public Crypto::Provider {
 public:
-    Provider(const Core::ConfigNode& config);
+    Provider(const ProviderOpts& opts);
 
     static QString name() { return "csp"; }
 
@@ -17,12 +17,14 @@ public:
     SignerPtr getSigner() const override { return signer; }
     CMSSignerPtr getCMSSigner() const override { return cmsSigner; }
     CertInfoFetcherPtr getCertInfoFetcher() const override { return certInfoFetcher; }
+    KeyContainersPtr getKeyContainers() const override { return keyContainers; }
 
 private:
     DigestPtr digest;
     SignerPtr signer;
     CMSSignerPtr cmsSigner;
     CertInfoFetcherPtr certInfoFetcher;
+    KeyContainersPtr keyContainers;
 };
 
 }

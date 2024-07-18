@@ -11,7 +11,7 @@ namespace Crypto {
 namespace OpenSSL {
 namespace Impl {
 
-Data Digest::calc(const QString& requestId, Algorithm algorithm, const Data& data) const
+Data Digest::calc(const ContextPtr& ctx, Algorithm algorithm, const Data& data) const
 {
     auto mdCtx = EVP_MD_CTX_new();
     finalize { EVP_MD_CTX_free(mdCtx); };

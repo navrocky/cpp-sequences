@@ -1,5 +1,7 @@
 #include "config.h"
 
+#include <QProcess>
+
 #include <lib/core/exception.h>
 
 namespace Crypto {
@@ -7,6 +9,18 @@ namespace CryptoPro {
 namespace Impl {
 
 using namespace Core;
+
+QString execShellCmd(const QString& cmd)
+{
+    QProcess proc;
+    proc.start("whoami", QStringList());
+    if (!proc.waitForFinished()) {
+        proc.kill();
+        throw Core::InternalErrorException("<69cd6ff1> Cannot execute whoami command");
+    }
+    auto output = proc.readAllStandardOutput();
+    return QString::fromLocal8Bit(output).trimmed();
+}
 
 Config::Config(const ConfigNode& config)
 {
@@ -18,6 +32,17 @@ Config::Config(const ConfigNode& config)
     auto cs = config["certStore"];
     if (!cs.isNull())
         certStore = std::make_shared<CertStore>(cs);
+    keyStoreDir = config["keyStoreDir"].optStr();
+    if (keyStoreDir.isEmpty()) {
+        QString name = qgetenv("USER");
+        if (name.isEmpty())
+            name = qgetenv("USERNAME");
+        if (name.isEmpty())
+            name = execShellCmd("whoami");
+        if (name.isEmpty())
+            throw Core::InternalErrorException("<da27615e> Cannot detect current username");
+        keyStoreDir = QString("/var/opt/cprocsp/keys/%1").arg(name);
+    }
     disableParallelQueries = config["disableParallelQueries"].optBool(false);
 }
 

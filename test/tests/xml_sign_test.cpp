@@ -4,6 +4,7 @@
 #include <QFile>
 
 #include <lib/3rdparty/catch/catch.hpp>
+#include <lib/core/context.h>
 #include <lib/core/exception.h>
 #include <test/tools.h>
 
@@ -16,17 +17,27 @@
 #include <lib/crypto/signer.h>
 #include <lib/xml/smev3_signer.h>
 
+#include "../mocks/mocked_crypto.h"
+
 using namespace std;
 using namespace Catch;
 
-static const char* requestId = "1";
+static auto ctx = std::make_shared<Context>();
 
 Crypto::ProviderPtr createProvider()
 {
+    auto keyContainerProvider = std::make_shared<MockedKeyContainerProvider>();
+
 #if defined(USE_OPENSSL)
 
     QMap<QString, QVariant> cfg = { { "keysDir", getResourceFilePath("keys") } };
-    return std::make_shared<Crypto::OpenSSL::Provider>(Core::ConfigNode(cfg));
+
+    Crypto::ProviderOpts providerOpts = {
+        .config = Core::ConfigNode(cfg),
+        .keyContainerProvider = keyContainerProvider,
+    };
+
+    return std::make_shared<Crypto::OpenSSL::Provider>(providerOpts);
 
 #elif defined(USE_CRYPTOPRO)
 
@@ -46,7 +57,12 @@ Crypto::ProviderPtr createProvider()
 
     config["keys"] = keys;
 
-    return std::make_shared<Crypto::CryptoPro::Provider>(Core::ConfigNode(config));
+    Crypto::ProviderOpts providerOpts = {
+        .config = Core::ConfigNode(config),
+        .keyContainerProvider = keyContainerProvider,
+    };
+
+    return std::make_shared<Crypto::CryptoPro::Provider>(providerOpts);
 
 #endif
     throw Core::InternalErrorException("<d2e19d3a> All supported cryptoproviders turned off");
@@ -59,10 +75,10 @@ TEST_CASE("Sign and verify XML", "[xml]")
     XML::Smev3Signer xmlSigner(provider);
     const char* cert = "test_gost12_256";
 
-    auto signedXml = xmlSigner.sign(requestId, xml, "#SIGNED_BY_CALLER",
+    auto signedXml = xmlSigner.sign(ctx, xml, "#SIGNED_BY_CALLER",
         "//*[local-name()=\"CallerInformationSystemSignature\"]", cert, XML::Signer::Algorithm::XMLDSigSmev);
 
-    REQUIRE_NOTHROW(xmlSigner.verify(requestId, signedXml));
+    REQUIRE_NOTHROW(xmlSigner.verify(ctx, signedXml));
 }
 
 TEST_CASE("Verify sample XML", "[xml]")
@@ -80,7 +96,7 @@ TEST_CASE("Verify sample XML", "[xml]")
         SECTION(QString("Sample \"%1\"").arg(sample).toStdString())
         {
             auto xml = readResource("xml_sign/" + sample + ".xml");
-            REQUIRE_NOTHROW(xmlSigner.verify(requestId, xml));
+            REQUIRE_NOTHROW(xmlSigner.verify(ctx, xml));
         }
     }
 }

@@ -1,8 +1,5 @@
 // clazy:excludeall=non-pod-global-static
 
-#include <memory>
-#include <signal.h>
-
 #include <QFile>
 #include <QNetworkReply>
 #include <QTemporaryFile>
@@ -17,10 +14,9 @@ using namespace QtPromise;
 
 TEST_CASE("Reload app if config changed", "[app_reloading]")
 {
-    QString tmpFileName;
     QTemporaryFile file;
     file.open();
-    tmpFileName = file.fileName();
+    auto tmpFileName = file.fileName();
     copyFile(getResourceFilePath("config.yml"), tmpFileName);
 
     REQUIRE_NOTHROW(runWithSigner(tmpFileName, [&](const SignerRunContextPtr& ctx, QNetworkAccessManager& manager) {

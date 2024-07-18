@@ -5,14 +5,14 @@
 #include <lib/3rdparty/http-server/httpServer.h>
 #pragma GCC diagnostic pop
 
-#include <common/definitions.h>
+#include <http/definitions.h>
 
 #include <QTimer>
 
 class GracefulShutdown : public QObject {
     Q_OBJECT
 public:
-    GracefulShutdown(const std::shared_ptr<HttpServer>& httpServer, const RequestHandlerPtr& requestHandler,
+    GracefulShutdown(const std::shared_ptr<HttpServer>& httpServer, const HTTP::RequestHandlerPtr& requestHandler,
         int timeoutInMs = 10000);
 
 public slots:
@@ -28,7 +28,7 @@ signals:
 
 private:
     std::shared_ptr<HttpServer> httpServer;
-    RequestHandlerPtr requestHandler;
+    HTTP::RequestHandlerPtr requestHandler;
     std::atomic_bool shutdownActive;
     int requestsInFlight;
     int timeoutInMs;

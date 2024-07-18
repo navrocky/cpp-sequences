@@ -1,7 +1,11 @@
 FROM rnds.harbor.rnds.pro/rnds/astra_linux_se_smolensk:1.7.5-slim
 
-RUN apt-get update && apt-get install --no-install-recommends -y git g++ ninja-build libxml2-dev qtbase5-dev qttools5-dev zlib1g-dev curl \
+RUN apt-get update && apt-get install --no-install-recommends -y git clang-16 ninja-build libxml2-dev \
+    qtbase5-dev qttools5-dev libqt5sql5 libqt5sql5-psql libqt5sql5-sqlite zlib1g-dev curl \
     libcurl4-openssl-dev libssl-dev libgost-astra pcscd
+
+RUN update-alternatives --install /usr/bin/cc cc /usr/bin/clang-16 100 && \
+    update-alternatives --install /usr/bin/c++ c++ /usr/bin/clang++-16 100
 
 # minimum supported version cmake for qtcreator with docker and opentelemetry
 ENV CMAKE_VERSION=3.26.1

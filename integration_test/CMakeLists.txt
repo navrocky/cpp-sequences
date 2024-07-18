@@ -20,5 +20,6 @@ set(DEPS
     signer-core
 )
 
-add_executable(${TARGET} ${SOURCES})
+add_executable(${TARGET} ${SOURCES}
+    tests/key_containers_test.cpp)
 target_link_libraries(${TARGET} Qt5::Core Qt5::Network ${DEPS})

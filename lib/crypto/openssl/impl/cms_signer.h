@@ -1,7 +1,9 @@
 #pragma once
 
+#include <lib/core/required_ptr.h>
+
 #include "../../cms_signer.h"
-#include "config.h"
+#include "definitions.h"
 
 namespace Crypto {
 namespace OpenSSL {
@@ -9,14 +11,18 @@ namespace Impl {
 
 class CMSSigner : public Crypto::CMSSigner {
 public:
-    CMSSigner(const ConfigPtr& config);
+    struct Opts {
+        RequiredPtr<X509CertKeyRepository> certKeyRepo;
+    };
 
-    Data sign(const QString& requestId, const Data& data, const QString& certAlias) const override;
+    CMSSigner(const Opts& opts);
+
+    Data sign(const ContextPtr& ctx, const Data& data, const QString& certAlias) const override;
     bool verify(
-        const QString& requestId, const Data& data, const Data& signature, const QString& certAlias) const override;
+        const ContextPtr& ctx, const Data& data, const Data& signature, const QString& certAlias) const override;
 
 private:
-    ConfigPtr config;
+    Opts opts;
 };
 
 }

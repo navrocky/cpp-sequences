@@ -97,7 +97,7 @@ Element Document::findElementById(const String& id) const
 {
     auto res = walkXMLAndReturn(getRootElement().getNode(), [&](xmlNodePtr node) {
         Element elem(node, false);
-        return elem.getAttr("Id") == id ? nonstd::optional<Element>(std::move(elem)) : nonstd::nullopt;
+        return elem.getAttr("Id") == id ? std::optional<Element>(std::move(elem)) : std::nullopt;
     });
     return res.has_value() ? std::move(res.value()) : Element();
 }

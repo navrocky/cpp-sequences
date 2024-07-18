@@ -12,6 +12,7 @@
 #include "openssl_exception.h"
 #include "private_key.h"
 #include "tools.h"
+#include "x509_cert_repository.h"
 #include "x509_certificate.h"
 
 namespace Crypto {
@@ -47,32 +48,32 @@ const EVP_MD* getDigestByName(const char* algName)
 
 }
 
-Signer::Signer(const ConfigPtr& config)
-    : config(config)
+Signer::Signer(const Opts& opts)
+    : opts(opts)
 {
 }
 
-Data Signer::sign(const QString& requestId, const Data& data, const QString& certAlias) const
+Data Signer::sign(const ContextPtr& ctx, const Data& data, const QString& certAlias) const
 {
-    auto cert = X509Certificate::readByName(config, certAlias);
-    auto pkey = PrivateKey::readByName(config, certAlias);
+    auto cert = opts.certKeyRepo->getCertByName(ctx, certAlias);
+    auto pkey = opts.certKeyRepo->getKeyByName(ctx, certAlias);
 
-    auto ctx = EVP_MD_CTX_new();
-    if (!ctx)
+    auto evpCtx = EVP_MD_CTX_new();
+    if (!evpCtx)
         throw OpenSSLException("<79224170> Context create failed");
-    finalize { EVP_MD_CTX_free(ctx); };
+    finalize { EVP_MD_CTX_free(evpCtx); };
 
     auto alg = getDigestByName(getHashAlgForSignAlg(cert->getSignAlgOid()));
 
-    check(EVP_DigestSignInit(ctx, nullptr, alg, nullptr, pkey->getKey()), "<4ae5ac2b> EVP_DigestSignInit");
+    check(EVP_DigestSignInit(evpCtx, nullptr, alg, nullptr, pkey->getKey()), "<4ae5ac2b> EVP_DigestSignInit");
 
-    check(EVP_DigestSignUpdate(ctx, data.data(), data.size()), "<5b946d5e> EVP_DigestSignUpdate");
+    check(EVP_DigestSignUpdate(evpCtx, data.data(), data.size()), "<5b946d5e> EVP_DigestSignUpdate");
 
     size_t signSize;
-    check(EVP_DigestSignFinal(ctx, NULL, &signSize), "<4192eaee> EVP_DigestSignFinal");
+    check(EVP_DigestSignFinal(evpCtx, NULL, &signSize), "<4192eaee> EVP_DigestSignFinal");
 
     Data result(signSize, 0);
-    check(EVP_DigestSignFinal(ctx, (unsigned char*)result.data(), &signSize), "<07da3536> EVP_DigestSignFinal");
+    check(EVP_DigestSignFinal(evpCtx, (unsigned char*)result.data(), &signSize), "<07da3536> EVP_DigestSignFinal");
 
     return result;
 }
@@ -102,12 +103,13 @@ bool verifyImpl(const Data& data, const Data& signature, const X509CertificatePt
     return true;
 }
 
-bool Signer::verify(const QString& requestId, const Data& data, const Data& signature, const QString& certAlias) const
+bool Signer::verify(const ContextPtr& ctx, const Data& data, const Data& signature, const QString& certAlias) const
 {
-    return verifyImpl(data, signature, X509Certificate::readByName(config, certAlias));
+    auto cert = opts.certKeyRepo->getCertByName(ctx, certAlias);
+    return verifyImpl(data, signature, cert);
 }
 
-bool Signer::verify(const QString& requestId, const Data& data, const Data& signature, const Data& cert) const
+bool Signer::verify(const ContextPtr& ctx, const Data& data, const Data& signature, const Data& cert) const
 {
     return verifyImpl(data, signature, X509Certificate::readDER(cert));
 }
