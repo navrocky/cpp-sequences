@@ -7,7 +7,8 @@ DebugController::DebugController(const HTTP::RequestHandlerPtr& requestHandler, 
 {
     addRoute(Method::Get, "^/debug/long_request$", { .heavy = true }, this, &DebugController::longRequest);
     addRoute(Method::Get, "^/debug/error$", {}, this, &DebugController::errorRequest);
-    addRoute(Method::Get, "^/debug/protected$", {}, this, &DebugController::protectedMethodRequest);
+    addRoute(
+        Method::Get, "^/debug/protected$", { .protectedMethod = true }, this, &DebugController::protectedMethodRequest);
 }
 
 HttpPromise DebugController::longRequest(HttpDataPtr data)
