@@ -35,12 +35,22 @@ ConfigUsersRepository::ConfigUsersRepository(const Opts& opts)
             throw Core::IllegalArgumentException(
                 QString("<406e16ae> User with login \"%1\" already defined").arg(login));
 
+        // Отдельно обрабатываем группы. Пользователю всегда необходимо указать группы. Пустой список быть не может,
+        // необходимо указать явно "*" для доступа ко всем группам.
+        auto groups = n["groups"].reqList() >> mapToVector([](const auto& n) { return n.reqStr(); }) >> toSet();
+        if (groups.empty())
+            throw Core::IllegalArgumentException(
+                QString("<40224352> Groups for user \"%1\" cannot be empty. Use [\"*\"] to allow access to all groups")
+                    .arg(login));
+        if (groups >> contains(QString("*")))
+            groups = {}; // пустой список групп даёт доступ ко всем группам
+
         User u = {
             .id = login,
             .login = login,
             .email = n["email"].optStr(),
             .passwordSha256 = passwordSha256,
-            .groups = n["groups"].optList() >> mapToVector([](const auto& n) { return n.reqStr(); }) >> toSet(),
+            .groups = n["groups"].reqList() >> mapToVector([](const auto& n) { return n.reqStr(); }) >> toSet(),
             .roles = n["roles"].optList() >> mapToVector([&](const auto& n) {
                 auto roleName = n.reqStr();
                 if (opts.rolesRepository->findAll({ .roleNames = { roleName } }).empty())
