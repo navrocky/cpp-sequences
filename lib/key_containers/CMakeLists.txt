@@ -6,12 +6,12 @@ set(SOURCES
     users_info.cpp
     key_containers.h
     key_containers.cpp
-    mem_key_container_files_repository.cpp
-    mem_key_container_files_repository.h
-    mem_key_containers_repository.cpp
-    mem_key_containers_repository.h
-    mem_users_info_repository.cpp
-    mem_users_info_repository.h
+    mem/key_container_files_repository.cpp
+    mem/key_container_files_repository.h
+    mem/key_containers_repository.cpp
+    mem/key_containers_repository.h
+    mem/users_info_repository.cpp
+    mem/users_info_repository.h
 )
 
 set(QT5_COMPONENTS Core Sql)
@@ -25,15 +25,29 @@ set(DEPS
 
 if(USE_SQL_STORAGE)
     set(SOURCES ${SOURCES}
-        sql_key_containers_repository.h
-        sql_key_containers_repository.cpp
-        sql_users_info_repository.h
-        sql_users_info_repository.cpp
-        sql_key_container_files_repository.h
-        sql_key_container_files_repository.cpp
+        sql/key_containers_repository.h
+        sql/key_containers_repository.cpp
+        sql/users_info_repository.h
+        sql/users_info_repository.cpp
+        sql/key_container_files_repository.h
+        sql/key_container_files_repository.cpp
     )
     set(DEPS ${DEPS}
         signer-db-sql
+    )
+endif()
+
+if(USE_REDIS_STORAGE)
+    set(SOURCES ${SOURCES}
+        redis/users_info_repository.h
+        redis/users_info_repository.cpp
+        redis/key_containers_repository.h
+        redis/key_containers_repository.cpp
+        redis/key_container_files_repository.h
+        redis/key_container_files_repository.cpp
+    )
+    set(DEPS ${DEPS}
+        signer-db-redis
     )
 endif()
 

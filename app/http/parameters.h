@@ -4,11 +4,9 @@
 
 #include <lib/3rdparty/http-server/const.h>
 #include <lib/core/exception.h>
+#include <lib/core/variant_tools.h>
 
 namespace HTTP {
-
-template <typename T>
-T variantAs(const QVariant&);
 
 class BaseParameter {
 public:
@@ -34,7 +32,7 @@ public:
         if (value.isNull())
             return defaultValue;
         try {
-            return variantAs<T>(value);
+            return Core::variantAs<T>(value);
         } catch (const Core::IllegalArgumentException& e) {
             throw Core::IllegalArgumentException(QString("%1, name=%3").arg(e.what(), name));
         }
@@ -51,7 +49,7 @@ public:
     T as()
     {
         try {
-            return variantAs<T>(value);
+            return Core::variantAs<T>(value);
         } catch (const Core::IllegalArgumentException& e) {
             throw Core::IllegalArgumentException(QString("%1, name=%3").arg(e.what(), name));
         }

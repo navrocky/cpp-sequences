@@ -9,14 +9,9 @@
 #include <lib/auth/permissions_service.h>
 #include <lib/core/id_generator.h>
 #include <lib/core/std_tools.h>
-#include <lib/crypto/key_containers.h>
-#include <lib/crypto/provider_factory.h>
-#include <lib/db/sql/connection.h>
 #include <lib/key_containers/key_containers.h>
-#include <lib/key_containers/sql_key_container_files_repository.h>
-#include <lib/key_containers/sql_key_containers_repository.h>
-#include <lib/key_containers/sql_users_info_repository.h>
 #include <lib/xml/smev3_signer.h>
+#include <lib/crypto/provider_factory.h>
 #ifdef USE_OPENSSL
 #include <lib/crypto/openssl/provider.h>
 #endif

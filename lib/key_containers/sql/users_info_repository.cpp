@@ -1,4 +1,4 @@
-#include "sql_users_info_repository.h"
+#include "users_info_repository.h"
 
 #include <QSqlRecord>
 
@@ -12,6 +12,7 @@
 using namespace DB::Sql;
 
 namespace KeyContainers {
+namespace Sql {
 
 namespace {
 
@@ -30,8 +31,12 @@ UserInfo rowToUserInfo(const QSqlQuery& q)
 
 }
 
-std::optional<UserInfo> SqlUsersInfoRepository::findOne(
-    const DB::ROTransactionPtr& tx, const UsersInfoFilter& filter)
+std::optional<UserInfo> UsersInfoRepository::findById(const DB::ROTransactionPtr& tx, const Id& id)
+{
+    return findOne(tx, { .ids = { id } });
+}
+
+std::optional<UserInfo> UsersInfoRepository::findOne(const DB::ROTransactionPtr& tx, const UsersInfoFilter& filter)
 {
     auto b = select()->allFields()->fromTable("users_info");
 
@@ -57,7 +62,7 @@ std::optional<UserInfo> SqlUsersInfoRepository::findOne(
     return rowToUserInfo(q);
 }
 
-void SqlUsersInfoRepository::save(const DB::RWTransactionPtr& tx, const UserInfo& info)
+void UsersInfoRepository::save(const DB::RWTransactionPtr& tx, const UserInfo& info)
 {
     executeQuery(Connection::getSqlDatabase(tx),
         insertInto("users_info")
@@ -71,4 +76,5 @@ void SqlUsersInfoRepository::save(const DB::RWTransactionPtr& tx, const UserInfo
             ->onConflictUpdateAll("id"));
 }
 
+}
 }

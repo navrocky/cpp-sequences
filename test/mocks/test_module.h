@@ -9,9 +9,9 @@
 #include <lib/core/id_generator.h>
 #include <lib/db/mem/connection.h>
 #include <lib/key_containers/key_containers.h>
-#include <lib/key_containers/mem_key_container_files_repository.h>
-#include <lib/key_containers/mem_key_containers_repository.h>
-#include <lib/key_containers/mem_users_info_repository.h>
+#include <lib/key_containers/mem/key_container_files_repository.h>
+#include <lib/key_containers/mem/key_containers_repository.h>
+#include <lib/key_containers/mem/users_info_repository.h>
 
 #include "mocked_crypto.h"
 #include "mocked_key_container_files_validator.h"
@@ -54,13 +54,16 @@ public:
     });
 
     LAZY_FACTORY(KeyContainers::KeyContainersRepositoryPtr, keyContainersRepository)
-    ([&]() { return std::make_shared<KeyContainers::MemKeyContainersRepository>(usersInfoRepository()); });
+    ([&]() {
+        return std::make_shared<KeyContainers::Mem::KeyContainersRepository>(
+            usersInfoRepository(), keyContainerFilesRepository());
+    });
 
     LAZY_FACTORY(KeyContainers::KeyContainerFilesRepositoryPtr, keyContainerFilesRepository)
-    ([]() { return std::make_shared<KeyContainers::MemKeyContainerFilesRepository>(); });
+    ([]() { return std::make_shared<KeyContainers::Mem::KeyContainerFilesRepository>(); });
 
     LAZY_FACTORY(KeyContainers::UsersInfoRepositoryPtr, usersInfoRepository)
-    ([]() { return std::make_shared<KeyContainers::MemUsersInfoRepository>(); });
+    ([]() { return std::make_shared<KeyContainers::Mem::UsersInfoRepository>(); });
 
     LAZY_FACTORY(Crypto::ProviderPtr, cryptoProvider)
     ([]() { return Crypto::ProviderPtr(std::make_shared<MockedCryptoProvider>()); });

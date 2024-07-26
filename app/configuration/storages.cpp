@@ -2,16 +2,24 @@
 
 #include <lib/core/exception.h>
 #include <lib/db/mem/connection.h>
-#include <lib/key_containers/mem_key_container_files_repository.h>
-#include <lib/key_containers/mem_key_containers_repository.h>
-#include <lib/key_containers/mem_users_info_repository.h>
-#include <lib/key_containers/sql_key_container_files_repository.h>
-#include <lib/key_containers/sql_key_containers_repository.h>
-#include <lib/key_containers/sql_users_info_repository.h>
+#include <lib/key_containers/mem/key_container_files_repository.h>
+#include <lib/key_containers/mem/key_containers_repository.h>
+#include <lib/key_containers/mem/users_info_repository.h>
 #ifdef USE_SQL_STORAGE
 #include <lib/db/sql/connection.h>
 #include <lib/db/sql/migration_executor.h>
 #include <lib/db/sql/migrations.h>
+#include <lib/key_containers/sql/key_container_files_repository.h>
+#include <lib/key_containers/sql/key_containers_repository.h>
+#include <lib/key_containers/sql/users_info_repository.h>
+#endif
+#ifdef USE_REDIS_STORAGE
+#include <lib/db/redis/connection.h>
+#include <lib/db/redis/migration_executor.h>
+#include <lib/db/redis/migrations.h>
+#include <lib/key_containers/redis/key_container_files_repository.h>
+#include <lib/key_containers/redis/key_containers_repository.h>
+#include <lib/key_containers/redis/users_info_repository.h>
 #endif
 
 namespace Configuration {
@@ -20,10 +28,12 @@ Storages::Storages(const Core::Options& opts)
 {
     auto dbOpts = opts.getGroup("db");
 
-    auto driver = dbOpts.getOrDefault<QString>("driver", "MEM");
+    auto driver = dbOpts.getOrDefault<QString>("driver", "MEM").toUpper();
 
     if (driver == "QPSQL" || driver == "QSQLITE") {
         initSql(dbOpts, driver);
+    } else if (driver == "REDIS") {
+        initRedis(dbOpts);
     } else if (driver == "MEM") {
         initMemory(dbOpts);
     } else {
@@ -43,14 +53,12 @@ void Storages::initSql(const Core::Options& opts, const QString& driver)
         .password = opts.getOrDefault<QString>("password", ""),
     });
 
-    keyContainersRepo = std::make_shared<KeyContainers::SqlKeyContainersRepository>();
-    keyContainerFilesRepo = std::make_shared<KeyContainers::SqlKeyContainerFilesRepository>();
-    usersInfoRepo = std::make_shared<KeyContainers::SqlUsersInfoRepository>();
+    keyContainersRepo = std::make_shared<KeyContainers::Sql::KeyContainersRepository>();
+    keyContainerFilesRepo = std::make_shared<KeyContainers::Sql::KeyContainerFilesRepository>();
+    usersInfoRepo = std::make_shared<KeyContainers::Sql::UsersInfoRepository>();
 
-    DB::runWithROTransaction(dbConnection, [](auto tx) {
-        DB::Sql::MigrationExecutor executor(DB::Sql::Connection::getSqlDatabase(tx));
-        executor.applyMigrations(DB::Sql::getMigrations());
-    });
+    DB::Sql::MigrationExecutor executor(dbConnection);
+    executor.applyMigrations(DB::Sql::getMigrations());
 #else
     throw Core::InternalErrorException("<c06933de> SQL storage support disabled during build");
 #endif
@@ -59,8 +67,34 @@ void Storages::initSql(const Core::Options& opts, const QString& driver)
 void Storages::initMemory(const Core::Options& opts)
 {
     dbConnection = std::make_shared<DB::Mem::Connection>();
-    usersInfoRepo = std::make_shared<KeyContainers::MemUsersInfoRepository>();
-    keyContainersRepo = std::make_shared<KeyContainers::MemKeyContainersRepository>(usersInfoRepo);
-    keyContainerFilesRepo = std::make_shared<KeyContainers::MemKeyContainerFilesRepository>();
+    usersInfoRepo = std::make_shared<KeyContainers::Mem::UsersInfoRepository>();
+    keyContainerFilesRepo = std::make_shared<KeyContainers::Mem::KeyContainerFilesRepository>();
+    keyContainersRepo
+        = std::make_shared<KeyContainers::Mem::KeyContainersRepository>(usersInfoRepo, keyContainerFilesRepo);
+}
+
+void Storages::initRedis(const Core::Options& opts)
+{
+#ifdef USE_REDIS_STORAGE
+    auto conn = std::make_shared<DB::Redis::Connection>(DB::Redis::Connection::Opts {
+        .hostName = opts.getOrDefault<QString>("host", "localhost"),
+        .port = opts.getOrDefault<int>("port", 6379),
+        .poolSize = opts.getOrDefault<int>("poolSize", 5),
+        .connectionTimeoutMs = opts.getOrDefault<int>("connectionTimeoutMs", 10000),
+    });
+    dbConnection = conn;
+
+    conn->checkConnection();
+
+    keyContainerFilesRepo = std::make_shared<KeyContainers::Redis::KeyContainerFilesRepository>();
+    usersInfoRepo = std::make_shared<KeyContainers::Redis::UsersInfoRepository>();
+    keyContainersRepo
+        = std::make_shared<KeyContainers::Redis::KeyContainersRepository>(usersInfoRepo, keyContainerFilesRepo);
+
+    DB::Redis::MigrationExecutor executor(dbConnection);
+    executor.applyMigrations(DB::Redis::getMigrations());
+#else
+    throw Core::InternalErrorException("<f35fe915> Redis storage support disabled during build");
+#endif
 }
 }

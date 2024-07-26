@@ -2,14 +2,15 @@
 
 #include <map>
 
-#include <lib/key_containers/key_containers.h>
-#include <lib/key_containers/users_info.h>
+#include "../key_containers.h"
 
 namespace KeyContainers {
+namespace Redis {
 
-class MemKeyContainersRepository : public KeyContainers::KeyContainersRepository {
+class KeyContainersRepository : public KeyContainers::KeyContainersRepository {
 public:
-    MemKeyContainersRepository(const KeyContainers::UsersInfoRepositoryPtr& userInfoRepository);
+    KeyContainersRepository(const KeyContainers::UsersInfoRepositoryPtr& userInfoRepository,
+        const KeyContainers::KeyContainerFilesRepositoryPtr& filesRepository);
 
     size_t count(const DB::ROTransactionPtr& tx, const KeyContainersFilter& filter) override;
     std::vector<KeyContainers::KeyContainer> findAll(const DB::ROTransactionPtr& tx,
@@ -20,8 +21,11 @@ public:
     std::map<Id, KeyContainers::KeyContainer> containers;
 
 private:
-    bool doFilter(const DB::ROTransactionPtr& tx, const KeyContainersFilter& filter, const KeyContainer& c);
+
 
     KeyContainers::UsersInfoRepositoryPtr userInfoRepository;
+    KeyContainers::KeyContainerFilesRepositoryPtr filesRepository;
 };
+
+}
 }

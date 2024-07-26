@@ -18,6 +18,7 @@ public:
 private:
     void initSql(const Core::Options& opts, const QString& driver);
     void initMemory(const Core::Options& opts);
+    void initRedis(const Core::Options& opts);
 };
 
 }

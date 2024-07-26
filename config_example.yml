@@ -18,7 +18,7 @@ maxConnections: 200
 maxRequestSize: 1048576
 
 # Максимальный размер входящего MultiPart запроса в байтах
-maxRequestSize: 10485760
+maxMultipartSize: 10485760
 
 # Максимальное количество входящих запросов в очереди на обработку. При превышении этого лимита будет выдаваться ошибка
 # 429 Too Many Requests
@@ -56,15 +56,26 @@ roles:
       - CONTAINERS_READ:OWN_GROUP
 
 db:
-  # Возможные значения: QPSQL, QSQLITE, MEM
+  # Возможные значения: QPSQL, QSQLITE, REDIS, MEM
   driver: QPSQL
 
-  # driver: QPSQL
   port: 5432
   host: localhost
+
+  # Специфичный параметр для QPSQL и QSLITE
   database: signer
+
+  # Специфичный параметр для QPSQL
   user: signer
+
+  # Специфичный параметр для QPSQL
   password: signer
+
+  # Специфичный параметр для Redis
+  poolSize: 5
+
+  # Специфичный параметр для Redis
+  connectionTimeoutMs: 10000
 
   # driver: QSQLITE
   # database: /var/run/signer/db.sqlite
