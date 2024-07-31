@@ -28,8 +28,10 @@ RequestsWatchDog::RequestsWatchDog(const Opts& opts)
 
 RequestsWatchDog::~RequestsWatchDog()
 {
-    thread->quit();
-    thread->wait();
+    if (thread) {
+        thread->quit();
+        thread->wait();
+    }
 }
 
 void RequestsWatchDog::startRequest(RequestId id)
