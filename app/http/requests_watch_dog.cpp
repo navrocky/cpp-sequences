@@ -14,7 +14,7 @@ namespace HTTP {
 RequestsWatchDog::RequestsWatchDog(const Opts& opts)
 {
     qCDebug(log).nospace() << "<773ea83e> Initialized: checkIntervalInMsecs=" << opts.checkIntervalInMsecs
-                          << ", timeLimitInMsecs=" << opts.timeLimitInMsecs;
+                           << ", timeLimitInMsecs=" << opts.timeLimitInMsecs;
     if (opts.checkIntervalInMsecs == 0) {
         qCDebug(log) << "<54c2f2eb> Disabled";
         return;
@@ -32,9 +32,17 @@ RequestsWatchDog::~RequestsWatchDog()
     thread->wait();
 }
 
-void RequestsWatchDog::startRequest(RequestId id) { watcher->startRequest(id); }
+void RequestsWatchDog::startRequest(RequestId id)
+{
+    if (watcher)
+        watcher->startRequest(id);
+}
 
-void RequestsWatchDog::stopRequest(RequestId id) { watcher->stopRequest(id); }
+void RequestsWatchDog::stopRequest(RequestId id)
+{
+    if (watcher)
+        watcher->stopRequest(id);
+}
 
 namespace Impl {
 
