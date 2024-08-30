@@ -17,9 +17,6 @@ maxConnections: 200
 # Максимальный размер входящего запроса в байтах
 maxRequestSize: 1048576
 
-# Максимальный размер входящего MultiPart запроса в байтах
-maxRequestSize: 10485760
-
 # Максимальное количество входящих запросов в очереди на обработку. При превышении этого лимита будет выдаваться ошибка
 # 429 Too Many Requests
 # maxRequestsInFlight: 100
@@ -57,14 +54,14 @@ roles:
 
 db:
   # Возможные значения: QPSQL, QSQLITE, MEM
-  driver: QPSQL
+  driver: MEM
 
   # driver: QPSQL
-  port: 5432
-  host: localhost
-  database: signer
-  user: signer
-  password: signer
+  # port: 5432
+  # host: localhost
+  # database: signer
+  # user: signer
+  # password: signer
 
   # driver: QSQLITE
   # database: /var/run/signer/db.sqlite
