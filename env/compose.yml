@@ -22,9 +22,10 @@ services:
     image: redis:7-alpine
     ports:
       - '6379:6379/tcp'
-    command: ['redis-server', '--save', '10', '1']
+    command: ['redis-server', '/usr/local/etc/redis/redis.conf', '--save', '10', '1']
     volumes:
       - redis_data:/data
+      - ./redis.conf:/usr/local/etc/redis/redis.conf
   redis-test:
     image: redis:7-alpine
     ports:

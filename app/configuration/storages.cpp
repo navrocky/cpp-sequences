@@ -78,6 +78,8 @@ void Storages::initRedis(const Core::Options& opts)
 #ifdef USE_REDIS_STORAGE
     auto conn = std::make_shared<DB::Redis::Connection>(DB::Redis::Connection::Opts {
         .hostName = opts.getOrDefault<QString>("host", "localhost"),
+        .username = opts.getOrDefault<QString>("user", ""),
+        .password = opts.getOrDefault<QString>("password", ""),
         .port = opts.getOrDefault<int>("port", 6379),
         .poolSize = opts.getOrDefault<int>("poolSize", 5),
         .connectionTimeoutMs = opts.getOrDefault<int>("connectionTimeoutMs", 10000),

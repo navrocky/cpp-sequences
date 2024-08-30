@@ -12,6 +12,8 @@ class Connection : public DB::Connection {
 public:
     struct Opts {
         QString hostName = "localhost";
+        QString username;
+        QString password;
         int port = 6379;
         int poolSize = 5;
         int connectionTimeoutMs = 10000;
@@ -28,6 +30,7 @@ public:
 
 private:
     Impl::ContextPtr createRedisConnection();
+    void authorizeConnection(Impl::ContextPtr ctx);
 
     Opts opts;
     ConnectionPool<Impl::ContextPtr> pool;

@@ -149,13 +149,13 @@ compile:smolensk-csp-debug:
 .test-unit:
   extends: .test-base
   services:
-    - name: postgres:15-alpine
+    - name: harbor.rnds.pro/dockerhub/library/postgres:15-alpine
       alias: db
       variables:
         POSTGRES_DB: signer
         POSTGRES_USER: signer
         POSTGRES_PASSWORD: signer
-    - name: redis:7-alpine
+    - name: harbor.rnds.pro/dockerhub/library/redis:7-alpine
       alias: redis
   script:
     - mkdir -p build

@@ -77,7 +77,24 @@ Impl::ContextPtr Connection::createRedisConnection()
     if (c->err)
         throw Core::InternalErrorException(QString("<af51cb88> Redis connection error: %1").arg(c->errstr));
 
+    authorizeConnection(ctx);
+
     return ctx;
+}
+
+void Connection::authorizeConnection(Impl::ContextPtr ctx)
+{
+    if (opts.password.isEmpty())
+        return;
+    Executor executor(ctx);
+    if (!opts.username.isEmpty()) {
+        auto u = opts.username.toStdString();
+        auto p = opts.password.toStdString();
+        executor.execCommand("AUTH %s %s", u.c_str(), p.c_str()).checkForError();
+    } else {
+        auto p = opts.password.toStdString();
+        executor.execCommand("AUTH %s", p.c_str()).checkForError();
+    }
 }
 
 }
