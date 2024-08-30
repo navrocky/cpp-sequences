@@ -57,19 +57,19 @@ roles:
 
 db:
   # Возможные значения: QPSQL, QSQLITE, REDIS, MEM
-  driver: QPSQL
+  driver: MEM
 
-  port: 5432
-  host: localhost
+  # port: 5432
+  # host: localhost
 
   # Специфичный параметр для QPSQL и QSLITE
-  database: signer
+  # database: signer
 
   # Специфичный параметр для QPSQL
-  user: signer
+  # user: signer
 
   # Специфичный параметр для QPSQL
-  password: signer
+  # password: signer
 
   # Специфичный параметр для Redis
   poolSize: 5
