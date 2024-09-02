@@ -27,11 +27,12 @@ optional<KeyContainerFile> rowToFile(const QVariant& v)
     auto idVar = r[0];
     if (!idVar.isValid())
         return nullopt;
+    auto body  = QByteArray::fromBase64(r[3] >> as<QByteArray>());
     return KeyContainerFile {
         .id = r[0] >> as<Id>(),
         .name = r[1] >> as<QString>(),
         .keyContainerId = r[2] >> as<Id>(),
-        .body = r[3] >> as<QByteArray>(),
+        .body = body,
     };
 }
 
@@ -54,7 +55,7 @@ void KeyContainerFilesRepository::save(const DB::RWTransactionPtr& tx, const Key
     auto id = file.id.toStdString();
     auto name = file.name.toStdString();
     auto keyContainerId = file.keyContainerId.toStdString();
-    auto body = file.body;
+    auto body = file.body.toBase64().toStdString();
 
     auto key = createEntityKey(COLLECTION_NAME, file.id);
 
@@ -62,8 +63,8 @@ void KeyContainerFilesRepository::save(const DB::RWTransactionPtr& tx, const Key
     auto oldFile = loadEntity<KeyContainerFile>(executor, COLLECTION_NAME, &cmdGetFile, &rowToFile, file.id);
     if (oldFile)
         addRemoveCommands(tx, *oldFile, commands);
-    commands.push_back(cmd("HSET %s %s %s %s %s %s %s %s %b", key.c_str(), FIELD_ID, id.c_str(), FIELD_NAME,
-        name.c_str(), FIELD_KEY_CONTAINER_ID, keyContainerId.c_str(), FIELD_BODY, body.data(), (size_t)body.size()));
+    commands.push_back(cmd("HSET %s %s %s %s %s %s %s %s %s", key.c_str(), FIELD_ID, id.c_str(), FIELD_NAME,
+        name.c_str(), FIELD_KEY_CONTAINER_ID, keyContainerId.c_str(), FIELD_BODY, body.c_str()));
     commands.push_back(cmdAddToIndex(COLLECTION_NAME, file.id, FIELD_KEY_CONTAINER_ID, file.keyContainerId));
 
     executor->execCommandsAndCheckForError(commands);
