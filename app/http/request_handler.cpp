@@ -240,11 +240,21 @@ HttpPromise RequestHandler::handleImpl(HttpDataPtr data)
 
 HttpPromise RequestHandler::handleNotFound(HttpDataPtr data)
 {
-    QStringList sl;
-    sl << "<p>" << tr("Specified URL not found:") << "</p>";
-    sl << "<blockquote>" << data->request->uri().toString() << "</blockquote>";
-    data->response->setStatus(
-        HttpStatus::NotFound, Controller::renderStatusPage(tr("Not found"), sl.join("")), "text/html");
+    QString acceptedEncoding;
+    data->request->header("Accept", &acceptedEncoding);
+
+    if (acceptedEncoding.split(",").contains("application/json")) {
+        data->response->setStatus(HttpStatus::NotFound,
+            RequestHandler::renderErrorJson(
+                "NOT_FOUND", QString("Specified URL not found: %1").arg(data->request->uri().toString()), "761f29e2"));
+    } else {
+        QStringList sl;
+        sl << "<p>" << tr("Specified URL not found:") << "</p>";
+        sl << "<blockquote>" << data->request->uri().toString() << "</blockquote>";
+        data->response->setStatus(
+            HttpStatus::NotFound, Controller::renderStatusPage(tr("Not found"), sl.join("")), "text/html");
+    }
+
     return HttpPromise::resolve(data);
 }
 

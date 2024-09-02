@@ -3,6 +3,7 @@
 #include <QLoggingCategory>
 #include <QtConcurrent>
 
+#include <lib/3rdparty/http-server/httpRequest.h>
 #include <lib/core/exception.h>
 
 #include "request_handler.h"
@@ -133,9 +134,24 @@ HttpPromise Controller::handleError(HttpDataPtr data, const std::exception& e)
     if (coreException)
         code = coreException->getType();
 
-    QStringList sl;
-    sl << "<p>" << e.what() << "</p>";
-    data->response->setStatus(codeToStatus(code), renderStatusPage(tr("Error"), sl.join("")), "text/html");
+    QString acceptedEncoding;
+    data->request->header("Accept", &acceptedEncoding);
+
+    if (acceptedEncoding.split(",").contains("application/json")) {
+        QString uid;
+        QString message;
+        if (coreException) {
+            uid = coreException->getUid();
+            message = coreException->getMessage();
+        } else {
+            message = QString::fromUtf8(e.what());
+        }
+        data->response->setStatus(codeToStatus(code), RequestHandler::renderErrorJson(code, message, uid));
+    } else {
+        QStringList sl;
+        sl << "<p>" << e.what() << "</p>";
+        data->response->setStatus(codeToStatus(code), renderStatusPage(tr("Error"), sl.join("")), "text/html");
+    }
     return HttpPromise::resolve(data);
 }
 
