@@ -75,8 +75,8 @@ SIGNER_LOG_MAX_SIZE=100 ./signer -c ./config.yml
 ```sh
 docker run -d --name signer \
   -p 8505:8505 \
-  -v config.yml:/config.yml \
-  harbor.rnds.pro/rnds/signer:smolensk-csp \
+  -v ./config.yml:/config.yml \
+  harbor.rnds.pro/rnds/signer-cpp:smolensk-csp \
   -c /config.yml
 ```
 
@@ -145,8 +145,8 @@ http://blog.pws.ru/2014/05/15/crypto-pro-test-cert/
 docker run -d --name signer \
   --device=/dev/bus/usb \
   -p 8505:8505 \
-  -v config.yml:/config.yml \
-  harbor.rnds.pro/rnds/signer:smolensk-csp \
+  -v ./config.yml:/config.yml \
+  harbor.rnds.pro/rnds/signer-cpp:smolensk-csp \
   -c /config.yml
 ```
 
