@@ -32,7 +32,7 @@ public:
         bool heavy = false; // тяжелые запросы подсчитываются и на них действует лимит maxRequestsInFlight
     };
 
-    void addRoute(const QString& method, const QString& pathRx, const RouteOpts& routeOpts,
+    void addRoute(const QString& method, const QString& path, const RouteOpts& routeOpts,
         const std::function<HttpPromise(HttpDataPtr)>& handler,
         const std::function<HttpPromise(HttpDataPtr, const std::exception&)>& errorHandler = nullptr);
 
@@ -46,7 +46,7 @@ signals:
 private:
     struct Route {
         QString method;
-        QString pathRx;
+        QString path;
     };
 
     HttpPromise handle(HttpDataPtr data) override;
@@ -68,5 +68,7 @@ private:
     std::atomic_int heavyRequestsInFlight;
     std::atomic_int64_t currentRequestId;
 };
+
+QString addTrailingSlashToPathRx(const QString& pathRx);
 
 }

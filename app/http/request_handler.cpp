@@ -6,6 +6,7 @@
 #include <QtConcurrent>
 
 #include <lib/core/exception.h>
+#include <lib/core/http_tools.h>
 #include <lib/telemetry/core/metrics/bucket_aggregation.h>
 #include <lib/telemetry/core/metrics/counter.h>
 #include <lib/telemetry/core/metrics/gauge.h>
@@ -62,11 +63,11 @@ RequestHandler::RequestHandler(const Opts& opts)
                            << ", maxRequestsInFlight=" << opts.maxRequestsInFlight;
 }
 
-void RequestHandler::addRoute(const QString& method, const QString& pathRx, const RouteOpts& routeOpts,
+void RequestHandler::addRoute(const QString& method, const QString& path, const RouteOpts& routeOpts,
     const std::function<HttpPromise(HttpDataPtr)>& handler,
     const std::function<HttpPromise(HttpDataPtr, const std::exception&)>& errorHandler)
 {
-    router.addRoute(method, pathRx, [handler, routeOpts, this, errorHandler](HttpDataPtr data) {
+    router.addRoute(method, Core::convertRouteToRx(path), [handler, routeOpts, this, errorHandler](HttpDataPtr data) {
         try {
             if (routeOpts.protectedMethod) {
                 data->state["protectedRoute"] = true;
@@ -123,7 +124,7 @@ void RequestHandler::addRoute(const QString& method, const QString& pathRx, cons
                 throw;
         }
     });
-    routes.push_back(Route { method, pathRx });
+    routes.push_back(Route { method, path });
 }
 
 void RequestHandler::addMiddleware(const MiddlewarePtr& middleware) { middlewares.push_back(middleware); }
@@ -255,7 +256,7 @@ void RequestHandler::logRoutes()
     sl << "<28ed121b> Active HTTP routes:";
     int i = 1;
     for (const auto& r : routes) {
-        auto m = clearPathRx->match(r.pathRx);
+        auto m = clearPathRx->match(r.path);
         auto clearedPath = m.captured(1);
         sl << QString("  %1) %2 %3").arg(i++).arg(r.method, clearedPath);
     }

@@ -47,7 +47,7 @@ void Telemetry::configureRequestHandler(const HTTP::RequestHandlerPtr& requestHa
 {
 #ifdef USE_OPENTELEMETRY
     auto prometheusExporter = d->prometheusExporter;
-    requestHandler->addRoute("GET", "^/metrics$", {}, [prometheusExporter](HttpDataPtr data) {
+    requestHandler->addRoute("GET", "/metrics", {}, [prometheusExporter](HttpDataPtr data) {
         auto metrics = prometheusExporter->getMetricsAsText();
         data->response->setStatus(HttpStatus::Ok, metrics, "text/plain");
         return HttpPromise::resolve(data);
