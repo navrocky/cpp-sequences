@@ -24,16 +24,25 @@
 
 namespace Configuration {
 
+namespace {
+Q_LOGGING_CATEGORY(log, "Configuration::Storages")
+}
+
 Storages::Storages(const Core::Options& opts)
 {
     auto dbOpts = opts.getGroup("db");
 
     auto driver = dbOpts.getOrDefault<QString>("driver", "MEM").toUpper();
 
+    auto enableMigrations = dbOpts.getOrDefault<bool>("migrationsEnabled", true);
+    if (!enableMigrations) {
+        qCDebug(log) << "<619093a5> Migrations disabled in configuration";
+    }
+
     if (driver == "QPSQL" || driver == "QSQLITE") {
-        initSql(dbOpts, driver);
+        initSql(dbOpts, driver, enableMigrations);
     } else if (driver == "REDIS") {
-        initRedis(dbOpts);
+        initRedis(dbOpts, enableMigrations);
     } else if (driver == "MEM") {
         initMemory(dbOpts);
     } else {
@@ -41,7 +50,7 @@ Storages::Storages(const Core::Options& opts)
     }
 }
 
-void Storages::initSql(const Core::Options& opts, const QString& driver)
+void Storages::initSql(const Core::Options& opts, const QString& driver, bool enableMigrations)
 {
 #ifdef USE_SQL_STORAGE
     dbConnection = std::make_shared<DB::Sql::Connection>(DB::Sql::Connection::Opts {
@@ -57,8 +66,10 @@ void Storages::initSql(const Core::Options& opts, const QString& driver)
     keyContainerFilesRepo = std::make_shared<KeyContainers::Sql::KeyContainerFilesRepository>();
     usersInfoRepo = std::make_shared<KeyContainers::Sql::UsersInfoRepository>();
 
-    DB::Sql::MigrationExecutor executor(dbConnection);
-    executor.applyMigrations(DB::Sql::getMigrations());
+    if (enableMigrations) {
+        DB::Sql::MigrationExecutor executor(dbConnection);
+        executor.applyMigrations(DB::Sql::getMigrations());
+    }
 #else
     throw Core::InternalErrorException("<c06933de> SQL storage support disabled during build");
 #endif
@@ -73,7 +84,7 @@ void Storages::initMemory(const Core::Options& opts)
         = std::make_shared<KeyContainers::Mem::KeyContainersRepository>(usersInfoRepo, keyContainerFilesRepo);
 }
 
-void Storages::initRedis(const Core::Options& opts)
+void Storages::initRedis(const Core::Options& opts, bool enableMigrations)
 {
 #ifdef USE_REDIS_STORAGE
     auto conn = std::make_shared<DB::Redis::Connection>(DB::Redis::Connection::Opts {
@@ -93,8 +104,10 @@ void Storages::initRedis(const Core::Options& opts)
     keyContainersRepo
         = std::make_shared<KeyContainers::Redis::KeyContainersRepository>(usersInfoRepo, keyContainerFilesRepo);
 
-    DB::Redis::MigrationExecutor executor(dbConnection);
-    executor.applyMigrations(DB::Redis::getMigrations());
+    if (enableMigrations) {
+        DB::Redis::MigrationExecutor executor(dbConnection);
+        executor.applyMigrations(DB::Redis::getMigrations());
+    }
 #else
     throw Core::InternalErrorException("<f35fe915> Redis storage support disabled during build");
 #endif
