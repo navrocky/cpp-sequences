@@ -21,6 +21,7 @@ RUN set -ex && \
 ENV LC_ALL=ru_RU.UTF-8
 ENV LANG=ru_RU.UTF-8
 ENV LANGUAGE=ru_RU.UTF-8
+ENV PATH="${PATH}:/opt/cprocsp/sbin/amd64/:/opt/cprocsp/bin/amd64/"
 
 COPY --from=BUILDER /opt/cprocsp /opt/cprocsp/
 COPY --from=BUILDER /var/opt/cprocsp /var/opt/cprocsp/
