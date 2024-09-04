@@ -38,7 +38,8 @@ QByteArray readResource(const QString& name)
     return data;
 }
 
-const char* baseUrl = "http://localhost:9000";
+const char* HTTP_BASE_URL = "http://localhost:9000";
+const char* HTTPS_BASE_URL = "https://localhost:9000";
 
 void runWithApp(const function<void()>& initBlock)
 {
@@ -47,7 +48,7 @@ void runWithApp(const function<void()>& initBlock)
     initBlock();
 }
 
-void waitForSignerIsUp(std::shared_ptr<QProcess> proc, int timeout, QNetworkAccessManager& manager)
+void waitForSignerIsUp(std::shared_ptr<QProcess> proc, int timeout, QNetworkAccessManager& manager, bool useSSL)
 {
     bool success = false;
     QElapsedTimer timer;
@@ -61,7 +62,15 @@ void waitForSignerIsUp(std::shared_ptr<QProcess> proc, int timeout, QNetworkAcce
         if (timer.elapsed() > timeout)
             throw Core::InternalErrorException("<ae3b989a> Signer starting timeout");
 
-        QNetworkRequest request(QUrl(QString("%1/healthcheck").arg(baseUrl)));
+        QSslConfiguration sslConf;
+
+        if (useSSL) {
+            auto rootCACert = readResource("rootCA.crt.pem");
+            QSslCertificate cert(rootCACert);
+            sslConf.addCaCertificate(cert);
+        }
+
+        QNetworkRequest request(QUrl(QString("%1/healthcheck").arg(useSSL ? HTTPS_BASE_URL : HTTP_BASE_URL)));
         auto reply = await(makePromise(manager.get(request)), timeout);
 
         auto status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
@@ -75,14 +84,14 @@ void waitForSignerIsUp(std::shared_ptr<QProcess> proc, int timeout, QNetworkAcce
     }
 }
 
-SignerRunContextPtr runSigner(QNetworkAccessManager& manager, int shutdownTimeout, const QString& config)
+SignerRunContextPtr runSigner(QNetworkAccessManager& manager, const SignerOptions& opts)
 {
     bool useExternal = false;
     getEnv("SIGNER_USE_EXTERNAL", useExternal);
 
     if (useExternal) {
         return std::make_shared<SignerRunContext>(SignerRunContext {
-            .baseUrl = baseUrl,
+            .baseUrl = HTTP_BASE_URL,
             .resultPromise = QPromise<ProcessResult>::resolve(ProcessResult {
                 .exitCode = 0,
                 .exitStatus = QProcess::NormalExit,
@@ -94,26 +103,36 @@ SignerRunContextPtr runSigner(QNetworkAccessManager& manager, int shutdownTimeou
     getEnv("SIGNER_BINARY", signerBinary);
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
     env.insert("SIGNER_PORT", "9000");
-    env.insert("SIGNER_SHUTDOWN_TIMEOUT", QString::number(shutdownTimeout));
+    env.insert("SIGNER_SHUTDOWN_TIMEOUT", QString::number(opts.shutdownTimeout));
     env.insert("SIGNER_CONFIG_RELOAD_INTERVAL", "100");
+
+    if (opts.useSSL) {
+        env.insert("SIGNER_SSL_CERT_PATH", getResourceFilePath("localhost.crt.pem"));
+        env.insert("SIGNER_SSL_KEY_PATH", getResourceFilePath("localhost.key.pem"));
+    }
+
+    for (const auto& p : opts.customEnv) {
+        env.insert(p.first, p.second);
+    }
+
     proc->setProcessEnvironment(env);
 
-    auto configFullPath = QFileInfo(config).isAbsolute() ? config : getResourceFilePath(config);
+    auto configFullPath = QFileInfo(opts.config).isAbsolute() ? opts.config : getResourceFilePath(opts.config);
 
     auto args = QStringList() << "-c" << configFullPath;
     proc->start(signerBinary, args);
 
     await(QtPromise::connect(proc.get(), &QProcess::started, &QProcess::errorOccurred));
     try {
-        waitForSignerIsUp(proc, 10000, manager);
+        waitForSignerIsUp(proc, 10000, manager, opts.useSSL);
     } catch (...) {
         qCritical() << "<11b8c9cb> stdout: " << proc->readAllStandardOutput();
         qCritical() << "<7c4d8c33> stderr: " << proc->readAllStandardError();
         throw;
     }
 
-    return SignerRunContextPtr(new SignerRunContext {
-        baseUrl, proc, QPromise<ProcessResult>([proc](const QPromiseResolve<ProcessResult>& resolve) {
+    return SignerRunContextPtr(new SignerRunContext { opts.useSSL ? HTTPS_BASE_URL : HTTP_BASE_URL, proc,
+        QPromise<ProcessResult>([proc](const QPromiseResolve<ProcessResult>& resolve) {
             void (QProcess::*finished)(int, QProcess::ExitStatus) = &QProcess::finished;
             QObject::connect(proc.get(), finished, [resolve, proc](int exitCode, QProcess::ExitStatus exitStatus) {
                 auto stdout = proc->readAllStandardOutput();
@@ -163,18 +182,25 @@ ProcessResult SignerRunContext::shutdown()
 }
 
 void runWithSigner(
-    const QString& config, const std::function<void(const SignerRunContextPtr&, QNetworkAccessManager&)>& block)
+    const SignerOptions& opts, const std::function<void(const SignerRunContextPtr&, QNetworkAccessManager&)>& block)
 {
-    runWithApp([&block, &config]() {
+    runWithApp([&block, &opts]() {
         QNetworkAccessManager manager;
-        auto ctx = runSigner(manager, 1000, config);
+        if (opts.useSSL) {
+            auto rootCACert = readResource("rootCA.crt.pem");
+            QSslCertificate cert(rootCACert);
+            QSslConfiguration conf;
+            conf.addCaCertificate(cert);
+            manager.connectToHostEncrypted("localhost", 9000, conf);
+        }
+        auto ctx = runSigner(manager, opts);
         try {
             block(ctx, manager);
 
             auto result = ctx->shutdown();
-            if (result.exitCode != QProcess::NormalExit || result.exitStatus != QProcess::NormalExit) {
-                qCritical() << "<17cd3490> Signer stopped abnormally with code=" << result.exitCode
-                            << ", status=" << result.exitStatus;
+            if (result.exitCode != 0 || result.exitStatus != QProcess::NormalExit) {
+                qCritical().nospace() << "<17cd3490> Signer stopped abnormally with code=" << result.exitCode
+                                      << ", status=" << result.exitStatus;
                 qCritical() << "<39445b27> stdout:" << result.stdout;
                 qCritical() << "<631f502c> stderr:" << result.stderr;
             }
@@ -242,4 +268,10 @@ bool isValidId(const QString& id)
 {
     static QRegularExpression rx("^[0-9a-f]{32}$");
     return rx.match(id).hasMatch();
+}
+
+void runWithSigner(
+    const QString& config, const std::function<void(const SignerRunContextPtr&, QNetworkAccessManager&)>& block)
+{
+    runWithSigner({ .config = config }, block);
 }

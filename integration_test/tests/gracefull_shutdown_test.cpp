@@ -50,7 +50,7 @@ TEST_CASE("Gracefull shutdown when handle requests", "[shutdown]")
 {
     runWithApp([]() {
         QNetworkAccessManager manager;
-        auto ctx = runSigner(manager, 500);
+        auto ctx = runSigner(manager, { .shutdownTimeout = 500 });
 
         sendLongRequest(manager, ctx->baseUrl, 300);
         pause(100);
@@ -73,7 +73,7 @@ TEST_CASE("Gracefull shutdown with timeout when handle requests", "[shutdown]")
 {
     runWithApp([]() {
         QNetworkAccessManager manager;
-        auto ctx = runSigner(manager, 100);
+        auto ctx = runSigner(manager, { .shutdownTimeout = 100 });
 
         sendLongRequest(manager, ctx->baseUrl, 10000);
 

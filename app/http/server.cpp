@@ -34,15 +34,24 @@ Server::Server(const Core::Options& opts, const RequestHandlerPtr& requestHandle
 
     HttpServerConfig serverConfig;
     serverConfig.port = port;
-    serverConfig.requestTimeout = 20;
+    serverConfig.requestTimeout = opts.getOrDefault("requestTimeout", 20);
     serverConfig.verbosity = HttpServerConfig::Verbose::Info;
     serverConfig.requestIdGenerator = &generateRequestId;
     serverConfig.maxRequestSize = opts.getOrDefault("maxRequestSize", 1024 * 1024);
     serverConfig.maxMultipartSize = opts.getOrDefault("maxMultipartSize", 10 * 1024 * 1024);
     serverConfig.responseTimeout = opts.getOrDefault("responseTimeout", 5 * 60);
     serverConfig.maxConnections = opts.getOrDefault("maxConnections", 200);
-    qCDebug(log) << "<1f3b16a1> Initialized: max incoming request size:" << serverConfig.maxRequestSize
-                 << "bytes, max multipart request size:" << serverConfig.maxMultipartSize;
+    auto sslOpts = opts.getGroup("ssl");
+    serverConfig.sslCertPath = sslOpts.getOrDefault("certPath", QString());
+    serverConfig.sslKeyPath = sslOpts.getOrDefault("keyPath", QString());
+    serverConfig.sslKeyPassPhrase = sslOpts.getOrDefault("keyPassPhrase", QString()).toUtf8();
+
+    qCDebug(log).nospace() << "<1f3b16a1> Initialized: port=" << port
+                           << ", requestTimeout=" << serverConfig.requestTimeout
+                           << ", maxRequestSize=" << serverConfig.maxRequestSize
+                           << ", maxMultipartSize=" << serverConfig.maxMultipartSize
+                           << ", ssl.certPath=" << serverConfig.sslCertPath
+                           << ", ssl.keyPath=" << serverConfig.sslKeyPath;
 
     server = std::make_shared<::HttpServer>(serverConfig, requestHandler.get());
     if (!server->listen())

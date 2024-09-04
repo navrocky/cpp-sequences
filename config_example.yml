@@ -2,11 +2,21 @@
 username: ${env://SIGNER_USER:-admin}
 password: ${env://SIGNER_PASSWORD:-123456}
 
+# Тип активного крипто-провайдера
+provider: ${SIGNER_PROVIDER:-csp}
+
 # Порт, на котором отвечает сайнер
 port: 8505
 
-# Тип активного крипто-провайдера
-provider: ${SIGNER_PROVIDER:-csp}
+ssl:
+  # Путь к сертификату SSL
+  # certPath: ""
+
+  # Путь к ключу сертификата SSL
+  # keyPath: ""
+
+  # Пароль к ключу
+  # keyPassPhrase: ""
 
 # Таймаут на генерацию ответа в секундах
 #responseTimeout: 300

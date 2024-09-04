@@ -14,12 +14,13 @@ set(SOURCES
     tests/errors_test.cpp
     tests/api_v1_test.cpp
     tests/app_reloading_test.cpp
+    tests/key_containers_test.cpp
+    tests/ssl_test.cpp
 )
 
 set(DEPS
     signer-core
 )
 
-add_executable(${TARGET} ${SOURCES}
-    tests/key_containers_test.cpp)
+add_executable(${TARGET} ${SOURCES})
 target_link_libraries(${TARGET} Qt5::Core Qt5::Network ${DEPS})

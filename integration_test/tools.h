@@ -1,5 +1,6 @@
 #pragma once
 
+#include <map>
 #include <memory>
 
 #include <QNetworkAccessManager>
@@ -101,11 +102,20 @@ using SignerRunContextPtr = std::shared_ptr<SignerRunContext>;
 
 void runWithApp(const std::function<void()>& initBlock);
 
-SignerRunContextPtr runSigner(
-    QNetworkAccessManager& manager, int shutdownTimeout = 1000, const QString& config = "config.yml");
+struct SignerOptions {
+    int shutdownTimeout = 1000;
+    QString config = "config.yml";
+    bool useSSL = false;
+    std::map<QString, QString> customEnv = {};
+};
+
+SignerRunContextPtr runSigner(QNetworkAccessManager& manager, const SignerOptions& opts = SignerOptions());
 
 void runWithSigner(
     const QString& config, const std::function<void(const SignerRunContextPtr&, QNetworkAccessManager&)>& block);
+
+void runWithSigner(
+    const SignerOptions& opts, const std::function<void(const SignerRunContextPtr&, QNetworkAccessManager&)>& block);
 
 void pause(int ms);
 
