@@ -78,9 +78,9 @@ void RequestHandler::addRoute(const QString& method, const QString& pathRx, cons
 
             if (routeOpts.heavy) {
                 if (heavyRequestsInFlight >= opts.maxRequestsInFlight) {
-                    qCDebug(log).noquote() << "<fbe491e0> Request rejected "
-                                           << QString("%1 %2").arg(data->request->method(), data->request->uriStr())
-                                           << ". Too many requests. Current limit is" << opts.maxRequestsInFlight;
+                    qCWarning(log).noquote() << "<fbe491e0> Request rejected "
+                                             << QString("%1 %2").arg(data->request->method(), data->request->uriStr())
+                                             << ". Too many requests. Current limit is" << opts.maxRequestsInFlight;
 
                     data->response->setStatus(HttpStatus::TooManyRequests,
                         renderErrorJson("TOO_MANY_REQUESTS",
