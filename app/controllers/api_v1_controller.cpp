@@ -34,11 +34,11 @@ ApiV1Controller::ApiV1Controller(const Crypto::ProviderPtr& provider, const HTTP
 {
     HTTP::RequestHandler::RouteOpts routeOpts = { .protectedMethod = true, .heavy = true };
 
-    addRoute(Method::Post, "^/raw$", routeOpts, this, &ApiV1Controller::rawSign);
-    addRoute(Method::Post, "^/smime$", routeOpts, this, &ApiV1Controller::smimeSign);
-    addRoute(Method::Post, "^/verify_raw$", routeOpts, this, &ApiV1Controller::rawSignVerify);
-    addRoute(Method::Post, "^/calc_cert_digest$", routeOpts, this, &ApiV1Controller::calcCertDigest);
-    addRoute(Method::Post, "^/xmldsig$", routeOpts, this, &ApiV1Controller::xmlDSig);
+    addRoute(Method::Post, "/raw", routeOpts, this, &ApiV1Controller::rawSign);
+    addRoute(Method::Post, "/smime", routeOpts, this, &ApiV1Controller::smimeSign);
+    addRoute(Method::Post, "/verify_raw", routeOpts, this, &ApiV1Controller::rawSignVerify);
+    addRoute(Method::Post, "/calc_cert_digest", routeOpts, this, &ApiV1Controller::calcCertDigest);
+    addRoute(Method::Post, "/xmldsig", routeOpts, this, &ApiV1Controller::xmlDSig);
 }
 
 template <typename T>

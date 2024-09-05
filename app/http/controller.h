@@ -22,6 +22,8 @@ public:
     enum class Method {
         Get,
         Post,
+        Put,
+        Patch,
         Delete
     };
 
@@ -40,14 +42,14 @@ public:
 
 protected:
     template <typename T>
-    void addRoute(Method method, QString pathRx, const RequestHandler::RouteOpts& routeOpts, T* instance,
+    void addRoute(Method method, QString path, const RequestHandler::RouteOpts& routeOpts, T* instance,
         HttpPromise (T::*handler)(HttpDataPtr data))
     {
-        return addRoute(method, pathRx, routeOpts, std::bind(handler, instance, std::placeholders::_1));
+        return addRoute(method, path, routeOpts, std::bind(handler, instance, std::placeholders::_1));
     }
 
-    void addRoute(Method method, QString pathRx, const RequestHandler::RouteOpts& routeOpts,
-        std::function<HttpPromise(HttpDataPtr)> handler);
+    void addRoute(Method method, QString path, const RequestHandler::RouteOpts& routeOpts,
+                  std::function<HttpPromise(HttpDataPtr)> handler);
 
     virtual HttpPromise handleError(HttpDataPtr data, const std::exception& e);
 

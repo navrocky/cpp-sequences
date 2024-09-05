@@ -37,6 +37,8 @@ set(SOURCES
     json_tools.cpp
     options.h
     options.cpp
+    http_tools.h
+    http_tools.cpp
 )
 
 set(DEPS

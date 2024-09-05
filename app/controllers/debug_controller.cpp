@@ -5,10 +5,10 @@
 DebugController::DebugController(const HTTP::RequestHandlerPtr& requestHandler, QObject* parent)
     : ApiController(requestHandler, parent)
 {
-    addRoute(Method::Get, "^/debug/long_request$", { .heavy = true }, this, &DebugController::longRequest);
-    addRoute(Method::Get, "^/debug/error$", {}, this, &DebugController::errorRequest);
+    addRoute(Method::Get, "/debug/long_request", { .heavy = true }, this, &DebugController::longRequest);
+    addRoute(Method::Get, "/debug/error", {}, this, &DebugController::errorRequest);
     addRoute(
-        Method::Get, "^/debug/protected$", { .protectedMethod = true }, this, &DebugController::protectedMethodRequest);
+        Method::Get, "/debug/protected", { .protectedMethod = true }, this, &DebugController::protectedMethodRequest);
 }
 
 HttpPromise DebugController::longRequest(HttpDataPtr data)

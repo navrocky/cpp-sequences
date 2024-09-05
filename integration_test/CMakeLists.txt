@@ -16,6 +16,7 @@ set(SOURCES
     tests/app_reloading_test.cpp
     tests/key_containers_test.cpp
     tests/ssl_test.cpp
+    tests/controllers_test.cpp
 )
 
 set(DEPS
