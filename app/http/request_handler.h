@@ -60,6 +60,7 @@ private:
     Telemetry::Metrics::CounterPtr<uint64_t> failedRequestsCounter;
     Telemetry::Metrics::HistogramPtr<double> requestDurationsHistogram;
     Telemetry::Metrics::GaugePtr<int64_t> heavyRequestsInFlightGauge;
+    Telemetry::Metrics::CounterPtr<uint64_t> tooManyRequestsCounter;
     HttpRequestRouter router;
 
     std::vector<Route> routes;

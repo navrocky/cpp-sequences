@@ -80,9 +80,11 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
         .checkIntervalInMsecs = watchDogConfig["checkIntervalInMsecs"].optInt(1000),
         .timeLimitInMsecs = watchDogConfig["timeLimitInMsecs"].optInt(20000),
         .onHung =
-            [](const auto& info) {
-                qCCritical(log) << "<bd05dc1f> Terminating on hung requests";
-                _exit(1);
+            [opts](const auto& info) {
+                if (opts.getOrDefault("watchDog.terminateOnHung", true)) {
+                    qCCritical(log) << "<bd05dc1f> Terminating on hung requests";
+                    _exit(1);
+                }
             },
     });
 
