@@ -258,21 +258,22 @@ HttpPromise RequestHandler::handleNotFound(HttpDataPtr data)
     return HttpPromise::resolve(data);
 }
 
-Q_GLOBAL_STATIC_WITH_ARGS(QRegularExpression, clearPathRx, ("\\^?([^$]+)\\$?"))
-
 void RequestHandler::logRoutes()
 {
+    auto sortedRoutes = routes;
+    std::sort(sortedRoutes.begin(), sortedRoutes.end());
+
     QStringList sl;
     sl << "<28ed121b> Active HTTP routes:";
     int i = 1;
-    for (const auto& r : routes) {
-        auto m = clearPathRx->match(r.path);
-        auto clearedPath = m.captured(1);
-        sl << QString("  %1) %2 %3").arg(i++).arg(r.method, clearedPath);
+    for (const auto& r : sortedRoutes) {
+        sl << QString("  %1) %2 %3").arg(i++).arg(r.method, r.path);
     }
     qCDebug(log).noquote() << sl.join("\n");
 }
 
 void RequestHandler::updateHeavyRequestsHistogram() { heavyRequestsInFlightGauge->record(heavyRequestsInFlight); }
+
+bool RequestHandler::Route::operator<(const Route& r2) { return path < r2.path; }
 
 }

@@ -189,4 +189,9 @@ QString convertRouteToRx(const QString& route)
     }
 }
 
+QString joinPath(const QString& left, const QString& right)
+{
+    return !left.endsWith("/") && !right.startsWith("/") ? left + "/" + right : left + right;
+}
+
 }

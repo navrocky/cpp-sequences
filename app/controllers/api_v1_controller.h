@@ -10,7 +10,7 @@ class ApiV1Controller : public HTTP::ApiController {
     Q_OBJECT
 public:
     ApiV1Controller(const Crypto::ProviderPtr& provider, const HTTP::RequestHandlerPtr& requestHandler,
-        const XML::SignerPtr& xmlSigner, QObject* parent = nullptr);
+        const XML::SignerPtr& xmlSigner);
 
 private:
     HttpPromise rawSign(HttpDataPtr data);

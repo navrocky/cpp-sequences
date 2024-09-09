@@ -47,6 +47,7 @@ private:
     struct Route {
         QString method;
         QString path;
+        bool operator<(const Route& r2);
     };
 
     HttpPromise handle(HttpDataPtr data) override;

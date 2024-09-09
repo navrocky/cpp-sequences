@@ -1,7 +1,7 @@
 #include "main_page_controller.h"
 
-MainPageController::MainPageController(const HTTP::RequestHandlerPtr& requestHandler, QObject* parent)
-    : HTTP::Controller(requestHandler, parent)
+MainPageController::MainPageController(const HTTP::RequestHandlerPtr& requestHandler)
+    : HTTP::Controller(requestHandler)
 {
     addRoute(Method::Get, "/", {}, this, &MainPageController::mainPage);
 }

@@ -16,9 +16,9 @@ namespace {
 Q_LOGGING_CATEGORY(log, "ApiV1Controller")
 }
 
-ApiV1Controller::ApiV1Controller(const Crypto::ProviderPtr& provider, const HTTP::RequestHandlerPtr& requestHandler,
-    const XML::SignerPtr& xmlSigner, QObject* parent)
-    : ApiController(requestHandler, parent)
+ApiV1Controller::ApiV1Controller(
+    const Crypto::ProviderPtr& provider, const HTTP::RequestHandlerPtr& requestHandler, const XML::SignerPtr& xmlSigner)
+    : ApiController(requestHandler)
     , provider(provider)
     , xmlSigner(xmlSigner)
     , rawSignRequests(Telemetry::Metrics::Provider::instance()->createUIntCounter(

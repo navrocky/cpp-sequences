@@ -14,18 +14,18 @@ namespace ApiV3 {
 
 Q_LOGGING_CATEGORY(log, "ApiV3::KeyContainersController")
 
-KeyContainersController::KeyContainersController(const HTTP::RequestHandlerPtr& requestHandler,
-    const KeyContainers::KeyContainersServicePtr& keyContainersService, QObject* parent)
-    : ApiController(requestHandler, parent)
+KeyContainersController::KeyContainersController(
+    const HTTP::RequestHandlerPtr& requestHandler, const KeyContainers::KeyContainersServicePtr& keyContainersService)
+    : ApiController(requestHandler, { .basePath = "/v3" })
     , keyContainersService(keyContainersService)
     , uploadRequests(Telemetry::Metrics::Provider::instance()->createUIntCounter(
           "api_v1_raw_sign_requests", tr("API V3: Number of key containers upload requests")))
 {
-    addRoute(Method::Post, "/v3/key_containers", { .protectedMethod = true, .heavy = true }, this,
+    addRoute(Method::Post, "/key_containers", { .protectedMethod = true, .heavy = true }, this,
         &KeyContainersController::upload);
-    addRoute(Method::Get, "/v3/key_containers", { .protectedMethod = true, .heavy = true }, this,
+    addRoute(Method::Get, "/key_containers", { .protectedMethod = true, .heavy = true }, this,
         &KeyContainersController::list);
-    addRoute(Method::Delete, "/v3/key_containers/{id}", { .protectedMethod = true, .heavy = true }, this,
+    addRoute(Method::Delete, "/key_containers/{id}", { .protectedMethod = true, .heavy = true }, this,
         &KeyContainersController::remove);
 }
 

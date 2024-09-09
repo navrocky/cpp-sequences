@@ -10,7 +10,7 @@ class KeyContainersController : public HTTP::ApiController {
     Q_OBJECT
 public:
     KeyContainersController(const HTTP::RequestHandlerPtr& requestHandler,
-        const KeyContainers::KeyContainersServicePtr& keyContainersService, QObject* parent = nullptr);
+        const KeyContainers::KeyContainersServicePtr& keyContainersService);
 
 private:
     HttpPromise upload(HttpDataPtr data);

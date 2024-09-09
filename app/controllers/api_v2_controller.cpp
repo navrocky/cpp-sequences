@@ -44,9 +44,9 @@ QString validateContentType(HttpDataPtr data, const QStringList& validContentTyp
 
 }
 
-ApiV2Controller::ApiV2Controller(const Crypto::ProviderPtr& provider, const HTTP::RequestHandlerPtr& requestHandler,
-    const XML::SignerPtr& xmlSigner, QObject* parent)
-    : ApiController(requestHandler, parent)
+ApiV2Controller::ApiV2Controller(
+    const Crypto::ProviderPtr& provider, const HTTP::RequestHandlerPtr& requestHandler, const XML::SignerPtr& xmlSigner)
+    : ApiController(requestHandler, { .basePath = "/v2" })
     , provider(provider)
     , xmlSigner(xmlSigner)
     , calcDigestRequests(Telemetry::Metrics::Provider::instance()->createUIntCounter(
@@ -68,14 +68,14 @@ ApiV2Controller::ApiV2Controller(const Crypto::ProviderPtr& provider, const HTTP
 {
     HTTP::RequestHandler::RouteOpts routeOpts = { .protectedMethod = true, .heavy = true };
 
-    addRoute(Method::Post, "/v2/calc_digest", routeOpts, this, &ApiV2Controller::calcDigest);
-    addRoute(Method::Post, "/v2/raw_sign", routeOpts, this, &ApiV2Controller::rawSign);
-    addRoute(Method::Post, "/v2/raw_sign_verify", routeOpts, this, &ApiV2Controller::rawSignVerify);
-    addRoute(Method::Post, "/v2/cms_sign", routeOpts, this, &ApiV2Controller::cmsSign);
-    addRoute(Method::Post, "/v2/cms_sign_verify", routeOpts, this, &ApiV2Controller::cmsSignVerify);
-    addRoute(Method::Post, "/v2/xml_sign", routeOpts, this, &ApiV2Controller::xmlSign);
-    addRoute(Method::Post, "/v2/xml_sign_verify", routeOpts, this, &ApiV2Controller::xmlSignVerify);
-    addRoute(Method::Get, "/v2/get_cert_info", routeOpts, this, &ApiV2Controller::getCertInfo);
+    addRoute(Method::Post, "/calc_digest", routeOpts, this, &ApiV2Controller::calcDigest);
+    addRoute(Method::Post, "/raw_sign", routeOpts, this, &ApiV2Controller::rawSign);
+    addRoute(Method::Post, "/raw_sign_verify", routeOpts, this, &ApiV2Controller::rawSignVerify);
+    addRoute(Method::Post, "/cms_sign", routeOpts, this, &ApiV2Controller::cmsSign);
+    addRoute(Method::Post, "/cms_sign_verify", routeOpts, this, &ApiV2Controller::cmsSignVerify);
+    addRoute(Method::Post, "/xml_sign", routeOpts, this, &ApiV2Controller::xmlSign);
+    addRoute(Method::Post, "/xml_sign_verify", routeOpts, this, &ApiV2Controller::xmlSignVerify);
+    addRoute(Method::Get, "/get_cert_info", routeOpts, this, &ApiV2Controller::getCertInfo);
 }
 
 HttpPromise ApiV2Controller::calcDigest(HttpDataPtr data)
