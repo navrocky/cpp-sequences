@@ -35,7 +35,7 @@ public:
 
     static HttpPromise handleAsync(const std::function<HttpDataPtr()>& block);
     static QString renderStatusPage(const QString& title, const QString& body);
-    static QString getRequestHost(const HttpRequest& request);
+    static QString getRequestHost(const HttpRequest& request, bool sslEnabled);
 
     // static QString tryGetStrParameter(const HttpDataPtr& data, const QString& name);
     // static QString requireStrParameter(const HttpDataPtr& data, const QString& name);

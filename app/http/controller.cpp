@@ -54,7 +54,7 @@ QString Controller::renderStatusPage(const QString& title, const QString& body)
     return sl.join("");
 }
 
-QString Controller::getRequestHost(const HttpRequest& request)
+QString Controller::getRequestHost(const HttpRequest& request, bool sslEnabled)
 {
     QString proto;
     QString host;
@@ -78,7 +78,7 @@ QString Controller::getRequestHost(const HttpRequest& request)
     if (proto.isEmpty())
         request.header("X-Forwarded-Proto", &proto);
     if (proto.isEmpty())
-        proto = "http";
+        proto = sslEnabled ? "https" : "http";
 
     if (host.isEmpty())
         request.header("X-Forwarded-Host", &host);

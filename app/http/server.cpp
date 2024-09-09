@@ -14,6 +14,14 @@
 
 namespace {
 Q_LOGGING_CATEGORY(log, "HttpServer")
+
+void checkFileExists(const QString& name, const QString& file)
+{
+    if (!file.isEmpty() && !QFile(file).exists())
+        throw Core::IllegalArgumentException(
+            QString("<462a9671> File \"%1\" not found for config key \"%2\"").arg(file, name));
+}
+
 }
 
 namespace HTTP {
@@ -43,8 +51,12 @@ Server::Server(const Core::Options& opts, const RequestHandlerPtr& requestHandle
     serverConfig.maxConnections = opts.getOrDefault("maxConnections", 200);
     auto sslOpts = opts.getGroup("ssl");
     serverConfig.sslCertPath = sslOpts.getOrDefault("certPath", QString());
+    checkFileExists("ssl.certPath", serverConfig.sslCertPath);
     serverConfig.sslKeyPath = sslOpts.getOrDefault("keyPath", QString());
+    checkFileExists("ssl.keyPath", serverConfig.sslKeyPath);
     serverConfig.sslKeyPassPhrase = sslOpts.getOrDefault("keyPassPhrase", QString()).toUtf8();
+
+    sslEnabled = !serverConfig.sslCertPath.isEmpty();
 
     qCDebug(log).nospace() << "<1f3b16a1> Initialized: port=" << port
                            << ", requestTimeout=" << serverConfig.requestTimeout

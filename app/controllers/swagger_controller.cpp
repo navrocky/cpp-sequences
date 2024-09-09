@@ -7,8 +7,9 @@
 #include <lib/core/exception.h>
 #include <lib/core/yaml_tools.h>
 
-SwaggerController::SwaggerController(const HTTP::RequestHandlerPtr& requestHandler)
+SwaggerController::SwaggerController(const HTTP::RequestHandlerPtr& requestHandler, bool sslEnabled)
     : BaseStaticController("/static", requestHandler)
+    , sslEnabled(sslEnabled)
 {
     addRoute(Method::Get, "/swagger/openapi.json", {}, this, &SwaggerController::handleOpenApi);
     addStaticRoute(Method::Get, "/swagger/**", false);
@@ -51,7 +52,7 @@ HttpPromise SwaggerController::handleOpenApi(HttpDataPtr data)
     if (!f.open(QFile::ReadOnly))
         throw Core::InternalErrorException("<6e95c5ce> Cannot open openapi.yaml");
 
-    auto vars = createVars(getRequestHost(*data->request));
+    auto vars = createVars(getRequestHost(*data->request, sslEnabled));
 
     auto yamlText = QString::fromUtf8(f.readAll());
     auto processedYaml = applyVars(yamlText, vars).toStdString();

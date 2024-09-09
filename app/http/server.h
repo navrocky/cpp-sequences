@@ -19,10 +19,13 @@ public:
     int getPort() const { return port; }
     const std::shared_ptr<HttpServer>& getServer() const { return server; }
 
+    bool isSslEnabled() const { return sslEnabled; }
+
 private:
     std::shared_ptr<HttpServer> server;
     RequestHandlerPtr requestHandler;
     int port;
+    bool sslEnabled;
 };
 
 }

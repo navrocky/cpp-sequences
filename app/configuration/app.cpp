@@ -162,7 +162,7 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
     });
 
     // static controllers must be latest in initialization sequence
-    swaggerController = make_shared<SwaggerController>(requestHandler);
+    swaggerController = make_shared<SwaggerController>(requestHandler, httpServer->isSslEnabled());
     staticController = make_shared<StaticController>(requestHandler);
 
     qCInfo(log) << "<a2518af6> Signer listening on port:" << httpServer->getPort();

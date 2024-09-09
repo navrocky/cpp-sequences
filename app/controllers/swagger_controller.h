@@ -4,10 +4,11 @@
 
 class SwaggerController : public HTTP::BaseStaticController {
 public:
-    SwaggerController(const HTTP::RequestHandlerPtr& requestHandler);
+    SwaggerController(const HTTP::RequestHandlerPtr& requestHandler, bool sslEnabled);
 
 private:
     QMap<QString, QString> createVars(const QString& baseUrl);
 
     HttpPromise handleOpenApi(HttpDataPtr data);
+    bool sslEnabled;
 };
