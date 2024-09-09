@@ -146,8 +146,6 @@ vector<PathPart> parsePath(ParserStream& s)
     return path;
 }
 
-
-
 QString convertRouteToRx(const QString& route)
 {
     ParserStream ps(route);
@@ -162,11 +160,11 @@ QString convertRouteToRx(const QString& route)
             auto p = path[i];
             bool isLast = i == path.size() - 1;
 
-            pathRx += "/";
+            pathRx += "\\/";
             if (holds_alternative<IdentPart>(p)) {
                 pathRx += QRegularExpression::escape(get<IdentPart>(p).name);
             } else if (holds_alternative<VarPart>(p)) {
-                pathRx += QString("(?%1[^/]+)").arg(get<VarPart>(p).name);
+                pathRx += QString("(?<%1>[^/]+)").arg(get<VarPart>(p).name);
             } else if (holds_alternative<AnyPathPart>(p)) {
                 if (!isLast)
                     throw Core::IllegalArgumentException("<00151f0d> Any path marker \"**\" must be last in the path");
@@ -178,9 +176,14 @@ QString convertRouteToRx(const QString& route)
             }
 
             if (isLast && !holds_alternative<AnyPathPart>(p) && !holds_alternative<EmptyPart>(p))
-                pathRx += "/?";
+                pathRx += "\\/?";
         }
-        return pathRx + "$";
+        pathRx += "$";
+
+        if (!QRegularExpression(pathRx).isValid())
+            throw InternalErrorException(QString("<013c5c3f> Invalid RX=\"%1\" for route=\"%2\"").arg(pathRx, route));
+
+        return pathRx;
     } catch (const Core::IllegalArgumentException& e) {
         throw Core::IllegalArgumentException(QString("%1, path=%2").arg(e.what(), route));
     }
