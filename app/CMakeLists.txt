@@ -66,10 +66,14 @@ set(SOURCES
     controllers/static_controller.cpp
     controllers/api_v3/key_containers_controller.h
     controllers/api_v3/key_containers_controller.cpp
+    controllers/dss/certs_controller.h
+    controllers/dss/certs_controller.cpp
     auth/basic_auth_middleware.h
     auth/basic_auth_middleware.cpp
     auth/check_protected_middleware.h
     auth/check_protected_middleware.cpp
+    auth/oauth2_middleware.h
+    auth/oauth2_middleware.cpp
 )
 
 set(DEPS
@@ -79,9 +83,9 @@ set(DEPS
     telemetry-core
     signer-logger
     signer-auth
-
     signer-db-mem
     signer-key-containers
+    signer-openid
 )
 
 if(USE_OPENSSL)

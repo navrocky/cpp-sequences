@@ -126,6 +126,8 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
 
     apiV3KeyContainerController = make_shared<ApiV3::KeyContainersController>(requestHandler, keyContainersService);
 
+    dssCertsController = make_shared<DSS::CertsController>(provider, keyContainersService, requestHandler);
+
 #ifdef USE_DEBUG_TOOLS
     debugController = make_shared<DebugController>(requestHandler);
 #endif

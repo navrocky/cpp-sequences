@@ -27,6 +27,7 @@ set(SOURCES
     tests/key_containers_test.cpp
     tests/tools_test.cpp
     tests/crypto_test.cpp
+    tests/openid_test.cpp
 )
 
 set(DEPS
@@ -34,6 +35,7 @@ set(DEPS
     signer-xml
     signer-db-mem
     signer-key-containers
+    signer-openid
 )
 
 if(USE_SQL_STORAGE)
@@ -74,6 +76,5 @@ if(USE_SQL_STORAGE)
 endif()
 
 find_package(Qt5 REQUIRED COMPONENTS ${QT5_COMPONENTS})
-add_executable(${TARGET} ${SOURCES}
-)
+add_executable(${TARGET} ${SOURCES})
 target_link_libraries(${TARGET} ${DEPS})

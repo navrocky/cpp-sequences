@@ -1,4 +1,4 @@
-openapi: 3.0.3
+openapi: '3.0.3'
 info:
   title: Signer
   description: >-
@@ -721,6 +721,17 @@ paths:
         '200':
           description: Удалено успешно
 
+  /dss/rest/api/certificates:
+    get:
+      tags:
+        - dss
+      security:
+        - BasicAuth: []
+      summary: Получение списка сертификатов
+      responses:
+        '200':
+          description: Список сертификатов
+
   /healthcheck:
     get:
       tags:
@@ -939,3 +950,12 @@ components:
     BasicAuth:
       type: http
       scheme: basic
+    OAuth2:
+      type: oauth2
+      # description: This API uses OAuth 2 with the implicit grant flow.
+      flows:
+        implicit:   # <---- OAuth flow(authorizationCode, implicit, password or clientCredentials)
+          authorizationUrl: https://api.example.com/oauth2/authorize
+          scopes:
+            read_pets: read your pets
+            write_pets: modify pets in your account
