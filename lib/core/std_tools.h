@@ -23,6 +23,20 @@ std::set<T> operator&(const std::set<T>& s1, const std::set<T>& s2)
 }
 
 template <class T>
+std::set<T> operator|(const std::set<T>& s1, const std::set<T>& s2)
+{
+    std::set<T> s;
+    std::set_union(s1.begin(), s1.end(), s2.begin(), s2.end(), std::inserter(s, s.begin()));
+    return s;
+}
+
+template <class T>
+void operator|=(std::set<T>& s1, const std::set<T>& s2)
+{
+    s1 = s1 | s2;
+}
+
+template <class T>
 void operator&=(std::set<T>& s1, const std::set<T>& s2)
 {
     s1 = s1 & s2;
@@ -41,11 +55,26 @@ inline JoinToStringMarker joinToString(const QString& separator = "")
 }
 
 template <typename T>
+QString toQString(const T&);
+
+template <>
+inline QString toQString<QString>(const QString& s)
+{
+    return s;
+}
+
+template <>
+inline QString toQString<std::string>(const std::string& s)
+{
+    return QString::fromStdString(s);
+}
+
+template <typename T>
 inline QString operator>>(const T& iterable, const JoinToStringMarker& marker)
 {
     QStringList sl;
     for (const auto& v : iterable) {
-        sl << v;
+        sl << toQString(v);
     }
     return sl.join(marker.separator);
 }
@@ -85,20 +114,20 @@ inline bool operator>>(const std::set<T>& s, const SetContainsMarker<Args...>& m
 }
 
 ///////////////////////////////////////////////////////////////////////////////
-// vector >> firstOrNull()
+// collection >> firstOrNull()
 
 struct FirstOrNullMarker { };
 
 inline FirstOrNullMarker firstOrNull() { return {}; }
 
-template <typename T>
-inline std::optional<T> operator>>(const std::vector<T>& s, const FirstOrNullMarker& marker)
+template <typename Collection, typename R = typename Collection::value_type>
+inline std::optional<R> operator>>(const Collection& s, const FirstOrNullMarker& marker)
 {
-    return !s.empty() ? std::optional<T>(s[0]) : std::nullopt;
+    return !s.empty() ? std::optional<R>(*s.begin()) : std::nullopt;
 }
 
 ///////////////////////////////////////////////////////////////////////////////
-// iterable >> map([](const auto& v) { return v+1; })
+// iterable >> mapToVector([](const auto& v) { return v+1; })
 
 template <typename Func>
 struct IterableMapToVectorMarker {
@@ -123,6 +152,31 @@ inline std::vector<V> operator>>(const Iterable& iterable, const IterableMapToVe
 }
 
 ///////////////////////////////////////////////////////////////////////////////
+// iterable >> filterToVector([](const auto& v) { return v+1; })
+
+template <typename T>
+struct IterableFilterToVectorMarker {
+    std::function<bool(const T&)> predicate;
+};
+
+template <typename T>
+inline IterableFilterToVectorMarker<T> filterToVector(const std::function<bool(const T&)>& predicate)
+{
+    return { predicate };
+}
+
+template <typename Iterable, typename V = typename Iterable::value_type>
+inline std::vector<V> operator>>(const Iterable& iterable, const IterableFilterToVectorMarker<V>& marker)
+{
+    std::vector<V> result;
+    for (const auto& v : iterable) {
+        if (marker.predicate(v))
+            result.push_back(v);
+    }
+    return result;
+}
+
+///////////////////////////////////////////////////////////////////////////////
 // iterable >> toSet()
 
 struct IterableToSetMarker { };
@@ -135,6 +189,23 @@ inline std::set<T> operator>>(const Iterable& iterable, const IterableToSetMarke
     std::set<T> result;
     for (const auto& v : iterable) {
         result.insert(v);
+    }
+    return result;
+}
+
+///////////////////////////////////////////////////////////////////////////////
+// iterable >> toVector()
+
+struct IterableToVectorMarker { };
+
+inline IterableToVectorMarker toVector() { return {}; }
+
+template <typename Iterable, typename T = typename Iterable::value_type>
+inline std::vector<T> operator>>(const Iterable& iterable, const IterableToVectorMarker& marker)
+{
+    std::vector<T> result;
+    for (const auto& v : iterable) {
+        result.push_back(v);
     }
     return result;
 }

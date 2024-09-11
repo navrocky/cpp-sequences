@@ -28,6 +28,8 @@ option(USE_OPENTELEMETRY "Compile with open telemetry" FALSE)
 option(USE_CURSES "Compile with Ncurses support" FALSE)
 option(USE_DEBUG_TOOLS "Compile with debug tools for integration testing" FALSE)
 option(USE_SQL_STORAGE "Compile with SQL storages support" FALSE)
+option(USE_REDIS_STORAGE "Compile with Redis like storages support" FALSE)
+option(ENABLE_COVERAGE "Enable coverage" FALSE)
 
 if(USE_OPENTELEMETRY)
     add_definitions(-DUSE_OPENTELEMETRY)
@@ -41,7 +43,16 @@ if(USE_SQL_STORAGE)
     add_definitions(-DUSE_SQL_STORAGE)
 endif()
 
+if(USE_REDIS_STORAGE)
+    add_definitions(-DUSE_REDIS_STORAGE)
+endif()
+
+# enable code coverage
+find_package(codecov)
+
 add_subdirectory(app)
 add_subdirectory(lib)
 add_subdirectory(test)
 add_subdirectory(integration_test)
+
+coverage_evaluate()

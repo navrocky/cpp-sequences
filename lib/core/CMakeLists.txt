@@ -39,6 +39,10 @@ set(SOURCES
     options.cpp
     http_tools.h
     http_tools.cpp
+    variant_tools.h
+    variant_tools.cpp
+    command_line_options.h
+    command_line_options.cpp
 )
 
 set(DEPS

@@ -1,8 +1,10 @@
 #!/bin/bash
 
+set -e
+
 if [ ! -z "${SIGNER_CSP_LICENSE}" ]; then
     SIGNER_NORMALIZED_LICENSE=$(echo ${SIGNER_CSP_LICENSE} | sed 's/-//g')
-    cp config -license -set "${SIGNER_NORMALIZED_LICENSE}"
+    cpconfig -license -set "${SIGNER_NORMALIZED_LICENSE}"
 
     echo "Current CryptoPro CSP license: $(cpconfig -license -view | sed '2,4!d')"
 fi

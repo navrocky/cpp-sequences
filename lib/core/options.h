@@ -1,6 +1,7 @@
 #pragma once
 
 #include "config.h"
+#include "definitions.h"
 #include "exception.h"
 
 namespace Core {
@@ -12,6 +13,7 @@ public:
     Options getGroup(const QString& path) const;
 
     void setConfig(const ConfigNode& config);
+    void setCmdLineOpts(const CommandLineOptionsPtr& v);
 
     template <typename T>
     bool get(const QString& path, T& outValue) const
@@ -57,6 +59,7 @@ private:
     QString envPrefix;
     ConfigNode config;
     QString path;
+    CommandLineOptionsPtr cmdLineOpts;
 };
 
 }

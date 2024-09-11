@@ -27,6 +27,9 @@ set(SOURCES
     tests/key_containers_test.cpp
     tests/tools_test.cpp
     tests/crypto_test.cpp
+    tests/key_container_files_repo_test.cpp
+    tests/users_info_repo_test.cpp
+    tests/key_containers_repo_test.cpp
 )
 
 set(DEPS
@@ -40,12 +43,17 @@ if(USE_SQL_STORAGE)
     set(SOURCES ${SOURCES}
         tests/db_test.cpp
         tests/sql_builder_test.cpp
-        tests/sql_users_info_repo_test.cpp
-        tests/sql_key_containers_repo_test.cpp
-        tests/sql_key_container_files_repo_test.cpp
     )
     set(DEPS ${DEPS} Qt5::Sql)
     set(QT5_COMPONENTS ${QT5_COMPONENTS} Sql)
+endif()
+
+if(USE_REDIS_STORAGE)
+    set(SOURCES ${SOURCES}
+        tests/redis_test.cpp
+
+    )
+    set(DEPS ${DEPS} signer-db-redis)
 endif()
 
 if(USE_OPENSSL)
@@ -74,6 +82,6 @@ if(USE_SQL_STORAGE)
 endif()
 
 find_package(Qt5 REQUIRED COMPONENTS ${QT5_COMPONENTS})
-add_executable(${TARGET} ${SOURCES}
-)
+add_executable(${TARGET} ${SOURCES})
 target_link_libraries(${TARGET} ${DEPS})
+add_coverage(${TARGET})

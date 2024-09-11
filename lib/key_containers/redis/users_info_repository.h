@@ -1,12 +1,15 @@
 #pragma once
 
-#include <lib/key_containers/users_info.h>
+#include "../users_info.h"
 
 namespace KeyContainers {
+namespace Redis {
 
-class SqlUsersInfoRepository : public UsersInfoRepository {
+class UsersInfoRepository : public KeyContainers::UsersInfoRepository {
 public:
+    std::optional<UserInfo> findById(const DB::ROTransactionPtr& tx, const Id& id) override;
     std::optional<UserInfo> findOne(const DB::ROTransactionPtr& tx, const UsersInfoFilter& filter) override;
     void save(const DB::RWTransactionPtr& tx, const UserInfo& info) override;
 };
+}
 }

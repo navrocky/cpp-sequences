@@ -1,8 +1,9 @@
 {
-	"name": "AstraLinux Smolensk 1.6",
-	"build": {
-		"dockerfile": "Dockerfile"
-	},
+	"name": "AstraLinux Smolensk 1.7.5",
+	"service": "dev",
+	"dockerComposeFile": "./docker-compose.yml",
+	"shutdownAction": "stopContainer",
+	"workspaceFolder": "/workspace",
 	"customizations": {
 		"vscode": {
 			"extensions": [

@@ -5,6 +5,12 @@ variables:
   BASE_BRANCH_TAG: $CI_COMMIT_REF_SLUG
   DOCKER_IMAGE: harbor.rnds.pro/dockerhub/library/docker:24.0.2-alpine3.18
   ANSIBLE_IMAGE: rnds.harbor.rnds.pro/rnds/ansible:66342e26
+  DISABLE_BUILD_CACHE:
+    description: >
+      Отключение сборочного кэша.
+      Выключение может понадобиться для пересборки со свежей демо лицензией КриптоПРО.
+      Возможные значения YES, NO
+    value: "NO"
 
 before_script:
   # Использование ssh в пайплайне. Взято из https://docs.gitlab.com/ee/ci/ssh_keys/
@@ -53,12 +59,23 @@ include:
     - export TAG=${BASE_TAG}-${BUILD_VARIANT}
     - export BRANCH_TAG=${BASE_BRANCH_TAG}-${BUILD_VARIANT}
     - export LATEST_TAG=${BUILD_VARIANT}
+    - |
+      if [ "$DISABLE_BUILD_CACHE" == "NO" ]; then
+        BUILD_ARGS=" \
+          --build-arg BUILDKIT_INLINE_CACHE=1 \
+          --cache-from ${BUILD_IMAGE}:${TAG} \
+          --cache-from ${BUILD_IMAGE}:${BRANCH_TAG} \
+          --cache-from ${BUILD_IMAGE}:${LATEST_TAG}"
+      else
+        BUILD_ARGS=
+      fi
+      docker pull ${BUILD_IMAGE}:${TAG} || \
+      docker pull ${BUILD_IMAGE}:${BRANCH_TAG} || \
+      docker pull ${BUILD_IMAGE}:${LATEST_TAG} || \
+      true
     - >
       docker build
-      --build-arg BUILDKIT_INLINE_CACHE=1
-      --cache-from ${BUILD_IMAGE}:${TAG}
-      --cache-from ${BUILD_IMAGE}:${BRANCH_TAG}
-      --cache-from ${BUILD_IMAGE}:${LATEST_TAG}
+      $BUILD_ARGS
       --tag ${BUILD_IMAGE}:${TAG}
       --tag ${BUILD_IMAGE}:${BRANCH_TAG}
       --tag ${BUILD_IMAGE}:${LATEST_TAG}
@@ -92,6 +109,7 @@ prepare:smolensk:
       -DUSE_OPENTELEMETRY=yes
       -DUSE_OPENSSL=yes
       -DUSE_SQL_STORAGE=yes
+      -DUSE_REDIS_STORAGE=yes
       ${ADDITIONAL_DEFINITIONS} ..
     - ninja signer
     - cd ..
@@ -148,21 +166,25 @@ compile:smolensk-csp-debug:
 .test-unit:
   extends: .test-base
   services:
-    - name: postgres:15-alpine
+    - name: harbor.rnds.pro/dockerhub/library/postgres:15-alpine
       alias: db
       variables:
         POSTGRES_DB: signer
         POSTGRES_USER: signer
         POSTGRES_PASSWORD: signer
+    - name: harbor.rnds.pro/dockerhub/library/redis:7-alpine
+      alias: redis
   script:
     - mkdir -p build
     - cd build
-    - cmake -G Ninja -DCMAKE_BUILD_TYPE=Release -DUSE_OPENSSL=yes -DUSE_SQL_STORAGE=yes ${ADDITIONAL_DEFINITIONS} ..
+    - cmake -G Ninja -DCMAKE_BUILD_TYPE=Release -DUSE_OPENSSL=yes -DUSE_SQL_STORAGE=yes -DUSE_REDIS_STORAGE=yes ${ADDITIONAL_DEFINITIONS} ..
     - ninja signer-test
     - cd ..
     - >
       SIGNER_DB_HOST=db
       SIGNER_DB_PORT=5432
+      SIGNER_REDIS_HOST=redis
+      SIGNER_REDIS_PORT=6379
       build/test/signer-test -r junit -o junit.xml
 
 .test-integration:
@@ -170,7 +192,7 @@ compile:smolensk-csp-debug:
   script:
     - mkdir -p build
     - cd build
-    - cmake -G Ninja -DCMAKE_BUILD_TYPE=Release -DUSE_OPENSSL=yes -DUSE_SQL_STORAGE=yes ${ADDITIONAL_DEFINITIONS} ..
+    - cmake -G Ninja -DCMAKE_BUILD_TYPE=Release -DUSE_OPENSSL=yes -DUSE_SQL_STORAGE=yes -DUSE_REDIS_STORAGE=yes ${ADDITIONAL_DEFINITIONS} ..
     - ninja signer signer-integration-test
     - cd ..
     - export SIGNER_BINARY=build/app/signer
@@ -208,13 +230,24 @@ tests:integration:smolensk-csp:
     - export TAG=${BASE_TAG}-${BUILD_VARIANT}
     - export BRANCH_TAG=${BASE_BRANCH_TAG}-${BUILD_VARIANT}
     - export LATEST_TAG=${BUILD_VARIANT}
+    - |
+      if [ "$DISABLE_BUILD_CACHE" == "NO" ]; then
+        BUILD_ARGS=" \
+          --build-arg BUILDKIT_INLINE_CACHE=1 \
+          --cache-from ${IMAGE}:${TAG} \
+          --cache-from ${IMAGE}:${BRANCH_TAG} \
+          --cache-from ${IMAGE}:${LATEST_TAG}"
+      else
+        BUILD_ARGS=
+      fi
+      docker pull ${IMAGE}:${TAG} || \
+        docker pull ${IMAGE}:${BRANCH_TAG} || \
+        docker pull ${IMAGE}:${LATEST_TAG} || \
+        true
     - >
       docker build
-      --build-arg BUILDKIT_INLINE_CACHE=1
+      $BUILD_ARGS
       --build-arg IMAGE=${BUILD_IMAGE_WITH_TAG}
-      --cache-from ${IMAGE}:${TAG}
-      --cache-from ${IMAGE}:${BRANCH_TAG}
-      --cache-from ${IMAGE}:${LATEST_TAG}
       --build-arg CRYPTOPRO_LOGIN=${CRYPTOPRO_LOGIN}
       --build-arg CRYPTOPRO_PASSWORD=${CRYPTOPRO_PASSWORD}
       --tag ${IMAGE}:${TAG}

@@ -2,6 +2,8 @@
 
 #include <QRegularExpression>
 
+#include "command_line_options.h"
+
 namespace Core {
 
 QString camelCaseToSnakeCase(const QString& prefix, QString s)
@@ -32,11 +34,21 @@ Options Options::getGroup(const QString& path) const { return Options(envPrefix,
 
 void Options::setConfig(const ConfigNode& config) { this->config = config; }
 
+void Options::setCmdLineOpts(const CommandLineOptionsPtr& v) { cmdLineOpts = v; }
+
 QString Options::getFullPath(const QString& path) const { return joinPaths(this->path, path); }
 
 bool Options::getVariant(const QString& path, QVariant& outValue) const
 {
     auto fullPath = getFullPath(path);
+
+    if (cmdLineOpts) {
+        auto v = cmdLineOpts->tryGet(fullPath);
+        if (v) {
+            outValue = *v;
+            return true;
+        }
+    }
 
     auto envName = camelCaseToSnakeCase(envPrefix, fullPath).toLocal8Bit();
     auto envVal = std::getenv(envName.data());

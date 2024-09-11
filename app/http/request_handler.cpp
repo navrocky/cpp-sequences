@@ -48,6 +48,8 @@ RequestHandler::RequestHandler(const Opts& opts)
               std::vector<double> { 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10 })))
     , heavyRequestsInFlightGauge(Metrics::Provider::instance()->createIntGauge(
           "http_server_heavy_requests_in_flight", tr("Current number of heavy requests in incoming que"), tr("Number")))
+    , tooManyRequestsCounter(Metrics::Provider::instance()->createUIntCounter("http_server_too_many_requests",
+          tr("Current number declined requests with \"TOO_MANY_REQUESTS\" error"), tr("Unit")))
     , requestsInFlight(0)
     , heavyRequestsInFlight(0)
     , currentRequestId(0)
@@ -79,10 +81,13 @@ void RequestHandler::addRoute(const QString& method, const QString& path, const 
 
             if (routeOpts.heavy) {
                 if (heavyRequestsInFlight >= opts.maxRequestsInFlight) {
-                    qCDebug(log).noquote() << "<fbe491e0> Request rejected "
-                                           << QString("%1 %2").arg(data->request->method(), data->request->uriStr())
-                                           << ". Too many requests. Current limit is" << opts.maxRequestsInFlight;
-
+                    qCWarning(log).noquote() << ctx->requestId << "<fbe491e0> Request rejected "
+                                             << QString("%1 %2").arg(data->request->method(), data->request->uriStr())
+                                             << ". Too many requests. Current limit is" << opts.maxRequestsInFlight;
+                    tooManyRequestsCounter->inc({
+                        { "method", data->request->method() },
+                        { "path", data->request->uriStr() },
+                    });
                     data->response->setStatus(HttpStatus::TooManyRequests,
                         renderErrorJson("TOO_MANY_REQUESTS",
                             QString("The limit of incoming requests has been reached. Current limit is %1")
