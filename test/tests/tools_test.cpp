@@ -7,6 +7,7 @@
 
 #include <QString>
 
+#include <lib/core/http_tools.h>
 #include <lib/core/size_limited_cache.h>
 #include <lib/core/std_tools.h>
 #include <lib/core/thread_cache.h>
@@ -110,4 +111,16 @@ TEST_CASE("Thread cache", "[tools]")
     thread2.join();
 
     REQUIRE(threadId1 != threadId2);
+}
+
+TEST_CASE("Convert route to RX", "[tools]")
+{
+    REQUIRE(
+        Core::convertRouteToRx("/keys/{id}").toStdString() == QString("^\\/keys\\/(?<id>[^/]+)\\/?$").toStdString());
+    REQUIRE(Core::convertRouteToRx("/keys/**").toStdString() == QString("^\\/keys\\/.*$").toStdString());
+    REQUIRE(Core::convertRouteToRx("/keys/{id}/values/**").toStdString()
+        == QString("^\\/keys\\/(?<id>[^/]+)\\/values\\/.*$").toStdString());
+    REQUIRE(Core::convertRouteToRx("/").toStdString() == QString("^\\/$").toStdString());
+    REQUIRE(
+        Core::convertRouteToRx("/v2/calc_digest").toStdString() == QString("^\\/v2\\/calc_digest\\/?$").toStdString());
 }

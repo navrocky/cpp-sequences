@@ -39,6 +39,8 @@ set(SOURCES
     options.cpp
     size_limited_cache.h
     thread_cache.h
+    http_tools.h
+    http_tools.cpp
     variant_tools.h
     variant_tools.cpp
     command_line_options.h

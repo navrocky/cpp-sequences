@@ -3,6 +3,7 @@
 #include <QLoggingCategory>
 #include <QtConcurrent>
 
+#include <lib/3rdparty/http-server/httpRequest.h>
 #include <lib/core/exception.h>
 
 #include "request_handler.h"
@@ -98,7 +99,7 @@ OptionalParameter Controller::optParameter(const HttpDataPtr& data, const QStrin
     return OptionalParameter(data, name);
 }
 
-void Controller::addRoute(Method method, QString pathRx, const RequestHandler::RouteOpts& routeOpts,
+void Controller::addRoute(Method method, QString path, const RequestHandler::RouteOpts& routeOpts,
     std::function<HttpPromise(HttpDataPtr)> handler)
 {
     QString m;
@@ -109,11 +110,17 @@ void Controller::addRoute(Method method, QString pathRx, const RequestHandler::R
         case Method::Post:
             m = "POST";
             break;
+        case Method::Put:
+            m = "PUT";
+            break;
+        case Method::Patch:
+            m = "PATCH";
+            break;
         case Method::Delete:
             m = "DELETE";
             break;
     }
-    requestHandler->addRoute(m, pathRx, routeOpts, handler,
+    requestHandler->addRoute(m, path, routeOpts, handler,
         std::bind(&Controller::handleError, this, std::placeholders::_1, std::placeholders::_2));
 }
 
@@ -127,9 +134,24 @@ HttpPromise Controller::handleError(HttpDataPtr data, const std::exception& e)
     if (coreException)
         code = coreException->getType();
 
-    QStringList sl;
-    sl << "<p>" << e.what() << "</p>";
-    data->response->setStatus(codeToStatus(code), renderStatusPage(tr("Error"), sl.join("")), "text/html");
+    QString acceptedEncoding;
+    data->request->header("Accept", &acceptedEncoding);
+
+    if (acceptedEncoding.split(",").contains("application/json")) {
+        QString uid;
+        QString message;
+        if (coreException) {
+            uid = coreException->getUid();
+            message = coreException->getMessage();
+        } else {
+            message = QString::fromUtf8(e.what());
+        }
+        data->response->setStatus(codeToStatus(code), RequestHandler::renderErrorJson(code, message, uid));
+    } else {
+        QStringList sl;
+        sl << "<p>" << e.what() << "</p>";
+        data->response->setStatus(codeToStatus(code), renderStatusPage(tr("Error"), sl.join("")), "text/html");
+    }
     return HttpPromise::resolve(data);
 }
 
