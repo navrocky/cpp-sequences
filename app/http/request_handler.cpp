@@ -6,6 +6,7 @@
 #include <QtConcurrent>
 
 #include <lib/core/exception.h>
+#include <lib/core/http_tools.h>
 #include <lib/telemetry/core/metrics/bucket_aggregation.h>
 #include <lib/telemetry/core/metrics/counter.h>
 #include <lib/telemetry/core/metrics/gauge.h>
@@ -64,11 +65,11 @@ RequestHandler::RequestHandler(const Opts& opts)
                            << ", maxRequestsInFlight=" << opts.maxRequestsInFlight;
 }
 
-void RequestHandler::addRoute(const QString& method, const QString& pathRx, const RouteOpts& routeOpts,
+void RequestHandler::addRoute(const QString& method, const QString& path, const RouteOpts& routeOpts,
     const std::function<HttpPromise(HttpDataPtr)>& handler,
     const std::function<HttpPromise(HttpDataPtr, const std::exception&)>& errorHandler)
 {
-    router.addRoute(method, pathRx, [handler, routeOpts, this, errorHandler](HttpDataPtr data) {
+    router.addRoute(method, Core::convertRouteToRx(path), [handler, routeOpts, this, errorHandler](HttpDataPtr data) {
         try {
             if (routeOpts.protectedMethod) {
                 data->state["protectedRoute"] = true;
@@ -128,7 +129,7 @@ void RequestHandler::addRoute(const QString& method, const QString& pathRx, cons
                 throw;
         }
     });
-    routes.push_back(Route { method, pathRx });
+    routes.push_back(Route { method, path });
 }
 
 void RequestHandler::addMiddleware(const MiddlewarePtr& middleware) { middlewares.push_back(middleware); }
@@ -244,15 +245,23 @@ HttpPromise RequestHandler::handleImpl(HttpDataPtr data)
 
 HttpPromise RequestHandler::handleNotFound(HttpDataPtr data)
 {
-    QStringList sl;
-    sl << "<p>" << tr("Specified URL not found:") << "</p>";
-    sl << "<blockquote>" << data->request->uri().toString() << "</blockquote>";
-    data->response->setStatus(
-        HttpStatus::NotFound, Controller::renderStatusPage(tr("Not found"), sl.join("")), "text/html");
+    QString acceptedEncoding;
+    data->request->header("Accept", &acceptedEncoding);
+
+    if (acceptedEncoding.split(",").contains("application/json")) {
+        data->response->setStatus(HttpStatus::NotFound,
+            RequestHandler::renderErrorJson(
+                "NOT_FOUND", QString("Specified URL not found: %1").arg(data->request->uri().toString()), "761f29e2"));
+    } else {
+        QStringList sl;
+        sl << "<p>" << tr("Specified URL not found:") << "</p>";
+        sl << "<blockquote>" << data->request->uri().toString() << "</blockquote>";
+        data->response->setStatus(
+            HttpStatus::NotFound, Controller::renderStatusPage(tr("Not found"), sl.join("")), "text/html");
+    }
+
     return HttpPromise::resolve(data);
 }
-
-Q_GLOBAL_STATIC_WITH_ARGS(QRegularExpression, clearPathRx, ("\\^?([^$]+)\\$?"))
 
 void RequestHandler::logRoutes()
 {
@@ -260,9 +269,7 @@ void RequestHandler::logRoutes()
     sl << "<28ed121b> Active HTTP routes:";
     int i = 1;
     for (const auto& r : routes) {
-        auto m = clearPathRx->match(r.pathRx);
-        auto clearedPath = m.captured(1);
-        sl << QString("  %1) %2 %3").arg(i++).arg(r.method, clearedPath);
+        sl << QString("  %1) %2 %3").arg(i++).arg(r.method, r.path);
     }
     qCDebug(log).noquote() << sl.join("\n");
 }

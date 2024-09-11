@@ -37,6 +37,8 @@ set(SOURCES
     json_tools.cpp
     options.h
     options.cpp
+    http_tools.h
+    http_tools.cpp
     variant_tools.h
     variant_tools.cpp
     command_line_options.h
