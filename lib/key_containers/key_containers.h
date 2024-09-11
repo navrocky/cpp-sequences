@@ -57,7 +57,7 @@ public:
     virtual ~KeyContainersRepository() { }
     virtual size_t count(const DB::ROTransactionPtr& tx, const KeyContainersFilter& filter) = 0;
     virtual std::vector<KeyContainer> findAll(
-        const DB::ROTransactionPtr& tx, const KeyContainersFilter& filter, const Paging& paging)
+        const DB::ROTransactionPtr& tx, const KeyContainersFilter& filter = {}, const Paging& paging = {})
         = 0;
     virtual void save(const DB::RWTransactionPtr& tx, const KeyContainer& c) = 0;
     virtual void remove(const DB::RWTransactionPtr& tx, const Id& id) = 0;
@@ -69,6 +69,7 @@ public:
     virtual void save(const DB::RWTransactionPtr& tx, const KeyContainerFile& file) = 0;
     virtual std::vector<KeyContainerFile> findByContainerId(const DB::ROTransactionPtr& tx, const Id& keyContainerId)
         = 0;
+    virtual void deleteByContainerId(const DB::RWTransactionPtr& tx, const Id& containerId) = 0;
 };
 
 struct NewKeyContainerFile {

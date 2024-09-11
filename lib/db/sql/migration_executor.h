@@ -3,25 +3,23 @@
 #include <optional>
 
 #include "migration.h"
+#include "../migration_executor.h"
 
 namespace DB {
 namespace Sql {
 
-class MigrationExecutor {
+class MigrationExecutor : public DB::MigrationExecutor<Migration> {
 public:
-    MigrationExecutor(const QSqlDatabase& db, const QString& migrationsTableName = "migrations");
-    void applyMigrations(const Migrations& migrations);
-    void clearDb();
+    MigrationExecutor(const DB::ConnectionPtr& connection, const QString& migrationsTableName = "migrations");
+    void clearDb() override;
 
 private:
-    void ensureMigrationTableExists();
-    std::optional<DataMigration::Descriptor> findMigrationByKey(const QString& key);
-    void saveMigration(const DataMigration::Descriptor& d);
-    bool hasNewerMigrations(const QString& key);
-
-    QSqlDatabase db;
-    QString migrationsTableName;
+    void ensureMigrationTableExists() override;
+    std::optional<DataMigration::Descriptor> findMigrationByKey(const ROTransactionPtr& tx,
+                                                                const QString& key) override;
+    void saveMigration(const RWTransactionPtr& tx, const DataMigration::Descriptor& d) override;
+    bool hasNewerMigrations(const ROTransactionPtr& tx, const QString& key) override;
+    void applyMigration(const RWTransactionPtr& tx, Migration* migration) override;
 };
-
 }
 }

@@ -5,9 +5,18 @@
 #include <lib/core/exception.h>
 #include <lib/core/finalize.h>
 #include <lib/core/options.h>
+
+#ifdef USE_SQL_STORAGE
 #include <lib/db/sql/connection.h>
 #include <lib/db/sql/migration_executor.h>
 #include <lib/db/sql/migrations.h>
+#endif
+
+#ifdef USE_REDIS_STORAGE
+#include <lib/db/redis/connection.h>
+#include <lib/db/redis/migration_executor.h>
+#include <lib/db/redis/migrations.h>
+#endif
 
 #define xstr(s) str(s)
 #define str(s) #s
@@ -51,11 +60,28 @@ DB::ConnectionPtr createTestSqlConnection()
         .password = dbOpts.getOrDefault<QString>("password", "signer"),
     });
 
-    DB::runWithROTransaction(connection, [](auto tx) {
-        DB::Sql::MigrationExecutor executor(DB::Sql::Connection::getSqlDatabase(tx));
-        executor.clearDb();
-        executor.applyMigrations(DB::Sql::getMigrations());
+    DB::Sql::MigrationExecutor executor(connection);
+    executor.clearDb();
+    executor.applyMigrations(DB::Sql::getMigrations());
+
+    return connection;
+}
+#endif
+
+#ifdef USE_REDIS_STORAGE
+
+DB::ConnectionPtr createTestRedisConnection()
+{
+    auto opts = Core::Options("SIGNER_");
+    auto dbOpts = opts.getGroup("redis");
+    DB::ConnectionPtr connection = std::make_shared<DB::Redis::Connection>(DB::Redis::Connection::Opts {
+        .hostName = dbOpts.getOrDefault<QString>("host", "localhost"),
+        .port = dbOpts.getOrDefault<int>("port", 26379),
     });
+
+    DB::Redis::MigrationExecutor executor(connection);
+    executor.clearDb();
+    executor.applyMigrations(DB::Redis::getMigrations());
 
     return connection;
 }

@@ -106,7 +106,7 @@ TEST_CASE("Upload key containers", "[key_containers]")
         auto id = c.keyContainersService->upload(c.ctx, kc);
 
         auto containersRepo
-            = std::dynamic_pointer_cast<KeyContainers::MemKeyContainersRepository>(c.keyContainersRepository);
+            = std::dynamic_pointer_cast<KeyContainers::Mem::KeyContainersRepository>(c.keyContainersRepository);
         REQUIRE(!containersRepo->containers.empty());
         auto container = containersRepo->containers.begin()->second;
         REQUIRE(container.id == id);
@@ -114,7 +114,7 @@ TEST_CASE("Upload key containers", "[key_containers]")
         REQUIRE(container.group == kc.group);
 
         auto containerFilesRepo
-            = std::dynamic_pointer_cast<KeyContainers::MemKeyContainerFilesRepository>(c.keyContainerFilesRepository);
+            = std::dynamic_pointer_cast<KeyContainers::Mem::KeyContainerFilesRepository>(c.keyContainerFilesRepository);
         REQUIRE(!containerFilesRepo->files.empty());
         auto file = containerFilesRepo->files.begin()->second;
         REQUIRE(file.name == "file1");

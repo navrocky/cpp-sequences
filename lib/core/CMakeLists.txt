@@ -39,6 +39,10 @@ set(SOURCES
     options.cpp
     size_limited_cache.h
     thread_cache.h
+    variant_tools.h
+    variant_tools.cpp
+    command_line_options.h
+    command_line_options.cpp
 )
 
 set(DEPS

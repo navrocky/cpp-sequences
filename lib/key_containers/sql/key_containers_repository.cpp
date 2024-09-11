@@ -1,4 +1,4 @@
-#include "sql_key_containers_repository.h"
+#include "key_containers_repository.h"
 
 #include <QJsonDocument>
 #include <QSqlQuery>
@@ -11,6 +11,7 @@
 using namespace DB::Sql;
 
 namespace KeyContainers {
+namespace Sql {
 
 namespace {
 
@@ -39,6 +40,9 @@ KeyContainer rowToKeyContainer(const QSqlQuery& q)
 ConditionPtr filterCondition(const SelectBuilderPtr& b, const KeyContainersFilter& filter)
 {
     std::vector<ConditionPtr> conds;
+    if (!filter.name.isEmpty()) {
+        conds.push_back(eq(ident("name", "kc"), value(filter.name)));
+    }
     if (!filter.alias.isEmpty()) {
         conds.push_back(eq(ident("alias", "kc"), value(filter.alias)));
     }
@@ -64,7 +68,7 @@ ConditionPtr filterCondition(const SelectBuilderPtr& b, const KeyContainersFilte
 
 }
 
-size_t SqlKeyContainersRepository::count(const DB::ROTransactionPtr& tx, const KeyContainersFilter& filter)
+size_t KeyContainersRepository::count(const DB::ROTransactionPtr& tx, const KeyContainersFilter& filter)
 {
     auto b = select()->count()->fromTable(KEY_CONTAINERS_TABLE_NAME, "kc");
     b->where(filterCondition(b, filter));
@@ -79,7 +83,7 @@ size_t SqlKeyContainersRepository::count(const DB::ROTransactionPtr& tx, const K
     return v;
 }
 
-std::vector<KeyContainer> SqlKeyContainersRepository::findAll(
+std::vector<KeyContainer> KeyContainersRepository::findAll(
     const DB::ROTransactionPtr& tx, const KeyContainersFilter& filter, const Paging& paging)
 {
     std::vector<KeyContainer> result;
@@ -96,7 +100,7 @@ std::vector<KeyContainer> SqlKeyContainersRepository::findAll(
     return result;
 }
 
-void SqlKeyContainersRepository::save(const DB::RWTransactionPtr& tx, const KeyContainer& c)
+void KeyContainersRepository::save(const DB::RWTransactionPtr& tx, const KeyContainer& c)
 {
     executeQuery(Connection::getSqlDatabase(tx),
         insertInto(KEY_CONTAINERS_TABLE_NAME)
@@ -111,9 +115,11 @@ void SqlKeyContainersRepository::save(const DB::RWTransactionPtr& tx, const KeyC
             ->onConflictUpdateAll("id"));
 }
 
-void SqlKeyContainersRepository::remove(const DB::RWTransactionPtr& tx, const Id& id)
+void KeyContainersRepository::remove(const DB::RWTransactionPtr& tx, const Id& id)
 {
     executeQuery(
         Connection::getSqlDatabase(tx), deleteFrom(KEY_CONTAINERS_TABLE_NAME)->where(eq(ident("id"), value(id))));
+}
+
 }
 }

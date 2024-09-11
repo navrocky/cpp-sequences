@@ -45,7 +45,7 @@ void runWithRWTransaction(const ConnectionPtr& db, const F& block)
     }
 }
 
-template <typename F, typename R = typename std::result_of<F(RWTransactionPtr)>::type,
+template <typename F, typename R = typename std::invoke_result<F, RWTransactionPtr>::type,
     typename std::enable_if<!std::is_void<R>::value, bool>::type = true>
 R runWithRWTransaction(const ConnectionPtr& db, const F& block)
 {

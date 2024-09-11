@@ -9,14 +9,9 @@
 #include <lib/auth/permissions_service.h>
 #include <lib/core/id_generator.h>
 #include <lib/core/std_tools.h>
-#include <lib/crypto/key_containers.h>
-#include <lib/crypto/provider_factory.h>
-#include <lib/db/sql/connection.h>
 #include <lib/key_containers/key_containers.h>
-#include <lib/key_containers/sql_key_container_files_repository.h>
-#include <lib/key_containers/sql_key_containers_repository.h>
-#include <lib/key_containers/sql_users_info_repository.h>
 #include <lib/xml/smev3_signer.h>
+#include <lib/crypto/provider_factory.h>
 #ifdef USE_OPENSSL
 #include <lib/crypto/openssl/provider.h>
 #endif
@@ -42,6 +37,8 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
 {
     opts.setConfig(config);
     loggerConfiguration.applyConfig(opts);
+
+    bool exitAfterStart = opts.getOrDefault("exitAfterStart", false);
 
     Storages storages(opts);
 
@@ -133,47 +130,50 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
 #endif
     telemetryConf->configureRequestHandler(requestHandler);
 
-    httpServer = make_shared<HTTP::Server>(opts, requestHandler);
+    if (!exitAfterStart) {
+        systemSignalHandler = make_shared<SystemSignalHandler>(SystemSignalHandler::Term | SystemSignalHandler::Int);
 
-    systemSignalHandler = make_shared<SystemSignalHandler>(SystemSignalHandler::Term | SystemSignalHandler::Int);
+        httpServer = make_shared<HTTP::Server>(opts, requestHandler);
 
-    gracefulShutdown = make_shared<GracefulShutdown>(
-        httpServer->getServer(), requestHandler, opts.getOrDefault("shutdownTimeout", 10000));
+        qCInfo(log) << "<a2518af6> Signer listening on port:" << httpServer->getPort();
 
-    QObject::connect(systemSignalHandler.get(), &SystemSignalHandler::onSignal, gracefulShutdown.get(), [&]() {
-        shutdownForReload = false;
-        gracefulShutdown->shutdown();
-    });
+        gracefulShutdown = make_shared<GracefulShutdown>(
+            httpServer->getServer(), requestHandler, opts.getOrDefault("shutdownTimeout", 10000));
 
-    QObject::connect(gracefulShutdown.get(), &GracefulShutdown::onClose, this, [this]() {
-        if (shutdownForReload) {
-            emit shutdowned();
-        } else {
-            qCDebug(log) << "<26bc7616> Close application";
-            QCoreApplication::exit();
-        }
-    });
+        QObject::connect(systemSignalHandler.get(), &SystemSignalHandler::onSignal, gracefulShutdown.get(), [&]() {
+            shutdownForReload = false;
+            gracefulShutdown->shutdown();
+        });
 
-    QObject::connect(gracefulShutdown.get(), &GracefulShutdown::onCloseByTimeout, this, [this]() {
-        if (shutdownForReload) {
-            emit shutdowned();
-        } else {
-            qCWarning(log) << "<d0f22e85> Timeout reached. Terminating";
-            _exit(1);
-        }
-    });
+        QObject::connect(gracefulShutdown.get(), &GracefulShutdown::onClose, this, [this]() {
+            if (shutdownForReload) {
+                emit shutdowned();
+            } else {
+                qCDebug(log) << "<26bc7616> Close application";
+                QCoreApplication::exit();
+            }
+        });
+
+        QObject::connect(gracefulShutdown.get(), &GracefulShutdown::onCloseByTimeout, this, [this]() {
+            if (shutdownForReload) {
+                emit shutdowned();
+            } else {
+                qCWarning(log) << "<d0f22e85> Timeout reached. Terminating";
+                _exit(1);
+            }
+        });
+    }
 
     // static controllers must be latest in initialization sequence
     swaggerController = make_shared<SwaggerController>(requestHandler);
     staticController = make_shared<StaticController>(requestHandler);
-
-    qCInfo(log) << "<a2518af6> Signer listening on port:" << httpServer->getPort();
 }
 
 void App::shutdown()
 {
     shutdownForReload = true;
-    gracefulShutdown->shutdown();
+    if (gracefulShutdown)
+        gracefulShutdown->shutdown();
 }
 
 }

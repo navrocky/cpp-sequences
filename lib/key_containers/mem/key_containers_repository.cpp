@@ -1,4 +1,4 @@
-#include "mem_key_containers_repository.h"
+#include "key_containers_repository.h"
 
 #include <lib/core/exception.h>
 #include <lib/core/std_tools.h>
@@ -6,27 +6,28 @@
 #include "test/tools.h"
 
 namespace KeyContainers {
+namespace Mem {
 
-MemKeyContainersRepository::MemKeyContainersRepository(const KeyContainers::UsersInfoRepositoryPtr& userInfoRepository)
+KeyContainersRepository::KeyContainersRepository(const KeyContainers::UsersInfoRepositoryPtr& userInfoRepository,
+    const KeyContainers::KeyContainerFilesRepositoryPtr& filesRepository)
     : userInfoRepository(userInfoRepository)
+    , filesRepository(filesRepository)
 {
 }
 
-bool MemKeyContainersRepository::doFilter(
+bool KeyContainersRepository::doFilter(
     const DB::ROTransactionPtr& tx, const KeyContainersFilter& filter, const KeyContainer& c)
 {
-    if (!filter.ids.empty()) {
-        if (!(filter.ids >> contains(c.id)))
-            return false;
-    }
-    if (!filter.alias.isEmpty())
-        throw Core::TODOException("<869229cf>");
+    if (!filter.ids.empty() && !(filter.ids >> contains(c.id)))
+        return false;
+    if (!filter.alias.isEmpty() && c.alias != filter.alias)
+        return false;
     if (!filter.idOrNameOrAlias.isEmpty()) {
         if (c.name != filter.idOrNameOrAlias && c.id != filter.idOrNameOrAlias && c.alias != filter.idOrNameOrAlias)
             return false;
     }
-    if (!filter.name.isEmpty())
-        throw Core::TODOException("<7397aa7e>");
+    if (!filter.name.isEmpty() && c.name != filter.name)
+        return false;
     if (!filter.ownerExternalId.isEmpty()) {
         auto userInfo = userInfoRepository->findOne(tx, { .ids = { c.userInfoId } });
         if (!userInfo)
@@ -41,7 +42,7 @@ bool MemKeyContainersRepository::doFilter(
     return true;
 }
 
-size_t MemKeyContainersRepository::count(const DB::ROTransactionPtr& tx, const KeyContainersFilter& filter)
+size_t KeyContainersRepository::count(const DB::ROTransactionPtr& tx, const KeyContainersFilter& filter)
 {
     size_t cnt = 0;
     for (const auto& c : containers) {
@@ -51,7 +52,7 @@ size_t MemKeyContainersRepository::count(const DB::ROTransactionPtr& tx, const K
     return cnt;
 }
 
-std::vector<KeyContainer> MemKeyContainersRepository::findAll(
+std::vector<KeyContainer> KeyContainersRepository::findAll(
     const DB::ROTransactionPtr& tx, const KeyContainers::KeyContainersFilter& filter, const Paging& paging)
 {
     std::vector<KeyContainers::KeyContainer> result;
@@ -62,16 +63,19 @@ std::vector<KeyContainer> MemKeyContainersRepository::findAll(
     return getPage(result, paging);
 }
 
-void MemKeyContainersRepository::save(const DB::RWTransactionPtr& tx, const KeyContainers::KeyContainer& c)
+void KeyContainersRepository::save(const DB::RWTransactionPtr& tx, const KeyContainers::KeyContainer& c)
 {
     containers[c.id] = c;
 }
 
-void MemKeyContainersRepository::remove(const DB::RWTransactionPtr& tx, const Id& id)
+void KeyContainersRepository::remove(const DB::RWTransactionPtr& tx, const Id& id)
 {
     auto it = containers.find(id);
     if (it == containers.end())
         throw Core::NotFoundException("<8146d199> Container not found");
     containers.erase(it);
+    filesRepository->deleteByContainerId(tx, id);
+}
+
 }
 }
