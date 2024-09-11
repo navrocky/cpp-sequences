@@ -34,6 +34,7 @@ set(SOURCES
 
 set(DEPS
     Qt5::Core
+    pthread
     signer-xml
     signer-db-mem
     signer-key-containers
