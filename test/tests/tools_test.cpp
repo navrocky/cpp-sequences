@@ -16,9 +16,9 @@ TEST_CASE("std::set tools", "[tools]")
 
 TEST_CASE("Convert route to RX", "[tools]")
 {
-    REQUIRE(Core::convertRouteToRx("/keys/{id}").toStdString() == QString("^/keys/(?id[^/]+)/?$").toStdString());
-    REQUIRE(Core::convertRouteToRx("/keys/**").toStdString() == QString("^/keys/.*$").toStdString());
-    REQUIRE(Core::convertRouteToRx("/keys/{id}/values/**").toStdString() == QString("^/keys/(?id[^/]+)/values/.*$").toStdString());
-    REQUIRE(Core::convertRouteToRx("/").toStdString() == QString("^/$").toStdString());
-    REQUIRE(Core::convertRouteToRx("/v2/calc_digest").toStdString() == QString("^/v2/calc_digest/?$").toStdString());
+    REQUIRE(Core::convertRouteToRx("/keys/{id}").toStdString() == QString("^\\/keys\\/(?<id>[^/]+)\\/?$").toStdString());
+    REQUIRE(Core::convertRouteToRx("/keys/**").toStdString() == QString("^\\/keys\\/.*$").toStdString());
+    REQUIRE(Core::convertRouteToRx("/keys/{id}/values/**").toStdString() == QString("^\\/keys\\/(?<id>[^/]+)\\/values\\/.*$").toStdString());
+    REQUIRE(Core::convertRouteToRx("/").toStdString() == QString("^\\/$").toStdString());
+    REQUIRE(Core::convertRouteToRx("/v2/calc_digest").toStdString() == QString("^\\/v2\\/calc_digest\\/?$").toStdString());
 }
