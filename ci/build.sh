@@ -62,6 +62,7 @@ case ${COMMAND} in
             -DUSE_OPENSSL=yes \
             -DUSE_CRYPTOPRO=yes \
             -DUSE_SQL_STORAGE=yes \
+            -DUSE_REDIS_STORAGE=yes \
             /sources
         ninja signer
     ;;

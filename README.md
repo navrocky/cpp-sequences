@@ -1,4 +1,4 @@
-# Signer
+#Signer
 
 [![pipeline status](https://br.rnds.pro/smev/signer-cpp/badges/master/pipeline.svg)](https://br.rnds.pro/smev/signer-cpp/-/commits/master)
 
@@ -18,6 +18,58 @@
 ./signer --config config.yml
 ```
 
+Краткая справка по параметрам командной строки `--help`:
+
+```
+Usage: /home/vlad/prog/tmp/qt-build/build-signer-Qt5_Clang_16-Debug/app/signer [options]
+Provides REST API for crypto operations (signature, hash, cert info)
+
+Options:
+  -h, --help             Displays help on commandline options.
+  --help-all             Displays help including Qt specific options.
+  -v, --version          Displays version information.
+  -c, --config <config>  Specify YAML config. Default is: ./config.yml
+  -o, --opt <value>      Specify option value. Example: -o exitAfterStart=true
+```
+
+### Конфигурирование
+
+Основным источником настроек является конфигурационный файл, который необходимо указать в параметре `--config`. 
+
+Пример конфигурационного файла находится в файле `config_example.yml`, в нем описаны все возможные параметры.
+
+Также имеется возможность переопределить параметры конфигурационного файла следующими способами:
+
+1. параметр командной строки `--opt key=value`. Например:
+```
+./signer-cpp -c ./config.yml -o exitAfterStart=true -o log.level=debug
+```
+2. переменная среды с префиксом `SIGNER_` в стиле SCREAMING_SNAKE_CASE. Например
+для параметра `log.maxSize` имя переменной среды будет `SIGNER_LOG_MAX_SIZE`:
+```
+SIGNER_LOG_MAX_SIZE=100 ./signer -c ./config.yml
+```
+
+Некоторые используемые переменные среды:
+
+|Имя| Тип| Описание|По умолчанию|
+|----|---|---|---|
+| SIGNER_PORT | int |порт на котором запускается Signer | 8505
+| SIGNER_USERNAME | string |пользователь для Basic авторизации |
+| SIGNER_PASSWORD | string |пароль пользователя для Basic авторизации |
+| SIGNER_PROVIDER | string |тип используемого криптопровайдера |
+| SIGNER_CONFIG_RELOAD_INTERVAL | int |интервал проверки изменения конфига в мсек | 5000
+| SIGNER_MAX_REQUEST_SIZE | int |максимальный размер запроса в байтах (не MultiPart) | 1048576
+| SIGNER_MAX_MULTIPART_SIZE | int |максимальный размер MultiPart запроса в байтах | 10485760
+| SIGNER_LOG_LEVEL | string |уровень логирования | debug
+| SIGNER_LOG_DIR | string |папка с логами |
+| SIGNER_LOG_MAX_SIZE | int |максимальный размер файла лога | 1048576
+| SIGNER_LOG_MAX_COUNT | int |максимальное количество файлов логов | 10
+| SIGNER_LOG_BASE_NAME | string |базовое имя файла лога | signer
+| SIGNER_LOG_COLORS | string |управление цветным выводом в консоль (on, off, auto) | auto
+| SIGNER_EXIT_AFTER_START | bool |произвести инициализацию и завершиться (необходимо для выделенного прогона миграций) | false
+| SIGNER_DB_MIGRATIONS_ENABLED | bool | включить автомиграции БД при старте приложения | true
+
 ### Запуск в docker
 
 ```sh
@@ -28,75 +80,7 @@ docker run -d --name signer \
   -c /config.yml
 ```
 
-### Переменные среды
-
-Имеется возможность переопределить значения в конфиге для всех параметров используя специальный паттерн имени
-переменной среды. Пример:
-
-Для параметра `log.maxSize` имя переменной среды будет `SIGNER_LOG_MAX_SIZE`:
-
-```
-log:
-  maxSize: 100
-```
-
-Используемые переменные среды:
-
-* **SIGNER_PORT** - порт на котором запускается Signer (8505)
-* **SIGNER_USERNAME** - пользователь для Basic авторизации
-* **SIGNER_PASSWORD** - пароль пользователя для Basic авторизации
-* **SIGNER_PROVIDER** - тип используемого криптопровайдера
-* **SIGNER_CONFIG_RELOAD_INTERVAL** - интервал проверки изменения конфига в мсек. (5000)
-* **SIGNER_MAX_REQUEST_SIZE** - максимальный размер запроса в байтах (не MultiPart)
-* **SIGNER_MAX_MULTIPART_SIZE** - максимальный размер MultiPart запроса в байтах
-* **SIGNER_LOG_LEVEL** - уровень логирования (debug)
-* **SIGNER_LOG_DIR** - папка с логами
-* **SIGNER_LOG_MAX_SIZE** - максимальный размер файла лога (1048576)
-* **SIGNER_LOG_MAX_COUNT** - максимальное количество файлов логов (10)
-* **SIGNER_LOG_BASE_NAME** - базовое имя файла лога (signer)
-* **SIGNER_LOG_COLORS** - управление цветным выводом в консоль (on, off, auto)
-
 ## КриптоПро
-
-Используемые функции:
-
-* Разное:
-  - CryptAcquireContext
-  - CryptReleaseContext
-  - CryptGetUserKey
-  - CryptDestroyKey
-  - CryptGetKeyParam
-  - CryptSetProvParam
-  - CryptImportPublicKeyInfo
-  - GetLastError
-  - FormatMessage
-  - FileTimeToSystemTime
-
-* Хеширование:
-  - CryptCreateHash
-  - CryptHashData
-  - CryptGetHashParam
-  - CryptDestroyHash
-
-* RAW подпись:
-  - CryptSignHash
-  - CryptVerifySignature
-
-* CMS подпись:
-  - CryptSignMessage
-  - CryptVerifyMessageSignature
-  - CryptVerifyDetachedMessageSignature
-
-* Работа с сертификатами
-  - CertGetNameString
-  - CertSetCertificateContextProperty
-  - CertCreateCertificateContext
-  - CertFreeCertificateContext
-  - CertFindCertificateInStore
-  - CertEnumCertificatesInStore
-  - CertSerializeCertificateStoreElement
-  - CertOpenStore
-  - CertCloseStore
 
 Перед unit-тестированием необходимо установить в систему контейнеры с ключами и сертификатами:
 ```

@@ -1,7 +1,7 @@
 FROM rnds.harbor.rnds.pro/rnds/astra_linux_se_smolensk:1.7.5-slim
 
 RUN apt-get update && apt-get install --no-install-recommends -y git clang-16 ninja-build libxml2-dev \
-    qtbase5-dev qttools5-dev libqt5sql5 libqt5sql5-psql libqt5sql5-sqlite zlib1g-dev curl \
+    qtbase5-dev qttools5-dev libqt5sql5 libqt5sql5-psql libqt5sql5-sqlite zlib1g-dev curl libhiredis-dev \
     libcurl4-openssl-dev libssl-dev libgost-astra pcscd
 
 RUN update-alternatives --install /usr/bin/cc cc /usr/bin/clang-16 100 && \

@@ -1,10 +1,11 @@
 #pragma once
 
-#include "key_containers.h"
+#include "../key_containers.h"
 
 namespace KeyContainers {
+namespace Sql {
 
-class SqlKeyContainersRepository : public KeyContainersRepository {
+class KeyContainersRepository : public KeyContainers::KeyContainersRepository {
 public:
     size_t count(const DB::ROTransactionPtr& tx, const KeyContainersFilter& filter) override;
     std::vector<KeyContainer> findAll(
@@ -12,4 +13,6 @@ public:
     void save(const DB::RWTransactionPtr& tx, const KeyContainer& c) override;
     void remove(const DB::RWTransactionPtr& tx, const Id& id) override;
 };
+
+}
 }

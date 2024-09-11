@@ -8,6 +8,7 @@ set(SOURCES
     data_migration.cpp
     connection_pool.h
     connection.h
+    migration_executor.h
 )
 
 set(DEPS
@@ -15,6 +16,10 @@ set(DEPS
 )
 
 add_subdirectory(mem)
+
+if(USE_REDIS_STORAGE)
+add_subdirectory(redis)
+endif()
 
 if(USE_SQL_STORAGE)
     add_subdirectory(sql)
@@ -25,3 +30,4 @@ endif()
 find_package(Qt5 REQUIRED COMPONENTS ${QT5_COMPONENTS})
 add_library(${TARGET} ${SOURCES})
 target_link_libraries(${TARGET} ${DEPS})
+add_coverage(${TARGET})

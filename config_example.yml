@@ -17,9 +17,15 @@ maxConnections: 200
 # Максимальный размер входящего запроса в байтах
 maxRequestSize: 1048576
 
+# Максимальный размер входящего MultiPart запроса в байтах
+maxMultipartSize: 10485760
+
 # Максимальное количество входящих запросов в очереди на обработку. При превышении этого лимита будет выдаваться ошибка
 # 429 Too Many Requests
 # maxRequestsInFlight: 100
+
+# Завершиться сразу после полной инициализации. Данный параметр необходим, например, чтобы прогнать миграции данных
+# exitAfterStart: false
 
 # Проверка зависших запросов, которая завершает приложение с ошибкой при их обнаружении
 watchDog:
@@ -54,15 +60,30 @@ roles:
       - CONTAINERS_READ:OWN_GROUP
 
 db:
-  # Возможные значения: QPSQL, QSQLITE, MEM
+  # Включить автомиграцию схемы БД и данных при старте приложения
+  # migrationsEnabled: true
+
+  # Возможные значения: QPSQL, QSQLITE, REDIS, MEM
   driver: MEM
 
-  # driver: QPSQL
   # port: 5432
   # host: localhost
+
+  # Специфичный параметр для QPSQL и QSLITE
   # database: signer
+
+  # Специфичный параметр для QPSQL и REDIS
+  # Для REDIS имя пользователя опционально, т.е. можно передать только пароль пользователя.
   # user: signer
+
+  # Специфичный параметр для QPSQL и REDIS.
   # password: signer
+
+  # Специфичный параметр для Redis
+  poolSize: 5
+
+  # Специфичный параметр для Redis
+  connectionTimeoutMs: 10000
 
   # driver: QSQLITE
   # database: /var/run/signer/db.sqlite
