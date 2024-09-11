@@ -52,6 +52,7 @@ struct Config {
     CertStorePtr certStore;
     QString keyStoreDir;
     bool disableParallelQueries = false;
+    bool useContextCache = true;
 
     const Key* findKeyByName(const QString& name) const;
 };

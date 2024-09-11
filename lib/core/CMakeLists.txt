@@ -37,6 +37,8 @@ set(SOURCES
     json_tools.cpp
     options.h
     options.cpp
+    size_limited_cache.h
+    thread_cache.h
 )
 
 set(DEPS

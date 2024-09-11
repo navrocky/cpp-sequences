@@ -186,10 +186,23 @@ Wrapper<ProviderInfo> createEmptyProvider()
 
 CryptoContextProvider::CryptoContextProvider(const Opts& opts)
     : opts(opts)
+    , providerInfoCache(100)
 {
 }
 
-Wrapper<ProviderInfo> CryptoContextProvider::createByName(const ContextPtr& ctx, const QString& certAlias)
+CryptoContextProvider::ProviderInfoWrapper CryptoContextProvider::createByName(
+    const ContextPtr& ctx, const QString& certAlias)
+{
+    auto useCache = opts.config ? opts.config->useContextCache : false;
+    if (useCache) {
+        return providerInfoCache.get(certAlias, [this, ctx](auto alias) { return createByNameImpl(ctx, alias); });
+    } else {
+        return createByNameImpl(ctx, certAlias);
+    }
+}
+
+CryptoContextProvider::ProviderInfoWrapper CryptoContextProvider::createByNameImpl(
+    const ContextPtr& ctx, const QString& certAlias)
 {
     QString pin;
     QString keyName = certAlias;
@@ -197,6 +210,8 @@ Wrapper<ProviderInfo> CryptoContextProvider::createByName(const ContextPtr& ctx,
 
     auto kc = opts.keyContainerProvider->provide(ctx, certAlias);
     if (kc.has_value()) {
+        // TODO: Сохранить с временным именем, после открытия контекста можно удалить, чтобы не замусоривалась папка с
+        //       криптоконтейнерами и не было случайных пересечений
         // получаем информацию о ключе из БД
         auto fullName = getContainerFullName(kc->group, kc->name.isEmpty() ? kc->id : kc->name);
         if (!opts.store->isContainerExists(fullName)) {
@@ -219,7 +234,7 @@ Wrapper<ProviderInfo> CryptoContextProvider::createByName(const ContextPtr& ctx,
     return createProvider(pin, keyName, keyStore);
 }
 
-Wrapper<ProviderInfo> CryptoContextProvider::createEmpty()
+CryptoContextProvider::ProviderInfoWrapper CryptoContextProvider::createEmpty()
 {
     ProviderInfo provInfo;
     provInfo.keySpec = AT_KEYEXCHANGE;

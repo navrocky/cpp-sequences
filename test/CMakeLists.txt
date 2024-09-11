@@ -74,6 +74,5 @@ if(USE_SQL_STORAGE)
 endif()
 
 find_package(Qt5 REQUIRED COMPONENTS ${QT5_COMPONENTS})
-add_executable(${TARGET} ${SOURCES}
-)
+add_executable(${TARGET} ${SOURCES})
 target_link_libraries(${TARGET} ${DEPS})
