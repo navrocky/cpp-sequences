@@ -59,10 +59,9 @@ Wrapper<PCCERT_CONTEXT> createCertContext(
     privateKeyInfo.cbSize = sizeof(privateKeyInfo);
     privateKeyInfo.hCryptProv = (*prov).hProv;
     privateKeyInfo.dwKeySpec = (*prov).keySpec;
-    if (!CertSetCertificateContextProperty(*certCtx, CERT_KEY_CONTEXT_PROP_ID, 0, &privateKeyInfo))
+    if (!CertSetCertificateContextProperty(
+            *certCtx, CERT_KEY_CONTEXT_PROP_ID, CERT_STORE_NO_CRYPT_RELEASE_FLAG, &privateKeyInfo))
         throw CPCSPException("<aaecd557>");
-
-    prov.take();
 
     return certCtx;
 }

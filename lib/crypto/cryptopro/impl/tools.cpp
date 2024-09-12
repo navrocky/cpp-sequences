@@ -134,7 +134,7 @@ Wrapper<ProviderInfo> createProvider(QString pin, QString keyName, QString keySt
     auto name = getContainerPath(keyStore, keyName).toStdU32String();
     static_assert(sizeof(name.c_str()[0]) == sizeof(wchar_t), "<0606bf17> wchar_t must be 4 byte size");
 
-    if (!CryptAcquireContextW(&provInfo.hProv, (const wchar_t*)(name.c_str()), nullptr, DefaultProvType, 0)) {
+    if (!CryptAcquireContextW(&provInfo.hProv, (const wchar_t*)(name.c_str()), nullptr, DefaultProvType, CRYPT_SILENT)) {
         QString type = Core::StdError::InternalError;
         switch (GetLastError()) {
             case 2148073494:
