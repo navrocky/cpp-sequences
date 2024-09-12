@@ -6,6 +6,8 @@
 #include <QString>
 #include <QUuid>
 
+#include <lib/core/log_init.h>
+
 #include "tools.h"
 
 namespace DB {
@@ -65,10 +67,14 @@ public:
 Connection::Connection(const Opts& opts)
     : opts(opts)
 {
-    qCDebug(log).noquote() << QString(
-        "<698c4a86> Initialized with: driver=%1, hostName=%2, port=%3, database=%4, user=%5")
-                                  .arg(opts.driver, opts.hostName, QString::number(opts.port), opts.databaseName,
-                                      opts.userName);
+    Core::logInit(log, "<698c4a86>",
+        {
+            LOG_VAR(opts.driver),
+            LOG_VAR(opts.hostName),
+            LOG_VAR(opts.port),
+            LOG_VAR(opts.databaseName),
+            LOG_VAR(opts.userName),
+        });
 }
 
 ROTransactionPtr Connection::startROTransaction() { return std::make_shared<SqlROTransaction>(getDatabase()); }

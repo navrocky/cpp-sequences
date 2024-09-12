@@ -4,6 +4,8 @@
 
 #include <QLoggingCategory>
 
+#include <lib/core/log_init.h>
+
 #include "context.h"
 #include "executor.h"
 
@@ -33,13 +35,20 @@ public:
 
 Connection::Connection(const Opts& opts)
     : opts(opts)
-    , pool(log, ConnectionPool<Impl::ContextPtr>::Opts {
-          .size = opts.poolSize,
-          .allocate = [this]() { return createRedisConnection(); },
-      })
+    , pool(log,
+          ConnectionPool<Impl::ContextPtr>::Opts {
+              .size = opts.poolSize,
+              .allocate = [this]() { return createRedisConnection(); },
+          })
 {
-    qCDebug(log).nospace() << "<61949a3d> Initialized: hostName=" << opts.hostName << ", port=" << opts.port
-                           << ", connectionTimeout=" << opts.connectionTimeoutMs << ", poolSize=" << opts.poolSize;
+    Core::logInit(log, "<61949a3d>",
+        {
+            LOG_VAR(opts.hostName),
+            LOG_VAR(opts.port),
+            LOG_VAR(opts.username),
+            LOG_VAR(opts.connectionTimeoutMs),
+            LOG_VAR(opts.poolSize),
+        });
 }
 
 ROTransactionPtr Connection::startROTransaction() { return startRWTransaction(); }

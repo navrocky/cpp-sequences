@@ -7,6 +7,7 @@
 
 #include <lib/core/exception.h>
 #include <lib/core/http_tools.h>
+#include <lib/core/log_init.h>
 #include <lib/telemetry/core/metrics/bucket_aggregation.h>
 #include <lib/telemetry/core/metrics/counter.h>
 #include <lib/telemetry/core/metrics/gauge.h>
@@ -61,8 +62,11 @@ RequestHandler::RequestHandler(const Opts& opts)
         QTimer::singleShot(0, this, &RequestHandler::logRoutes);
     }
 
-    qCDebug(log).nospace() << "<d5c7d7d1> Initialized: username=" << opts.username
-                           << ", maxRequestsInFlight=" << opts.maxRequestsInFlight;
+    Core::logInit(log, "<d5c7d7d1>",
+        {
+            LOG_VAR(opts.username),
+            LOG_VAR(opts.maxRequestsInFlight),
+        });
 }
 
 void RequestHandler::addRoute(const QString& method, const QString& path, const RouteOpts& routeOpts,
