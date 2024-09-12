@@ -134,7 +134,8 @@ Wrapper<ProviderInfo> createProvider(QString pin, QString keyName, QString keySt
     auto name = getContainerPath(keyStore, keyName).toStdU32String();
     static_assert(sizeof(name.c_str()[0]) == sizeof(wchar_t), "<0606bf17> wchar_t must be 4 byte size");
 
-    if (!CryptAcquireContextW(&provInfo.hProv, (const wchar_t*)(name.c_str()), nullptr, DefaultProvType, CRYPT_SILENT)) {
+    if (!CryptAcquireContextW(
+            &provInfo.hProv, (const wchar_t*)(name.c_str()), nullptr, DefaultProvType, CRYPT_SILENT)) {
         QString type = Core::StdError::InternalError;
         switch (GetLastError()) {
             case 2148073494:
@@ -142,6 +143,30 @@ Wrapper<ProviderInfo> createProvider(QString pin, QString keyName, QString keySt
                 break;
         }
         throw CPCSPException(type, QString("<84a00695> Cannot acquire context: keyName=%1").arg(keyName));
+    }
+
+    DWORD pinInfoSize;
+    CRYPT_PIN_INFO pinInfo;
+    if (!CryptGetProvParam(provInfo.hProv, PP_PIN_INFO, 0, &pinInfoSize, 0))
+        throw CPCSPException(Core::StdError::InternalError, QString("<aed026f0>"));
+    if (pinInfoSize != sizeof(pinInfo))
+        throw Core::InternalErrorException("<d8b2cd0c>");
+    if (!CryptGetProvParam(provInfo.hProv, PP_PIN_INFO, (BYTE*)&pinInfo, &pinInfoSize, 0))
+        throw CPCSPException(Core::StdError::InternalError, QString("<f7801367>"));
+
+    switch (pinInfo.type) {
+        case CRYPT_PIN_CLEAR:
+            break;
+        case CRYPT_PIN_PASSWD:
+            if (pin.isEmpty())
+                throw Core::IllegalArgumentException(
+                    QString("<16d3c020> Password PIN required for crypto container: %1")
+                        .arg(QString::fromStdU32String(name)));
+            break;
+        default:
+            throw Core::IllegalArgumentException(QString("<8f176386> Unsupported PIN type: %1 in crypto container: %2")
+                                                     .arg(pinInfo.type)
+                                                     .arg(QString::fromStdU32String(name)));
     }
 
     provInfo.keySpec = detectKeySpec(provInfo.hProv);

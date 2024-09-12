@@ -52,7 +52,7 @@ Wrapper<PCCERT_CONTEXT> createCertContext(
     if (!certCtxPtr)
         throw CPCSPException("<303380c9>");
 
-    auto certCtx = wrap(certCtxPtr, [](auto ctx) { CertFreeCertificateContext(ctx); });
+    auto certCtx = wrap(certCtxPtr, [prov](auto ctx) { CertFreeCertificateContext(ctx); });
 
     CERT_KEY_CONTEXT privateKeyInfo;
     memset(&privateKeyInfo, 0, sizeof(CERT_KEY_CONTEXT));
