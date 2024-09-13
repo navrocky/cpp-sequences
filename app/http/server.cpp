@@ -11,6 +11,7 @@
 
 #include <http/request_handler.h>
 #include <lib/core/exception.h>
+#include <lib/core/log_init.h>
 
 namespace {
 Q_LOGGING_CATEGORY(log, "HttpServer")
@@ -41,8 +42,16 @@ Server::Server(const Core::Options& opts, const RequestHandlerPtr& requestHandle
     serverConfig.maxMultipartSize = opts.getOrDefault("maxMultipartSize", 10 * 1024 * 1024);
     serverConfig.responseTimeout = opts.getOrDefault("responseTimeout", 5 * 60);
     serverConfig.maxConnections = opts.getOrDefault("maxConnections", 200);
-    qCDebug(log) << "<1f3b16a1> Initialized: max incoming request size:" << serverConfig.maxRequestSize
-                 << "bytes, max multipart request size:" << serverConfig.maxMultipartSize;
+
+    Core::logInit(log, "<1f3b16a1>",
+        {
+            LOG_VAR(port),
+            LOG_VAR(serverConfig.maxRequestSize),
+            LOG_VAR(serverConfig.maxMultipartSize),
+            LOG_VAR(serverConfig.responseTimeout),
+            LOG_VAR(serverConfig.maxConnections),
+            LOG_VAR(serverConfig.requestTimeout),
+        });
 
     server = std::make_shared<::HttpServer>(serverConfig, requestHandler.get());
     if (!server->listen())

@@ -52,17 +52,16 @@ Wrapper<PCCERT_CONTEXT> createCertContext(
     if (!certCtxPtr)
         throw CPCSPException("<303380c9>");
 
-    auto certCtx = wrap(certCtxPtr, [](auto ctx) { CertFreeCertificateContext(ctx); });
+    auto certCtx = wrap(certCtxPtr, [prov](auto ctx) { CertFreeCertificateContext(ctx); });
 
     CERT_KEY_CONTEXT privateKeyInfo;
     memset(&privateKeyInfo, 0, sizeof(CERT_KEY_CONTEXT));
     privateKeyInfo.cbSize = sizeof(privateKeyInfo);
     privateKeyInfo.hCryptProv = (*prov).hProv;
     privateKeyInfo.dwKeySpec = (*prov).keySpec;
-    if (!CertSetCertificateContextProperty(*certCtx, CERT_KEY_CONTEXT_PROP_ID, 0, &privateKeyInfo))
+    if (!CertSetCertificateContextProperty(
+            *certCtx, CERT_KEY_CONTEXT_PROP_ID, CERT_STORE_NO_CRYPT_RELEASE_FLAG, &privateKeyInfo))
         throw CPCSPException("<aaecd557>");
-
-    prov.take();
 
     return certCtx;
 }

@@ -1,9 +1,10 @@
 #include "requests_watch_dog.h"
 
+#include <QLoggingCategory>
 #include <QMutexLocker>
 #include <QThread>
 
-#include <QLoggingCategory>
+#include <lib/core/log_init.h>
 
 namespace {
 Q_LOGGING_CATEGORY(log, "RequestsWatchDog")
@@ -13,8 +14,12 @@ namespace HTTP {
 
 RequestsWatchDog::RequestsWatchDog(const Opts& opts)
 {
-    qCDebug(log).nospace() << "<773ea83e> Initialized: checkIntervalInMsecs=" << opts.checkIntervalInMsecs
-                           << ", timeLimitInMsecs=" << opts.timeLimitInMsecs;
+    Core::logInit(log, "<773ea83e>",
+        {
+            LOG_VAR(opts.checkIntervalInMsecs),
+            LOG_VAR(opts.timeLimitInMsecs),
+        });
+
     if (opts.checkIntervalInMsecs == 0) {
         qCDebug(log) << "<54c2f2eb> Disabled";
         return;

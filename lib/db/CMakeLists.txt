@@ -18,13 +18,12 @@ set(DEPS
 add_subdirectory(mem)
 
 if(USE_REDIS_STORAGE)
-add_subdirectory(redis)
+    add_subdirectory(redis)
 endif()
 
 if(USE_SQL_STORAGE)
     add_subdirectory(sql)
-    set(DEPS ${DEPS}
-    )
+    set(DEPS ${DEPS})
 endif()
 
 find_package(Qt5 REQUIRED COMPONENTS ${QT5_COMPONENTS})

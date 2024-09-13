@@ -19,12 +19,6 @@ public:
     {
     }
 
-    T take()
-    {
-        d->deleter = Deleter();
-        return std::move(d->value);
-    }
-
     const T& operator*() const { return d->value; }
 
     const T* operator->() const { return &d->value; }

@@ -44,6 +44,7 @@ Config::Config(const ConfigNode& config)
         keyStoreDir = QString("/var/opt/cprocsp/keys/%1").arg(name);
     }
     disableParallelQueries = config["disableParallelQueries"].optBool(false);
+    useContextCache = config["useContextCache"].optBool(false);
 }
 
 const Key* Config::findKeyByName(const QString& name) const

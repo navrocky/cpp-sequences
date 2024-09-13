@@ -109,7 +109,6 @@ prepare:smolensk:
       -DUSE_OPENTELEMETRY=yes
       -DUSE_OPENSSL=yes
       -DUSE_SQL_STORAGE=yes
-      -DUSE_REDIS_STORAGE=yes
       ${ADDITIONAL_DEFINITIONS} ..
     - ninja signer
     - cd ..
@@ -127,7 +126,7 @@ compile:smolensk:
   needs: ["prepare:smolensk"]
   variables:
     BUILD_VARIANT: smolensk
-    ADDITIONAL_DEFINITIONS: -DCMAKE_BUILD_TYPE=Release
+    ADDITIONAL_DEFINITIONS: -DCMAKE_BUILD_TYPE=Release -DUSE_REDIS_STORAGE=yes
     BUILD_IMAGE_WITH_TAG: ${BUILD_IMAGE}:${BASE_TAG}-smolensk
 
 compile:smolensk-csp:
@@ -135,7 +134,7 @@ compile:smolensk-csp:
   needs: ["prepare:smolensk"]
   variables:
     BUILD_VARIANT: smolensk-csp
-    ADDITIONAL_DEFINITIONS: -DUSE_CRYPTOPRO=yes -DCMAKE_BUILD_TYPE=Release
+    ADDITIONAL_DEFINITIONS: -DUSE_CRYPTOPRO=yes -DUSE_REDIS_STORAGE=yes -DCMAKE_BUILD_TYPE=Release
     BUILD_IMAGE_WITH_TAG: ${BUILD_IMAGE}:${BASE_TAG}-smolensk
 
 compile:smolensk-csp-debug:
@@ -143,6 +142,22 @@ compile:smolensk-csp-debug:
   needs: ["prepare:smolensk"]
   variables:
     BUILD_VARIANT: smolensk-csp-debug
+    ADDITIONAL_DEFINITIONS: -DUSE_CRYPTOPRO=yes -DUSE_REDIS_STORAGE=yes -DCMAKE_BUILD_TYPE=Debug -DUSE_DEBUG_TOOLS=yes
+    BUILD_IMAGE_WITH_TAG: ${BUILD_IMAGE}:${BASE_TAG}-smolensk
+
+compile:smolensk-csp-no-redis:
+  extends: .compile
+  needs: ["prepare:smolensk"]
+  variables:
+    BUILD_VARIANT: smolensk-csp-no-redis
+    ADDITIONAL_DEFINITIONS: -DUSE_CRYPTOPRO=yes -DCMAKE_BUILD_TYPE=Release
+    BUILD_IMAGE_WITH_TAG: ${BUILD_IMAGE}:${BASE_TAG}-smolensk
+
+compile:smolensk-csp-no-redis-debug:
+  extends: .compile
+  needs: ["prepare:smolensk"]
+  variables:
+    BUILD_VARIANT: smolensk-csp-no-redis
     ADDITIONAL_DEFINITIONS: -DUSE_CRYPTOPRO=yes -DCMAKE_BUILD_TYPE=Debug -DUSE_DEBUG_TOOLS=yes
     BUILD_IMAGE_WITH_TAG: ${BUILD_IMAGE}:${BASE_TAG}-smolensk
 

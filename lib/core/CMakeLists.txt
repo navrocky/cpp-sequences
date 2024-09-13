@@ -9,40 +9,44 @@ find_package(Qt5 REQUIRED COMPONENTS ${QT5_COMPONENTS})
 set(CMAKE_AUTOMOC ON)
 
 set(SOURCES
-    pointers.h
-    exception.h
-    exception.cpp
-    implicit_shareable.h
-    finalize.h
-    config.h
-    config.cpp
-    yaml_tools.h
-    yaml_tools.cpp
-    env_config_value_provider.h
-    env_config_value_provider.cpp
-    config_change_detector.h
-    config_change_detector.cpp
-    app_reloader.h
     app_reloader.cpp
-    id_generator.h
-    id_generator.cpp
-    context.h
-    types.h
-    std_tools.h
-    std_tools.cpp
-    required_ptr.h
-    user.h
-    definitions.h
-    json_tools.h
-    json_tools.cpp
-    options.h
-    options.cpp
-    http_tools.h
-    http_tools.cpp
-    variant_tools.h
-    variant_tools.cpp
-    command_line_options.h
+    app_reloader.h
     command_line_options.cpp
+    command_line_options.h
+    config.cpp
+    config.h
+    config_change_detector.cpp
+    config_change_detector.h
+    context.h
+    definitions.h
+    env_config_value_provider.cpp
+    env_config_value_provider.h
+    exception.cpp
+    exception.h
+    finalize.h
+    http_tools.cpp
+    http_tools.h
+    id_generator.cpp
+    id_generator.h
+    implicit_shareable.h
+    json_tools.cpp
+    json_tools.h
+    log_init.cpp
+    log_init.h
+    options.cpp
+    options.h
+    pointers.h
+    required_ptr.h
+    size_limited_cache.h
+    std_tools.cpp
+    std_tools.h
+    thread_cache.h
+    types.h
+    user.h
+    variant_tools.cpp
+    variant_tools.h
+    yaml_tools.cpp
+    yaml_tools.h
 )
 
 set(DEPS
