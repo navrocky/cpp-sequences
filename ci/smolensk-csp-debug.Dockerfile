@@ -12,7 +12,7 @@ RUN set -ex && \
     apt-get update && \
     apt-get install -y --no-install-recommends locales libxml2 libqt5core5a libqt5concurrent5 libqt5network5 \
         libqt5sql5 libqt5sql5-psql libqt5sql5-sqlite curl psmisc libgost-astra pcscd opensc libhiredis0.14 \
-        gdb && \
+        gdb valgrind && \
     sed -i 's/^# *\(ru_RU.UTF-8\)/\1/' /etc/locale.gen && locale-gen && \
     rm -rf /var/cache/apt /var/lib/apt/lists/* && \
     curl -O https://library.rnds.pro/repository/public-blob/rutoken/librtpkcs11ecp_2.14.1.0-1_amd64.deb && \
