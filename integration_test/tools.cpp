@@ -145,9 +145,9 @@ SignerRunContextPtr runSigner(QNetworkAccessManager& manager, const SignerOption
 
 void pause(int ms) { await(QtPromise::resolve(true).delay(ms)); }
 
-QPromise<QNetworkReply*> makePromise(QNetworkReply* reply)
+Promise<QNetworkReply*> makePromise(QNetworkReply* reply)
 {
-    return QPromise<QNetworkReply*>([reply](const QPromiseResolve<QNetworkReply*>& resolve) {
+    return Promise<QNetworkReply*>([reply](const QPromiseResolve<QNetworkReply*>& resolve) {
         QObject::connect(reply, &QNetworkReply::finished, [resolve, reply]() { resolve(reply); });
     });
 }

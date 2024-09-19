@@ -8,7 +8,7 @@
 #include <QString>
 #include <QVariant>
 
-#include <lib/3rdparty/qtpromise/src/qtpromise/qpromise.h>
+#include <lib/core/promise.h>
 #include <lib/core/exception.h>
 
 QString getResourceFilePath(const QString& name);
@@ -64,7 +64,7 @@ struct SignerRunContext {
 
     QString baseUrl;
     std::shared_ptr<QProcess> proc;
-    QtPromise::QPromise<ProcessResult> resultPromise;
+    Promise<ProcessResult> resultPromise;
 
     ProcessResult shutdown();
 };
@@ -91,7 +91,7 @@ void pause(int ms);
 
 using QNetworkReplyPtr = std::shared_ptr<QNetworkReply>;
 
-QtPromise::QPromise<QNetworkReply*> makePromise(QNetworkReply* reply);
+Promise<QNetworkReply*> makePromise(QNetworkReply* reply);
 
 QNetworkReply* checkForSuccess(QNetworkReply* finishedReply);
 QNetworkReply* awaitAndCheckForSuccess(QNetworkReply* reply);

@@ -43,6 +43,8 @@ set(SOURCES
     qvariant_walker.cpp
     class_logger.h
     result.h
+    async_lazy.h
+    promise.h
 )
 
 set(DEPS
@@ -50,6 +52,5 @@ set(DEPS
     yaml-cpp
 )
 
-add_library(${TARGET} ${SOURCES}
-    result.h)
+add_library(${TARGET} ${SOURCES})
 target_link_libraries(${TARGET} ${DEPS})

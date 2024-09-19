@@ -2,10 +2,10 @@
 
 #include <optional>
 
-#include <lib/3rdparty/qtpromise/src/qtpromise/qpromise.h>
+#include <lib/core/promise.h>
 
 template <typename T>
-T await(const QtPromise::QPromise<T>& promise, int timeout = 10000)
+T await(const Promise<T>& promise, int timeout = 10000)
 {
     std::optional<T> result;
     std::string errorMessage;
