@@ -39,6 +39,10 @@ set(SOURCES
     options.cpp
     http_tools.h
     http_tools.cpp
+    qvariant_walker.h
+    qvariant_walker.cpp
+    class_logger.h
+    result.h
 )
 
 set(DEPS
@@ -46,5 +50,6 @@ set(DEPS
     yaml-cpp
 )
 
-add_library(${TARGET} ${SOURCES})
+add_library(${TARGET} ${SOURCES}
+    result.h)
 target_link_libraries(${TARGET} ${DEPS})
