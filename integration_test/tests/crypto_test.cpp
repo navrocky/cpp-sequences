@@ -1,15 +1,17 @@
 // clazy:excludeall=non-pod-global-static
 
-#include <QDebug>
+#include <lib/3rdparty/catch/catch.hpp>
 
+#include <QDebug>
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 
+#include <lib/test/await.h>
+
 #include "../tools.h"
-#include <lib/3rdparty/catch/catch.hpp>
 
 TEST_CASE("Get cert info", "[crypto]")
 {

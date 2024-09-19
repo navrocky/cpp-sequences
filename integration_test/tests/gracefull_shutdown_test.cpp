@@ -9,6 +9,7 @@
 #include "../tools.h"
 #include <lib/3rdparty/catch/catch.hpp>
 #include <lib/3rdparty/qtpromise/src/qtpromise/qpromise.h>
+#include <lib/test/await.h>
 
 using namespace std;
 using namespace Catch;

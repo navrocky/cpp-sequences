@@ -8,6 +8,7 @@
 #include <QRegularExpression>
 
 #include <lib/3rdparty/catch/catch.hpp>
+#include <lib/test/await.h>
 
 using namespace std;
 using namespace QtPromise;

@@ -10,6 +10,7 @@
 
 #include "../tools.h"
 #include <lib/3rdparty/catch/catch.hpp>
+#include <lib/test/await.h>
 
 TEST_CASE("Handle exception in API controller", "[errors]")
 {
