@@ -3,6 +3,9 @@
 #include <QJsonDocument>
 
 #include <lib/core/exception.h>
+#include <lib/core/qvariant_walker.h>
+
+using namespace Core;
 
 namespace OpenId {
 
@@ -19,54 +22,66 @@ QVariantMap parseJsonObject(const QByteArray& json)
     return v.toMap();
 }
 
+QDateTime dateTimeFromTS(uint32_t ts)
+{
+    QDateTime dt;
+    dt.setTime_t(ts);
+    return dt;
 }
 
-JwtToken JwtToken::fromString(const QString& token)
+}
+
+JwtTokenPtr JwtToken::fromString(const QString& token)
 {
     auto parts = token.split(".");
     if (parts.size() != 3)
         throw Core::IllegalArgumentException("<a6c87414> Invalid JWT token format");
 
-    auto headerBase64 = parts[0];
-    auto payloadBase64 = parts[1];
-    auto signatureBase64Url = parts[2];
+    auto headerBase64 = parts[0].toUtf8();
+    auto payloadBase64 = parts[1].toUtf8();
+    auto signatureBase64 = parts[2].toUtf8();
 
-    auto header = QByteArray::fromBase64(
-        headerBase64.toUtf8(), QByteArray::AbortOnBase64DecodingErrors | QByteArray::Base64UrlEncoding);
+    auto header
+        = QByteArray::fromBase64(headerBase64, QByteArray::AbortOnBase64DecodingErrors | QByteArray::Base64UrlEncoding);
     if (header.isEmpty())
         throw Core::IllegalArgumentException("<976a0f02> Invalid header encoding");
     auto payload = QByteArray::fromBase64(
-        payloadBase64.toUtf8(), QByteArray::AbortOnBase64DecodingErrors | QByteArray::Base64UrlEncoding);
+        payloadBase64, QByteArray::AbortOnBase64DecodingErrors | QByteArray::Base64UrlEncoding);
     if (payload.isEmpty())
         throw Core::IllegalArgumentException("<79d7d8ac> Invalid payload encoding");
     auto signature = QByteArray::fromBase64(
-        signatureBase64Url.toUtf8(), QByteArray::AbortOnBase64DecodingErrors | QByteArray::Base64UrlEncoding);
+        signatureBase64, QByteArray::AbortOnBase64DecodingErrors | QByteArray::Base64UrlEncoding);
     if (signature.isEmpty())
         throw Core::IllegalArgumentException("<d892104f> Invalid signature encoding");
 
-    JwtToken result;
+    auto result = std::make_shared<JwtToken>();
 
-    result.header = parseJsonObject(header);
-    result.payload = parseJsonObject(payload);
-    result.signature = signature;
+    result->headerMap = parseJsonObject(header);
+    result->headerBase64Url = headerBase64;
+    result->payloadMap = parseJsonObject(payload);
+    result->payloadBase64Url = payloadBase64;
+    result->signature = signature;
 
     return result;
 }
 
-QString JwtToken::getSubject() const { return payload["sub"].toString(); }
-
-QDateTime JwtToken::getIssuedAt() const
+JwtTokenHeader JwtTokenHeader::fromVariant(const QVariant& v)
 {
-    QDateTime dt;
-    dt.setTime_t(payload["iat"].toInt());
-    return dt;
+    QVariantWalker w(v);
+    return JwtTokenHeader {
+        .alg = w["alg"].asString(),
+        .typ = w["typ"].asString(),
+        .kid = w["kid"].asString(),
+    };
 }
 
-QDateTime JwtToken::getExpiresAt() const
+JwtTokenPayload JwtTokenPayload::fromVariant(const QVariant& v)
 {
-    QDateTime dt;
-    dt.setTime_t(payload["exp"].toInt());
-    return dt;
+    QVariantWalker w(v);
+    return JwtTokenPayload {
+        .subject = w["sub"].asString(),
+        .expiredAt = dateTimeFromTS(w["exp"].asUInt32()),
+        .issuedAt = dateTimeFromTS(w["iat"].asUInt32()),
+    };
 }
-
 }

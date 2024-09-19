@@ -40,3 +40,6 @@ std::vector<T> getPage(const std::vector<T>& v, const Paging& paging)
 #ifdef USE_SQL_STORAGE
 DB::ConnectionPtr createTestSqlConnection();
 #endif
+
+
+

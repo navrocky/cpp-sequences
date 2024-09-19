@@ -165,7 +165,7 @@ compile:smolensk-csp-debug:
 .test-unit:
   extends: .test-base
   services:
-    - name: postgres:15-alpine
+    - name: harbor.rnds.pro/dockerhub/postgres:15-alpine
       alias: db
       variables:
         POSTGRES_DB: signer

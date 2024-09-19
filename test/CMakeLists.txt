@@ -20,6 +20,8 @@ set(SOURCES
     mocks/mocked_entities.cpp
     mocks/mocked_key_container_files_validator.h
     mocks/mocked_key_container_files_validator.cpp
+    mocks/mocked_http_server.h
+    mocks/mocked_http_server.cpp
     tests/xml_test.cpp
     tests/xml_transform_test.cpp
     tests/config_test.cpp
@@ -32,6 +34,7 @@ set(SOURCES
 
 set(DEPS
     Qt5::Core
+    http-server
     signer-xml
     signer-db-mem
     signer-key-containers
@@ -76,5 +79,7 @@ if(USE_SQL_STORAGE)
 endif()
 
 find_package(Qt5 REQUIRED COMPONENTS ${QT5_COMPONENTS})
-add_executable(${TARGET} ${SOURCES})
+add_executable(${TARGET} ${SOURCES}
+    resources/openid/access_token.jwt
+    resources/openid/id_token.jwt)
 target_link_libraries(${TARGET} ${DEPS})

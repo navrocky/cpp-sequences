@@ -18,5 +18,18 @@ services:
       POSTGRES_DB: signer
       POSTGRES_USER: signer
       POSTGRES_PASSWORD: signer
+  keycloak:
+    build:
+      context: ../ci
+      dockerfile: keycloak.Dockerfile
+    ports:
+      - '8080:8080'
+    volumes:
+      - keycloak_data:/opt/keycloak/data/
+
+    # uncomment to export realm to /tmp/realms
+    # command: "export --realm=signer --dir=/tmp/realms"
+
 volumes:
   db_data:
+  keycloak_data:
