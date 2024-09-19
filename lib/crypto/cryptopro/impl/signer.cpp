@@ -1,6 +1,5 @@
 #include "signer.h"
 
-// #include <stdexcept>
 #include <vector>
 
 #include <cpcsp/CSP_WinCrypt.h>
@@ -66,7 +65,11 @@ ALG_ID getHashAlgForSignAlg(const QString& alg)
     if (alg == szOID_CP_GOST_R3411_12_512_R3410)
         return CALG_GR3411_2012_512;
     if (alg == szOID_RSA_SHA256RSA)
-        return CALG_SHA;
+        return CALG_SHA_256;
+    if (alg == szOID_RSA_SHA384RSA)
+        return CALG_SHA_384;
+    if (alg == szOID_RSA_SHA512RSA)
+        return CALG_SHA_512;
     throw Core::Exception(
         Core::StdError::IllegalArgument, QString("<547be1c4> Unsupported signature algorithm: %1").arg(alg));
 }
