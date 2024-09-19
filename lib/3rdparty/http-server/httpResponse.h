@@ -4,6 +4,7 @@
 #include "httpCookie.h"
 #include "httpServerConfig.h"
 #include "util.h"
+#include "forward.h"
 
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -14,9 +15,6 @@
 #include <functional>
 #include <unordered_map>
 
-
-// Forward declaration
-class HttpRequest;
 
 class HTTPSERVER_EXPORT HttpResponse : public QObject
 {

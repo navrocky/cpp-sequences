@@ -2,26 +2,22 @@
 #define HTTP_SERVER_HTTP_DATA_H
 
 #include "util.h"
+#include "forward.h"
 
 #include <unordered_map>
 #include <QString>
 #include <QVariant>
 
 
-// Forward declarations
-class HttpRequest;
-class HttpResponse;
-
 struct HTTPSERVER_EXPORT HttpData
 {
     QString requestId;
-    HttpRequest *request;
-    HttpResponse *response;
+    HttpRequestPtr request;
+    HttpResponsePtr response;
     std::unordered_map<QString, QVariant> state;
     bool finished;
 
-    HttpData(HttpRequest *request, HttpResponse *response);
-    ~HttpData();
+    HttpData(HttpRequestPtr request, HttpResponsePtr response);
 
     void checkFinished();
 };

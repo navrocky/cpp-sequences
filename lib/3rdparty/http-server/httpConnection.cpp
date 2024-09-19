@@ -69,13 +69,13 @@ void HttpConnection::read()
         // Create new request if necessary
         if (!currentRequest)
         {
-            currentRequest = new HttpRequest(config);
-            currentResponse = new HttpResponse(config);
+            currentRequest = std::make_shared<HttpRequest>(config);
+            currentResponse = std::make_shared<HttpResponse>(config);
         }
 
         // If this returns false, that indicates there is no more data left to read
         // Otherwise, true means a request was parsed or the request was aborted
-        if (!currentRequest->parseRequest(socket, currentResponse))
+        if (!currentRequest->parseRequest(socket, currentResponse.get()))
         {
             // If we are reading the body, give additional time for large files
             if (currentRequest->state() == HttpRequest::State::ReadBody)
@@ -89,15 +89,19 @@ void HttpConnection::read()
 
         // Store request & response in map while it is processed asynchronously
         auto httpData = std::make_shared<HttpData>(currentRequest, currentResponse);
-        auto requestId = config->requestIdGenerator(currentRequest);
-        httpData->requestId = requestId;
+        QString requestId;
+        if (config->requestIdGenerator)
+        {
+            requestId = config->requestIdGenerator(currentRequest.get());
+            httpData->requestId = requestId;
+        }
         data.emplace(currentResponse, httpData);
         pendingResponses.push(currentResponse);
 
         // If a response exists, then just send that, doesn't matter if its an error or not
         if (currentResponse->isValid())
         {
-            currentResponse->setupFromRequest(currentRequest);
+            currentResponse->setupFromRequest(currentRequest.get());
             httpData->finished = true;
             currentResponse->prepareToSend();
             currentRequest = nullptr;
@@ -162,7 +166,7 @@ void HttpConnection::read()
                     bytesWritten(0);
             });
 
-        currentResponse->setupFromRequest(currentRequest);
+        currentResponse->setupFromRequest(currentRequest.get());
 
         // Clear pointers for next request
         currentRequest = nullptr;
@@ -180,7 +184,7 @@ void HttpConnection::bytesWritten(qint64 bytes)
         // If the response has not been prepared for sending, it means we're still waiting for a response
         // from this. Due to the setup of HTTP pipelining, we must send responses in the same order we received them,
         // so we can't send anything else)
-        HttpResponse *response = pendingResponses.front();
+        HttpResponsePtr response = pendingResponses.front();
         if (!response->isSending())
             break;
 
@@ -237,7 +241,7 @@ void HttpConnection::timeout()
 
     // Otherwise we send a request timeout response
     if (!currentResponse)
-        currentResponse = new HttpResponse(config);
+        currentResponse = std::make_shared<HttpResponse>(config);
 
     currentResponse->setError(HttpStatus::RequestTimeout, "", true);
     currentResponse->prepareToSend();
@@ -289,16 +293,4 @@ HttpConnection::~HttpConnection()
     for (auto it : data)
         it.second->finished = true;
     data.clear();
-
-    if (currentRequest)
-    {
-        delete currentRequest;
-        currentRequest = nullptr;
-    }
-
-    if (currentResponse)
-    {
-        delete currentResponse;
-        currentResponse = nullptr;
-    }
 }
