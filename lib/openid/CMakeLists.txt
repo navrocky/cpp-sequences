@@ -5,14 +5,17 @@ set(QT5_COMPONENTS Core Network)
 find_package(Qt5 REQUIRED COMPONENTS ${QT5_COMPONENTS})
 
 set(SOURCES
+    definitions.h
     jwt_token.h
     jwt_token.cpp
     client.h
     client.cpp
-    http_client.h
-    http_client.cpp
     jwt_token_validator.h
     jwt_token_validator.cpp
+    configuration_service.h
+    configuration_service.cpp
+    configuration.h
+    configuration.cpp
 )
 
 set(DEPS

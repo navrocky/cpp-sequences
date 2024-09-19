@@ -1,30 +1,57 @@
 #include "client.h"
 
+#include <QJsonDocument>
+#include <QNetworkReply>
+#include <QNetworkRequest>
+
+#include <lib/core/exception.h>
+#include <lib/core/json_tools.h>
 #include <lib/core/qvariant_walker.h>
+#include <lib/core/std_tools.h>
 
 namespace OpenId {
 
 Client::~Client() { }
 
-Configuration Configuration::fromVariant(const QVariant& v)
+HttpClient::HttpClient()
+    : httpClient(new QNetworkAccessManager(this))
 {
-    Core::QVariantWalker w(v);
-    return Configuration {
-        .issuer = w["issuer"].asString(),
-        .jwksUri = w["jwks_uri"].asString(),
-    };
 }
 
-Key Key::fromWalker(const Core::QVariantWalker& w)
+Promise<ConfigurationPtr> HttpClient::getConfiguration(const QString& url)
 {
-    return Key {
-        .kid = w["kid"].asString(),
-        .kty = w["kty"].asString(),
-        .alg = w["alg"].asString(),
-        .use = w["use"].asString(),
-        .n = w["n"].asString(),
-        .e = w["e"].asString(),
-        .x5c = w["x5c"].mapList<QString>([](const auto& w) { return w.asString(); }),
-    };
+    QNetworkRequest request(url);
+    auto reply = httpClient->get(request);
+    return QtPromise::connect(reply, &QNetworkReply::finished).then([reply, this]() {
+        reply->deleteLater();
+        return Configuration::fromVariant(getJsonFromReply(reply));
+    });
 }
+
+Promise<Keys> HttpClient::getKeys(const QString& url)
+{
+    QNetworkRequest request(url);
+    auto reply = httpClient->get(request);
+    return QtPromise::connect(reply, &QNetworkReply::finished).then([reply, this]() {
+        reply->deleteLater();
+        return Core::QVariantWalker(getJsonFromReply(reply)).walk("keys").mapList<KeyPtr>([](const auto& w) {
+            return Key::fromWalker(w);
+        });
+    });
+}
+
+QVariant HttpClient::getJsonFromReply(QNetworkReply* reply)
+{
+    if (reply->error() != QNetworkReply::NetworkError::NoError)
+        throw Core::InternalErrorException(QString("<944bca94> Network error: %1").arg(reply->errorString()));
+
+    auto contentType = reply->header(QNetworkRequest::KnownHeaders::ContentTypeHeader).toString();
+    if (!contentType.contains("application/json"))
+        throw Core::InternalErrorException(QString("<55be56d2> Invalid content type: %1").arg(contentType));
+
+    auto data = reply->readAll();
+
+    return Core::Json::parseDocument(data).toVariant();
+}
+
 }

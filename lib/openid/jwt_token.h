@@ -1,15 +1,12 @@
 #pragma once
 
-#include <memory>
-
 #include <QDateTime>
 #include <QString>
 #include <QVariantMap>
 
-namespace OpenId {
+#include "definitions.h"
 
-class JwtToken;
-using JwtTokenPtr = std::shared_ptr<JwtToken>;
+namespace OpenId {
 
 class JwtToken {
 public:

@@ -6,7 +6,8 @@
 
 #include <lib/crypto/key_containers.h>
 #include <lib/key_containers/key_containers.h>
-#include <lib/openid/http_client.h>
+#include <lib/openid/client.h>
+#include <lib/openid/configuration_service.h>
 #include <lib/openid/jwt_token.h>
 #include <lib/openid/jwt_token_validator.h>
 #include <lib/test/await.h>
@@ -22,6 +23,7 @@
 #include "../tools.h"
 
 using namespace std;
+using namespace OpenId;
 
 namespace {
 static auto ctx = std::make_shared<Context>();
@@ -71,12 +73,12 @@ TEST_CASE("Get configuration", "[openid]")
 {
     int argc = 0;
     QCoreApplication app(argc, nullptr);
-    OpenId::HttpClient client("http://localhost:8080/realms/signer/.well-known/openid-configuration");
+    OpenId::HttpClient client;
 
-    auto conf = await(client.getConfiguration());
-    REQUIRE(conf.jwksUri.toStdString() == "http://localhost:8080/realms/signer/protocol/openid-connect/certs");
+    auto conf = await(client.getConfiguration("http://localhost:8080/realms/signer/.well-known/openid-configuration"));
+    REQUIRE(conf->jwksUri.toStdString() == "http://localhost:8080/realms/signer/protocol/openid-connect/certs");
 
-    auto keys = await(client.getKeys(conf));
+    auto keys = await(client.getKeys(conf->jwksUri));
     REQUIRE(!keys.empty());
 }
 
@@ -101,8 +103,12 @@ TEST_CASE("JWT validator", "[openid]")
     });
     m.listen();
 
-    auto client = make_shared<OpenId::HttpClient>(
-        QString("http://localhost:%1/realms/signer/.well-known/openid-configuration").arg(port));
+    auto client = make_shared<OpenId::HttpClient>();
+
+    auto confService = std::make_shared<ConfigurationServiceImpl>(ConfigurationServiceImpl::Opts {
+        .configurationUrl = QString("http://localhost:%1/realms/signer/.well-known/openid-configuration").arg(port),
+        .client = client,
+    });
 
 #ifdef USE_OPENSSL
     auto provider = std::make_shared<Crypto::OpenSSL::Provider>(createProviderOpts());
@@ -110,8 +116,8 @@ TEST_CASE("JWT validator", "[openid]")
     auto provider = std::make_shared<Crypto::CryptoPro::Provider>(createProviderOpts());
 #endif
 
-    OpenId::JwtTokenValidator validator({
-        .client = client,
+    OpenId::JwtTokenValidator validator(JwtTokenValidator::Opts {
+        .configurationService = confService,
         .cryptoProvider = provider,
     });
 

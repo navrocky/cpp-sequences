@@ -1,59 +1,33 @@
 #pragma once
 
-#include <vector>
+#include <QNetworkAccessManager>
+#include <QObject>
 
-#include <QVariant>
+#include <lib/core/promise.h>
 
-#include <lib/3rdparty/qtpromise/src/qtpromise/qpromise.h>
-#include <lib/core/qvariant_walker.h>
+#include "configuration.h"
 
 namespace OpenId {
-
-struct Configuration {
-    QString issuer;
-    QString authorizationEndpoint;
-    QString tokenEndpoint;
-    QString introspectionEndpoint;
-    QString userInfoEndpoint;
-    QString jwksUri;
-
-    static Configuration fromVariant(const QVariant& v);
-};
-
-struct Key {
-    // The unique identifier for the key.
-    QString kid;
-
-    // The family of cryptographic algorithms used with the key.
-    QString kty;
-
-    // The specific cryptographic algorithm used with the key. This is an optional parameter
-    QString alg;
-
-    // How the key was meant to be used; sig represents the signature.
-    QString use;
-
-    // The modulus for the RSA public key.
-    QString n;
-
-    // The exponent for the RSA public key.
-    QString e;
-
-    // x.509 cert chain
-    std::vector<QString> x5c;
-
-    static Key fromWalker(const Core::QVariantWalker& v);
-};
-
-using Keys = std::vector<Key>;
 
 class Client {
 public:
     virtual ~Client();
-    virtual QtPromise::QPromise<Configuration> getConfiguration() = 0;
-    virtual QtPromise::QPromise<Keys> getKeys(const Configuration& conf) = 0;
+    virtual Promise<ConfigurationPtr> getConfiguration(const QString& url) = 0;
+    virtual Promise<Keys> getKeys(const QString& url) = 0;
 };
 
-using ClientPtr = std::shared_ptr<Client>;
+class HttpClient : public QObject, public Client {
+    Q_OBJECT
+public:
+    HttpClient();
+
+    Promise<ConfigurationPtr> getConfiguration(const QString& url) override;
+    Promise<Keys> getKeys(const QString& url) override;
+
+private:
+    QVariant getJsonFromReply(QNetworkReply* reply);
+
+    QNetworkAccessManager* httpClient;
+};
 
 }
