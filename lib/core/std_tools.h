@@ -12,6 +12,49 @@
 #include "exception.h"
 
 ///////////////////////////////////////////////////////////////////////////////
+// int i = 10 >> let([](auto v){return v+1;}); // i == 11
+
+// template <typename LetFunc>
+// struct LetMarker {
+//     using LetFuncType = LetFunc;
+//     LetFunc letFunc;
+// };
+
+// template <typename LetFunc>
+// inline LetMarker<LetFunc> let(LetFunc&& f)
+// {
+//     return LetMarker<LetFunc> { std::move(f) };
+// }
+
+// template <typename In, typename LetMarker,
+//     typename Out = typename std::invoke_result<typename LetMarker::LetFuncType, In>::type>
+// inline Out operator>>(const In& in, const LetMarker& m)
+// {
+//     return m.letFunc(in);
+// }
+
+///////////////////////////////////////////////////////////////////////////////
+// QUrl() >> apply([](auto& url){url.setQuery("");})
+
+// template <typename ApplyFunc>
+// struct ApplyMarker {
+//     ApplyFunc applyFunc;
+// };
+
+// template <typename ApplyFunc>
+// inline ApplyMarker<ApplyFunc> apply(ApplyFunc&& f)
+// {
+//     return ApplyMarker<ApplyFunc> { std::move(f) };
+// }
+
+// template <typename In, typename ApplyMarker>
+// inline In& operator>>(const In& in, const ApplyMarker& m)
+// {
+//     m.applyFunc(std::remove_const(in));
+//     return in;
+// }
+
+///////////////////////////////////////////////////////////////////////////////
 // Set intersection: set1 & set2, set1 &= set2
 
 template <class T>

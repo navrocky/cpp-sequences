@@ -45,6 +45,7 @@ set(SOURCES
     result.h
     async_lazy.h
     promise.h
+    not_null.h
 )
 
 set(DEPS
