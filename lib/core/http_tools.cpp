@@ -156,7 +156,7 @@ QString convertRouteToRx(const QString& route)
 
         QString pathRx = "^";
 
-        for (int i = 0; i < path.size(); i++) {
+        for (size_t i = 0; i < path.size(); i++) {
             auto p = path[i];
             bool isLast = i == path.size() - 1;
 

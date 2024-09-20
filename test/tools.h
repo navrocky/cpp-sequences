@@ -28,7 +28,7 @@ std::vector<T> getPage(const std::vector<T>& v, const Paging& paging)
     int from = paging.from;
     int limit = paging.limit != -1 ? paging.limit : v.size();
     int to = from + limit;
-    if (to > v.size())
+    if (to > static_cast<int>(v.size()))
         to = v.size();
     if (from >= to)
         return std::vector<T>();
