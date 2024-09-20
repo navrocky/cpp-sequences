@@ -68,6 +68,7 @@ TEST_CASE("Thread cache", "[tools]")
     std::condition_variable resumeThread1;
     mutex m2;
     std::condition_variable resumeThread2;
+    std::atomic_bool resumeThread2Triggered = false;
 
     thread::id threadId1;
     thread::id threadId2;
@@ -80,6 +81,7 @@ TEST_CASE("Thread cache", "[tools]")
 
         // resume thread 2
         resumeThread2.notify_one();
+        resumeThread2Triggered = true;
 
         // wait for thread2 finished
         {
@@ -94,7 +96,7 @@ TEST_CASE("Thread cache", "[tools]")
 
     thread thread2([&]() {
         // wait for signal for resuming
-        {
+        if (!resumeThread2Triggered) {
             unique_lock l(m2);
             resumeThread2.wait(l);
         }
