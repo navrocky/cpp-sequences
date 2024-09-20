@@ -10,9 +10,9 @@ namespace OpenId {
 
 class ConfigurationService {
 public:
-    ~ConfigurationService();
+    virtual ~ConfigurationService();
 
-    virtual Promise<ConfigurationPtr> getConfiguration() = 0;
+    virtual Promise<ConfigurationNNPtr> getConfiguration() = 0;
     virtual Promise<Keys> getKeys() = 0;
 };
 
@@ -20,17 +20,17 @@ class ConfigurationServiceImpl : public ConfigurationService {
 public:
     struct Opts {
         QString configurationUrl;
-        ClientPtr client;
+        ClientNNPtr client;
     };
 
     ConfigurationServiceImpl(const Opts& opts);
 
-    Promise<ConfigurationPtr> getConfiguration() override;
+    Promise<ConfigurationNNPtr> getConfiguration() override;
     Promise<Keys> getKeys() override;
 
 private:
     Opts opts;
-    AsyncLazy<ConfigurationPtr> conf;
+    AsyncLazy<ConfigurationNNPtr> conf;
     AsyncLazy<Keys> keys;
 };
 

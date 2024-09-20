@@ -1,16 +1,17 @@
 #pragma once
 
-#include <memory>
-
 #include <QByteArray>
+
+#include <lib/core/pointers.h>
 
 namespace Crypto {
 
 /// @brief Данные (массив байт)
 using Data = QByteArray;
 
-class Provider;
-using ProviderPtr = std::shared_ptr<const Provider>;
+// class Provider;
+// using ProviderPtr = std::shared_ptr<const Provider>;
+DEFINE_CLASS_POINTER(Provider)
 
 class Digest;
 using DigestPtr = std::shared_ptr<const Digest>;

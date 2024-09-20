@@ -17,7 +17,7 @@ using namespace std;
 namespace {
 
 Result<> validateImpl(
-    const ContextPtr& ctx, const Crypto::ProviderPtr& cryptoProvider, const Keys& keys, const JwtTokenPtr& token)
+    const ContextPtr& ctx, const Crypto::ProviderNNPtr& cryptoProvider, const Keys& keys, const JwtTokenNNPtr& token)
 {
     auto now = QDateTime::currentDateTimeUtc();
 
@@ -31,7 +31,7 @@ Result<> validateImpl(
     auto header = JwtTokenHeader::fromVariant(token->getHeaderMap());
     auto kid = header.kid;
 
-    auto it = std::find_if(keys.begin(), keys.end(), [&kid](const KeyPtr& k) { return k->kid == kid; });
+    auto it = std::find_if(keys.begin(), keys.end(), [&kid](const KeyNNPtr& k) { return k->kid == kid; });
     if (it == keys.end())
         return Core::InternalErrorException(QString("<b9091aca> Key not found (kid=%1)").arg(kid));
 
@@ -57,7 +57,7 @@ JwtTokenValidator::JwtTokenValidator(const Opts& opts)
 {
 }
 
-Promise<Result<>> JwtTokenValidator::validate(const ContextPtr& ctx, const JwtTokenPtr& token)
+Promise<Result<>> JwtTokenValidator::validate(const ContextPtr& ctx, const JwtTokenNNPtr& token)
 {
     auto cp = opts.cryptoProvider;
     return opts.configurationService->getKeys().then(

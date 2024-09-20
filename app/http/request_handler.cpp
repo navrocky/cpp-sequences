@@ -22,7 +22,7 @@ namespace HTTP {
 namespace {
 Q_LOGGING_CATEGORY(log, "RequestHandler");
 
-HttpPromise handleMiddlewares(size_t index, const std::vector<MiddlewarePtr>& middlewares, const HttpDataPtr& data)
+HttpPromise handleMiddlewares(size_t index, const std::vector<MiddlewareNNPtr>& middlewares, const HttpDataPtr& data)
 {
     if (index < middlewares.size()) {
         auto middleware = middlewares[index];
@@ -127,7 +127,7 @@ void RequestHandler::addRoute(const QString& method, const QString& path, const 
     routes.push_back(Route { method, path });
 }
 
-void RequestHandler::addMiddleware(const MiddlewarePtr& middleware) { middlewares.push_back(middleware); }
+void RequestHandler::addMiddleware(const MiddlewareNNPtr& middleware) { middlewares.push_back(middleware); }
 
 QJsonDocument RequestHandler::renderErrorJson(const QString& code, const QString& message, const QString& uid)
 {

@@ -154,7 +154,7 @@ Element buildXmlDSig(const ContextPtr& ctx, const Document& doc, const String& r
 
 }
 
-Smev3Signer::Smev3Signer(const Crypto::ProviderPtr& provider)
+Smev3Signer::Smev3Signer(const Crypto::ProviderNNPtr& provider)
     : provider(provider)
 {
 }
@@ -198,7 +198,7 @@ QByteArray Smev3Signer::sign(const ContextPtr& ctx,
     return doc.toByteArray();
 }
 
-void verifyDigestOfReference(const ContextPtr& ctx, const Crypto::ProviderPtr& provider, const Document& doc,
+void verifyDigestOfReference(const ContextPtr& ctx, const Crypto::ProviderNNPtr& provider, const Document& doc,
     XPath& xpath, const Element& signedInfoNode)
 {
     xpath.setContextNode(signedInfoNode);
@@ -238,7 +238,7 @@ void verifyDigestOfReference(const ContextPtr& ctx, const Crypto::ProviderPtr& p
 }
 
 void verifySignature(
-    const ContextPtr& ctx, const Crypto::ProviderPtr& provider, XPath& xpath, const Element& signatureNode)
+    const ContextPtr& ctx, const Crypto::ProviderNNPtr& provider, XPath& xpath, const Element& signatureNode)
 {
     xpath.setContextNode(signatureNode);
 

@@ -1,22 +1,14 @@
 #pragma once
 
-#include <memory>
+#include <lib/core/pointers.h>
 
 namespace OpenId {
 
-class Client;
-using ClientPtr = std::shared_ptr<Client>;
-
-struct Configuration;
-using ConfigurationPtr = std::shared_ptr<Configuration>;
-
-struct Key;
-using KeyPtr = std::shared_ptr<Key>;
-
-class ConfigurationService;
-using ConfigurationServicePtr = std::shared_ptr<ConfigurationService>;
-
-class JwtToken;
-using JwtTokenPtr = std::shared_ptr<JwtToken>;
+DEFINE_CLASS_POINTER(Client)
+DEFINE_STRUCT_POINTER(Configuration)
+DEFINE_STRUCT_POINTER(Key)
+DEFINE_CLASS_POINTER(ConfigurationService)
+DEFINE_CLASS_POINTER(JwtToken)
+DEFINE_CLASS_POINTER(JwtTokenValidator)
 
 }

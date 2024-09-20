@@ -1,14 +1,19 @@
 #include "oauth2_middleware.h"
 
 #include <lib/3rdparty/http-server/httpRequest.h>
+#include <lib/core/std_tools.h>
 #include <lib/openid/jwt_token.h>
+#include <lib/openid/jwt_token_validator.h>
 
 #include "../http/tools.h"
 
 Q_GLOBAL_STATIC_WITH_ARGS(
     QRegularExpression, BEARER_AUTH_RX, ("^Bearer (.+)$", QRegularExpression::PatternOption::CaseInsensitiveOption));
 
-OAuth2Middleware::OAuth2Middleware() { }
+OAuth2Middleware::OAuth2Middleware(Opts&& opts)
+    : opts(std::move(opts))
+{
+}
 
 HttpPromise OAuth2Middleware::process(HttpDataPtr data)
 {
@@ -22,16 +27,36 @@ HttpPromise OAuth2Middleware::process(HttpDataPtr data)
     if (bearerToken.isEmpty())
         return HttpPromise::resolve(data);
 
-    auto token = OpenId::JwtToken::fromString(bearerToken);
+    try {
+        auto token = OpenId::JwtToken::fromString(bearerToken);
+        auto clientId = opts.clientId;
 
+        return opts.jwtValidator->validate(ctx, token).then([data, ctx, token, clientId](Result<> result) {
+            if (!result.isSucceess())
+                throw Core::Exception(Core::StdError::Forbidden, "<ac43f92c> Invalid username or password");
 
-    // auto user = usersRepository->findByLogin(basicAuth->username);
-    // if (!user || Auth::calcPasswordSha256(basicAuth->password) != user->passwordSha256)
-    //     throw Core::Exception(Core::StdError::Forbidden, "<56441814> Invalid username or password");
+            auto payload = token->getPayload();
 
-    // ctx->userInfo = user;
+            auto it = payload.resourceAccess.find(clientId);
 
-    return HttpPromise::resolve(data);
+            std::set<QString> roles;
+            if (it != payload.resourceAccess.end()) {
+                roles = it->second.roles >> toSet();
+            }
+
+            ctx->userInfo = User {
+                .id = payload.subject,
+                .login = payload.preferredUsername,
+                .email = payload.email,
+                .roles = roles,
+            };
+
+            return HttpPromise::resolve(data);
+        });
+
+    } catch (const std::exception& e) {
+        throw Core::Exception(Core::StdError::Forbidden, QString("<0be0c226> Invalid JWT token: %1").arg(e.what()));
+    }
 }
 
 QString OAuth2Middleware::parseBearerAuthHeaderValue(const QString& headerValue)

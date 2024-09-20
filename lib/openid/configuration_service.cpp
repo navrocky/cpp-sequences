@@ -11,7 +11,7 @@ ConfigurationServiceImpl::ConfigurationServiceImpl(const Opts& opts)
 {
 }
 
-Promise<ConfigurationPtr> ConfigurationServiceImpl::getConfiguration()
+Promise<ConfigurationNNPtr> ConfigurationServiceImpl::getConfiguration()
 {
     auto optsCopy = opts;
     return conf.get([optsCopy]() { return optsCopy.client->getConfiguration(optsCopy.configurationUrl); });
@@ -21,7 +21,7 @@ Promise<Keys> ConfigurationServiceImpl::getKeys()
 {
     auto optsCopy = opts;
     auto keysCopy = keys;
-    return getConfiguration().then([optsCopy, keysCopy](const ConfigurationPtr& conf) {
+    return getConfiguration().then([optsCopy, keysCopy](const ConfigurationNNPtr& conf) {
         auto p = keysCopy.get([optsCopy, conf]() { return optsCopy.client->getKeys(conf->jwksUri); });
         return p;
     });

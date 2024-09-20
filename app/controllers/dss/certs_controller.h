@@ -8,14 +8,14 @@ namespace DSS {
 
 class CertsController : public HTTP::ApiController {
 public:
-    CertsController(const Crypto::ProviderPtr& provider,
+    CertsController(const Crypto::ProviderNNPtr& provider,
                     const KeyContainers::KeyContainersServicePtr& keyContainersService,
                     const HTTP::RequestHandlerPtr& requestHandler);
 
 private:
     HttpPromise getCertificates(HttpDataPtr data);
 
-    Crypto::ProviderPtr provider;
+    Crypto::ProviderNNPtr provider;
     KeyContainers::KeyContainersServicePtr keyContainersService;
 };
 

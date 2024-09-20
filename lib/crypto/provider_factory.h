@@ -12,13 +12,13 @@ public:
     void reg()
     {
         std::string name = T::name().toStdString();
-        providers[name] = [](const ProviderOpts& opts) { return std::make_shared<const T>(opts); };
+        providers[name] = [](const ProviderOpts& opts) { return makeShared<T>(opts); };
     }
 
-    ProviderPtr build(const QString& name, const ProviderOpts& opts) const;
+    ProviderNNPtr build(const QString& name, const ProviderOpts& opts) const;
 
 private:
-    std::unordered_map<std::string, std::function<ProviderPtr(const ProviderOpts&)>> providers;
+    std::unordered_map<std::string, std::function<ProviderNNPtr(const ProviderOpts&)>> providers;
 };
 
 }

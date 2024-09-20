@@ -16,8 +16,7 @@ namespace {
 Q_LOGGING_CATEGORY(log, "ApiV1Controller")
 }
 
-ApiV1Controller::ApiV1Controller(
-    const Crypto::ProviderPtr& provider, const HTTP::RequestHandlerPtr& requestHandler, const XML::SignerPtr& xmlSigner)
+ApiV1Controller::ApiV1Controller(const Crypto::ProviderNNPtr& provider, const HTTP::RequestHandlerPtr& requestHandler, const XML::SignerPtr& xmlSigner)
     : ApiController(requestHandler)
     , provider(provider)
     , xmlSigner(xmlSigner)
@@ -42,7 +41,7 @@ ApiV1Controller::ApiV1Controller(
 }
 
 template <typename T>
-HttpPromise sign(ApiV1Controller* handler, const ContextPtr& ctx, const Crypto::ProviderPtr& provider, const T& signer,
+HttpPromise sign(ApiV1Controller* handler, const ContextPtr& ctx, const Crypto::ProviderNNPtr& provider, const T& signer,
     const HttpDataPtr& data, const QString& type, Telemetry::Metrics::CounterPtr<uint64_t> counter)
 {
     return handler->handleAsync([ctx, handler, data, provider, signer, type, counter]() {

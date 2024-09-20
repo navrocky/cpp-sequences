@@ -103,17 +103,17 @@ TEST_CASE("JWT validator", "[openid]")
     });
     m.listen();
 
-    auto client = make_shared<OpenId::HttpClient>();
+    auto client = makeShared<OpenId::HttpClient>();
 
-    auto confService = std::make_shared<ConfigurationServiceImpl>(ConfigurationServiceImpl::Opts {
+    auto confService = makeShared<ConfigurationServiceImpl>(ConfigurationServiceImpl::Opts {
         .configurationUrl = QString("http://localhost:%1/realms/signer/.well-known/openid-configuration").arg(port),
         .client = client,
     });
 
 #ifdef USE_OPENSSL
-    auto provider = std::make_shared<Crypto::OpenSSL::Provider>(createProviderOpts());
+    auto provider = makeShared<Crypto::OpenSSL::Provider>(createProviderOpts());
 #else
-    auto provider = std::make_shared<Crypto::CryptoPro::Provider>(createProviderOpts());
+    auto provider = makeShared<Crypto::CryptoPro::Provider>(createProviderOpts());
 #endif
 
     OpenId::JwtTokenValidator validator(JwtTokenValidator::Opts {

@@ -9,7 +9,7 @@
 class ApiV2Controller : public HTTP::ApiController {
     Q_OBJECT
 public:
-    ApiV2Controller(const Crypto::ProviderPtr& provider, const HTTP::RequestHandlerPtr& requestHandler,
+    ApiV2Controller(const Crypto::ProviderNNPtr& provider, const HTTP::RequestHandlerPtr& requestHandler,
         const XML::SignerPtr& xmlSigner);
 
 private:
@@ -22,7 +22,7 @@ private:
     HttpPromise xmlSign(HttpDataPtr data);
     HttpPromise xmlSignVerify(HttpDataPtr data);
 
-    Crypto::ProviderPtr provider;
+    Crypto::ProviderNNPtr provider;
     XML::SignerPtr xmlSigner;
 
     Telemetry::Metrics::CounterPtr<uint64_t> calcDigestRequests;

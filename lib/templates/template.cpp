@@ -16,7 +16,7 @@ mstch::map convertVars(const QVariantMap& vars)
                 m[k] = v.toBool();
                 break;
             case QVariant::Int:
-                m[k] = v.toInt();
+                m[k] = (long long)v.toInt();
                 break;
             case QVariant::String:
                 m[k] = v.toString().toStdString();

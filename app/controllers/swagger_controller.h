@@ -1,14 +1,21 @@
 #pragma once
 
 #include <http/base_static_controller.h>
+#include <lib/openid/definitions.h>
 
 class SwaggerController : public HTTP::BaseStaticController {
 public:
-    SwaggerController(const HTTP::RequestHandlerPtr& requestHandler, bool sslEnabled);
+    struct Opts {
+        bool sslEnabled;
+        QString clientId;
+        OpenId::ConfigurationServicePtr openIdConfService;
+    };
+
+    SwaggerController(const HTTP::RequestHandlerPtr& requestHandler, const Opts& opts);
 
 private:
-    QMap<QString, QString> createVars(const QString& baseUrl);
-
     HttpPromise handleOpenApi(HttpDataPtr data);
-    bool sslEnabled;
+    HttpPromise handleInitializer(HttpDataPtr data);
+
+    Opts opts;
 };

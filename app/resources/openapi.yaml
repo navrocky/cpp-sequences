@@ -608,6 +608,7 @@ paths:
         - v3/key_containers
       security:
         - BasicAuth: []
+        {{#oAuth2.enabled}}- OAuth2: []{{/oAuth2.enabled}}
       summary: Получение списка загруженных крипто-контейнеров
       parameters:
         - in: query
@@ -645,6 +646,7 @@ paths:
         - v3/key_containers
       security:
         - BasicAuth: []
+        {{#oAuth2.enabled}}- OAuth2: []{{/oAuth2.enabled}}
       summary: Загрузка крипто-контейнера из файла
       description: |
             Для OpenSSL поддерживаются форматы сертификата и ключа `PEM` и `DER`. 
@@ -709,6 +711,7 @@ paths:
         - v3/key_containers
       security:
         - BasicAuth: []
+        {{#oAuth2.enabled}}- OAuth2: []{{/oAuth2.enabled}}
       summary: Удаление контейнера
       parameters:
         - in: path
@@ -727,6 +730,7 @@ paths:
         - dss
       security:
         - BasicAuth: []
+        {{#oAuth2.enabled}}- OAuth2: [dss]{{/oAuth2.enabled}}
       summary: Получение списка сертификатов
       responses:
         '200':
@@ -950,12 +954,13 @@ components:
     BasicAuth:
       type: http
       scheme: basic
+    {{# oAuth2.enabled}}
     OAuth2:
       type: oauth2
-      # description: This API uses OAuth 2 with the implicit grant flow.
+      description: Это API использует OAuth 2 с implicit grant flow.
       flows:
         implicit:   # <---- OAuth flow(authorizationCode, implicit, password or clientCredentials)
-          authorizationUrl: https://api.example.com/oauth2/authorize
+          authorizationUrl: "{{ oAuth2.authUrl }}"
           scopes:
-            read_pets: read your pets
-            write_pets: modify pets in your account
+            dss: Доступ к функционалу DSS сервиса
+    {{/ oAuth2.enabled}}

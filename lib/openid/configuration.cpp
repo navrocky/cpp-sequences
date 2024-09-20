@@ -1,30 +1,32 @@
 #include "configuration.h"
 
+using namespace Core;
+
 namespace OpenId {
 
-ConfigurationPtr Configuration::fromVariant(const QVariant& v)
+ConfigurationNNPtr Configuration::fromVariant(const QVariant& v)
 {
-    Core::QVariantWalker w(v);
-    auto res = std::make_shared<Configuration>();
-    res->issuer = w["issuer"].asString();
-    res->authorizationEndpoint = w["authorization_endpoint"].asString();
-    res->tokenEndpoint = w["token_endpoint"].asString();
-    res->introspectionEndpoint = w["introspection_endpoint"].asString();
-    res->userInfoEndpoint = w["userinfo_endpoint"].asString();
-    res->jwksUri = w["jwks_uri"].asString();
+    QVariantWalker w(v);
+    auto res = makeShared<Configuration>();
+    res->issuer = w["issuer"].required<QString>();
+    res->authorizationEndpoint = w["authorization_endpoint"].required<QString>();
+    res->tokenEndpoint = w["token_endpoint"].required<QString>();
+    res->introspectionEndpoint = w["introspection_endpoint"].required<QString>();
+    res->userInfoEndpoint = w["userinfo_endpoint"].required<QString>();
+    res->jwksUri = w["jwks_uri"].required<QString>();
     return res;
 }
 
-KeyPtr Key::fromWalker(const Core::QVariantWalker& w)
+KeyNNPtr Key::fromWalker(const Core::QVariantWalker& w)
 {
-    auto res = std::make_shared<Key>();
-    res->kid = w["kid"].asString();
-    res->kty = w["kty"].asString();
-    res->alg = w["alg"].asString();
-    res->use = w["use"].asString();
-    res->n = w["n"].asString();
-    res->e = w["e"].asString();
-    res->x5c = w["x5c"].mapList<QString>([](const auto& w) { return w.asString(); });
+    auto res = makeShared<Key>();
+    res->kid = w["kid"].required<QString>();
+    res->kty = w["kty"].required<QString>();
+    res->alg = w["alg"].required<QString>();
+    res->use = w["use"].required<QString>();
+    res->n = w["n"].required<QString>();
+    res->e = w["e"].required<QString>();
+    res->x5c = w["x5c"].mapList([](const QVariantWalker& w) { return w.required<QString>(); });
     return res;
 }
 

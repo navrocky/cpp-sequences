@@ -8,7 +8,7 @@
 
 namespace DSS {
 
-CertsController::CertsController(const Crypto::ProviderPtr& provider,
+CertsController::CertsController(const Crypto::ProviderNNPtr& provider,
     const KeyContainers::KeyContainersServicePtr& keyContainersService, const HTTP::RequestHandlerPtr& requestHandler)
     : ApiController(requestHandler)
     , provider(provider)

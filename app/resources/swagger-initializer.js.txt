@@ -17,5 +17,7 @@ window.onload = function() {
     layout: "StandaloneLayout"
   });
 
+  ui.initOAuth({clientId: "{{ oAuth2.clientId }}"});
+
   //</editor-fold>
 };

@@ -44,8 +44,7 @@ QString validateContentType(HttpDataPtr data, const QStringList& validContentTyp
 
 }
 
-ApiV2Controller::ApiV2Controller(
-    const Crypto::ProviderPtr& provider, const HTTP::RequestHandlerPtr& requestHandler, const XML::SignerPtr& xmlSigner)
+ApiV2Controller::ApiV2Controller(const Crypto::ProviderNNPtr& provider, const HTTP::RequestHandlerPtr& requestHandler, const XML::SignerPtr& xmlSigner)
     : ApiController(requestHandler, { .basePath = "/v2" })
     , provider(provider)
     , xmlSigner(xmlSigner)

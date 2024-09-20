@@ -6,13 +6,10 @@
 
 namespace Core {
 
-class WalkError : public IllegalArgumentException {
-public:
-    WalkError(const QString& message, const QString& path)
-        : IllegalArgumentException(QString("%1: path=%2").arg(message, path))
-    {
-    }
-};
+WalkError::WalkError(const QString& message, const QString& path)
+    : IllegalArgumentException(QString("%1: path=%2").arg(message, path))
+{
+}
 
 QVariantWalker::QVariantWalker(const QVariant& v, const QString& basePath)
     : v(v)
@@ -49,30 +46,30 @@ QVariantWalker QVariantWalker::walk(const QString& path) const
     return QVariantWalker(cur, curPath);
 }
 
-QString QVariantWalker::asString() const
-{
-    if (v.type() != QVariant::String)
-        throw WalkError("<ff7231f3> String expected", basePath);
-    return v.toString();
-}
+// QString QVariantWalker::asString() const
+// {
+//     if (v.type() != QVariant::String)
+//         throw WalkError("<ff7231f3> String expected", basePath);
+//     return v.toString();
+// }
 
-int32_t QVariantWalker::asInt32() const
-{
-    bool ok;
-    auto res = v.toInt(&ok);
-    if (!ok)
-        throw WalkError("<a7d88080> Integer expected", basePath);
-    return res;
-}
+// int32_t QVariantWalker::asInt32() const
+// {
+//     bool ok;
+//     auto res = v.toInt(&ok);
+//     if (!ok)
+//         throw WalkError("<a7d88080> Integer expected", basePath);
+//     return res;
+// }
 
-uint32_t QVariantWalker::asUInt32() const
-{
-    bool ok;
-    auto res = v.toInt(&ok);
-    if (!ok)
-        throw WalkError("<fe38d766> Unsigned integer expected", basePath);
-    return res;
-}
+// uint32_t QVariantWalker::asUInt32() const
+// {
+//     bool ok;
+//     auto res = v.toInt(&ok);
+//     if (!ok)
+//         throw WalkError("<fe38d766> Unsigned integer expected", basePath);
+//     return res;
+// }
 
 QVariantList QVariantWalker::asList() const
 {
@@ -92,5 +89,31 @@ QString QVariantWalker::joinPath(const QString& left, const QString& right) cons
 {
     return left.endsWith(".") || right.startsWith(".") || left.isEmpty() ? left + right : left + "." + right;
 }
+
+template <>
+QString qVariantAs<>(const QVariant& v)
+{
+    if (v.type() != QVariant::String)
+        throw IllegalArgumentException("<ff7231f3> String expected");
+    return v.toString();
+}
+
+template <>
+uint32_t qVariantAs<>(const QVariant& v)
+{
+    bool ok;
+    auto res = v.toUInt(&ok);
+    if (!ok)
+        throw IllegalArgumentException("<fe38d766> Unsigned integer expected");
+    return res;
+}
+
+// template <>
+// QString qVariantAs<>(const QVariant& v)
+// {
+//     if (v.type() != QVariant::String)
+//         throw IllegalArgumentException("<ff7231f3> String expected");
+//     return v.toString();
+// }
 
 }

@@ -16,6 +16,9 @@
 #include <lib/key_containers/sql_key_container_files_repository.h>
 #include <lib/key_containers/sql_key_containers_repository.h>
 #include <lib/key_containers/sql_users_info_repository.h>
+#include <lib/openid/client.h>
+#include <lib/openid/configuration_service.h>
+#include <lib/openid/jwt_token_validator.h>
 #include <lib/xml/smev3_signer.h>
 #ifdef USE_OPENSSL
 #include <lib/crypto/openssl/provider.h>
@@ -26,6 +29,7 @@
 
 #include "../auth/basic_auth_middleware.h"
 #include "../auth/check_protected_middleware.h"
+#include "../auth/oauth2_middleware.h"
 #include "../common/crypto_key_container_adapter.h"
 #include "storages.h"
 
@@ -76,7 +80,7 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
 
     auto smev3XmlSigner = make_shared<XML::Smev3Signer>(provider);
     auto watchDogConfig = config.follow("watchDog");
-    auto requestsWatchDog = std::make_shared<HTTP::RequestsWatchDog>(HTTP::RequestsWatchDog::Opts {
+    auto requestsWatchDog = makeShared<HTTP::RequestsWatchDog>(HTTP::RequestsWatchDog::Opts {
         .checkIntervalInMsecs = watchDogConfig["checkIntervalInMsecs"].optInt(1000),
         .timeLimitInMsecs = watchDogConfig["timeLimitInMsecs"].optInt(20000),
         .onHung =
@@ -96,14 +100,40 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
         .rolesRepository = rolesRepository,
     });
 
+    auto openIdConfig = config.follow("openId");
+    auto openIdEnabled = openIdConfig["enabled"].optBool(false);
+    QString openIdClientId;
+    OpenId::ConfigurationServicePtr openIdConfService;
+    OpenId::JwtTokenValidatorPtr jwtValidator;
+    if (openIdEnabled) {
+        openIdClientId = openIdConfig["clientId"].optStr();
+        auto openIdClient = makeShared<OpenId::HttpClient>();
+        auto confService = makeShared<OpenId::ConfigurationServiceImpl>(OpenId::ConfigurationServiceImpl::Opts {
+            .configurationUrl = openIdConfig["configurationUrl"].reqStr(),
+            .client = openIdClient,
+        });
+        openIdConfService = confService.as_nullable();
+        jwtValidator = makeShared<OpenId::JwtTokenValidator>(OpenId::JwtTokenValidator::Opts {
+                                                                 .configurationService = confService,
+                                                                 .cryptoProvider = provider,
+                                                             })
+                           .as_nullable();
+    }
+
     auto requestHandler = std::make_shared<HTTP::RequestHandler>(HTTP::RequestHandler::Opts {
         .username = config["username"].reqStr(),
         .password = config["password"].reqStr(),
         .maxRequestsInFlight = config["maxRequestsInFlight"].optInt(100),
         .watchDog = requestsWatchDog,
     });
-    requestHandler->addMiddleware(make_shared<BasicAuthMiddleware>(usersRepository));
-    requestHandler->addMiddleware(make_shared<CheckProtectedMiddleware>());
+    requestHandler->addMiddleware(makeShared<BasicAuthMiddleware>(usersRepository));
+    if (jwtValidator) {
+        requestHandler->addMiddleware(makeShared<OAuth2Middleware>(OAuth2Middleware::Opts {
+            .jwtValidator = cpp::check_not_null(jwtValidator),
+            .clientId = openIdClientId,
+        }));
+    }
+    requestHandler->addMiddleware(makeShared<CheckProtectedMiddleware>());
 
     auto keyContainersService
         = make_shared<KeyContainers::KeyContainersService>(KeyContainers::KeyContainersService::Opts {
@@ -116,7 +146,7 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
             .containerFilesValidator = cryptoKeyContainerAdapter,
         });
 
-    cryptoKeyContainerAdapter->cryptoProvider = provider;
+    cryptoKeyContainerAdapter->cryptoProvider = provider.as_nullable();
     cryptoKeyContainerAdapter->kcService = keyContainersService;
 
     healthCheckController = make_shared<HealthcheckController>(requestHandler);
@@ -164,7 +194,12 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
     });
 
     // static controllers must be latest in initialization sequence
-    swaggerController = make_shared<SwaggerController>(requestHandler, httpServer->isSslEnabled());
+    swaggerController = make_shared<SwaggerController>(requestHandler,
+        SwaggerController::Opts {
+            .sslEnabled = httpServer->isSslEnabled(),
+            .clientId = openIdClientId,
+            .openIdConfService = openIdConfService,
+        });
     staticController = make_shared<StaticController>(requestHandler);
 
     qCInfo(log) << "<a2518af6> Signer listening on port:" << httpServer->getPort();

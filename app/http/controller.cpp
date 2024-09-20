@@ -54,7 +54,7 @@ QString Controller::renderStatusPage(const QString& title, const QString& body)
     return sl.join("");
 }
 
-QString Controller::getRequestHost(const HttpRequest& request, bool sslEnabled)
+QString getRequestHost(const HttpRequest& request, bool sslEnabled)
 {
     QString proto;
     QString host;

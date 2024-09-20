@@ -22,7 +22,7 @@ public:
         QString username;
         QString password;
         int maxRequestsInFlight = 100;
-        RequestsWatchDogPtr watchDog;
+        RequestsWatchDogNNPtr watchDog;
     };
 
     RequestHandler(const Opts& opts);
@@ -36,7 +36,7 @@ public:
         const std::function<HttpPromise(HttpDataPtr)>& handler,
         const std::function<HttpPromise(HttpDataPtr, const std::exception&)>& errorHandler = nullptr);
 
-    void addMiddleware(const MiddlewarePtr& middleware);
+    void addMiddleware(const MiddlewareNNPtr& middleware);
 
     static QJsonDocument renderErrorJson(const QString& code, const QString& message, const QString& uid);
 
@@ -65,7 +65,7 @@ private:
 
     std::vector<Route> routes;
     std::atomic_int requestsInFlight;
-    std::vector<MiddlewarePtr> middlewares;
+    std::vector<MiddlewareNNPtr> middlewares;
     std::atomic_int heavyRequestsInFlight;
     std::atomic_int64_t currentRequestId;
 };

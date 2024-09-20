@@ -38,6 +38,15 @@ watchDog:
   # Максимально допустимое время исполнения запроса в миллисекундах
   # timeLimitInMsecs: 20000
 
+# OpenId connect авторизация
+openId:
+  # Разрешена авторизация по OpenId
+  # enabled: false
+  # Опциональное указание client id для Swagger клиента
+  # clientId:
+  # Конфигурационный URL
+  # configurationUrl: http://localhost:8080/realms/signer/.well-known/openid-configuration
+
 # Список пользователей для Basic авторизации
 users:
   - login: org1_admin

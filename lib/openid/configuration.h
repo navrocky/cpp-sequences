@@ -17,7 +17,7 @@ struct Configuration {
     QString userInfoEndpoint;
     QString jwksUri;
 
-    static ConfigurationPtr fromVariant(const QVariant& v);
+    static ConfigurationNNPtr fromVariant(const QVariant& v);
 };
 
 struct Key {
@@ -42,9 +42,9 @@ struct Key {
     // x.509 cert chain
     std::vector<QString> x5c;
 
-    static KeyPtr fromWalker(const Core::QVariantWalker& v);
+    static KeyNNPtr fromWalker(const Core::QVariantWalker& v);
 };
 
-using Keys = std::vector<KeyPtr>;
+using Keys = std::vector<KeyNNPtr>;
 
 }

@@ -18,13 +18,13 @@ namespace OpenId {
 class JwtTokenValidator {
 public:
     struct Opts {
-        ConfigurationServicePtr configurationService;
-        Crypto::ProviderPtr cryptoProvider;
+        ConfigurationServiceNNPtr configurationService;
+        Crypto::ProviderNNPtr cryptoProvider;
     };
 
     JwtTokenValidator(const Opts& opts);
 
-    Promise<Result<>> validate(const ContextPtr& ctx, const JwtTokenPtr& token);
+    Promise<Result<>> validate(const ContextPtr& ctx, const JwtTokenNNPtr& token);
 
 private:
     Opts opts;

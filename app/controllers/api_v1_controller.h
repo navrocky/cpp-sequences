@@ -9,7 +9,7 @@
 class ApiV1Controller : public HTTP::ApiController {
     Q_OBJECT
 public:
-    ApiV1Controller(const Crypto::ProviderPtr& provider, const HTTP::RequestHandlerPtr& requestHandler,
+    ApiV1Controller(const Crypto::ProviderNNPtr& provider, const HTTP::RequestHandlerPtr& requestHandler,
         const XML::SignerPtr& xmlSigner);
 
 private:
@@ -19,7 +19,7 @@ private:
     HttpPromise calcCertDigest(HttpDataPtr data);
     HttpPromise xmlDSig(HttpDataPtr data);
 
-    Crypto::ProviderPtr provider;
+    Crypto::ProviderNNPtr provider;
     XML::SignerPtr xmlSigner;
 
     Telemetry::Metrics::CounterPtr<uint64_t> rawSignRequests;

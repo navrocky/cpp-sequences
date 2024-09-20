@@ -31,7 +31,7 @@ QDateTime dateTimeFromTS(uint32_t ts)
 
 }
 
-JwtTokenPtr JwtToken::fromString(const QString& token)
+JwtTokenNNPtr JwtToken::fromString(const QString& token)
 {
     auto parts = token.split(".");
     if (parts.size() != 3)
@@ -54,7 +54,7 @@ JwtTokenPtr JwtToken::fromString(const QString& token)
     if (signature.isEmpty())
         throw Core::IllegalArgumentException("<d892104f> Invalid signature encoding");
 
-    auto result = std::make_shared<JwtToken>();
+    auto result = makeShared<JwtToken>();
 
     result->headerMap = parseJsonObject(header);
     result->headerBase64Url = headerBase64;
@@ -65,13 +65,15 @@ JwtTokenPtr JwtToken::fromString(const QString& token)
     return result;
 }
 
+JwtTokenPayload JwtToken::getPayload() const { return JwtTokenPayload::fromVariant(payloadMap); }
+
 JwtTokenHeader JwtTokenHeader::fromVariant(const QVariant& v)
 {
     QVariantWalker w(v);
     return JwtTokenHeader {
-        .alg = w["alg"].asString(),
-        .typ = w["typ"].asString(),
-        .kid = w["kid"].asString(),
+        .alg = w["alg"].required<QString>(),
+        .typ = w["typ"].required<QString>(),
+        .kid = w["kid"].required<QString>(),
     };
 }
 
@@ -79,9 +81,30 @@ JwtTokenPayload JwtTokenPayload::fromVariant(const QVariant& v)
 {
     QVariantWalker w(v);
     return JwtTokenPayload {
-        .subject = w["sub"].asString(),
-        .expiredAt = dateTimeFromTS(w["exp"].asUInt32()),
-        .issuedAt = dateTimeFromTS(w["iat"].asUInt32()),
+        .subject = w["sub"].required<QString>(),
+        .email = w["email"].optional<QString>(),
+        .name = w["name"].optional<QString>(),
+        .givenName = w["given_name"].optional<QString>(),
+        .familyName = w["family_name"].optional<QString>(),
+        .preferredUsername = w["preferred_username"].optional<QString>(),
+        .expiredAt = dateTimeFromTS(w["exp"].required<uint32_t>()),
+        .issuedAt = dateTimeFromTS(w["iat"].required<uint32_t>()),
+        .resourceAccess = w["resource_access"].mapObj([](const QVariantWalker& w) {
+            auto m = w.asMap();
+            std::map<ClientId, ResourceAccess> res;
+            for (auto it = m.begin(); it != m.end(); ++it) {
+                res[it.key()] = ResourceAccess::fromVariant(it.value());
+            }
+            return res;
+        }),
+    };
+}
+
+JwtTokenPayload::ResourceAccess JwtTokenPayload::ResourceAccess::fromVariant(const QVariant& v)
+{
+    QVariantWalker w(v);
+    return ResourceAccess {
+        .roles = w["roles"].mapList([](const QVariantWalker& w) { return w.required<QString>(); }),
     };
 }
 }
