@@ -7,8 +7,8 @@
   "refreshTokenMaxReuse" : 0,
   "accessTokenLifespan" : 300,
   "accessTokenLifespanForImplicitFlow" : 900,
-  "ssoSessionIdleTimeout" : 1800,
-  "ssoSessionMaxLifespan" : 36000,
+  "ssoSessionIdleTimeout" : 630720000,
+  "ssoSessionMaxLifespan" : 630720000,
   "ssoSessionIdleTimeoutRememberMe" : 0,
   "ssoSessionMaxLifespanRememberMe" : 0,
   "offlineSessionIdleTimeout" : 2592000,
@@ -29,11 +29,11 @@
   "sslRequired" : "external",
   "registrationAllowed" : false,
   "registrationEmailAsUsername" : false,
-  "rememberMe" : false,
+  "rememberMe" : true,
   "verifyEmail" : false,
   "loginWithEmailAllowed" : true,
   "duplicateEmailsAllowed" : false,
-  "resetPasswordAllowed" : false,
+  "resetPasswordAllowed" : true,
   "editUsernameAllowed" : false,
   "bruteForceProtected" : false,
   "permanentLockout" : false,
@@ -248,7 +248,23 @@
       "security-admin-console" : [ ],
       "admin-cli" : [ ],
       "account-console" : [ ],
-      "cryptopro.cloud.csp" : [ ],
+      "cryptopro.cloud.csp" : [ {
+        "id" : "c1830a97-18c4-41a3-b010-b041d950accf",
+        "name" : "signers",
+        "description" : "Пользователи обладающие возможностью подписывать документы",
+        "composite" : false,
+        "clientRole" : true,
+        "containerId" : "79a3d158-2c8a-4346-9936-7b10dd4e0c4e",
+        "attributes" : { }
+      }, {
+        "id" : "a7888118-e2ab-49a0-9b89-8e5c75d39f51",
+        "name" : "group_admins",
+        "description" : "Админы групп",
+        "composite" : false,
+        "clientRole" : true,
+        "containerId" : "79a3d158-2c8a-4346-9936-7b10dd4e0c4e",
+        "attributes" : { }
+      } ],
       "broker" : [ {
         "id" : "abea4e03-2824-41a8-aaec-cc3c693e016a",
         "name" : "read-token",
@@ -335,7 +351,23 @@
       } ]
     }
   },
-  "groups" : [ ],
+  "groups" : [ {
+    "id" : "fadd44c3-56f0-4c0d-90b8-cc856bf5e017",
+    "name" : "rnds",
+    "path" : "/rnds",
+    "subGroups" : [ ],
+    "attributes" : { },
+    "realmRoles" : [ ],
+    "clientRoles" : { }
+  }, {
+    "id" : "8d393b83-05c8-4c76-a93a-de6edc951d95",
+    "name" : "winvestor",
+    "path" : "/winvestor",
+    "subGroups" : [ ],
+    "attributes" : { },
+    "realmRoles" : [ ],
+    "clientRoles" : { }
+  } ],
   "defaultRole" : {
     "id" : "f317bcb3-df7b-491b-b242-77b386c0acd8",
     "name" : "default-roles-signer",
@@ -559,8 +591,24 @@
     "authenticationFlowBindingOverrides" : { },
     "fullScopeAllowed" : true,
     "nodeReRegistrationTimeout" : -1,
-    "defaultClientScopes" : [ "web-origins", "acr", "profile", "roles", "basic", "email" ],
-    "optionalClientScopes" : [ "address", "phone", "offline_access", "microprofile-jwt" ]
+    "protocolMappers" : [ {
+      "id" : "a09f9766-29c1-4024-827c-55fc5fe39318",
+      "name" : "Group membership",
+      "protocol" : "openid-connect",
+      "protocolMapper" : "oidc-group-membership-mapper",
+      "consentRequired" : false,
+      "config" : {
+        "full.path" : "true",
+        "introspection.token.claim" : "true",
+        "userinfo.token.claim" : "true",
+        "id.token.claim" : "true",
+        "lightweight.claim" : "false",
+        "access.token.claim" : "true",
+        "claim.name" : "groups_member"
+      }
+    } ],
+    "defaultClientScopes" : [ "web-origins", "acr", "address", "phone", "profile", "roles", "microprofile-jwt", "basic", "email" ],
+    "optionalClientScopes" : [ "dss", "offline_access" ]
   }, {
     "id" : "611b33b2-2bd4-4f7d-a70b-262ce6f790fe",
     "clientId" : "realm-management",
@@ -1123,6 +1171,17 @@
         "userinfo.token.claim" : "true"
       }
     } ]
+  }, {
+    "id" : "e742cf4c-3a97-416f-8bf9-fd60782a7e72",
+    "name" : "dss",
+    "description" : "Доступ к функционалу DSS сервиса",
+    "protocol" : "openid-connect",
+    "attributes" : {
+      "include.in.token.scope" : "true",
+      "display.on.consent.screen" : "true",
+      "gui.order" : "",
+      "consent.screen.text" : ""
+    }
   }, {
     "id" : "ca9fba70-5475-4d36-84f2-13e6f33c940a",
     "name" : "email",

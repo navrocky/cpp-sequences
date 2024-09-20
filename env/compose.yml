@@ -26,9 +26,7 @@ services:
       - '8080:8080'
     volumes:
       - keycloak_data:/opt/keycloak/data/
-
-    # uncomment to export realm to /tmp/realms
-    # command: "export --realm=signer --dir=/tmp/realms"
+    command: "${KEYCLOAK_COMMAND}"
 
 volumes:
   db_data:
