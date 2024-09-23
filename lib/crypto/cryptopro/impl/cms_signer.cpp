@@ -75,63 +75,67 @@ CMSSigner::CMSSigner(const Opts& opts)
 
 Data CMSSigner::sign(const ContextPtr& ctx, const Data& data, const QString& certAlias) const
 {
-    auto lock = opts.m->getLock();
-    auto certCtx = createCertContext(ctx, opts.cryptoContextProvider, certAlias);
+    return handleCSPErrorAndResetCache(opts.cryptoContextProvider, certAlias, [&]() {
+        auto lock = opts.m->getLock();
+        auto certCtx = createCertContext(ctx, opts.cryptoContextProvider, certAlias);
 
-    PCCERT_CONTEXT pCertCtx = *certCtx;
+        PCCERT_CONTEXT pCertCtx = *certCtx;
 
-    CRYPT_SIGN_MESSAGE_PARA stSignMessagePara;
-    ZeroMemory(&stSignMessagePara, sizeof(CRYPT_SIGN_MESSAGE_PARA));
-    stSignMessagePara.cbSize = sizeof(CRYPT_SIGN_MESSAGE_PARA);
-    stSignMessagePara.dwMsgEncodingType = X509_ASN_ENCODING | PKCS_7_ASN_ENCODING;
+        CRYPT_SIGN_MESSAGE_PARA stSignMessagePara;
+        ZeroMemory(&stSignMessagePara, sizeof(CRYPT_SIGN_MESSAGE_PARA));
+        stSignMessagePara.cbSize = sizeof(CRYPT_SIGN_MESSAGE_PARA);
+        stSignMessagePara.dwMsgEncodingType = X509_ASN_ENCODING | PKCS_7_ASN_ENCODING;
 
-    stSignMessagePara.pSigningCert = *certCtx;
-    stSignMessagePara.HashAlgorithm.pszObjId
-        = (char*)getHashOidByKeyOid(pCertCtx->pCertInfo->SubjectPublicKeyInfo.Algorithm.pszObjId);
-    stSignMessagePara.rgpMsgCert = &pCertCtx;
-    stSignMessagePara.cMsgCert = 1;
+        stSignMessagePara.pSigningCert = *certCtx;
+        stSignMessagePara.HashAlgorithm.pszObjId
+            = (char*)getHashOidByKeyOid(pCertCtx->pCertInfo->SubjectPublicKeyInfo.Algorithm.pszObjId);
+        stSignMessagePara.rgpMsgCert = &pCertCtx;
+        stSignMessagePara.cMsgCert = 1;
 
-    DWORD MessageSizeArray[1];
-    const BYTE* MessageArray[1];
-    MessageSizeArray[0] = data.size();
-    MessageArray[0] = (const BYTE*)data.constData();
+        DWORD MessageSizeArray[1];
+        const BYTE* MessageArray[1];
+        MessageSizeArray[0] = data.size();
+        MessageArray[0] = (const BYTE*)data.constData();
 
-    DWORD signatureSize;
+        DWORD signatureSize;
 
-    if (!CryptSignMessage(&stSignMessagePara, true, 1, MessageArray, MessageSizeArray, nullptr, &signatureSize))
-        throw CPCSPException("<ae8ff695> Cannot get signature size");
+        if (!CryptSignMessage(&stSignMessagePara, true, 1, MessageArray, MessageSizeArray, nullptr, &signatureSize))
+            throw CPCSPException("<ae8ff695> Cannot get signature size");
 
-    Data signature(signatureSize, 0);
-    if (!CryptSignMessage(
-            &stSignMessagePara, true, 1, MessageArray, MessageSizeArray, (BYTE*)signature.data(), &signatureSize))
-        throw CPCSPException("<89c6f8cb> Cannot sign");
+        Data signature(signatureSize, 0);
+        if (!CryptSignMessage(
+                &stSignMessagePara, true, 1, MessageArray, MessageSizeArray, (BYTE*)signature.data(), &signatureSize))
+            throw CPCSPException("<89c6f8cb> Cannot sign");
 
-    return signature;
+        return signature;
+    });
 }
 
 bool CMSSigner::verify(const ContextPtr& ctx, const Data& data, const Data& signature, const QString& certAlias) const
 {
-    auto lock = opts.m->getLock();
-    CRYPT_VERIFY_MESSAGE_PARA stVerifyMessagePara;
-    ZeroMemory(&stVerifyMessagePara, sizeof(CRYPT_VERIFY_MESSAGE_PARA));
-    stVerifyMessagePara.cbSize = sizeof(CRYPT_VERIFY_MESSAGE_PARA);
-    stVerifyMessagePara.dwMsgAndCertEncodingType = X509_ASN_ENCODING | PKCS_7_ASN_ENCODING;
-    stVerifyMessagePara.pfnGetSignerCertificate = nullptr;
-    stVerifyMessagePara.pvGetArg = nullptr;
+    return handleCSPErrorAndResetCache(opts.cryptoContextProvider, certAlias, [&]() {
+        auto lock = opts.m->getLock();
+        CRYPT_VERIFY_MESSAGE_PARA stVerifyMessagePara;
+        ZeroMemory(&stVerifyMessagePara, sizeof(CRYPT_VERIFY_MESSAGE_PARA));
+        stVerifyMessagePara.cbSize = sizeof(CRYPT_VERIFY_MESSAGE_PARA);
+        stVerifyMessagePara.dwMsgAndCertEncodingType = X509_ASN_ENCODING | PKCS_7_ASN_ENCODING;
+        stVerifyMessagePara.pfnGetSignerCertificate = nullptr;
+        stVerifyMessagePara.pvGetArg = nullptr;
 
-    DWORD MessageSizeArray[1];
-    const BYTE* MessageArray[1];
+        DWORD MessageSizeArray[1];
+        const BYTE* MessageArray[1];
 
-    MessageArray[0] = (const BYTE*)data.data();
-    MessageSizeArray[0] = data.size();
+        MessageArray[0] = (const BYTE*)data.data();
+        MessageSizeArray[0] = data.size();
 
-    if (!CryptVerifyDetachedMessageSignature(&stVerifyMessagePara, 0, (const BYTE*)signature.data(), signature.size(),
-            1, MessageArray, MessageSizeArray, nullptr)) {
-        if (GetLastError() == (DWORD)NTE_BAD_SIGNATURE)
-            return false;
-        throw CPCSPException("<e499e798> Cannot verify signature");
-    }
-    return true;
+        if (!CryptVerifyDetachedMessageSignature(&stVerifyMessagePara, 0, (const BYTE*)signature.data(),
+                signature.size(), 1, MessageArray, MessageSizeArray, nullptr)) {
+            if (GetLastError() == (DWORD)NTE_BAD_SIGNATURE)
+                return false;
+            throw CPCSPException("<e499e798> Cannot verify signature");
+        }
+        return true;
+    });
 }
 
 }

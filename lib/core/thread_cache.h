@@ -21,16 +21,16 @@ public:
 
     const Value& get(const Key& key, const ValueFactory& valueFactory)
     {
-        // synchronize access to threads cache
-        CachePtr threadCache;
-        {
-            const std::lock_guard<std::mutex> lock(threadCachesMutex);
-            auto id = std::this_thread::get_id();
-            threadCache = threadCaches.get(id);
-        }
+        auto threadCache = getCacheForThread();
 
         // working with thread bounded cache without any locks
         return threadCache->get(key, valueFactory);
+    }
+
+    void reset(const Key& key)
+    {
+        auto threadCache = getCacheForThread();
+        return threadCache->reset(key);
     }
 
     int currentSize() const { return threadCaches.currentSize(); };
@@ -43,6 +43,13 @@ private:
     CachePtr createCacheForThread(ThreadId id)
     {
         return std::make_shared<Core::SizeLimitedCache<Key, Value>>(sizePerThread);
+    }
+
+    CachePtr getCacheForThread()
+    {
+        const std::lock_guard<std::mutex> lock(threadCachesMutex);
+        auto id = std::this_thread::get_id();
+        return threadCaches.get(id);
     }
 
     Core::SizeLimitedCache<ThreadId, CachePtr> threadCaches;
