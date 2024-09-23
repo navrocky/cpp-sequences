@@ -1,4 +1,4 @@
-#Signer
+# Signer
 
 [![pipeline status](https://br.rnds.pro/smev/signer-cpp/badges/master/pipeline.svg)](https://br.rnds.pro/smev/signer-cpp/-/commits/master)
 
@@ -21,7 +21,7 @@
 Краткая справка по параметрам командной строки `--help`:
 
 ```
-Usage: /home/vlad/prog/tmp/qt-build/build-signer-Qt5_Clang_16-Debug/app/signer [options]
+Usage: signer [options]
 Provides REST API for crypto operations (signature, hash, cert info)
 
 Options:
