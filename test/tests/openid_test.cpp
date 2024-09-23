@@ -56,6 +56,31 @@ Crypto::ProviderOpts createProviderOpts()
     };
 }
 
+void configureOpenIdMocks(MockedHttpServer& mockServer)
+{
+    auto port = mockServer.getConfig().port;
+    mockServer.mock(matchRequestRx("GET", "openid-configuration$"), [port](HttpDataPtr data) {
+        auto conf = QString::fromUtf8(readResource("openid/openid_configuration.json"));
+        conf.replace(":8080", QString(":%1").arg(port));
+        data->response->setStatus(HttpStatus::Ok, conf, "application/json");
+        return QtPromise::resolve(data);
+    });
+    mockServer.mock(matchRequestRx("GET", "certs$"), [](HttpDataPtr data) {
+        data->response->setStatus(HttpStatus::Ok, readResource("openid/jwks_certs.json"), "application/json");
+        return QtPromise::resolve(data);
+    });
+}
+
+QString getConfUrl(int port)
+{
+    return QString("http://localhost:%1/realms/signer/.well-known/openid-configuration").arg(port);
+}
+
+QString getKeysUrl(int port)
+{
+    return QString("http://localhost:%1/realms/signer/protocol/openid-connect/certs").arg(port);
+}
+
 }
 
 TEST_CASE("JWT token", "[openid]")
@@ -65,8 +90,8 @@ TEST_CASE("JWT token", "[openid]")
     auto jwtToken = OpenId::JwtToken::fromString(testToken);
     auto p = OpenId::JwtTokenPayload::fromVariant(jwtToken->getPayloadMap());
     REQUIRE(p.subject.toStdString() == "54bce20c-74a7-4bbd-a5f9-aafa21c897c0");
-    REQUIRE(p.issuedAt.toString(Qt::ISODate).toStdString() == "2024-09-19T13:17:15");
-    REQUIRE(p.expiredAt.toString(Qt::ISODate).toStdString() == "2044-09-14T13:17:07");
+    REQUIRE(p.issuedAt.toString(Qt::ISODate).toStdString() == "2024-09-19T10:17:15Z");
+    REQUIRE(p.expiredAt.toString(Qt::ISODate).toStdString() == "2044-09-14T10:17:07Z");
 }
 
 TEST_CASE("Get configuration", "[openid]")
@@ -75,8 +100,16 @@ TEST_CASE("Get configuration", "[openid]")
     QCoreApplication app(argc, nullptr);
     OpenId::HttpClient client;
 
-    auto conf = await(client.getConfiguration("http://localhost:8080/realms/signer/.well-known/openid-configuration"));
-    REQUIRE(conf->jwksUri.toStdString() == "http://localhost:8080/realms/signer/protocol/openid-connect/certs");
+    int port = 8123;
+    auto confUrl = getConfUrl(port);
+    auto keysUrl = getKeysUrl(port);
+
+    MockedHttpServer m({ .port = port });
+    configureOpenIdMocks(m);
+    m.listen();
+
+    auto conf = await(client.getConfiguration(confUrl));
+    REQUIRE(conf->jwksUri.toStdString() == keysUrl.toStdString());
 
     auto keys = await(client.getKeys(conf->jwksUri));
     REQUIRE(!keys.empty());
@@ -89,24 +122,14 @@ TEST_CASE("JWT validator", "[openid]")
     QCoreApplication app(argc, nullptr);
 
     int port = 8123;
-
     MockedHttpServer m({ .port = port });
-    m.mock(matchRequestRx("GET", "openid-configuration$"), [port](HttpDataPtr data) {
-        auto conf = QString::fromUtf8(readResource("openid/openid_configuration.json"));
-        conf.replace(":8080", QString(":%1").arg(port));
-        data->response->setStatus(HttpStatus::Ok, conf, "application/json");
-        return QtPromise::resolve(data);
-    });
-    m.mock(matchRequestRx("GET", "certs$"), [](HttpDataPtr data) {
-        data->response->setStatus(HttpStatus::Ok, readResource("openid/jwks_certs.json"), "application/json");
-        return QtPromise::resolve(data);
-    });
+    configureOpenIdMocks(m);
     m.listen();
 
     auto client = makeShared<OpenId::HttpClient>();
 
     auto confService = makeShared<ConfigurationServiceImpl>(ConfigurationServiceImpl::Opts {
-        .configurationUrl = QString("http://localhost:%1/realms/signer/.well-known/openid-configuration").arg(port),
+        .configurationUrl = getConfUrl(port),
         .client = client,
     });
 

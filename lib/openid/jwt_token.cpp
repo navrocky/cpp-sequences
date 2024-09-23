@@ -25,6 +25,7 @@ QVariantMap parseJsonObject(const QByteArray& json)
 QDateTime dateTimeFromTS(uint32_t ts)
 {
     QDateTime dt;
+    dt.setTimeSpec(Qt::UTC);
     dt.setTime_t(ts);
     return dt;
 }

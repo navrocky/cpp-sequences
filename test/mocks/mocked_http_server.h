@@ -19,6 +19,8 @@ public:
 
     void listen();
 
+    const MockedHttpServerConfig& getConfig() const { return config; }
+
 private:
     struct RequestHandlerRec {
         RequestMatcher matcher;
