@@ -38,20 +38,22 @@ QString getName(PCCERT_CONTEXT ctx, DWORD flags)
 
 CertInfoFetcher::Info CertInfoFetcher::get(const ContextPtr& ctx, const QString& certAlias) const
 {
-    auto lock = opts.m->getLock();
-    auto cert = getCertCtx(ctx, certAlias);
-    auto ci = (*cert)->pCertInfo;
-    Info info;
-    info.signatureAlgOid = ci->SignatureAlgorithm.pszObjId;
-    info.subject = getName(*cert, 0);
-    info.issuer = getName(*cert, CERT_NAME_ISSUER_FLAG);
-    auto serial = blobToBytes(ci->SerialNumber);
-    std::reverse(serial.begin(), serial.end());
-    info.serial = serial;
-    info.notBefore = fileTimeToDateTime(ci->NotBefore);
-    info.notAfter = fileTimeToDateTime(ci->NotAfter);
-    info.body = QByteArray((const char*)(*cert)->pbCertEncoded, (*cert)->cbCertEncoded);
-    return info;
+    return handleCSPErrorAndResetCache(opts.cryptoContextProvider, certAlias, [&]() {
+        auto lock = opts.m->getLock();
+        auto cert = getCertCtx(ctx, certAlias);
+        auto ci = (*cert)->pCertInfo;
+        Info info;
+        info.signatureAlgOid = ci->SignatureAlgorithm.pszObjId;
+        info.subject = getName(*cert, 0);
+        info.issuer = getName(*cert, CERT_NAME_ISSUER_FLAG);
+        auto serial = blobToBytes(ci->SerialNumber);
+        std::reverse(serial.begin(), serial.end());
+        info.serial = serial;
+        info.notBefore = fileTimeToDateTime(ci->NotBefore);
+        info.notAfter = fileTimeToDateTime(ci->NotAfter);
+        info.body = QByteArray((const char*)(*cert)->pbCertEncoded, (*cert)->cbCertEncoded);
+        return info;
+    });
 }
 
 Wrapper<PCCERT_CONTEXT> CertInfoFetcher::getCertCtx(const ContextPtr& ctx, const QString& certAlias) const

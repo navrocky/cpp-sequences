@@ -54,12 +54,26 @@ public:
     ProviderInfoWrapper createByName(const ContextPtr& ctx, const QString& certAlias);
     ProviderInfoWrapper createEmpty();
 
+    void resetCachedContext(const QString& certAlias);
+
 private:
     ProviderInfoWrapper createByNameImpl(const ContextPtr& ctx, const QString& certAlias);
 
     Opts opts;
     Core::ThreadCache<QString, ProviderInfoWrapper> providerInfoCache;
 };
+
+template <typename Block, typename Result = typename std::invoke_result<Block>::type>
+Result handleCSPErrorAndResetCache(
+    const CryptoContextProviderPtr& cryptoContextProvider, const QString& certAlias, Block&& block)
+{
+    try {
+        return block();
+    } catch (const CPCSPException& e) {
+        cryptoContextProvider->resetCachedContext(certAlias);
+        throw e;
+    }
+}
 
 }
 }

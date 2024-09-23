@@ -272,6 +272,10 @@ CryptoContextProvider::ProviderInfoWrapper CryptoContextProvider::createEmpty()
     });
 }
 
+void CryptoContextProvider::resetCachedContext(const QString& certAlias) {
+    providerInfoCache.reset(certAlias);
+}
+
 QString getContainerFullName(const QString& group, const QString& name)
 {
     return group.isEmpty() ? name : QString("%1/%2").arg(group, name);

@@ -41,6 +41,15 @@ public:
         return values[key];
     }
 
+    void reset(const Key& key)
+    {
+        auto it = std::find(accesses.begin(), accesses.end(), key);
+        if (it != accesses.end()) {
+            accesses.erase(it);
+        }
+        values.erase(key);
+    }
+
     int currentSize() const { return values.size(); }
 
 private:

@@ -91,24 +91,26 @@ Wrapper<HCRYPTKEY> importPublicKey(HCRYPTPROV hProv, PCCERT_CONTEXT cert)
 
 Data Signer::sign(const ContextPtr& ctx, const Data& data, const QString& certAlias) const
 {
-    auto lock = opts.m->getLock();
-    auto prov = opts.cryptoContextProvider->createByName(ctx, certAlias);
+    return handleCSPErrorAndResetCache(opts.cryptoContextProvider, certAlias, [&]() {
+        auto lock = opts.m->getLock();
+        auto prov = opts.cryptoContextProvider->createByName(ctx, certAlias);
 
-    auto hashAlgId = getHashAlgForSignAlg(getSignatureAlgorithm((*prov).hProv, (*prov).keySpec));
-    auto hash = calcHash((*prov).hProv, hashAlgId, data);
+        auto hashAlgId = getHashAlgForSignAlg(getSignatureAlgorithm((*prov).hProv, (*prov).keySpec));
+        auto hash = calcHash((*prov).hProv, hashAlgId, data);
 
-    DWORD dwSigLen = 0;
-    if (!CryptSignHash(*hash, (*prov).keySpec, nullptr, 0, nullptr, &dwSigLen))
-        throw CPCSPException("<b0ec6c5b> Error during CryptSignHash");
+        DWORD dwSigLen = 0;
+        if (!CryptSignHash(*hash, (*prov).keySpec, nullptr, 0, nullptr, &dwSigLen))
+            throw CPCSPException("<b0ec6c5b> Error during CryptSignHash");
 
-    Data signature(dwSigLen, 0);
+        Data signature(dwSigLen, 0);
 
-    if (!CryptSignHash(*hash, (*prov).keySpec, nullptr, 0, (BYTE*)signature.data(), &dwSigLen))
-        throw CPCSPException("<212ea350> Error during CryptSignHash");
+        if (!CryptSignHash(*hash, (*prov).keySpec, nullptr, 0, (BYTE*)signature.data(), &dwSigLen))
+            throw CPCSPException("<212ea350> Error during CryptSignHash");
 
-    std::reverse(signature.begin(), signature.end());
+        std::reverse(signature.begin(), signature.end());
 
-    return signature;
+        return signature;
+    });
 }
 
 bool verifyImpl(const Data& data, const Data& signature, HCRYPTPROV prov, HCRYPTKEY pubKey, const QString& pubKeyAlg)
@@ -129,29 +131,31 @@ bool verifyImpl(const Data& data, const Data& signature, HCRYPTPROV prov, HCRYPT
 
 bool Signer::verify(const ContextPtr& ctx, const Data& data, const Data& signature, const QString& certAlias) const
 {
-    auto lock = opts.m->getLock();
-    Wrapper<ProviderInfo> prov;
-    Wrapper<HCRYPTKEY> pubKey;
-    QString pubKeyAlg;
+    return handleCSPErrorAndResetCache(opts.cryptoContextProvider, certAlias, [&]() {
+        auto lock = opts.m->getLock();
+        Wrapper<ProviderInfo> prov;
+        Wrapper<HCRYPTKEY> pubKey;
+        QString pubKeyAlg;
 
-    auto cert = loadCertFromStore(opts.config, certAlias);
-    if (cert.isNotEmpty()) {
-        prov = opts.cryptoContextProvider->createEmpty();
-        pubKey = importPublicKey((*prov).hProv, *cert);
-        pubKeyAlg = (*cert)->pCertInfo->SignatureAlgorithm.pszObjId;
-    } else {
-        prov = opts.cryptoContextProvider->createByName(ctx, certAlias);
-        HCRYPTKEY hKey;
-        if (!CryptGetUserKey((*prov).hProv, (*prov).keySpec, &hKey))
-            throw CPCSPException("<0eb19c9e> Cannot get public key");
-        pubKey = wrap(hKey, [](auto h) {
-            if (!CryptDestroyKey(h))
-                throw CPCSPException("<3a771a7e>");
-        });
-        pubKeyAlg = getSignatureAlgorithm((*prov).hProv, (*prov).keySpec);
-    }
+        auto cert = loadCertFromStore(opts.config, certAlias);
+        if (cert.isNotEmpty()) {
+            prov = opts.cryptoContextProvider->createEmpty();
+            pubKey = importPublicKey((*prov).hProv, *cert);
+            pubKeyAlg = (*cert)->pCertInfo->SignatureAlgorithm.pszObjId;
+        } else {
+            prov = opts.cryptoContextProvider->createByName(ctx, certAlias);
+            HCRYPTKEY hKey;
+            if (!CryptGetUserKey((*prov).hProv, (*prov).keySpec, &hKey))
+                throw CPCSPException("<0eb19c9e> Cannot get public key");
+            pubKey = wrap(hKey, [](auto h) {
+                if (!CryptDestroyKey(h))
+                    throw CPCSPException("<3a771a7e>");
+            });
+            pubKeyAlg = getSignatureAlgorithm((*prov).hProv, (*prov).keySpec);
+        }
 
-    return verifyImpl(data, signature, (*prov).hProv, *pubKey, pubKeyAlg);
+        return verifyImpl(data, signature, (*prov).hProv, *pubKey, pubKeyAlg);
+    });
 }
 
 bool Signer::verify(const ContextPtr& ctx, const Data& data, const Data& signature, const Data& cert) const
