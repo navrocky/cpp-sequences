@@ -8,6 +8,7 @@ echo -e "Benchmark options:\n"
 echo "Command: $1"
 echo -e "\nVariables:"
 set -x
+SIGNER_HOST=${SIGNER_HOST:-http://localhost}
 PORT=${PORT:-8505}
 PARALLEL=${PARALLEL:-10}
 TIME=${TIME:-60}
@@ -61,7 +62,7 @@ case ${OPERATION} in
 esac
 
 function use_curl() {
-  time curl -v -u ${SIGNER_USER}:${SIGNER_PASSWORD} "${ADDITIONAL_CURL_PARAMS[@]}" http://127.0.0.1:${PORT}/${REQUEST_PATH}
+  time curl -v -u ${SIGNER_USER}:${SIGNER_PASSWORD} "${ADDITIONAL_CURL_PARAMS[@]}" ${SIGNER_HOST}:${PORT}/${REQUEST_PATH}
 }
 
 function use_bench() {
@@ -71,7 +72,7 @@ function use_bench() {
   -c $PARALLEL \
   -v 2 \
   "${ADDITIONAL_AB_PARAMS[@]}" \
-  http://127.0.0.1:${PORT}/${REQUEST_PATH}
+  ${SIGNER_HOST}:${PORT}/${REQUEST_PATH}
 }
 
 case $1 in
