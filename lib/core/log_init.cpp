@@ -6,7 +6,7 @@
 
 namespace Core {
 
-Q_GLOBAL_STATIC_WITH_ARGS(QRegularExpression, CLEAN_VAR_RX, ("(\\.|->)(.+)$"))
+Q_GLOBAL_STATIC_WITH_ARGS(QRegularExpression, CLEAN_VAR_RX, ("(\\.|->)([a-zA-Z0-9]+)$"))
 
 QString cleanVarName(const QString& fullVarName)
 {

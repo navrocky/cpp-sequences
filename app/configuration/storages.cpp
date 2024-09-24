@@ -1,5 +1,7 @@
 #include "storages.h"
 
+#include <QLoggingCategory>
+
 #include <lib/core/exception.h>
 #include <lib/db/mem/connection.h>
 #include <lib/key_containers/mem/key_container_files_repository.h>
