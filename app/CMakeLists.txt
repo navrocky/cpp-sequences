@@ -87,6 +87,7 @@ set(DEPS
     signer-key-containers
     signer-openid
     signer-templates
+    signer-cp-dss
 )
 
 if(USE_OPENSSL)

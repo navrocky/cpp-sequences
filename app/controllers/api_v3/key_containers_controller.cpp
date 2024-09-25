@@ -15,7 +15,7 @@ namespace ApiV3 {
 Q_LOGGING_CATEGORY(log, "ApiV3::KeyContainersController")
 
 KeyContainersController::KeyContainersController(
-    const HTTP::RequestHandlerPtr& requestHandler, const KeyContainers::KeyContainersServicePtr& keyContainersService)
+    const HTTP::RequestHandlerPtr& requestHandler, const KeyContainers::KeyContainersServiceNNPtr& keyContainersService)
     : ApiController(requestHandler, { .basePath = "/v3" })
     , keyContainersService(keyContainersService)
     , uploadRequests(Telemetry::Metrics::Provider::instance()->createUIntCounter(

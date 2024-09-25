@@ -1,6 +1,5 @@
 #pragma once
 
-#include <memory>
+#include "pointers.h"
 
-struct Context;
-using ContextPtr = std::shared_ptr<Context>;
+DEFINE_STRUCT_POINTER(Context)

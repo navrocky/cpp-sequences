@@ -44,7 +44,8 @@ Provider::Provider(const ProviderOpts& opts)
     digest = std::make_shared<Impl::Digest>();
     signer = std::make_shared<Impl::Signer>(Impl::Signer::Opts { .certKeyRepo = certKeyRepo });
     cmsSigner = std::make_shared<Impl::CMSSigner>(Impl::CMSSigner::Opts { .certKeyRepo = certKeyRepo });
-    certInfoFetcher = std::make_shared<Impl::CertInfoFetcher>(Impl::CertInfoFetcher::Opts { .certKeyRepo = certKeyRepo });
+    certInfoFetcher
+        = std::make_shared<Impl::CertInfoFetcher>(Impl::CertInfoFetcher::Opts { .certKeyRepo = certKeyRepo });
     keyContainers = std::make_shared<Impl::KeyContainers>();
 }
 
@@ -58,7 +59,7 @@ SignerPtr Provider::getSigner() const { return signer; }
 
 CMSSignerPtr Provider::getCMSSigner() const { return cmsSigner; }
 
-CertInfoFetcherPtr Provider::getCertInfoFetcher() const { return certInfoFetcher; }
+CertInfoFetcherNNPtr Provider::getCertInfoFetcher() const { return cpp::assume_not_null(certInfoFetcher); }
 
 KeyContainersPtr Provider::getKeyContainers() const { return keyContainers; }
 

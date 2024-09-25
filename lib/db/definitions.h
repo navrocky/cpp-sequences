@@ -1,16 +1,11 @@
 #pragma once
 
-#include <memory>
+#include <lib/core/pointers.h>
 
 namespace DB {
 
-class Connection;
-using ConnectionPtr = std::shared_ptr<Connection>;
-
-class ROTransaction;
-using ROTransactionPtr = std::shared_ptr<ROTransaction>;
-
-class RWTransaction;
-using RWTransactionPtr = std::shared_ptr<RWTransaction>;
+DEFINE_CLASS_POINTER(Connection);
+DEFINE_CLASS_POINTER(ROTransaction);
+DEFINE_CLASS_POINTER(RWTransaction);
 
 }

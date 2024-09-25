@@ -2,43 +2,49 @@
 
 #include <QVariantMap>
 
-#include <lib/crypto/cert_info_fetcher.h>
-#include <lib/crypto/provider.h>
-#include <lib/key_containers/key_containers.h>
+#include <lib/cp_dss/certificates_service.h>
+
+#include <http/base_json_serialization.h>
+#include <http/tools.h>
 
 namespace DSS {
 
-CertsController::CertsController(const Crypto::ProviderNNPtr& provider,
-    const KeyContainers::KeyContainersServicePtr& keyContainersService, const HTTP::RequestHandlerPtr& requestHandler)
-    : ApiController(requestHandler)
-    , provider(provider)
-    , keyContainersService(keyContainersService)
+CertsController::CertsController(
+    const HTTP::RequestHandlerPtr& requestHandler, const CpDss::CertificatesServiceNNPtr& certificatesService)
+    : ApiController(requestHandler, { .basePath = "/dss/rest/api" })
+    , certificatesService(certificatesService)
 {
-    addRoute(Method::Get, "/dss/rest/api/certificates", { .protectedMethod = true, .heavy = true }, this,
+    addRoute(Method::Get, "certificates", { .protectedMethod = true, .heavy = true }, this,
         &CertsController::getCertificates);
 }
 
 HttpPromise CertsController::getCertificates(HttpDataPtr data)
 {
-    return handleAsync([this, data]() {
-        auto ctx = getCtx(data);
+    auto service = certificatesService;
+    return handleAsync([data, service]() {
+        auto ctx = HTTP::getCtx(data);
 
-        auto keyContainers = keyContainersService->findAll(ctx);
-        auto kcList = QVariantList();
-        for (const auto& kc : keyContainers) {
+        auto certs = service->getList(ctx);
 
-            auto cif = provider->getCertInfoFetcher();
-            auto certInfo = cif->get(ctx, kc.id);
+        // auto keyContainers = keyContainersService->findAll(ctx);
+        // auto kcList = QVariantList();
+        // for (const auto& kc : keyContainers) {
 
-            QVariantMap kcObj;
-            kcObj["FriendlyName"] = kc.name;
-            kcObj["CertificateAuthorityID"] = 7; // TODO
-            kcObj["CertificateBase64"] = certInfo.body.toBase64();
+        //     auto cif = provider->getCertInfoFetcher();
+        //     auto certInfo = cif->get(ctx, kc.id);
 
-            kcList.append(kcObj);
-        }
+        //     QVariantMap kcObj;
+        //     kcObj["ID"] = kc.name;
+        //     kcObj["FriendlyName"] = kc.name;
+        //     kcObj["CertificateAuthorityID"] = 7; // TODO: По этому ID можно получить Authority в другом запросе?
+        //     kcObj["CertificateBase64"] = certInfo.body.toBase64();
+        //     kcObj["CertificateType"] = "ServerSide";
+        //     kcObj["CspID"] = "3c4617c7-117b-4a34-b299-2a86bdace6c9"; // TODO: Это идентификатор инсталляции?
 
-        data->response->setStatus(HttpStatus::Ok, QJsonDocument::fromVariant(kcList));
+        //     kcList.append(kcObj);
+        // }
+
+        data->response->setStatus(HttpStatus::Ok, toJsonDocument(certs));
         return data;
     });
 }

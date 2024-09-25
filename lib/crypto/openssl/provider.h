@@ -25,7 +25,7 @@ public:
     DigestPtr getDigest() const override;
     SignerPtr getSigner() const override;
     CMSSignerPtr getCMSSigner() const override;
-    CertInfoFetcherPtr getCertInfoFetcher() const override;
+    CertInfoFetcherNNPtr getCertInfoFetcher() const override;
     KeyContainersPtr getKeyContainers() const override;
 
 private:
@@ -34,7 +34,7 @@ private:
     std::shared_ptr<const Digest> digest;
     std::shared_ptr<const Signer> signer;
     std::shared_ptr<const CMSSigner> cmsSigner;
-    std::shared_ptr<const CertInfoFetcher> certInfoFetcher;
+    CertInfoFetcherPtr certInfoFetcher;
     std::shared_ptr<const KeyContainers> keyContainers;
 };
 

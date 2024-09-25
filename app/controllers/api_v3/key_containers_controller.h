@@ -10,14 +10,14 @@ class KeyContainersController : public HTTP::ApiController {
     Q_OBJECT
 public:
     KeyContainersController(const HTTP::RequestHandlerPtr& requestHandler,
-        const KeyContainers::KeyContainersServicePtr& keyContainersService);
+        const KeyContainers::KeyContainersServiceNNPtr& keyContainersService);
 
 private:
     HttpPromise upload(HttpDataPtr data);
     HttpPromise list(HttpDataPtr data);
     HttpPromise remove(HttpDataPtr data);
 
-    KeyContainers::KeyContainersServicePtr keyContainersService;
+    KeyContainers::KeyContainersServiceNNPtr keyContainersService;
     Telemetry::Metrics::CounterPtr<uint64_t> uploadRequests;
 };
 }

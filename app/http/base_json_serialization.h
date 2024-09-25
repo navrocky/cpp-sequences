@@ -1,5 +1,7 @@
 #pragma once
 
+#include <vector>
+
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -10,6 +12,27 @@
 
 template <typename T>
 QJsonValue toJson(const T&);
+
+inline QJsonValue toJson(const QString& s) { return s; }
+
+template <typename T>
+QJsonValue toJson(const std::vector<T>& vec)
+{
+    QJsonArray arr;
+    for (const auto& v : vec) {
+        arr.append(toJson(v));
+    }
+    return arr;
+}
+
+template <typename T>
+QJsonValue toJson(const PaginatedResult<T>& result)
+{
+    QJsonObject o;
+    o["total"] = (int)result.total;
+    o["items"] = toJson(result.items);
+    return o;
+}
 
 template <typename T>
 QJsonDocument toJsonDocument(const T& v)
@@ -23,17 +46,4 @@ QJsonDocument toJsonDocument(const T& v)
         default:
             throw Core::InternalErrorException("<6f763001>");
     }
-}
-
-template <typename T>
-QJsonValue toJson(const PaginatedResult<T>& result)
-{
-    QJsonObject o;
-    o["total"] = (int)result.total;
-    QJsonArray items;
-    for (const auto& item : result.items) {
-        items.append(toJson(item));
-    }
-    o["items"] = items;
-    return o;
 }

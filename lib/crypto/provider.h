@@ -26,7 +26,7 @@ public:
     virtual CMSSignerPtr getCMSSigner() const = 0;
 
     /// @brief Получение класса, отвечающего за получение информации о сертификате
-    virtual CertInfoFetcherPtr getCertInfoFetcher() const = 0;
+    virtual CertInfoFetcherNNPtr getCertInfoFetcher() const = 0;
 
     /// @brief Получение класса, отвечающего за работу с ключевыми контейнерами
     virtual KeyContainersPtr getKeyContainers() const = 0;

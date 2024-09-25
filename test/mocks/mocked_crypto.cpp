@@ -21,7 +21,10 @@ Crypto::SignerPtr MockedCryptoProvider::getSigner() const { throw Core::TODOExce
 
 Crypto::CMSSignerPtr MockedCryptoProvider::getCMSSigner() const { throw Core::TODOException("<dbc0ad72>"); }
 
-Crypto::CertInfoFetcherPtr MockedCryptoProvider::getCertInfoFetcher() const { throw Core::TODOException("<f0cd80eb>"); }
+Crypto::CertInfoFetcherNNPtr MockedCryptoProvider::getCertInfoFetcher() const
+{
+    throw Core::TODOException("<f0cd80eb>");
+}
 
 Crypto::KeyContainersPtr MockedCryptoProvider::getKeyContainers() const
 {

@@ -8,7 +8,7 @@ public:
     Crypto::DigestPtr getDigest() const override;
     Crypto::SignerPtr getSigner() const override;
     Crypto::CMSSignerPtr getCMSSigner() const override;
-    Crypto::CertInfoFetcherPtr getCertInfoFetcher() const override;
+    Crypto::CertInfoFetcherNNPtr getCertInfoFetcher() const override;
     Crypto::KeyContainersPtr getKeyContainers() const override;
 };
 

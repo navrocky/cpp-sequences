@@ -15,3 +15,4 @@ NotNullPtr<T> makeShared(Args&&... args)
 {
     return cpp::assume_not_null(std::make_shared<T>(std::forward<Args>(args)...));
 }
+

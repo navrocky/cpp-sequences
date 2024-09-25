@@ -1,22 +1,13 @@
 #pragma once
 
-#include <memory>
+#include <lib/core/pointers.h>
 
 namespace KeyContainers {
 
-class KeyContainersRepository;
-using KeyContainersRepositoryPtr = std::shared_ptr<KeyContainersRepository>;
-
-class KeyContainerFilesRepository;
-using KeyContainerFilesRepositoryPtr = std::shared_ptr<KeyContainerFilesRepository>;
-
-class KeyContainersService;
-using KeyContainersServicePtr = std::shared_ptr<KeyContainersService>;
-
-class UsersInfoRepository;
-using UsersInfoRepositoryPtr = std::shared_ptr<UsersInfoRepository>;
-
-class CryptoProvider;
-using CryptoProviderPtr = std::shared_ptr<CryptoProvider>;
+DEFINE_CLASS_POINTER(KeyContainersRepository);
+DEFINE_CLASS_POINTER(KeyContainerFilesRepository);
+DEFINE_CLASS_POINTER(KeyContainersService);
+DEFINE_CLASS_POINTER(UsersInfoRepository);
+DEFINE_CLASS_POINTER(CryptoProvider);
 
 }

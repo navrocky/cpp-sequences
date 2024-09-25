@@ -24,14 +24,14 @@ public:
     virtual RWTransactionPtr startRWTransaction() = 0;
 };
 
-template <typename F, typename R = typename std::result_of<F(ROTransactionPtr)>::type>
+template <typename F, typename R = typename std::invoke_result<F, ROTransactionPtr>::type>
 R runWithROTransaction(const ConnectionPtr& db, const F& block)
 {
     auto tx = db->startROTransaction();
     return block(tx);
 }
 
-template <typename F, typename R = typename std::result_of<F(RWTransactionPtr)>::type,
+template <typename F, typename R = typename std::invoke_result<F, RWTransactionPtr>::type,
     typename std::enable_if<std::is_void<R>::value, bool>::type = true>
 void runWithRWTransaction(const ConnectionPtr& db, const F& block)
 {
@@ -45,7 +45,7 @@ void runWithRWTransaction(const ConnectionPtr& db, const F& block)
     }
 }
 
-template <typename F, typename R = typename std::result_of<F(RWTransactionPtr)>::type,
+template <typename F, typename R = typename std::invoke_result<F, RWTransactionPtr>::type,
     typename std::enable_if<!std::is_void<R>::value, bool>::type = true>
 R runWithRWTransaction(const ConnectionPtr& db, const F& block)
 {

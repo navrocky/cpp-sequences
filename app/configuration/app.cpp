@@ -9,6 +9,7 @@
 #include <lib/auth/permissions_service.h>
 #include <lib/core/id_generator.h>
 #include <lib/core/std_tools.h>
+#include <lib/cp_dss/certificates_service.h>
 #include <lib/crypto/key_containers.h>
 #include <lib/crypto/provider_factory.h>
 #include <lib/db/sql/connection.h>
@@ -136,7 +137,7 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
     requestHandler->addMiddleware(makeShared<CheckProtectedMiddleware>());
 
     auto keyContainersService
-        = make_shared<KeyContainers::KeyContainersService>(KeyContainers::KeyContainersService::Opts {
+        = makeShared<KeyContainers::KeyContainersService>(KeyContainers::KeyContainersService::Opts {
             .dbConnection = storages.dbConnection,
             .idGenerator = idGenerator,
             .repository = storages.keyContainersRepo,
@@ -147,7 +148,14 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
         });
 
     cryptoKeyContainerAdapter->cryptoProvider = provider.as_nullable();
-    cryptoKeyContainerAdapter->kcService = keyContainersService;
+    cryptoKeyContainerAdapter->kcService = keyContainersService.as_nullable();
+
+    auto dssCertificatesService = makeShared<CpDss::CertificatesService>(CpDss::CertificatesService::Opts {
+        .keyContainersService = keyContainersService,
+        .cryptoProvider = provider,
+        .certMetaRepository = storages.getDssCertMetaRepo(),
+        .dbConnection = storages.getDbConnection(),
+    });
 
     healthCheckController = make_shared<HealthcheckController>(requestHandler);
     mainPageController = make_shared<MainPageController>(requestHandler);
@@ -156,7 +164,7 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
 
     apiV3KeyContainerController = make_shared<ApiV3::KeyContainersController>(requestHandler, keyContainersService);
 
-    dssCertsController = make_shared<DSS::CertsController>(provider, keyContainersService, requestHandler);
+    dssCertsController = make_shared<DSS::CertsController>(requestHandler, dssCertificatesService);
 
 #ifdef USE_DEBUG_TOOLS
     debugController = make_shared<DebugController>(requestHandler);
