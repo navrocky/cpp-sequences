@@ -665,28 +665,21 @@ paths:
                 name:
                   type: string
                   description: Имя контейнера
-                  example: name
                 alias:
                   type: string
                   description: Дополнительное имя контейнера
-                  example: alias
                 group:
                   type: string
                   description: >
                     Название группы, которой будет принадлежать контейнер. Если группа не указана, присваивается группа
                     пользователя
-                  example: group
                 pin:
                   type: string
                   description: >
                     PIN код контейнера
                 metadata:
                   type: string
-                  description: Дополнительные метаданные, ассоциированные с контейнером
-                  example: |
-                    {
-                      "key": "value"
-                    }
+                  description: Дополнительные метаданные, ассоциированные с контейнером в формате JSON
                 file:
                   type: array
                   items:

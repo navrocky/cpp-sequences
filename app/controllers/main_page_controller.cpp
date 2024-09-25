@@ -23,6 +23,12 @@ HttpPromise MainPageController::mainPage(HttpDataPtr data)
 #ifdef USE_OPENTELEMETRY
        << "<li>" << tr("metrics (OpenTelemetry)") << "</li>"
 #endif
+#ifdef USE_SQL_STORAGE
+       << "<li>" << tr("SQL storage support") << "</li>"
+#endif
+#ifdef USE_REDIS_STORAGE
+       << "<li>" << tr("REDIS storage support") << "</li>"
+#endif
        << "</ul>" << "<p><a href=\"swagger/\">" << tr("Open API") << "</a></p>";
 
     data->response->setStatus(HttpStatus::Ok, renderStatusPage(tr("Signer"), sl.join("")), "text/html");

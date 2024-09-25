@@ -5,9 +5,3 @@
 - Qt5
 - LibXML2
 - CryptoPro CSP 5.0
-
-Перед открытием окружения необходимо скачать CryptoPro запустив:
-
-```
-./download_deps.sh
-```

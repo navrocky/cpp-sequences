@@ -5,10 +5,11 @@
 #include <cpcsp/CSP_WinCrypt.h>
 #include <cpcsp/WinCryptEx.h>
 
-#include <lib/core/exception.h>
-#include <lib/core/wrapper.h>
-#include <lib/core/required_ptr.h>
 #include <lib/core/context.h>
+#include <lib/core/exception.h>
+#include <lib/core/required_ptr.h>
+#include <lib/core/thread_cache.h>
+#include <lib/core/wrapper.h>
 
 #include "../../definitions.h"
 #include "definitions.h"
@@ -40,6 +41,8 @@ QString getContainerFullName(const QString& group, const QString& name);
 
 class CryptoContextProvider {
 public:
+    using ProviderInfoWrapper = Wrapper<ProviderInfo>;
+
     struct Opts {
         ConfigPtr config;
         RequiredPtr<KeyContainerProvider> keyContainerProvider;
@@ -48,12 +51,29 @@ public:
 
     CryptoContextProvider(const Opts& opts);
 
-    Wrapper<ProviderInfo> createByName(const ContextPtr& ctx, const QString& certAlias);
-    Wrapper<ProviderInfo> createEmpty();
+    ProviderInfoWrapper createByName(const ContextPtr& ctx, const QString& certAlias);
+    ProviderInfoWrapper createEmpty();
+
+    void resetCachedContext(const QString& certAlias);
 
 private:
+    ProviderInfoWrapper createByNameImpl(const ContextPtr& ctx, const QString& certAlias);
+
     Opts opts;
+    Core::ThreadCache<QString, ProviderInfoWrapper> providerInfoCache;
 };
+
+template <typename Block, typename Result = typename std::invoke_result<Block>::type>
+Result handleCSPErrorAndResetCache(
+    const CryptoContextProviderPtr& cryptoContextProvider, const QString& certAlias, Block&& block)
+{
+    try {
+        return block();
+    } catch (const CPCSPException& e) {
+        cryptoContextProvider->resetCachedContext(certAlias);
+        throw e;
+    }
+}
 
 }
 }

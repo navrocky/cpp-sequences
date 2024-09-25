@@ -134,7 +134,8 @@ Wrapper<ProviderInfo> createProvider(QString pin, QString keyName, QString keySt
     auto name = getContainerPath(keyStore, keyName).toStdU32String();
     static_assert(sizeof(name.c_str()[0]) == sizeof(wchar_t), "<0606bf17> wchar_t must be 4 byte size");
 
-    if (!CryptAcquireContextW(&provInfo.hProv, (const wchar_t*)(name.c_str()), nullptr, DefaultProvType, 0)) {
+    if (!CryptAcquireContextW(
+            &provInfo.hProv, (const wchar_t*)(name.c_str()), nullptr, DefaultProvType, CRYPT_SILENT)) {
         QString type = Core::StdError::InternalError;
         switch (GetLastError()) {
             case 2148073494:
@@ -142,6 +143,30 @@ Wrapper<ProviderInfo> createProvider(QString pin, QString keyName, QString keySt
                 break;
         }
         throw CPCSPException(type, QString("<84a00695> Cannot acquire context: keyName=%1").arg(keyName));
+    }
+
+    DWORD pinInfoSize;
+    CRYPT_PIN_INFO pinInfo;
+    if (!CryptGetProvParam(provInfo.hProv, PP_PIN_INFO, 0, &pinInfoSize, 0))
+        throw CPCSPException(Core::StdError::InternalError, QString("<aed026f0>"));
+    if (pinInfoSize != sizeof(pinInfo))
+        throw Core::InternalErrorException("<d8b2cd0c>");
+    if (!CryptGetProvParam(provInfo.hProv, PP_PIN_INFO, (BYTE*)&pinInfo, &pinInfoSize, 0))
+        throw CPCSPException(Core::StdError::InternalError, QString("<f7801367>"));
+
+    switch (pinInfo.type) {
+        case CRYPT_PIN_CLEAR:
+            break;
+        case CRYPT_PIN_PASSWD:
+            if (pin.isEmpty())
+                throw Core::IllegalArgumentException(
+                    QString("<16d3c020> Password PIN required for crypto container: %1")
+                        .arg(QString::fromStdU32String(name)));
+            break;
+        default:
+            throw Core::IllegalArgumentException(QString("<8f176386> Unsupported PIN type: %1 in crypto container: %2")
+                                                     .arg(pinInfo.type)
+                                                     .arg(QString::fromStdU32String(name)));
     }
 
     provInfo.keySpec = detectKeySpec(provInfo.hProv);
@@ -186,10 +211,23 @@ Wrapper<ProviderInfo> createEmptyProvider()
 
 CryptoContextProvider::CryptoContextProvider(const Opts& opts)
     : opts(opts)
+    , providerInfoCache(100)
 {
 }
 
-Wrapper<ProviderInfo> CryptoContextProvider::createByName(const ContextPtr& ctx, const QString& certAlias)
+CryptoContextProvider::ProviderInfoWrapper CryptoContextProvider::createByName(
+    const ContextPtr& ctx, const QString& certAlias)
+{
+    auto useCache = opts.config ? opts.config->useContextCache : false;
+    if (useCache) {
+        return providerInfoCache.get(certAlias, [this, ctx](auto alias) { return createByNameImpl(ctx, alias); });
+    } else {
+        return createByNameImpl(ctx, certAlias);
+    }
+}
+
+CryptoContextProvider::ProviderInfoWrapper CryptoContextProvider::createByNameImpl(
+    const ContextPtr& ctx, const QString& certAlias)
 {
     QString pin;
     QString keyName = certAlias;
@@ -197,6 +235,8 @@ Wrapper<ProviderInfo> CryptoContextProvider::createByName(const ContextPtr& ctx,
 
     auto kc = opts.keyContainerProvider->provide(ctx, certAlias);
     if (kc.has_value()) {
+        // TODO: Сохранить с временным именем, после открытия контекста можно удалить, чтобы не замусоривалась папка с
+        //       криптоконтейнерами и не было случайных пересечений
         // получаем информацию о ключе из БД
         auto fullName = getContainerFullName(kc->group, kc->name.isEmpty() ? kc->id : kc->name);
         if (!opts.store->isContainerExists(fullName)) {
@@ -219,7 +259,7 @@ Wrapper<ProviderInfo> CryptoContextProvider::createByName(const ContextPtr& ctx,
     return createProvider(pin, keyName, keyStore);
 }
 
-Wrapper<ProviderInfo> CryptoContextProvider::createEmpty()
+CryptoContextProvider::ProviderInfoWrapper CryptoContextProvider::createEmpty()
 {
     ProviderInfo provInfo;
     provInfo.keySpec = AT_KEYEXCHANGE;
@@ -230,6 +270,10 @@ Wrapper<ProviderInfo> CryptoContextProvider::createEmpty()
         if (!CryptReleaseContext(h.hProv, 0))
             throw CPCSPException("<35b087da>");
     });
+}
+
+void CryptoContextProvider::resetCachedContext(const QString& certAlias) {
+    providerInfoCache.reset(certAlias);
 }
 
 QString getContainerFullName(const QString& group, const QString& name)

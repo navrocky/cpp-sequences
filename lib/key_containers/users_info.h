@@ -33,8 +33,8 @@ struct UsersInfoFilter {
 class UsersInfoRepository {
 public:
     virtual ~UsersInfoRepository() { }
-    // virtual std::optional<UserInfo> findById(const DB::ROTransactionPtr& tx, const Id& id) = 0;
-    virtual std::optional<UserInfo> findOne(const DB::ROTransactionPtr& tx, const UsersInfoFilter& filter) = 0;
+    virtual std::optional<UserInfo> findById(const DB::ROTransactionPtr& tx, const Id& id) = 0;
+    virtual std::optional<UserInfo> findOne(const DB::ROTransactionPtr& tx, const UsersInfoFilter& filter = {}) = 0;
     virtual void save(const DB::RWTransactionPtr& tx, const UserInfo& info) = 0;
 };
 

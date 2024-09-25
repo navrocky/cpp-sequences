@@ -1,53 +1,147 @@
 #pragma once
 
+#include <map>
 #include <memory>
+#include <queue>
+
+#include <QLoggingCategory>
+#include <QMutex>
+
+#include <lib/core/exception.h>
+#include <lib/core/std_tools.h>
 
 namespace DB {
 
 template <typename T>
-class ConnectionPool;
-
-template <typename T>
 class ConnectionHolder {
 public:
-    ConnectionHolder(ConnectionPool<T>& pool, const T& connection, int index)
-        : pool(pool)
-        , connection(connection)
-        , index(index)
+    using Logger = const QLoggingCategory& (*)();
+
+    ConnectionHolder(T& connection, std::function<void()>&& onDestroy, std::function<void()>&& onInvalidate)
+        : connection(connection)
+        , onDestroy(std::move(onDestroy))
+        , onInvalidate(std::move(onInvalidate))
     {
     }
 
-    ~ConnectionHolder() { pool.aaa(); }
+    ~ConnectionHolder() { onDestroy(); }
 
-    T connection;
+    T& connection;
+
+    void invalidate() { onInvalidate(); }
 
 private:
-    ConnectionPool<T>& pool;
     int index;
+    std::function<void()> onDestroy;
+    std::function<void()> onInvalidate;
 };
 
 template <typename T>
 using ConnectionHolderPtr = std::shared_ptr<ConnectionHolder<T>>;
 
-struct ConnectionPoolCommonOptions { };
+using ConnectionId = int;
 
-template <typename T>
+template <typename Connection>
 class ConnectionPool {
 public:
-    ConnectionPool(const ConnectionPoolCommonOptions& opts)
+    using Logger = const QLoggingCategory& (*)();
+
+    struct Opts {
+        int size = 10;
+        bool canGrow = true;
+        std::function<Connection()> allocate;
+        std::function<void(const Connection&)> close;
+    };
+
+    ConnectionPool(Logger logger, const Opts& opts = Opts())
         : opts(opts)
+        , logger(logger)
     {
     }
 
-    virtual ~ConnectionPool() { }
+    ~ConnectionPool()
+    {
+        if (acquiredConnections > 0)
+            qCCritical(logger) << "<16a45579> Acquired connections exists";
 
-    virtual ConnectionHolderPtr<T> getConnection() = 0;
+        for (auto id : connections >> mapToVector([](const auto& p) { return p.first; })) {
+            closeConnection(id);
+        }
+    }
 
-protected:
-    virtual void releaseConnection(int index) = 0;
+    ConnectionHolderPtr<Connection> getConnection()
+    {
+        QMutexLocker lock(&mutex);
+        ConnectionId id;
+        if (!freeConnections.empty()) {
+            id = freeConnections.front();
+            freeConnections.pop();
+        } else {
+            id = allocateConnection();
+        }
+        acquiredConnections++;
+
+        auto it = connections.find(id);
+        if (it == connections.end())
+            throw Core::InternalErrorException("<c88d6405>");
+
+        return std::make_shared<ConnectionHolder<Connection>>(
+            it->second, [this, id]() { releaseConnection(id); }, [this, id]() { invalidateConnection(id); });
+    }
 
 private:
-    ConnectionPoolCommonOptions opts;
+    void releaseConnection(ConnectionId id)
+    {
+        QMutexLocker lock(&mutex);
+        if (acquiredConnections > 0)
+            acquiredConnections--;
+        else
+            throw Core::InternalErrorException(
+                "<7259d982> There are more released connections than acquired connections");
+
+        if (connections.find(id) == connections.end())
+            return;
+
+        if (connections.size() > opts.size) {
+            closeConnection(id);
+        } else {
+            freeConnections.push(id);
+        }
+    }
+
+    void invalidateConnection(ConnectionId id)
+    {
+        QMutexLocker lock(&mutex);
+        closeConnection(id);
+    }
+
+    ConnectionId allocateConnection()
+    {
+        if (!opts.canGrow && connections.size() >= opts.size)
+            throw Core::InternalErrorException("<172423ef> Connection limit reached");
+        auto id = ++lastConnectionId;
+        connections.insert({ id, opts.allocate() });
+        return id;
+    }
+
+    void closeConnection(const ConnectionId& id)
+    {
+        auto it = connections.find(id);
+        if (it == connections.end())
+            throw Core::InternalErrorException("<b16e6ba2>");
+        if (opts.close)
+            opts.close(it->second);
+        connections.erase(id);
+    }
+
+    QMutex mutex;
+
+    Opts opts;
+    std::map<ConnectionId, Connection> connections;
+    std::queue<ConnectionId> freeConnections;
+    ConnectionId lastConnectionId = 0;
+    int acquiredConnections = 0;
+    Logger logger;
 };
 
 }

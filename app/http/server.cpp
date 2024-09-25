@@ -11,6 +11,7 @@
 
 #include <http/request_handler.h>
 #include <lib/core/exception.h>
+#include <lib/core/log_init.h>
 
 namespace {
 Q_LOGGING_CATEGORY(log, "HttpServer")
@@ -58,12 +59,17 @@ Server::Server(const Core::Options& opts, const RequestHandlerPtr& requestHandle
 
     sslEnabled = !serverConfig.sslCertPath.isEmpty();
 
-    qCDebug(log).nospace() << "<1f3b16a1> Initialized: port=" << port
-                           << ", requestTimeout=" << serverConfig.requestTimeout
-                           << ", maxRequestSize=" << serverConfig.maxRequestSize
-                           << ", maxMultipartSize=" << serverConfig.maxMultipartSize
-                           << ", ssl.certPath=" << serverConfig.sslCertPath
-                           << ", ssl.keyPath=" << serverConfig.sslKeyPath;
+    Core::logInit(log, "<1f3b16a1>",
+        {
+            LOG_VAR(port),
+            LOG_VAR(serverConfig.maxRequestSize),
+            LOG_VAR(serverConfig.maxMultipartSize),
+            LOG_VAR(serverConfig.responseTimeout),
+            LOG_VAR(serverConfig.maxConnections),
+            LOG_VAR(serverConfig.requestTimeout),
+            LOG_VAR(serverConfig.sslCertPath),
+            LOG_VAR(serverConfig.sslKeyPath),
+        });
 
     server = std::make_shared<::HttpServer>(serverConfig, requestHandler.get());
     if (!server->listen())

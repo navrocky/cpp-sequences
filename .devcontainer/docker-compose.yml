@@ -1,0 +1,46 @@
+version: "3"
+services:
+  dev:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8505:8505"
+    hostname: dev
+    volumes:
+      - ..:/workspace:cached
+    init: true
+    command: sleep infinity
+
+  db:
+    image: postgres:15-alpine
+    ports:
+      - '5432:5432'
+    environment:
+      POSTGRES_DB: signer
+      POSTGRES_USER: signer
+      POSTGRES_PASSWORD: signer
+    volumes:
+      - db_data:/var/lib/postgresql/data
+  db-test:
+    image: postgres:15-alpine
+    ports:
+      - '25432:5432'
+    environment:
+      POSTGRES_DB: signer
+      POSTGRES_USER: signer
+      POSTGRES_PASSWORD: signer
+  redis:
+    image: redis:7-alpine
+    ports:
+      - '6379:6379/tcp'
+    command: ['redis-server', '--save', '10', '1']
+    volumes:
+      - redis_data:/data
+  redis-test:
+    image: redis:7-alpine
+    ports:
+      - '26379:6379/tcp'
+volumes:
+  db_data:
+  redis_data:

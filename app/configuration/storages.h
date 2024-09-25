@@ -21,8 +21,9 @@ public:
     CpDss::CertMetaRepositoryNNPtr getDssCertMetaRepo() { return cpp::assume_not_null(dssCertMetaRepo); };
 
 private:
-    void initSql(const Core::Options& opts, const QString& driver);
+    void initSql(const Core::Options& opts, const QString& driver, bool enableMigrations);
     void initMemory(const Core::Options& opts);
+    void initRedis(const Core::Options& opts, bool enableMigrations);
 };
 
 }

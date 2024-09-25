@@ -1,6 +1,9 @@
 #include "provider.h"
 
+#include <QLoggingCategory>
+
 #include <lib/core/exception.h>
+#include <lib/core/log_init.h>
 
 #include "impl/cert_info_fetcher.h"
 #include "impl/cms_signer.h"
@@ -14,10 +17,22 @@
 
 namespace Crypto {
 namespace CryptoPro {
+namespace {
+Q_LOGGING_CATEGORY(log, "Crypto::CryptoPro::Provider")
+}
 
 Provider::Provider(const ProviderOpts& opts)
 {
     auto parsedConf = std::make_shared<Impl::Config>(opts.config);
+
+    Core::logInit(log, "<7be2c6b3>",
+        {
+            LOG_VAR(parsedConf->keyStore),
+            LOG_VAR(parsedConf->keyStoreDir),
+            LOG_VAR(parsedConf->disableParallelQueries),
+            LOG_VAR(parsedConf->useContextCache),
+        });
+
     auto m = std::make_shared<Impl::Mutex>(parsedConf->disableParallelQueries);
 
     auto store = std::make_shared<Impl::KeyContainersFileStore>(parsedConf->keyStoreDir);

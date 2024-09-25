@@ -126,7 +126,7 @@ compile:smolensk:
   needs: ["prepare:smolensk"]
   variables:
     BUILD_VARIANT: smolensk
-    ADDITIONAL_DEFINITIONS: -DCMAKE_BUILD_TYPE=Release
+    ADDITIONAL_DEFINITIONS: -DCMAKE_BUILD_TYPE=Release -DUSE_REDIS_STORAGE=yes
     BUILD_IMAGE_WITH_TAG: ${BUILD_IMAGE}:${BASE_TAG}-smolensk
 
 compile:smolensk-csp:
@@ -134,7 +134,7 @@ compile:smolensk-csp:
   needs: ["prepare:smolensk"]
   variables:
     BUILD_VARIANT: smolensk-csp
-    ADDITIONAL_DEFINITIONS: -DUSE_CRYPTOPRO=yes -DCMAKE_BUILD_TYPE=Release
+    ADDITIONAL_DEFINITIONS: -DUSE_CRYPTOPRO=yes -DUSE_REDIS_STORAGE=yes -DCMAKE_BUILD_TYPE=Release
     BUILD_IMAGE_WITH_TAG: ${BUILD_IMAGE}:${BASE_TAG}-smolensk
 
 compile:smolensk-csp-debug:
@@ -142,6 +142,22 @@ compile:smolensk-csp-debug:
   needs: ["prepare:smolensk"]
   variables:
     BUILD_VARIANT: smolensk-csp-debug
+    ADDITIONAL_DEFINITIONS: -DUSE_CRYPTOPRO=yes -DUSE_REDIS_STORAGE=yes -DCMAKE_BUILD_TYPE=Debug -DUSE_DEBUG_TOOLS=yes
+    BUILD_IMAGE_WITH_TAG: ${BUILD_IMAGE}:${BASE_TAG}-smolensk
+
+compile:smolensk-csp-no-redis:
+  extends: .compile
+  needs: ["prepare:smolensk"]
+  variables:
+    BUILD_VARIANT: smolensk-csp-no-redis
+    ADDITIONAL_DEFINITIONS: -DUSE_CRYPTOPRO=yes -DCMAKE_BUILD_TYPE=Release
+    BUILD_IMAGE_WITH_TAG: ${BUILD_IMAGE}:${BASE_TAG}-smolensk
+
+compile:smolensk-csp-no-redis-debug:
+  extends: .compile
+  needs: ["prepare:smolensk"]
+  variables:
+    BUILD_VARIANT: smolensk-csp-no-redis
     ADDITIONAL_DEFINITIONS: -DUSE_CRYPTOPRO=yes -DCMAKE_BUILD_TYPE=Debug -DUSE_DEBUG_TOOLS=yes
     BUILD_IMAGE_WITH_TAG: ${BUILD_IMAGE}:${BASE_TAG}-smolensk
 
@@ -165,21 +181,25 @@ compile:smolensk-csp-debug:
 .test-unit:
   extends: .test-base
   services:
-    - name: harbor.rnds.pro/dockerhub/postgres:15-alpine
+    - name: harbor.rnds.pro/dockerhub/library/postgres:15-alpine
       alias: db
       variables:
         POSTGRES_DB: signer
         POSTGRES_USER: signer
         POSTGRES_PASSWORD: signer
+    - name: harbor.rnds.pro/dockerhub/library/redis:7-alpine
+      alias: redis
   script:
     - mkdir -p build
     - cd build
-    - cmake -G Ninja -DCMAKE_BUILD_TYPE=Release -DUSE_OPENSSL=yes -DUSE_SQL_STORAGE=yes ${ADDITIONAL_DEFINITIONS} ..
+    - cmake -G Ninja -DCMAKE_BUILD_TYPE=Release -DUSE_OPENSSL=yes -DUSE_SQL_STORAGE=yes -DUSE_REDIS_STORAGE=yes ${ADDITIONAL_DEFINITIONS} ..
     - ninja signer-test
     - cd ..
     - >
       SIGNER_DB_HOST=db
       SIGNER_DB_PORT=5432
+      SIGNER_REDIS_HOST=redis
+      SIGNER_REDIS_PORT=6379
       build/test/signer-test -r junit -o junit.xml
 
 .test-integration:
@@ -187,7 +207,7 @@ compile:smolensk-csp-debug:
   script:
     - mkdir -p build
     - cd build
-    - cmake -G Ninja -DCMAKE_BUILD_TYPE=Release -DUSE_OPENSSL=yes -DUSE_SQL_STORAGE=yes ${ADDITIONAL_DEFINITIONS} ..
+    - cmake -G Ninja -DCMAKE_BUILD_TYPE=Release -DUSE_OPENSSL=yes -DUSE_SQL_STORAGE=yes -DUSE_REDIS_STORAGE=yes ${ADDITIONAL_DEFINITIONS} ..
     - ninja signer signer-integration-test
     - cd ..
     - export SIGNER_BINARY=build/app/signer
