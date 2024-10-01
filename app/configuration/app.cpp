@@ -82,10 +82,10 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
     telemetryConf = make_shared<Configuration::Telemetry>();
 
     auto smev3XmlSigner = make_shared<XML::Smev3Signer>(provider);
-    auto watchDogConfig = config.follow("watchDog");
+    auto watchDogConfig = opts.getGroup("watchDog");
     auto requestsWatchDog = makeShared<HTTP::RequestsWatchDog>(HTTP::RequestsWatchDog::Opts {
-        .checkIntervalInMsecs = watchDogConfig["checkIntervalInMsecs"].optInt(1000),
-        .timeLimitInMsecs = watchDogConfig["timeLimitInMsecs"].optInt(20000),
+        .checkIntervalInMsecs = watchDogConfig.getOrDefault("checkIntervalInMsecs", 1000),
+        .timeLimitInMsecs = watchDogConfig.getOrDefault("timeLimitInMsecs", 20000),
         .onHung =
             [opts](const auto& info) {
                 if (opts.getOrDefault("watchDog.terminateOnHung", true)) {
@@ -105,16 +105,16 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
         .rolesRepository = rolesRepository,
     });
 
-    auto openIdConfig = config.follow("openId");
-    auto openIdEnabled = openIdConfig["enabled"].optBool(false);
+    auto openIdConfig = opts.getGroup("openId");
+    auto openIdEnabled = openIdConfig.getOrDefault("enabled", false);
     QString openIdClientId;
     OpenId::ConfigurationServicePtr openIdConfService;
     OpenId::JwtTokenValidatorPtr jwtValidator;
     if (openIdEnabled) {
-        openIdClientId = openIdConfig["clientId"].optStr();
+        openIdClientId = openIdConfig.require<QString>("clientId");
         auto openIdClient = makeShared<OpenId::HttpClient>();
         auto confService = makeShared<OpenId::ConfigurationServiceImpl>(OpenId::ConfigurationServiceImpl::Opts {
-            .configurationUrl = openIdConfig["configurationUrl"].reqStr(),
+            .configurationUrl = openIdConfig.require<QString>("configurationUrl"),
             .client = openIdClient,
         });
         openIdConfService = confService.as_nullable();
@@ -126,9 +126,7 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
     }
 
     auto requestHandler = std::make_shared<HTTP::RequestHandler>(HTTP::RequestHandler::Opts {
-        .username = config["username"].reqStr(),
-        .password = config["password"].reqStr(),
-        .maxRequestsInFlight = config["maxRequestsInFlight"].optInt(100),
+        .maxRequestsInFlight = opts.getOrDefault("maxRequestsInFlight", 100),
         .watchDog = requestsWatchDog,
     });
     requestHandler->addMiddleware(makeShared<BasicAuthMiddleware>(usersRepository));

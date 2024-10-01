@@ -55,16 +55,12 @@ RequestHandler::RequestHandler(const Opts& opts)
     , heavyRequestsInFlight(0)
     , currentRequestId(0)
 {
-    this->opts.username = this->opts.username.trimmed();
-    this->opts.password = this->opts.password.trimmed();
-
     if (log().isDebugEnabled()) {
         QTimer::singleShot(0, this, &RequestHandler::logRoutes);
     }
 
     Core::logInit(log, "<d5c7d7d1>",
         {
-            LOG_VAR(opts.username),
             LOG_VAR(opts.maxRequestsInFlight),
         });
 }

@@ -19,8 +19,6 @@ class RequestHandler : public HttpRequestHandler {
     Q_OBJECT
 public:
     struct Opts {
-        QString username;
-        QString password;
         int maxRequestsInFlight = 100;
         RequestsWatchDogNNPtr watchDog;
     };
