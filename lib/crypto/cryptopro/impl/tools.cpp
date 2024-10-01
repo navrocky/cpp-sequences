@@ -196,19 +196,6 @@ Wrapper<ProviderInfo> createProvider(QString pin, QString keyName, QString keySt
     return wrapped;
 }
 
-Wrapper<ProviderInfo> createEmptyProvider()
-{
-    ProviderInfo provInfo;
-    provInfo.keySpec = AT_KEYEXCHANGE;
-    if (!CryptAcquireContext(&provInfo.hProv, nullptr, nullptr, DefaultProvType, 0))
-        throw CPCSPException("<4f754ff4> Cannot acquire context");
-
-    return wrap(provInfo, [](auto h) {
-        if (!CryptReleaseContext(h.hProv, 0))
-            throw CPCSPException("<35b087da>");
-    });
-}
-
 CryptoContextProvider::CryptoContextProvider(const Opts& opts)
     : opts(opts)
     , providerInfoCache(100)
@@ -263,7 +250,7 @@ CryptoContextProvider::ProviderInfoWrapper CryptoContextProvider::createEmpty()
 {
     ProviderInfo provInfo;
     provInfo.keySpec = AT_KEYEXCHANGE;
-    if (!CryptAcquireContext(&provInfo.hProv, nullptr, nullptr, DefaultProvType, 0))
+    if (!CryptAcquireContext(&provInfo.hProv, nullptr, nullptr, DefaultProvType, CRYPT_VERIFYCONTEXT | CRYPT_SILENT))
         throw CPCSPException("<4f754ff4> Cannot acquire context");
 
     return wrap(provInfo, [](auto h) {
