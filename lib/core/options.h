@@ -23,8 +23,8 @@ public:
             return false;
 
         auto v = var.value<T>();
-        if (v == T())
-            return false;
+        // if (v == T())
+        //     return false;
 
         outValue = v;
         return true;

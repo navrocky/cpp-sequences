@@ -19,7 +19,7 @@ Data calcDigestImpl(DWORD provType, ALG_ID algId, const Data& data)
     HCRYPTPROV hProv;
     HCRYPTHASH hHash;
 
-    if (!CryptAcquireContext(&hProv, nullptr, nullptr, provType, CRYPT_VERIFYCONTEXT))
+    if (!CryptAcquireContext(&hProv, nullptr, nullptr, provType, CRYPT_VERIFYCONTEXT | CRYPT_SILENT))
         throw CPCSPException("<dec4d9ea> CryptAcquireContext failed");
     finalize { CryptReleaseContext(hProv, 0); };
 
