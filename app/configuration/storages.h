@@ -17,8 +17,9 @@ public:
     KeyContainers::UsersInfoRepositoryPtr usersInfoRepo;
     CpDss::CertMetaRepositoryPtr dssCertMetaRepo;
 
-    DB::ConnectionNNPtr getDbConnection() { return cpp::assume_not_null(dbConnection); };
-    CpDss::CertMetaRepositoryNNPtr getDssCertMetaRepo() { return cpp::assume_not_null(dssCertMetaRepo); };
+    DB::ConnectionNNPtr getDbConnection() { return cpp::check_not_null(dbConnection); };
+    CpDss::CertMetaRepositoryNNPtr getDssCertMetaRepo() { return cpp::check_not_null(dssCertMetaRepo); };
+    KeyContainers::UsersInfoRepositoryNNPtr getUsersInfoRepo() { return cpp::check_not_null(usersInfoRepo); };
 
 private:
     void initSql(const Core::Options& opts, const QString& driver, bool enableMigrations);

@@ -10,6 +10,7 @@
 #include <lib/core/id_generator.h>
 #include <lib/core/std_tools.h>
 #include <lib/cp_dss/certificates_service.h>
+#include <lib/cp_dss/documents_service.h>
 #include <lib/crypto/key_containers.h>
 #include <lib/crypto/provider_factory.h>
 #include <lib/db/sql/connection.h>
@@ -154,8 +155,15 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
 
     auto dssCertificatesService = makeShared<CpDss::CertificatesService>(CpDss::CertificatesService::Opts {
         .keyContainersService = keyContainersService,
+        .usersInfoRepo = storages.getUsersInfoRepo(),
         .cryptoProvider = provider,
-        .certMetaRepository = storages.getDssCertMetaRepo(),
+        .certMetaRepo = storages.getDssCertMetaRepo(),
+        .dbConnection = storages.getDbConnection(),
+    });
+
+    auto dssDocumentsService = makeShared<CpDss::DocumentsService>(CpDss::DocumentsService::Opts {
+        .cryptoProvider = provider,
+        .certMetaRepo = storages.getDssCertMetaRepo(),
         .dbConnection = storages.getDbConnection(),
     });
 
@@ -166,7 +174,11 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
 
     apiV3KeyContainerController = make_shared<ApiV3::KeyContainersController>(requestHandler, keyContainersService);
 
-    dssCertsController = make_shared<DSS::CertsController>(requestHandler, dssCertificatesService);
+    cpDssCertsController = make_shared<CpDss::CertsController>(requestHandler,
+        CpDss::CertsController::Opts {
+            .certificatesService = dssCertificatesService,
+            .documentsService = dssDocumentsService,
+        });
 
 #ifdef USE_DEBUG_TOOLS
     debugController = make_shared<DebugController>(requestHandler);

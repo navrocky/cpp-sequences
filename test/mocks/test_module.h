@@ -7,6 +7,7 @@
 #include <lib/auth/permissions_service.h>
 #include <lib/core/exception.h>
 #include <lib/core/id_generator.h>
+#include <lib/cp_dss/mem/cert_meta_repository.h>
 #include <lib/db/mem/connection.h>
 #include <lib/key_containers/key_containers.h>
 #include <lib/key_containers/mem/key_container_files_repository.h>
@@ -83,4 +84,7 @@ public:
             .containerFilesValidator = keyContainerFilesValidator(),
         });
     });
+
+    LAZY_FACTORY(CpDss::CertMetaRepositoryNNPtr, certMetaRepository)
+    ([]() { return makeShared<CpDss::Mem::CertMetaRepository>(); });
 };

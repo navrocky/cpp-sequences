@@ -43,6 +43,8 @@ Node::Type DerCoder::readType(const DecoderCtx& ctx)
     return result;
 }
 
+void reverseBytes(char* buf, int size) { std::reverse(buf, buf + size); }
+
 uint32_t DerCoder::readLength(const DecoderCtx& ctx)
 {
     char ch;
@@ -60,6 +62,9 @@ uint32_t DerCoder::readLength(const DecoderCtx& ctx)
     uint32_t length = 0;
     if (ctx.buf->read((char*)&length, fieldSize) != fieldSize)
         throw DecoderException("<69726a8b> Cannot read length", ctx);
+
+    reverseBytes((char*)&length, fieldSize);
+
     return length;
 }
 
@@ -76,6 +81,16 @@ std::vector<Node> DerCoder::readSequence(uint32_t length, const DecoderCtx& ctx)
         result.push_back(node);
     }
     return result;
+}
+
+Node DerCoder::readContainer(uint32_t length, const DecoderCtx& ctx)
+{
+    auto before = ctx.buf->pos();
+    auto node = readNode(ctx);
+    auto readSize = ctx.buf->pos() - before;
+    if (readSize != length)
+        throw DecoderException("<c1adc6e4> Read size is not expected", ctx);
+    return node;
 }
 
 Node DerCoder::readNode(const DecoderCtx& ctx)
@@ -97,9 +112,16 @@ Node DerCoder::readNode(const DecoderCtx& ctx)
         case TypeStandardTags::UTF8_STRING:
         case TypeStandardTags::IA5_STRING:
         case TypeStandardTags::BIT_STRING:
+        case TypeStandardTags::INTEGER:
+        case TypeStandardTags::OBJECT_IDENTIFIER:
+        case TypeStandardTags::UTC_TIME:
             result.value = value;
             break;
+        case TypeStandardTags::SET:
+        case TypeStandardTags::CONTAINER:
         case TypeStandardTags::SEQUENCE: {
+            if (!result.type.constructed)
+                throw Core::InternalErrorException("<cc695e70> Container must be constructed");
             QBuffer seqBuf(&value);
             if (!seqBuf.open(QIODevice::ReadOnly))
                 throw Core::InternalErrorException("<f77c7e12>");
@@ -107,7 +129,8 @@ Node DerCoder::readNode(const DecoderCtx& ctx)
             break;
         }
         default:
-            throw DecoderException(QString("<d7dd124b> Unsupported tag: 0x%1").arg((int)result.type.tag, 2, 16), ctx);
+            throw DecoderException(
+                QString("<d7dd124b> Unsupported tag: 0x%1").arg((int)result.type.tag, 2, 16, QLatin1Char('0')), ctx);
     }
     return result;
 }

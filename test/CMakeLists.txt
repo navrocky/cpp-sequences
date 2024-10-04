@@ -43,6 +43,7 @@ set(DEPS
     signer-db-mem
     signer-key-containers
     signer-openid
+    signer-cp-dss
 )
 
 if(USE_SQL_STORAGE)
@@ -88,6 +89,7 @@ if(USE_SQL_STORAGE)
 endif()
 
 find_package(Qt5 REQUIRED COMPONENTS ${QT5_COMPONENTS})
-add_executable(${TARGET} ${SOURCES})
+add_executable(${TARGET} ${SOURCES}
+  tests/cp_dss_cert_meta_repo_test.cpp)
 target_link_libraries(${TARGET} ${DEPS})
 add_coverage(${TARGET})

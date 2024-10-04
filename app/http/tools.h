@@ -3,6 +3,8 @@
 #include <lib/3rdparty/http-server/const.h>
 
 #include <lib/core/context.h>
+#include <lib/core/paging.h>
+#include <lib/core/content_type.h>
 
 namespace HTTP {
 
@@ -11,5 +13,7 @@ void setCtx(const HttpDataPtr& data, const ContextPtr& ctx);
 
 Paging pagingFromGetRequest(const HttpDataPtr& data);
 
-}
+void checkRequestContentType(const HttpRequestPtr& data, const Core::ContentType& contentType);
+QJsonDocument parseJsonBody(const HttpRequestPtr& request);
 
+}

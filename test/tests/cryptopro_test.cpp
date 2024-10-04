@@ -11,6 +11,7 @@
 #include <lib/core/finalize.h>
 #include <lib/crypto/cert_info_fetcher.h>
 #include <lib/crypto/cms_signer.h>
+#include <lib/crypto/cryptopro/impl/cert_info_fetcher.h>
 #include <lib/crypto/cryptopro/impl/config.h>
 #include <lib/crypto/cryptopro/impl/key_containers.h>
 #include <lib/crypto/cryptopro/impl/key_containers_file_store.h>
@@ -171,8 +172,8 @@ TEST_CASE("CPCSP: Get certificate body", "[cryptopro]")
     auto infoFetcher = Crypto::CryptoPro::Provider(config).getCertInfoFetcher();
     auto certInfo = infoFetcher->get(ctx, KEY_ALIAS_GOST_256);
     REQUIRE(certInfo.body.size() == 493);
-    REQUIRE(certInfo.subject == "AU, Some-State, Internet Widgits Pty Ltd");
-    REQUIRE(certInfo.issuer == "AU, Some-State, Internet Widgits Pty Ltd");
+    REQUIRE(certInfo.subject.toStdString() == "C=AU, S=Some-State, O=Internet Widgits Pty Ltd");
+    REQUIRE(certInfo.issuer.toStdString() == "C=AU, S=Some-State, O=Internet Widgits Pty Ltd");
     REQUIRE(certInfo.signatureAlgOid == "1.2.643.7.1.1.3.2");
 
     auto certInfo2 = infoFetcher->get(ctx, CERT_ALIAS_GOST_256_IN_STORE);
@@ -317,5 +318,35 @@ TEST_CASE("CPCSP: Key containers", "[cryptopro]")
         finalize { store->deleteContainerFiles(containerId); };
 
         REQUIRE(!result.isEmpty());
+    }
+}
+
+TEST_CASE("Parse X500 name", "[cryptopro]")
+{
+    SECTION("One with quotes")
+    {
+        auto res = Crypto::CryptoPro::Impl::parseX500Name("O=\"LLC \"\"РНД Софт\"\"\"");
+        vector<pair<QString, QString>> expected = { pair("O", "LLC \"РНД Софт\"") };
+        REQUIRE(res == expected);
+    }
+
+    SECTION("Many without quotes")
+    {
+        auto s = "E=ivan@example.ru, C=RU, S=61 Ростовская область, L=Г. РОСТОВ-НА-ДОНУ, G=ИВАН ИВАНОВИЧ, SN=ИВАНОВ, "
+                 "СНИЛС=123456789, ИНН=987654321, CN=ИВАНОВ ИВАН ИВАНОВИЧ";
+        auto res = Crypto::CryptoPro::Impl::parseX500Name(s)
+            >> mapToVector([](auto p) { return pair(p.first.toStdString(), p.second.toStdString()); });
+        vector<pair<string, string>> expected = {
+            pair("E", "ivan@example.ru"),
+            pair("C", "RU"),
+            pair("S", "61 Ростовская область"),
+            pair("L", "Г. РОСТОВ-НА-ДОНУ"),
+            pair("G", "ИВАН ИВАНОВИЧ"),
+            pair("SN", "ИВАНОВ"),
+            pair("СНИЛС", "123456789"),
+            pair("ИНН", "987654321"),
+            pair("CN", "ИВАНОВ ИВАН ИВАНОВИЧ"),
+        };
+        REQUIRE(res == expected);
     }
 }

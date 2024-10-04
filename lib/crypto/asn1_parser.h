@@ -30,6 +30,7 @@ enum class TypeClass {
 };
 
 enum class TypeStandardTags {
+    CONTAINER = 0x00,
     BOOLEAN = 0x01,
     INTEGER = 0x02,
     BIT_STRING = 0x03,
@@ -69,6 +70,7 @@ private:
     static Node::Type readType(const DecoderCtx& ctx);
     static uint32_t readLength(const DecoderCtx& ctx);
     static std::vector<Node> readSequence(uint32_t length, const DecoderCtx& ctx);
+    static Node readContainer(uint32_t length, const DecoderCtx& ctx);
     static Node readNode(const DecoderCtx& buf);
     static void encodeNode(const Node& node, QBuffer& buf);
     static void write(const Node& node, const QByteArray& value, QBuffer& buf);

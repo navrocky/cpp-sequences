@@ -24,6 +24,9 @@ Data Digest::calc(const ContextPtr& ctx, Algorithm algorithm, const Data& data) 
         case Algorithm::GOST_3411_2012_512:
             algName = "GOST R 34.11-2012 with 512 bit hash";
             break;
+        case Algorithm::SHA1:
+            algName = "RSA-SHA1";
+            break;
     }
 
     auto alg = EVP_get_digestbyname(algName);

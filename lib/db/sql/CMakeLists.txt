@@ -14,6 +14,8 @@ set(SOURCES
     connection.cpp
     builder.h
     builder.cpp
+    migrations/202405031200_initial.h
+    migrations/202410031200_add_cp_dss_cert_meta.h
 )
 
 set(DEPS

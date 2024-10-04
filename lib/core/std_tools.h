@@ -170,6 +170,21 @@ inline std::optional<R> operator>>(const Collection& s, const FirstOrNullMarker&
 }
 
 ///////////////////////////////////////////////////////////////////////////////
+// collection >> first()
+
+struct FirstMarker { };
+
+inline FirstMarker first() { return {}; }
+
+template <typename Collection, typename R = typename Collection::value_type>
+inline R operator>>(const Collection& s, const FirstMarker& marker)
+{
+    if (s.empty())
+        throw Core::InternalErrorException("<c8052eb9> Collection is empty");
+    return *s.begin();
+}
+
+///////////////////////////////////////////////////////////////////////////////
 // iterable >> mapToVector([](const auto& v) { return v+1; })
 
 template <typename Func>
@@ -184,11 +199,11 @@ inline IterableMapToVectorMarker<Func> mapToVector(const Func& transformFunction
 }
 
 template <typename Iterable, typename Func,
-    typename V = typename std::result_of<Func(typename Iterable::value_type)>::type>
+    typename V = typename std::invoke_result<Func, typename Iterable::value_type>::type>
 inline std::vector<V> operator>>(const Iterable& iterable, const IterableMapToVectorMarker<Func>& marker)
 {
     std::vector<V> result;
-    for (const auto& v : iterable) {
+    for (const auto& v : std::as_const(iterable)) {
         result.push_back(marker.transformFunction(v));
     }
     return result;
@@ -273,3 +288,25 @@ void checkRequiredPtr(const char* name, const std::shared_ptr<T>& ptr)
 }
 
 #define REQUIRE_PTR(x) checkRequiredPtr(#x, x)
+
+///////////////////////////////////////////////////////////////////////////////
+// optional >> value_or_throw([](){return std::exception})
+
+template <typename Func>
+struct ValueOrThrowParams {
+    Func func;
+};
+
+template <typename Func>
+inline ValueOrThrowParams<Func> valueOrThrow(Func&& func)
+{
+    return { std::move(func) };
+}
+
+template <typename T, typename Func>
+T operator>>(const std::optional<T>& v, const ValueOrThrowParams<Func>& params)
+{
+    if (v.has_value())
+        return v.value();
+    throw params.func();
+}

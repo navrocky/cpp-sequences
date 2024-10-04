@@ -16,6 +16,12 @@ public:
     /// @return данные подписи
     virtual Data sign(const ContextPtr& ctx, const Data& data, const QString& certAlias) const = 0;
 
+    /// @brief Подписать хэш
+    /// @param hashData хэш для подписи
+    /// @param certAlias имя сертификата
+    /// @return данные подписи
+    virtual Data signHash(const ContextPtr& ctx, const Data& hashData, const QString& certAlias) const = 0;
+
     /// @brief Проверить подпись данных
     /// @param data данные
     /// @param signature подпись

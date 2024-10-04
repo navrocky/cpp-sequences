@@ -125,7 +125,7 @@ TEST_CASE("OpenSSL: Get certificate info", "[openssl]")
     auto infoFetcher = Crypto::OpenSSL::Provider(opts).getCertInfoFetcher();
     auto certInfo = infoFetcher->get(ctx, KEY_ALIAS_GOST_256);
     REQUIRE(certInfo.body.size() == 493);
-    REQUIRE(certInfo.signatureAlgOid == "1.2.643.7.1.1.3.2");
-    REQUIRE(certInfo.subject == "AU, Some-State, Internet Widgits Pty Ltd");
-    REQUIRE(certInfo.issuer == "AU, Some-State, Internet Widgits Pty Ltd");
+    REQUIRE(certInfo.signatureAlgOid.toStdString() == "1.2.643.7.1.1.3.2");
+    REQUIRE(certInfo.subject.toStdString() == "C=AU, ST=Some-State, O=Internet Widgits Pty Ltd");
+    REQUIRE(certInfo.issuer.toStdString() == "C=AU, ST=Some-State, O=Internet Widgits Pty Ltd");
 }

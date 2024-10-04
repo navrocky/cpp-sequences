@@ -58,8 +58,8 @@ Data Digest::calc(const ContextPtr& ctx, Crypto::Digest::Algorithm algorithm, co
             return calcDigestImpl(PROV_GOST_2012_256, CALG_GR3411_2012_256, data);
         case Crypto::Digest::Algorithm::GOST_3411_2012_512:
             return calcDigestImpl(PROV_GOST_2012_512, CALG_GR3411_2012_512, data);
-        default:
-            throw Core::Exception(Core::StdError::IllegalArgument, "<08b8bf9b> Unsupported algorithm");
+        case Crypto::Digest::Algorithm::SHA1:
+            return calcDigestImpl(PROV_GOST_2012_512, CALG_SHA1, data);
     }
 }
 

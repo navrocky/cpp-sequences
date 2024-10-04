@@ -21,7 +21,7 @@ public:
     QVariantWalker walk(const QString& path) const;
     inline QVariantWalker operator[](const QString& path) const { return walk(path); }
 
-    template <typename T>
+    template <typename T = QVariant>
     T optional(const T& defValue = T()) const;
 
     template <typename T, typename P>
@@ -30,9 +30,6 @@ public:
     template <typename T>
     T required() const;
 
-    // QString asString() const;
-    // int32_t asInt32() const;
-    // uint32_t asUInt32() const;
     QVariantList asList() const;
     QVariantMap asMap() const;
 

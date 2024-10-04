@@ -33,7 +33,7 @@ HttpPromise OAuth2Middleware::process(HttpDataPtr data)
 
         return opts.jwtValidator->validate(ctx, token).then([data, ctx, token, clientId](Result<> result) {
             if (!result.isSucceess())
-                throw Core::Exception(Core::StdError::Forbidden, "<ac43f92c> Invalid username or password");
+                throw Core::Exception(Core::StdError::Forbidden, "<ac43f92c> Invalid authorization data");
 
             auto payload = token->getPayload();
 

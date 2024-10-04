@@ -12,6 +12,8 @@ set(SOURCES
     app_reloader.cpp
     app_reloader.h
     async_lazy.h
+    base64_tools.cpp
+    base64_tools.h
     class_logger.h
     command_line_options.cpp
     command_line_options.h
@@ -19,6 +21,8 @@ set(SOURCES
     config.h
     config_change_detector.cpp
     config_change_detector.h
+    content_type.cpp
+    content_type.h
     context.h
     definitions.h
     env_config_value_provider.cpp
@@ -38,6 +42,8 @@ set(SOURCES
     not_null.h
     options.cpp
     options.h
+    paging.cpp
+    paging.h
     pointers.h
     promise.h
     qvariant_walker.cpp
@@ -61,5 +67,6 @@ set(DEPS
     yaml-cpp
 )
 
-add_library(${TARGET} ${SOURCES})
+add_library(${TARGET} ${SOURCES}
+  parser_stream.h parser_stream.cpp)
 target_link_libraries(${TARGET} ${DEPS})

@@ -22,6 +22,7 @@ public:
     Signer(const Opts& opts);
 
     Data sign(const ContextPtr& ctx, const Data& data, const QString& certAlias) const override;
+    Data signHash(const ContextPtr& ctx, const Data& hashData, const QString& certAlias) const override;
     bool verify(
         const ContextPtr& ctx, const Data& data, const Data& signature, const QString& certAlias) const override;
     bool verify(const ContextPtr& ctx, const Data& data, const Data& signature, const Data& cert) const override;
@@ -29,7 +30,6 @@ public:
 private:
     Opts opts;
 };
-
 }
 }
 }

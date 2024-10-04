@@ -34,10 +34,10 @@ void KeyContainerFilesRepository::save(const DB::RWTransactionPtr& tx, const Key
 {
     executeQuery(Connection::getSqlDatabase(tx),
         insertInto(TABLE_NAME)
-            ->add(FIELD_ID, file.id)
-            ->add(FIELD_NAME, file.name)
-            ->add(FIELD_KEY_CONTAINER_ID, file.keyContainerId)
-            ->add(FIELD_BODY, file.body)
+            ->set(FIELD_ID, file.id)
+            ->set(FIELD_NAME, file.name)
+            ->set(FIELD_KEY_CONTAINER_ID, file.keyContainerId)
+            ->set(FIELD_BODY, file.body)
             ->onConflictUpdateAll(FIELD_ID));
 }
 

@@ -7,6 +7,7 @@
 #include <QRegularExpression>
 
 #include "exception.h"
+#include "parser_stream.h"
 
 using namespace std;
 
@@ -17,63 +18,6 @@ namespace Core {
 // <part> ::= "/" (<ident> | <var> | "*")?
 // <ident> ::= [A-Za-z0-9-]+
 // <var> ::= "{" <ident> "}"
-
-class ParserStream {
-public:
-    ParserStream(const QString& s)
-        : s(s)
-    {
-    }
-
-    optional<QChar> getNextChar()
-    {
-        if (isFinished())
-            return std::nullopt;
-        return s[ptr++];
-    }
-
-    bool isFinished() const { return ptr >= s.length(); };
-
-    int ptr = 0;
-
-    QString readString(const function<bool(QChar)>& testFunc)
-    {
-        QString ident;
-        while (true) {
-            auto oldPtr = ptr;
-            auto ch = getNextChar();
-            if (!ch)
-                return ident;
-            if (!testFunc(*ch)) {
-                ptr = oldPtr;
-                return ident;
-            }
-            ident.append(*ch);
-        }
-    }
-
-    bool tryToken(const QString& token)
-    {
-        auto oldPtr = ptr;
-        for (int i = 0; i < token.length(); i++) {
-            auto ch = getNextChar();
-            if (!ch || *ch != token[i]) {
-                ptr = oldPtr;
-                return false;
-            }
-        }
-        return true;
-    }
-
-    [[noreturn]]
-    void throwError(const QString& message)
-    {
-        throw Core::IllegalArgumentException(QString("%1, pos=%2").arg(message).arg(ptr));
-    }
-
-private:
-    QString s;
-};
 
 QString parseIdent(ParserStream& s)
 {

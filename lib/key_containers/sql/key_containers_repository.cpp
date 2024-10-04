@@ -104,14 +104,14 @@ void KeyContainersRepository::save(const DB::RWTransactionPtr& tx, const KeyCont
 {
     executeQuery(Connection::getSqlDatabase(tx),
         insertInto(KEY_CONTAINERS_TABLE_NAME)
-            ->add("id", c.id)
-            ->add("name", c.name)
-            ->add("alias", c.alias)
-            ->add("pin", c.pin)
-            ->add("user_info_id", c.userInfoId)
-            ->add("created_at", c.createdAt)
-            ->add("group_name", c.group)
-            ->add("metadata", QString::fromUtf8(QJsonDocument::fromVariant(c.metadata).toJson(QJsonDocument::Compact)))
+            ->set("id", c.id)
+            ->set("name", c.name)
+            ->set("alias", c.alias)
+            ->set("pin", c.pin)
+            ->set("user_info_id", c.userInfoId)
+            ->set("created_at", c.createdAt)
+            ->set("group_name", c.group)
+            ->set("metadata", QString::fromUtf8(QJsonDocument::fromVariant(c.metadata).toJson(QJsonDocument::Compact)))
             ->onConflictUpdateAll("id"));
 }
 

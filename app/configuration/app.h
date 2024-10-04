@@ -9,7 +9,7 @@
 #include <controllers/main_page_controller.h>
 #include <controllers/static_controller.h>
 #include <controllers/swagger_controller.h>
-#include <controllers/dss/certs_controller.h>
+#include <controllers/cp_dss/certs_controller.h>
 #ifdef USE_DEBUG_TOOLS
 #include <controllers/debug_controller.h>
 #endif
@@ -41,7 +41,7 @@ private:
     Ptr<ApiV1Controller> apiV1Controller;
     Ptr<ApiV2Controller> apiV2Controller;
     Ptr<ApiV3::KeyContainersController> apiV3KeyContainerController;
-    Ptr<DSS::CertsController> dssCertsController;
+    Ptr<CpDss::CertsController> cpDssCertsController;
 #ifdef USE_DEBUG_TOOLS
     Ptr<DebugController> debugController;
 #endif

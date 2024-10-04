@@ -100,7 +100,7 @@ PublicKeyPtr X509Certificate::getPublicKey() const
     return std::make_shared<PublicKey>(key);
 }
 
-Q_GLOBAL_STATIC_WITH_ARGS(QRegularExpression, rx, ("/[A-Z]+="));
+Q_GLOBAL_STATIC_WITH_ARGS(QRegularExpression, rx, ("/(\\w+)="));
 
 QString getX509NameString(X509_NAME* name)
 {
@@ -108,13 +108,15 @@ QString getX509NameString(X509_NAME* name)
     X509_NAME_oneline(name, buf, sizeof(buf));
     auto s = QString::fromUtf8(buf);
 
-    // replace "/[A-Z]=" to ", " for compatibility with CryptoPro subject RDN format
-#if QT_VERSION < QT_VERSION_CHECK(5, 14, 0)
-    auto sl = s.split(*rx, QString::SkipEmptyParts);
-#else
-    auto sl = s.split(*rx, Qt::SkipEmptyParts);
-#endif
-    return sl.join(", ");
+    // replace "/[A-Z]=" to ", [A-Z]=" for compatibility with CryptoPro subject format
+    while (true) {
+        auto m = rx->match(s);
+        if (!m.hasMatch())
+            break;
+        auto start = m.capturedStart(0);
+        s.replace(start, m.capturedLength(0), QString(start == 0 ? "%1=" : ", %1=").arg(m.captured(1)));
+    }
+    return s;
 }
 
 QString X509Certificate::getSubject() const

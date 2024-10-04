@@ -7,7 +7,6 @@
 #include <lib/telemetry/core/metrics/counter.h>
 #include <lib/telemetry/core/metrics/provider.h>
 
-#include "../../http/base_json_serialization.h"
 #include "../../http/tools.h"
 
 namespace ApiV3 {
@@ -97,8 +96,7 @@ HttpPromise KeyContainersController::remove(HttpDataPtr data)
 }
 }
 
-template <>
-QJsonValue toJson(const KeyContainers::KeyContainer& kc)
+QJsonValue operator>>(const KeyContainers::KeyContainer& kc, const ToJsonMarker&)
 {
     QJsonObject o;
     o["id"] = kc.id;

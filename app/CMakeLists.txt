@@ -9,6 +9,8 @@ set(CMAKE_AUTORCC ON)
 
 find_package(Qt5 REQUIRED COMPONENTS Core LinguistTools Concurrent)
 
+set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Werror=suggest-override -Werror=inconsistent-missing-override")
+
 set(TS_FILES )
 
 include_directories(${CMAKE_CURRENT_SOURCE_DIR})
@@ -44,7 +46,7 @@ set(SOURCES
     http/tools.cpp
     http/parameters.h
     http/parameters.cpp
-    http/base_json_serialization.h
+
     configuration/app.h
     configuration/app.cpp
     configuration/logger.cpp
@@ -66,8 +68,8 @@ set(SOURCES
     controllers/static_controller.cpp
     controllers/api_v3/key_containers_controller.h
     controllers/api_v3/key_containers_controller.cpp
-    controllers/dss/certs_controller.h
-    controllers/dss/certs_controller.cpp
+    controllers/cp_dss/certs_controller.h
+    controllers/cp_dss/certs_controller.cpp
     auth/basic_auth_middleware.h
     auth/basic_auth_middleware.cpp
     auth/check_protected_middleware.h

@@ -14,11 +14,10 @@ set(SOURCES
     mem/users_info_repository.h
 )
 
-set(QT5_COMPONENTS Core Sql)
+set(QT5_COMPONENTS Core)
 
 set(DEPS
     Qt5::Core
-    Qt5::Sql
     signer-auth
     QuaZip::QuaZip
 )
@@ -32,7 +31,9 @@ if(USE_SQL_STORAGE)
         sql/key_container_files_repository.h
         sql/key_container_files_repository.cpp
     )
+    set(QT5_COMPONENTS ${QT5_COMPONENTS} Sql)
     set(DEPS ${DEPS}
+        Qt5::Sql
         signer-db-sql
     )
 endif()

@@ -15,7 +15,7 @@ InsertBuilder::InsertBuilder(const QString& tableName)
 {
 }
 
-InsertBuilderPtr InsertBuilder::add(const QString& columnName, const QVariant& value)
+InsertBuilderPtr InsertBuilder::set(const QString& columnName, const QVariant& value)
 {
     columns.push_back(columnName);
     values.push_back(value);
@@ -90,6 +90,12 @@ SelectBuilderPtr SelectBuilder::fromTable(const QString& tableName, const QStrin
 SelectBuilderPtr SelectBuilder::allFields()
 {
     fields.push_back(raw("*"));
+    return sharedThis<SelectBuilder>();
+}
+
+SelectBuilderPtr SelectBuilder::field(const QString& name, const QString& alias)
+{
+    fields.push_back(alias.isEmpty() ? raw(inQuotes(name)) : raw(QString("%1 AS %2").arg(inQuotes(name), alias)));
     return sharedThis<SelectBuilder>();
 }
 

@@ -78,6 +78,11 @@ Data Signer::sign(const ContextPtr& ctx, const Data& data, const QString& certAl
     return result;
 }
 
+Data Signer::signHash(const ContextPtr& ctx, const Data& hashData, const QString& certAlias) const
+{
+    throw Core::TODOException("<d90325f9>");
+}
+
 bool verifyImpl(const Data& data, const Data& signature, const X509CertificatePtr& cert)
 {
     auto pubKey = cert->getPublicKey();

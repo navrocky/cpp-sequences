@@ -25,10 +25,10 @@ public:
     Info get(const ContextPtr& ctx, const QString& certAlias) const override;
 
 private:
-    Wrapper<PCCERT_CONTEXT> getCertCtx(const ContextPtr& ctx, const QString& certAlias) const;
-
     Opts opts;
 };
+
+std::vector<std::pair<QString, QString>> parseX500Name(const QString& name);
 
 }
 }

@@ -18,6 +18,36 @@ namespace Impl {
 
 namespace {
 
+Data getCryptFuncResultData(
+    const std::function<bool(BYTE* pbData, DWORD* pdwDataLen)>& func, const QString& errorMessage)
+{
+    DWORD dataLen = 0;
+    if (!func(nullptr, &dataLen))
+        throw CPCSPException(errorMessage);
+    Data res(dataLen, 0);
+
+    static_assert(sizeof(BYTE) == sizeof(char));
+
+    if (!func((BYTE*)res.data(), &dataLen))
+        throw CPCSPException(errorMessage);
+    return res;
+}
+
+template <typename T>
+T getCryptFuncNumericResult(
+    const std::function<bool(BYTE* pbData, DWORD* pdwDataLen)>& func, const QString& errorMessage)
+{
+    DWORD dataLen = 0;
+    if (!func(nullptr, &dataLen))
+        throw CPCSPException(errorMessage);
+    if (sizeof(T) != dataLen)
+        throw Core::InternalErrorException(QString("<ab05a0f0> Wrong data size: %1").arg(errorMessage));
+    T res = 0;
+    if (!func((BYTE*)&res, &dataLen))
+        throw CPCSPException(errorMessage);
+    return res;
+}
+
 Wrapper<HCRYPTHASH> calcHash(HCRYPTPROV hProv, ALG_ID algId, const Data& data)
 {
     HCRYPTHASH hHash;
@@ -39,17 +69,11 @@ QString getSignatureAlgorithm(HCRYPTPROV prov, DWORD keySpec)
         throw CPCSPException("<a4be2cc5>");
     finalize { CryptDestroyKey(hKey); };
 
-    DWORD certSize;
+    auto certBody = getCryptFuncResultData(
+        [&](auto data, auto dataLen) { return CryptGetKeyParam(hKey, KP_CERTIFICATE, data, dataLen, 0); },
+        "<08a68c9c>");
 
-    if (!CryptGetKeyParam(hKey, KP_CERTIFICATE, nullptr, &certSize, 0))
-        throw CPCSPException("<08a68c9c>");
-
-    std::vector<BYTE> certBody(certSize);
-
-    if (!CryptGetKeyParam(hKey, KP_CERTIFICATE, certBody.data(), &certSize, 0))
-        throw CPCSPException("<91e001a9>");
-
-    PCCERT_CONTEXT certCtx = CertCreateCertificateContext(Encoding, certBody.data(), certSize);
+    PCCERT_CONTEXT certCtx = CertCreateCertificateContext(Encoding, (BYTE*)certBody.data(), certBody.size());
     finalize
     {
         if (!CertFreeCertificateContext(certCtx))
@@ -99,16 +123,44 @@ Data Signer::sign(const ContextPtr& ctx, const Data& data, const QString& certAl
         auto prov = opts.cryptoContextProvider->createByName(ctx, certAlias);
 
         auto hashAlgId = getHashAlgForSignAlg(getSignatureAlgorithm((*prov).hProv, (*prov).keySpec));
-        auto hash = calcHash((*prov).hProv, hashAlgId, data);
+        auto hash = calcHash(prov->hProv, hashAlgId, data);
 
-        DWORD dwSigLen = 0;
-        if (!CryptSignHash(*hash, (*prov).keySpec, nullptr, 0, nullptr, &dwSigLen))
-            throw CPCSPException("<b0ec6c5b> Error during CryptSignHash");
+        auto signature = getCryptFuncResultData(
+            [&](auto data, auto dataLen) { return CryptSignHash(*hash, prov->keySpec, nullptr, 0, data, dataLen); },
+            "<b0ec6c5b> CryptSignHash");
 
-        Data signature(dwSigLen, 0);
+        std::reverse(signature.begin(), signature.end());
 
-        if (!CryptSignHash(*hash, (*prov).keySpec, nullptr, 0, (BYTE*)signature.data(), &dwSigLen))
-            throw CPCSPException("<212ea350> Error during CryptSignHash");
+        return signature;
+    });
+}
+
+Data Signer::signHash(const ContextPtr& ctx, const Data& hashData, const QString& certAlias) const
+{
+    return handleCSPErrorAndResetCache(opts.cryptoContextProvider, certAlias, [&]() {
+        auto lock = opts.m->getLock();
+        auto prov = opts.cryptoContextProvider->createByName(ctx, certAlias);
+
+        auto hashAlgId = getHashAlgForSignAlg(getSignatureAlgorithm((*prov).hProv, (*prov).keySpec));
+
+        HCRYPTHASH hHash;
+        if (!CryptCreateHash(prov->hProv, hashAlgId, 0, 0, &hHash))
+            throw CPCSPException("<9763137a> Error during CryptCreateHash");
+        finalize { CryptDestroyHash(hHash); };
+
+        auto hashSizeData = getCryptFuncNumericResult<uint32_t>(
+            [&](auto data, auto dataLen) { return CryptGetHashParam(hHash, HP_HASHSIZE, data, dataLen, 0); },
+            "<6da6cf0b> CryptGetHashParam");
+        if (hashData.size() != hashSizeData)
+            throw Core::IllegalArgumentException(
+                QString("<22c9af40> Invalid hash size. Expected %1 bytes").arg(hashSizeData));
+
+        if (!CryptSetHashParam(hHash, HP_HASHVAL, (BYTE*)hashData.data(), 0))
+            throw CPCSPException("<71e5896c> CryptSetHashParam");
+
+        auto signature = getCryptFuncResultData(
+            [&](auto data, auto dataLen) { return CryptSignHash(hHash, prov->keySpec, nullptr, 0, data, dataLen); },
+            "<b0ec6c5b> CryptSignHash");
 
         std::reverse(signature.begin(), signature.end());
 

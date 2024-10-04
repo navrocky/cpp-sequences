@@ -12,6 +12,7 @@
 #include <lib/auth/definitions.h>
 #include <lib/core/context.h>
 #include <lib/core/id_generator.h>
+#include <lib/core/paging.h>
 #include <lib/core/required_ptr.h>
 #include <lib/crypto/definitions.h>
 #include <lib/db/connection.h>

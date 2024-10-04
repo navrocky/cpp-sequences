@@ -46,31 +46,6 @@ QVariantWalker QVariantWalker::walk(const QString& path) const
     return QVariantWalker(cur, curPath);
 }
 
-// QString QVariantWalker::asString() const
-// {
-//     if (v.type() != QVariant::String)
-//         throw WalkError("<ff7231f3> String expected", basePath);
-//     return v.toString();
-// }
-
-// int32_t QVariantWalker::asInt32() const
-// {
-//     bool ok;
-//     auto res = v.toInt(&ok);
-//     if (!ok)
-//         throw WalkError("<a7d88080> Integer expected", basePath);
-//     return res;
-// }
-
-// uint32_t QVariantWalker::asUInt32() const
-// {
-//     bool ok;
-//     auto res = v.toInt(&ok);
-//     if (!ok)
-//         throw WalkError("<fe38d766> Unsigned integer expected", basePath);
-//     return res;
-// }
-
 QVariantList QVariantWalker::asList() const
 {
     if (v.type() != QVariant::List)
@@ -91,7 +66,15 @@ QString QVariantWalker::joinPath(const QString& left, const QString& right) cons
 }
 
 template <>
-QString qVariantAs<>(const QVariant& v)
+bool qVariantAs<bool>(const QVariant& v)
+{
+    if (v.type() != QVariant::Bool)
+        throw IllegalArgumentException("<0406d673> Boolean expected");
+    return v.toBool();
+}
+
+template <>
+QString qVariantAs<QString>(const QVariant& v)
 {
     if (v.type() != QVariant::String)
         throw IllegalArgumentException("<ff7231f3> String expected");
@@ -99,7 +82,7 @@ QString qVariantAs<>(const QVariant& v)
 }
 
 template <>
-uint32_t qVariantAs<>(const QVariant& v)
+uint32_t qVariantAs<uint32_t>(const QVariant& v)
 {
     bool ok;
     auto res = v.toUInt(&ok);
@@ -108,12 +91,28 @@ uint32_t qVariantAs<>(const QVariant& v)
     return res;
 }
 
-// template <>
-// QString qVariantAs<>(const QVariant& v)
-// {
-//     if (v.type() != QVariant::String)
-//         throw IllegalArgumentException("<ff7231f3> String expected");
-//     return v.toString();
-// }
+template <>
+QVariant qVariantAs<QVariant>(const QVariant& v)
+{
+    return v;
+}
+
+template <>
+QVariantMap qVariantAs<QVariantMap>(const QVariant& v)
+{
+    if (v.type() != QVariant::Map)
+        throw IllegalArgumentException("<12415785> Variant map expected");
+    return v.toMap();
+}
+
+template <>
+int32_t qVariantAs<int32_t>(const QVariant& v)
+{
+    bool ok;
+    auto res = v.toInt(&ok);
+    if (!ok)
+        throw IllegalArgumentException("<4b25ae9d> Signed integer expected");
+    return res;
+}
 
 }

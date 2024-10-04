@@ -1,7 +1,5 @@
 #pragma once
 
-#include <map>
-
 #include "../key_containers.h"
 
 namespace KeyContainers {
@@ -18,11 +16,7 @@ public:
     void save(const DB::RWTransactionPtr& tx, const KeyContainers::KeyContainer& c) override;
     void remove(const DB::RWTransactionPtr& tx, const Id& id) override;
 
-    std::map<Id, KeyContainers::KeyContainer> containers;
-
 private:
-
-
     KeyContainers::UsersInfoRepositoryPtr userInfoRepository;
     KeyContainers::KeyContainerFilesRepositoryPtr filesRepository;
 };
