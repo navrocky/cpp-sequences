@@ -6,6 +6,7 @@
 #include <lib/db/definitions.h>
 
 #include "definitions.h"
+#include "model.h"
 
 namespace CpDss {
 

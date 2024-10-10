@@ -2,6 +2,17 @@
 
 #include <QLoggingCategory>
 
+#include <controllers/api_v1_controller.h>
+#include <controllers/api_v2_controller.h>
+#include <controllers/api_v3/key_containers_controller.h>
+#include <controllers/cp_dss/certs_controller.h>
+#include <controllers/cp_dss/documents_controller.h>
+#include <controllers/cp_dss/keys_controller.h>
+#include <controllers/cp_dss/policy_controller.h>
+#include <controllers/healthcheck_controller.h>
+#include <controllers/main_page_controller.h>
+#include <controllers/static_controller.h>
+#include <controllers/swagger_controller.h>
 #include <http/request_handler.h>
 #include <http/requests_watch_dog.h>
 #include <lib/auth/config_roles_repository.h>
@@ -11,6 +22,7 @@
 #include <lib/core/std_tools.h>
 #include <lib/cp_dss/certificates_service.h>
 #include <lib/cp_dss/documents_service.h>
+#include <lib/cp_dss/policy_service.h>
 #include <lib/crypto/key_containers.h>
 #include <lib/crypto/provider_factory.h>
 #include <lib/db/sql/connection.h>
@@ -27,6 +39,9 @@
 #endif
 #ifdef USE_CRYPTOPRO
 #include <lib/crypto/cryptopro/provider.h>
+#endif
+#ifdef USE_DEBUG_TOOLS
+#include <controllers/debug_controller.h>
 #endif
 
 #include "../auth/basic_auth_middleware.h"
@@ -167,21 +182,26 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
         .dbConnection = storages.getDbConnection(),
     });
 
-    healthCheckController = make_shared<HealthcheckController>(requestHandler);
-    mainPageController = make_shared<MainPageController>(requestHandler);
-    apiV1Controller = make_shared<ApiV1Controller>(provider, requestHandler, smev3XmlSigner);
-    apiV2Controller = make_shared<ApiV2Controller>(provider, requestHandler, smev3XmlSigner);
+    auto dssPolicyService = makeShared<CpDss::PolicyService>(CpDss::PolicyService::Opts {});
 
-    apiV3KeyContainerController = make_shared<ApiV3::KeyContainersController>(requestHandler, keyContainersService);
+    controllers.push_back(make_shared<HealthcheckController>(requestHandler));
+    controllers.push_back(make_shared<MainPageController>(requestHandler));
+    controllers.push_back(make_shared<ApiV1Controller>(provider, requestHandler, smev3XmlSigner));
+    controllers.push_back(make_shared<ApiV2Controller>(provider, requestHandler, smev3XmlSigner));
 
-    cpDssCertsController = make_shared<CpDss::CertsController>(requestHandler,
+    controllers.push_back(make_shared<ApiV3::KeyContainersController>(requestHandler, keyContainersService));
+
+    controllers.push_back(make_shared<CpDss::CertsController>(requestHandler,
         CpDss::CertsController::Opts {
             .certificatesService = dssCertificatesService,
+        }));
+    controllers.push_back(make_shared<CpDss::DocumentsController>(requestHandler,
+        CpDss::DocumentsController::Opts {
             .documentsService = dssDocumentsService,
-        });
+        }));
 
 #ifdef USE_DEBUG_TOOLS
-    debugController = make_shared<DebugController>(requestHandler);
+    controllers.push_back(make_shared<DebugController>(requestHandler));
 #endif
     telemetryConf->configureRequestHandler(requestHandler);
 
@@ -219,14 +239,21 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
         });
     }
 
+    controllers.push_back(make_shared<CpDss::PolicyController>(requestHandler,
+        CpDss::PolicyController::Opts {
+            .policyService = dssPolicyService,
+            .sslEnabled = httpServer ? httpServer->isSslEnabled() : false,
+        }));
+    controllers.push_back(make_shared<CpDss::KeysController>(requestHandler, CpDss::KeysController::Opts {}));
+
     // static controllers must be latest in initialization sequence
-    swaggerController = make_shared<SwaggerController>(requestHandler,
+    controllers.push_back(make_shared<SwaggerController>(requestHandler,
         SwaggerController::Opts {
             .sslEnabled = httpServer->isSslEnabled(),
             .clientId = openIdClientId,
             .openIdConfService = openIdConfService,
-        });
-    staticController = make_shared<StaticController>(requestHandler);
+        }));
+    controllers.push_back(make_shared<StaticController>(requestHandler));
 }
 
 void App::shutdown()

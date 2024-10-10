@@ -27,6 +27,11 @@ QJsonDocument parseDocument(const QByteArray& data);
 struct ToJsonMarker { };
 inline ToJsonMarker toJson() { return {}; }
 
+struct ToQStringMarker { };
+inline ToQStringMarker toQString() { return {}; }
+
+inline QString operator>>(const QString& s, const ToQStringMarker& m) { return s; }
+
 template <typename T>
 struct ToModelMarker { };
 template <typename T>
@@ -51,8 +56,9 @@ std::optional<T> operator>>(const QVariant& v, const ToOptModelMarker<T>& m)
     return v >> toModel<T>();
 }
 
-inline QJsonValue operator>>(const QString& v, const ToJsonMarker& m) { return v; }
+inline QJsonValue operator>>(bool v, const ToJsonMarker& m) { return v; }
 inline QJsonValue operator>>(int v, const ToJsonMarker& m) { return v; }
+inline QJsonValue operator>>(const QString& v, const ToJsonMarker& m) { return v; }
 inline QJsonValue operator>>(const QDateTime& dt, const ToJsonMarker& m) { return dt.toString(Qt::ISODate); }
 
 template <typename T>
@@ -73,12 +79,14 @@ QJsonValue operator>>(const std::vector<T>& vec, const ToJsonMarker& m)
     return arr;
 }
 
+
+
 template <typename K, typename V>
 QJsonValue operator>>(const std::map<K, V>& map, const ToJsonMarker& m)
 {
     QJsonObject obj;
     for (const auto& p : map) {
-        obj[p.first >> toJson()] = p.second >> toJson();
+        obj[p.first >> toQString()] = p.second >> toJson();
     }
     return obj;
 }

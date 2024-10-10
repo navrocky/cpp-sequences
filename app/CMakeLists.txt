@@ -70,6 +70,15 @@ set(SOURCES
     controllers/api_v3/key_containers_controller.cpp
     controllers/cp_dss/certs_controller.h
     controllers/cp_dss/certs_controller.cpp
+    controllers/cp_dss/policy_controller.h
+    controllers/cp_dss/policy_controller.cpp
+    controllers/cp_dss/serialization.h
+    controllers/cp_dss/serialization.cpp
+    controllers/cp_dss/keys_controller.h
+    controllers/cp_dss/keys_controller.cpp
+    controllers/cp_dss/documents_controller.h
+    controllers/cp_dss/documents_controller.cpp
+    controllers/cp_dss/common.h
     auth/basic_auth_middleware.h
     auth/basic_auth_middleware.cpp
     auth/check_protected_middleware.h

@@ -82,7 +82,7 @@ void HttpResponse::setStatus(HttpStatus status, QJsonDocument body)
     status_ = status;
     body_ = body.toJson(QJsonDocument::Compact);
 
-    setHeader("Content-Type", "application/json");
+    setHeader("Content-Type", "application/json; charset=utf-8");
 }
 
 void HttpResponse::setStatus(HttpStatus status, QString body, QString mimeType)

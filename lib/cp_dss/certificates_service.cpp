@@ -60,7 +60,7 @@ QString getKnownName(const QString& key)
     return key;
 }
 
-Certificate::SubjectNameComponent parseSubjectNamePart(const QString& name)
+SubjectNameComponent parseSubjectNamePart(const QString& name)
 {
     auto m = NAME_PART_KEY_VALUE_RX->match(name);
     if (!m.hasMatch())
@@ -74,13 +74,39 @@ Certificate::SubjectNameComponent parseSubjectNamePart(const QString& name)
     };
 }
 
-std::vector<Certificate::SubjectNameComponent> parseSubjectName(const Crypto::X500Name& name)
+std::vector<SubjectNameComponent> parseSubjectName(const Crypto::X500Name& name)
 {
-    int i = 1;
+    std::map<QString, int> orders = {
+        { "2.5.4.3", 0 },
+        { "2.5.4.4", 1 },
+        { "2.5.4.42", 2 },
+        { "2.5.4.6", 3 },
+        { "2.5.4.8", 4 },
+        { "2.5.4.7", 5 },
+        { "2.5.4.9", 6 },
+        { "2.5.4.10", 7 },
+        { "2.5.4.11", 8 },
+        { "2.5.4.12", 9 },
+        { "1.2.643.100.1", 10 },
+        { "1.2.643.100.3", 11 },
+        { "1.2.643.3.131.1.1", 12 },
+        { "1.2.643.100.4", 13 },
+        { "1.2.840.113549.1.9.1", 14 },
+        { "1.3.6.1.4.1.311.25.1", 17 },
+        { "2.5.4.43", 18 },
+        { "1.2.643.2.2.44.5", 22 },
+        { "1.2.643.100.5", 23 },
+        { "1.3.6.1.4.1.311.20.2.3", 24 },
+        { "1.2.840.113549.1.9.2", 25 },
+    };
+
     return name >> mapToVector([&](const Crypto::X500NamePart& p) {
-        return Certificate::SubjectNameComponent {
+        auto it = orders.find(p.oid);
+        if (it == orders.end())
+            throw Core::InternalErrorException(QString("<9943fe59> Order not found for oid: %1").arg(p.oid));
+        return SubjectNameComponent {
             .isRequired = false,
-            .order = i++,
+            .order = it->second,
             .oid = p.oid,
             .name = getKnownName(p.name),
             .stringIdentifier = p.name,
@@ -102,6 +128,36 @@ std::vector<QString> getHashesForCert(const Crypto::CertInfoFetcher::Info& info)
     }
 }
 
+Certificate makeCertificate(const ContextPtr& ctx, const CertMeta& certMeta,
+    const Crypto::CertInfoFetcher::Info& certInfo, const Crypto::DigestPtr& dgst, const KeyContainers::KeyContainer& kc)
+{
+    auto thumbprint = dgst->calc(ctx, Crypto::Digest::Algorithm::SHA1, certInfo.body);
+    return {
+        .id = certMeta.dssId,
+        .dName = certInfo.subject,
+        .subjectName = parseSubjectName(certInfo.subjectName),
+        .issuerName = parseSubjectName(certInfo.issuerName),
+        .thumbprint = thumbprint.toHex().toUpper(),
+        .validFrom = static_cast<int>(certInfo.notBefore.toSecsSinceEpoch()),
+        .validTo = static_cast<int>(certInfo.notAfter.toSecsSinceEpoch()),
+        .certificateBase64 = certInfo.body.toBase64(),
+        .certificateAuthorityID = 7, // TODO
+        .cspID = "c098bac5-75d1-4169-a216-1a2606b8d6ed", // TODO: Это groupID из policy CSPsPolicy
+        .hashAlgorithms = getHashesForCert(certInfo),
+        .privateKeyNotAfter = certInfo.notAfter, // TODO: Найти способ получить из приватного ключа
+        .privateKeyNotBefore = certInfo.notBefore, // TODO: Найти способ получить из приватного ключа
+        .hasPin = false, // certInfo.hasPin, // у нас PIN интерактивно не запрашивается
+        .friendlyName = kc.name,
+        .certificateType = Certificate::Type::ServerSide,
+        .storage = Certificate::KeyStorageType::Server,
+        .storageInfo = { Certificate::ServerKeyStorageInfo {} },
+        .remainingPinAttempts = 10, // TODO
+        .serialNumber = certInfo.serial.toHex().toUpper(),
+        .userId = kc.userInfoId,
+
+    };
+}
+
 std::vector<Certificate> CertificatesService::getList(const ContextPtr& ctx)
 {
     vector<Certificate> res;
@@ -114,44 +170,41 @@ std::vector<Certificate> CertificatesService::getList(const ContextPtr& ctx)
         certInfos[kc.id] = cif->get(ctx, kc.id);
     }
 
-    DB::runWithRWTransaction(opts.dbConnection.as_nullable(), [&](const DB::RWTransactionPtr& tx) {
+    DB::runWithRWTransaction(opts.dbConnection, [&](const DB::RWTransactionPtr& tx) {
         for (const auto& kc : keyContainers) {
             auto certInfo = cif->get(ctx, kc.id);
-
-            auto userInfo = opts.usersInfoRepo->findById(tx, kc.userInfoId);
             auto certMeta = getCertMetaByContainerId(tx, kc.id);
-
-            auto thumbprint = dgst->calc(ctx, Crypto::Digest::Algorithm::SHA1, certInfo.body);
-
-            Certificate cert = {
-                .id = certMeta.dssId,
-                .dName = certInfo.subject,
-                .subjectName = parseSubjectName(certInfo.subjectName),
-                .issuerName = parseSubjectName(certInfo.issuerName),
-                .thumbprint = thumbprint.toHex().toUpper(),
-                .validFrom = static_cast<int>(certInfo.notBefore.toSecsSinceEpoch()),
-                .validTo = static_cast<int>(certInfo.notAfter.toSecsSinceEpoch()),
-                .certificateBase64 = certInfo.body.toBase64(),
-                .certificateAuthorityID = 7, // TODO
-                .cspID = "3c4617c7-117b-4a34-b299-2a86bdace6c9", // TODO: ID инсталляции?
-                .hashAlgorithms = getHashesForCert(certInfo),
-                .privateKeyNotAfter = certInfo.notAfter, // TODO: Найти способ получить из приватного ключа
-                .privateKeyNotBefore = certInfo.notBefore, // TODO: Найти способ получить из приватного ключа
-                .hasPin = certInfo.hasPin,
-                .friendlyName = kc.name,
-                .certificateType = Certificate::Type::ServerSide,
-                .storage = Certificate::KeyStorageType::Server,
-                .storageInfo = { Certificate::ServerKeyStorageInfo {} },
-                .remainingPinAttempts = 10, // TODO
-                .serialNumber = certInfo.serial.toHex().toUpper(),
-                .userId = kc.userInfoId,
-
-            };
-            res.push_back(cert);
+            res.push_back(makeCertificate(ctx, certMeta, certInfo, dgst, kc));
         }
     });
 
     return res;
+}
+
+std::optional<Certificate> CertificatesService::findByDssId(const ContextPtr& ctx, const IntID& id)
+{
+    auto certMeta = DB::runWithROTransaction(
+        opts.dbConnection.as_nullable(), [&](const auto& tx) { return opts.certMetaRepo->findByDssID(tx, id); });
+    if (!certMeta.has_value())
+        return nullopt;
+
+    auto dgst = opts.cryptoProvider->getDigest();
+    auto cif = opts.cryptoProvider->getCertInfoFetcher();
+
+    auto kc = opts.keyContainersService->findById(ctx, certMeta->containerId);
+    if (!kc.has_value())
+        return nullopt;
+
+    auto certInfo = cif->get(ctx, kc->id);
+    return makeCertificate(ctx, *certMeta, certInfo, dgst, *kc);
+}
+
+CertificatesService::PinValidateResult CertificatesService::pinValidate(const ContextPtr& ctx, const IntID& id)
+{
+    return {
+        .isValid = true,
+        .remaining = -1,
+    };
 }
 
 CertMeta CertificatesService::getCertMetaByContainerId(const DB::RWTransactionPtr& tx, const Id& containerId)

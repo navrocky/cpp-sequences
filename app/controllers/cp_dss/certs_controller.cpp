@@ -3,61 +3,28 @@
 #include <QVariantMap>
 
 #include <lib/core/base64_tools.h>
+#include <lib/core/exception.h>
 #include <lib/core/qvariant_walker.h>
 #include <lib/cp_dss/certificates_service.h>
 #include <lib/cp_dss/documents_service.h>
 
 #include <http/tools.h>
 
+#include "common.h"
+#include "serialization.h"
+
 namespace CpDss {
 
-Document::Signature::Type documentSignatureTypeFromString(const QString& s)
-{
-    if (s == "CAdES")
-        return Document::Signature::Type::CAdES;
-    else if (s == "CMS")
-        return Document::Signature::Type::CMS;
-    else if (s == "PDF")
-        return Document::Signature::Type::PDF;
-    else if (s == "MSOffice")
-        return Document::Signature::Type::MSOffice;
-    else if (s == "XMLDSig")
-        return Document::Signature::Type::XMLDSig;
-    else if (s == "GOST3410")
-        return Document::Signature::Type::GOST3410;
-    else
-        throw Core::IllegalArgumentException(QString("<77c75624> Unknown signature type: %1").arg(s));
-}
-
-Document::Signature operator>>(const QVariant& v, const ToModelMarker<Document::Signature>&)
-{
-    Core::QVariantWalker w(v);
-    return Document::Signature {
-        .type = documentSignatureTypeFromString(w.walk("Type").required<QString>()),
-        .certificateId = w.walk("CertificateId").required<IntID>(),
-        .pinCode = w.walk("PinCode").required<QString>(),
-        .parameters = w.walk("Parameters").required<QVariantMap>(),
-    };
-}
-
-Document operator>>(const QVariant& v, const ToModelMarker<Document>&)
-{
-    Core::QVariantWalker w(v);
-    return Document {
-        .content = w.walk("Content").required<QString>().toUtf8() >> Core::Base64::decode(),
-        .name = w.walk("Name").optional<QString>(),
-        .signature = w.walk("Signature").optional() >> toOptModel<Document::Signature>(),
-    };
-}
-
 CertsController::CertsController(const HTTP::RequestHandlerPtr& requestHandler, const Opts& opts)
-    : ApiController(requestHandler, { .basePath = "/cp-dss/rest/api" })
+    : ApiController(requestHandler, { .basePath = DSS_API_BASE_PATH })
     , opts(opts)
 {
     addRoute(Method::Get, "certificates", { .protectedMethod = true, .heavy = true }, this,
         &CertsController::getCertificates);
-    addRoute(
-        Method::Post, "documents", { .protectedMethod = true, .heavy = true }, this, &CertsController::postDocuments);
+    addRoute(Method::Get, "certificates/{id}", { .protectedMethod = true, .heavy = true }, this,
+        &CertsController::getCertificate);
+    addRoute(Method::Post, "certificates/{id}/pin/validate", { .protectedMethod = true, .heavy = true }, this,
+        &CertsController::pinValidate);
 }
 
 HttpPromise CertsController::getCertificates(HttpDataPtr data)
@@ -71,15 +38,33 @@ HttpPromise CertsController::getCertificates(HttpDataPtr data)
     });
 }
 
-HttpPromise CertsController::postDocuments(HttpDataPtr data)
+HttpPromise CertsController::getCertificate(HttpDataPtr data)
 {
-    auto service = opts.documentsService;
+    auto service = opts.certificatesService;
     return handleAsync([data, service]() {
         auto ctx = HTTP::getCtx(data);
-        auto doc = HTTP::parseJsonBody(data->request).toVariant() >> toModel<Document>();
-        auto signature = service->processDocument(ctx, doc);
-        data->response->setStatus(
-            HttpStatus::Ok, toJsonString(QVariant(signature.toBase64())), Core::ContentType::APPLICATION_JSON.toString());
+        auto id = requireParameter(data, "id").asInt();
+        auto cert = service->findByDssId(ctx, id);
+        if (cert.has_value())
+            data->response->setStatus(HttpStatus::Ok, toJsonDocument(*cert));
+        else
+            data->response->setStatus(HttpStatus::NotFound);
+        return data;
+    });
+}
+
+HttpPromise CertsController::pinValidate(HttpDataPtr data)
+{
+    auto service = opts.certificatesService;
+    return handleAsync([data, service]() {
+        auto ctx = HTTP::getCtx(data);
+        auto id = requireParameter(data, "id").asInt();
+        auto result = service->pinValidate(ctx, id);
+        QJsonObject o;
+        o["ErrorDescription"] = result.errorDescription ? *result.errorDescription : QJsonValue();
+        o["IsValid"] = result.isValid;
+        o["Remaining"] = result.remaining;
+        data->response->setStatus(HttpStatus::Ok, QJsonDocument(o));
         return data;
     });
 }
@@ -116,17 +101,6 @@ QJsonValue operator>>(const Certificate::Status& cert, const ToJsonMarker& m)
     o["PinCode"] = cert.pinCode >> toJson();
     o["RevocationInfo"] = cert.revocationInfo >> toJson();
     o["Value"] = cert.value >> toJson();
-    return o;
-}
-QJsonValue operator>>(const Certificate::SubjectNameComponent& param, const ToJsonMarker& m)
-{
-    QJsonObject o;
-    o["IsRequired"] = param.isRequired;
-    o["Name"] = param.name;
-    o["Oid"] = param.oid;
-    o["Order"] = param.order;
-    o["StringIdentifier"] = param.stringIdentifier;
-    o["Value"] = param.value;
     return o;
 }
 

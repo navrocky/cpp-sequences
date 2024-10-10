@@ -17,11 +17,14 @@ public:
 
     Signer(const Opts& opts);
 
-    Data sign(const ContextPtr& ctx, const Data& data, const QString& certAlias) const override;
-    Data signHash(const ContextPtr& ctx, const Data& hashData, const QString& certAlias) const override;
-    bool verify(
-        const ContextPtr& ctx, const Data& data, const Data& signature, const QString& certAlias) const override;
-    bool verify(const ContextPtr& ctx, const Data& data, const Data& signature, const Data& cert) const override;
+    Data sign(
+        const ContextPtr& ctx, const Data& data, const QString& certAlias, const SignOpts& signOpts) const override;
+    Data signHash(const ContextPtr& ctx, const Data& hashData, const QString& certAlias,
+        const SignHashOpts& signHashOpts) const override;
+    bool verify(const ContextPtr& ctx, const Data& data, const Data& signature, const QString& certAlias,
+        const VerifyOpts& verifyOpts) const override;
+    bool verify(const ContextPtr& ctx, const Data& data, const Data& signature, const Data& cert,
+        const VerifyOpts& verifyOpts) const override;
 
 private:
     Opts opts;

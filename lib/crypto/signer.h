@@ -6,6 +6,18 @@
 
 namespace Crypto {
 
+struct SignOpts {
+    bool reverseSignature = true;
+};
+
+struct SignHashOpts {
+    bool reverseSignature = true;
+};
+
+struct VerifyOpts {
+    bool reverseSignature = true;
+};
+
 /// RAW подпись
 class Signer {
 public:
@@ -14,20 +26,25 @@ public:
     /// @param data данные для подписи
     /// @param certAlias имя сертификата
     /// @return данные подписи
-    virtual Data sign(const ContextPtr& ctx, const Data& data, const QString& certAlias) const = 0;
+    virtual Data sign(const ContextPtr& ctx, const Data& data, const QString& certAlias,
+        const SignOpts& signOpts = SignOpts()) const
+        = 0;
 
     /// @brief Подписать хэш
     /// @param hashData хэш для подписи
     /// @param certAlias имя сертификата
     /// @return данные подписи
-    virtual Data signHash(const ContextPtr& ctx, const Data& hashData, const QString& certAlias) const = 0;
+    virtual Data signHash(const ContextPtr& ctx, const Data& hashData, const QString& certAlias,
+        const SignHashOpts& opts = SignHashOpts()) const
+        = 0;
 
     /// @brief Проверить подпись данных
     /// @param data данные
     /// @param signature подпись
     /// @param certAlias имя сертификата
     /// @return true, если подпись верная
-    virtual bool verify(const ContextPtr& ctx, const Data& data, const Data& signature, const QString& certAlias) const
+    virtual bool verify(const ContextPtr& ctx, const Data& data, const Data& signature, const QString& certAlias,
+        const VerifyOpts& opts = {}) const
         = 0;
 
     /// @brief Проверить подпись данных переданным сертификатом
@@ -35,7 +52,9 @@ public:
     /// @param signature подпись
     /// @param cert тело сертификата
     /// @return true, если подпись верная
-    virtual bool verify(const ContextPtr& ctx, const Data& data, const Data& signature, const Data& cert) const = 0;
+    virtual bool verify(const ContextPtr& ctx, const Data& data, const Data& signature, const Data& cert,
+        const VerifyOpts& opts = {}) const
+        = 0;
 };
 
 }

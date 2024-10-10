@@ -35,4 +35,12 @@ void checkRequestContentType(const HttpRequestPtr& request, const Core::ContentT
     if (Core::ContentType(actualContentType) != contentType)
         throw Core::IllegalArgumentException(QString("<2d411f08> Unexpected content type: %1").arg(actualContentType));
 }
+
+QString readFile(const QString& name)
+{
+    QFile f(name);
+    if (!f.open(QFile::ReadOnly))
+        throw Core::InternalErrorException(QString("<6e95c5ce> Cannot open file: %1").arg(name));
+    return QString::fromUtf8(f.readAll());
+}
 }

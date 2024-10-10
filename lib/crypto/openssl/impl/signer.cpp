@@ -53,7 +53,7 @@ Signer::Signer(const Opts& opts)
 {
 }
 
-Data Signer::sign(const ContextPtr& ctx, const Data& data, const QString& certAlias) const
+Data Signer::sign(const ContextPtr& ctx, const Data& data, const QString& certAlias, const SignOpts& signOpts) const
 {
     auto cert = opts.certKeyRepo->getCertByName(ctx, certAlias);
     auto pkey = opts.certKeyRepo->getKeyByName(ctx, certAlias);
@@ -78,7 +78,7 @@ Data Signer::sign(const ContextPtr& ctx, const Data& data, const QString& certAl
     return result;
 }
 
-Data Signer::signHash(const ContextPtr& ctx, const Data& hashData, const QString& certAlias) const
+Data Signer::signHash(const ContextPtr& ctx, const Data& hashData, const QString& certAlias, const SignHashOpts& signHashOpts) const
 {
     throw Core::TODOException("<d90325f9>");
 }
@@ -108,13 +108,13 @@ bool verifyImpl(const Data& data, const Data& signature, const X509CertificatePt
     return true;
 }
 
-bool Signer::verify(const ContextPtr& ctx, const Data& data, const Data& signature, const QString& certAlias) const
+bool Signer::verify(const ContextPtr& ctx, const Data& data, const Data& signature, const QString& certAlias, const VerifyOpts& verifyOpts) const
 {
     auto cert = opts.certKeyRepo->getCertByName(ctx, certAlias);
     return verifyImpl(data, signature, cert);
 }
 
-bool Signer::verify(const ContextPtr& ctx, const Data& data, const Data& signature, const Data& cert) const
+bool Signer::verify(const ContextPtr& ctx, const Data& data, const Data& signature, const Data& cert, const VerifyOpts& verifyOpts) const
 {
     return verifyImpl(data, signature, X509Certificate::readDER(cert));
 }

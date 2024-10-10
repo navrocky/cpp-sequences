@@ -11,14 +11,14 @@ class CertsController : public HTTP::ApiController {
 public:
     struct Opts {
         CpDss::CertificatesServiceNNPtr certificatesService;
-        CpDss::DocumentsServiceNNPtr documentsService;
     };
 
     CertsController(const HTTP::RequestHandlerPtr& requestHandler, const Opts& opts);
 
 private:
     HttpPromise getCertificates(HttpDataPtr data);
-    HttpPromise postDocuments(HttpDataPtr data);
+    HttpPromise getCertificate(HttpDataPtr data);
+    HttpPromise pinValidate(HttpDataPtr data);
 
     Opts opts;
 };

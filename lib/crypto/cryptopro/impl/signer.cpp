@@ -116,7 +116,7 @@ Wrapper<HCRYPTKEY> importPublicKey(HCRYPTPROV hProv, PCCERT_CONTEXT cert)
     });
 }
 
-Data Signer::sign(const ContextPtr& ctx, const Data& data, const QString& certAlias) const
+Data Signer::sign(const ContextPtr& ctx, const Data& data, const QString& certAlias, const SignOpts& signOpts) const
 {
     return handleCSPErrorAndResetCache(opts.cryptoContextProvider, certAlias, [&]() {
         auto lock = opts.m->getLock();
@@ -129,13 +129,15 @@ Data Signer::sign(const ContextPtr& ctx, const Data& data, const QString& certAl
             [&](auto data, auto dataLen) { return CryptSignHash(*hash, prov->keySpec, nullptr, 0, data, dataLen); },
             "<b0ec6c5b> CryptSignHash");
 
-        std::reverse(signature.begin(), signature.end());
+        if (signOpts.reverseSignature)
+            std::reverse(signature.begin(), signature.end());
 
         return signature;
     });
 }
 
-Data Signer::signHash(const ContextPtr& ctx, const Data& hashData, const QString& certAlias) const
+Data Signer::signHash(
+    const ContextPtr& ctx, const Data& hashData, const QString& certAlias, const SignHashOpts& signHashOpts) const
 {
     return handleCSPErrorAndResetCache(opts.cryptoContextProvider, certAlias, [&]() {
         auto lock = opts.m->getLock();
@@ -162,19 +164,22 @@ Data Signer::signHash(const ContextPtr& ctx, const Data& hashData, const QString
             [&](auto data, auto dataLen) { return CryptSignHash(hHash, prov->keySpec, nullptr, 0, data, dataLen); },
             "<b0ec6c5b> CryptSignHash");
 
-        std::reverse(signature.begin(), signature.end());
+        if (signHashOpts.reverseSignature)
+            std::reverse(signature.begin(), signature.end());
 
         return signature;
     });
 }
 
-bool verifyImpl(const Data& data, const Data& signature, HCRYPTPROV prov, HCRYPTKEY pubKey, const QString& pubKeyAlg)
+bool verifyImpl(const Data& data, const Data& signature, HCRYPTPROV prov, HCRYPTKEY pubKey, const QString& pubKeyAlg,
+    const VerifyOpts& verifyOpts)
 {
     auto hashAlgId = getHashAlgForSignAlg(pubKeyAlg);
     auto hash = calcHash(prov, hashAlgId, data);
 
     auto reversed = signature;
-    std::reverse(reversed.begin(), reversed.end());
+    if (verifyOpts.reverseSignature)
+        std::reverse(reversed.begin(), reversed.end());
 
     if (!CryptVerifySignature(*hash, (const BYTE*)reversed.data(), reversed.size(), pubKey, nullptr, 0)) {
         if (GetLastError() == (DWORD)NTE_BAD_SIGNATURE)
@@ -184,7 +189,8 @@ bool verifyImpl(const Data& data, const Data& signature, HCRYPTPROV prov, HCRYPT
     return true;
 }
 
-bool Signer::verify(const ContextPtr& ctx, const Data& data, const Data& signature, const QString& certAlias) const
+bool Signer::verify(const ContextPtr& ctx, const Data& data, const Data& signature, const QString& certAlias,
+    const VerifyOpts& verifyOpts) const
 {
     return handleCSPErrorAndResetCache(opts.cryptoContextProvider, certAlias, [&]() {
         auto lock = opts.m->getLock();
@@ -209,11 +215,12 @@ bool Signer::verify(const ContextPtr& ctx, const Data& data, const Data& signatu
             pubKeyAlg = getSignatureAlgorithm((*prov).hProv, (*prov).keySpec);
         }
 
-        return verifyImpl(data, signature, (*prov).hProv, *pubKey, pubKeyAlg);
+        return verifyImpl(data, signature, (*prov).hProv, *pubKey, pubKeyAlg, verifyOpts);
     });
 }
 
-bool Signer::verify(const ContextPtr& ctx, const Data& data, const Data& signature, const Data& cert) const
+bool Signer::verify(const ContextPtr& ctx, const Data& data, const Data& signature, const Data& cert,
+    const VerifyOpts& verifyOpts) const
 {
     auto lock = opts.m->getLock();
     auto prov = opts.cryptoContextProvider->createEmpty();
@@ -228,7 +235,7 @@ bool Signer::verify(const ContextPtr& ctx, const Data& data, const Data& signatu
     auto pubKey = importPublicKey((*prov).hProv, certCtx);
     auto pubKeyAlg = certCtx->pCertInfo->SignatureAlgorithm.pszObjId;
 
-    return verifyImpl(data, signature, (*prov).hProv, *pubKey, pubKeyAlg);
+    return verifyImpl(data, signature, (*prov).hProv, *pubKey, pubKeyAlg, verifyOpts);
 }
 
 }

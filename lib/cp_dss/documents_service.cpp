@@ -30,7 +30,7 @@ QByteArray DocumentsService::signDocument(const ContextPtr& ctx, const Document&
 {
     auto signParams = document.signature.value();
 
-    if (signParams.type != Document::Signature::Type::GOST3410)
+    if (signParams.type != SignatureType::GOST3410)
         throw Core::IllegalArgumentException(
             QString("<a5d478b4> Unsupported type of signature: %1").arg((int)signParams.type));
 
@@ -46,11 +46,11 @@ QByteArray DocumentsService::signDocument(const ContextPtr& ctx, const Document&
 
     Core::QVariantWalker w(signParams.parameters);
 
-    auto signHash = w["Hash"].optional(false);
-    if (signHash) {
-        return signer->signHash(ctx, document.content, containerId);
+    auto signHash = w["Hash"].optional<QString>().toLower();
+    if (signHash == "true") {
+        return signer->signHash(ctx, document.content, containerId, { .reverseSignature = false });
     } else {
-        return signer->sign(ctx, document.content, containerId);
+        return signer->sign(ctx, document.content, containerId, { .reverseSignature = false });
     }
 }
 

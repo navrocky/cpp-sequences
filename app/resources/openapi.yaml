@@ -115,7 +115,6 @@ paths:
         - OAuth2: []
         #{{/oAuth2.enabled}}
 
-
   /verify_raw:
     post:
       tags: [v1]
@@ -800,6 +799,24 @@ paths:
             application/json:
               schema:
                 type: string
+
+  /cp-dss/rest/api/policy:
+    get:
+      tags:
+        - dss
+      security:
+        - BasicAuth: []
+        #{{#oAuth2.enabled}}
+        - OAuth2: [dss]
+        #{{/oAuth2.enabled}}
+      summary: Получение настроек Сервиса Подписи
+      responses:
+        '200':
+          description: Политика Сервиса Подписи
+          content:
+            application/json:
+              schema:
+                type: object
 
   /healthcheck:
     get:

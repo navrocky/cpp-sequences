@@ -108,7 +108,7 @@ QString convertRouteToRx(const QString& route)
             if (holds_alternative<IdentPart>(p)) {
                 pathRx += QRegularExpression::escape(get<IdentPart>(p).name);
             } else if (holds_alternative<VarPart>(p)) {
-                pathRx += QString("(?<%1>[^/]+)").arg(get<VarPart>(p).name);
+                pathRx += QString("(?<%1>[^\\/]+)").arg(get<VarPart>(p).name);
             } else if (holds_alternative<AnyPathPart>(p)) {
                 if (!isLast)
                     throw Core::IllegalArgumentException("<00151f0d> Any path marker \"**\" must be last in the path");

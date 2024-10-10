@@ -11,6 +11,8 @@
 #include <lib/openid/configuration_service.h>
 #include <lib/templates/template.h>
 
+#include <http/tools.h>
+
 namespace {
 
 HttpPromise handleWithConf(const OpenId::ConfigurationServicePtr& openIdConfService,
@@ -22,14 +24,6 @@ HttpPromise handleWithConf(const OpenId::ConfigurationServicePtr& openIdConfServ
     } else {
         return block(nullptr);
     }
-}
-
-QString readFile(const QString& name)
-{
-    QFile f(name);
-    if (!f.open(QFile::ReadOnly))
-        throw Core::InternalErrorException(QString("<6e95c5ce> Cannot open file: %1").arg(name));
-    return QString::fromUtf8(f.readAll());
 }
 
 }
@@ -63,7 +57,7 @@ HttpPromise SwaggerController::handleOpenApi(HttpDataPtr data)
             },
         };
 
-        auto yamlText = readFile(":/static/openapi.yaml");
+        auto yamlText = HTTP::readFile(":/static/openapi.yaml");
         auto processedYaml = Templates::renderTemplate(yamlText, vars).toStdString();
 
         auto yaml = YAML::Load(processedYaml);
@@ -79,7 +73,7 @@ HttpPromise SwaggerController::handleInitializer(HttpDataPtr data)
 {
     auto clientId = opts.clientId;
     return handleWithConf(opts.openIdConfService, [data, clientId](const OpenId::ConfigurationPtr& conf) {
-        auto initializerText = readFile(":/static/swagger-initializer.js");
+        auto initializerText = HTTP::readFile(":/static/swagger-initializer.js");
         auto result = Templates::renderTemplate(initializerText,
             {
                 {

@@ -2,9 +2,9 @@
 
 #include <lib/3rdparty/http-server/const.h>
 
+#include <lib/core/content_type.h>
 #include <lib/core/context.h>
 #include <lib/core/paging.h>
-#include <lib/core/content_type.h>
 
 namespace HTTP {
 
@@ -15,5 +15,7 @@ Paging pagingFromGetRequest(const HttpDataPtr& data);
 
 void checkRequestContentType(const HttpRequestPtr& data, const Core::ContentType& contentType);
 QJsonDocument parseJsonBody(const HttpRequestPtr& request);
+
+QString readFile(const QString& name);
 
 }

@@ -116,7 +116,7 @@ void KeyContainers::validateContainer(const ContextPtr& ctx, const KeyContainer&
         .m = opts.mutex,
         .cryptoContextProvider = cryptoContextProvider,
     });
-    signer.sign(ctx, QByteArray(), containerName);
+    signer.sign(ctx, QByteArray(), containerName, { .reverseSignature = true });
 }
 
 void KeyContainers::validate(const ContextPtr& ctx, KeyContainer& keyContainer) const
