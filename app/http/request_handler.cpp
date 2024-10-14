@@ -7,7 +7,7 @@
 
 #include <lib/core/exception.h>
 #include <lib/core/http_tools.h>
-#include <lib/core/log_init.h>
+#include <lib/core/logger.h>
 #include <lib/telemetry/core/metrics/bucket_aggregation.h>
 #include <lib/telemetry/core/metrics/counter.h>
 #include <lib/telemetry/core/metrics/gauge.h>

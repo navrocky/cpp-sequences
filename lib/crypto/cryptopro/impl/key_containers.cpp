@@ -5,17 +5,22 @@
 
 #include <QFileInfo>
 #include <QLoggingCategory>
+#include <QThread>
 
 #include <lib/core/exception.h>
 #include <lib/core/finalize.h>
 #include <lib/core/id_generator.h>
+#include <lib/core/std_tools.h>
 
-#include "config.h"
+#include "key_containers_enumerator.h"
 #include "key_containers_file_store.h"
-#include "mutex.h"
 #include "name_file.h"
 #include "signer.h"
 #include "tools.h"
+
+using namespace std;
+
+Q_DECLARE_METATYPE(std::vector<QString>)
 
 namespace Crypto {
 namespace CryptoPro {
@@ -37,9 +42,42 @@ Q_GLOBAL_STATIC_WITH_ARGS(std::set<QString>, VALID_FILE_NAMES,
 
 }
 
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+/// ValidationKeyContainerProvider
+
+class ValidationKeyContainerProvider : public KeyContainerProvider {
+public:
+    ValidationKeyContainerProvider(const KeyContainer& kc)
+        : kc(kc)
+    {
+    }
+    std::optional<KeyContainer> provide(const ContextPtr& ctx, const QString& nameOrAliasOrId) const override
+    {
+        return kc;
+    }
+
+private:
+    KeyContainer kc;
+};
+
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+/// KeyContainers
+
 KeyContainers::KeyContainers(const Opts& opts)
     : opts(opts)
+    , checkRemovableWorker(make_shared<CheckRemovableWorker>(CheckRemovableWorker::Opts {
+          .keyContainersEnumerator = opts.keyContainersEnumerator,
+          .checkRemovableIntervalMsec = opts.checkRemovableIntervalMsec,
+      }))
 {
+    connect(
+        checkRemovableWorker.get(), &CheckRemovableWorker::changed, this, &KeyContainers::removableContainersChanged);
+}
+
+KeyContainers::~KeyContainers()
+{
+    checkRemovableWorker->stop();
+    checkRemovableWorker->wait();
 }
 
 void KeyContainers::checkAndFixFileNames(KeyContainerFiles& files) const
@@ -67,21 +105,6 @@ void KeyContainers::checkAndFixFileNames(KeyContainerFiles& files) const
             throw Core::IllegalArgumentException(QString("<c1b60653> File \"%1\" is present several times").arg(fn));
     }
 }
-
-class ValidationKeyContainerProvider : public KeyContainerProvider {
-public:
-    ValidationKeyContainerProvider(const KeyContainer& kc)
-        : kc(kc)
-    {
-    }
-    std::optional<KeyContainer> provide(const ContextPtr& ctx, const QString& nameOrAliasOrId) const override
-    {
-        return kc;
-    }
-
-private:
-    KeyContainer kc;
-};
 
 void KeyContainers::validateContainer(const ContextPtr& ctx, const KeyContainer& kc) const
 {
@@ -139,11 +162,76 @@ void KeyContainers::validate(const ContextPtr& ctx, KeyContainer& keyContainer) 
     nameFile.body = nf.getData();
 }
 
+void KeyContainers::validatePin(const ContextPtr& ctx, const QString& name, const QString& pin) const
+{
+    // TODO: провалидировать PIN
+}
+
 void KeyContainers::remove(const ContextPtr& ctx, const KeyContainer& keyContainer) const
 {
     auto fullName = getContainerFullName(keyContainer.group, keyContainer.name);
     opts.store->deleteContainerFiles(fullName);
 }
+
+void KeyContainers::start()
+{
+    if (opts.checkRemovableIntervalMsec > 0)
+        checkRemovableWorker->start();
+}
+
+std::vector<QString> KeyContainers::getRemovableFQCNs() { return checkRemovableWorker->getFqcns(); }
+
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+/// CheckRemovableWorker
+
+CheckRemovableWorker::CheckRemovableWorker(Opts&& opts)
+    : opts(std::move(opts))
+    , stopped(false)
+{
+}
+
+void CheckRemovableWorker::run()
+{
+    while (!stopped) {
+        auto names = opts.keyContainersEnumerator->enumContainerNames({ .enumHardwareKeys = true }) >> toSet();
+
+        std::set<QString> oldNames;
+        {
+            unique_lock<mutex> l(m);
+            oldNames = fqcns;
+            fqcns = names;
+        }
+
+        // определяем какие ключи появились
+        std::vector<QString> added;
+        for (const auto& n : names) {
+            if (oldNames.find(n) == oldNames.end())
+                added.push_back(n);
+        }
+        // определяем какие ключи пропали
+        std::vector<QString> removed;
+        for (const auto& n : oldNames) {
+            if (names.find(n) == names.end())
+                removed.push_back(n);
+        }
+
+        if (!added.empty() || !removed.empty()) {
+            qCDebug(log) << "<33f8580c> Key containers added: [" << (added >> joinToString(", ")) << "], removed: ["
+                         << (removed >> joinToString(", ")) << "]";
+            emit changed(added, removed);
+        }
+
+        QThread::msleep(opts.checkRemovableIntervalMsec);
+    }
+}
+
+std::vector<QString> CheckRemovableWorker::getFqcns() const
+{
+    unique_lock<mutex> l(m);
+    return fqcns >> toVector();
+}
+
+void CheckRemovableWorker::stop() { stopped = true; }
 
 }
 }

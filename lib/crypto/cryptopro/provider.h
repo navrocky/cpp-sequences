@@ -19,6 +19,8 @@ public:
     CertInfoFetcherNNPtr getCertInfoFetcher() const override { return cpp::assume_not_null(certInfoFetcher); }
     KeyContainersPtr getKeyContainers() const override { return keyContainers; }
 
+    void start() override;
+
 private:
     DigestPtr digest;
     SignerPtr signer;

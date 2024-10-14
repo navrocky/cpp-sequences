@@ -127,11 +127,11 @@ DWORD keyTypeToSpec(const QString& certAlias, const QString& type)
 
 Q_GLOBAL_STATIC(PinBlocker, pinChecker)
 
-Wrapper<ProviderInfo> createProvider(QString pin, QString keyName, QString keyStore)
+Wrapper<ProviderInfo> createProvider(QString pin, QString keyName, QString keyStore, bool removable)
 {
     ProviderInfo provInfo;
 
-    auto name = getContainerPath(keyStore, keyName).toStdU32String();
+    auto name = removable ? keyName.toStdU32String() : getContainerPath(keyStore, keyName).toStdU32String();
     static_assert(sizeof(name.c_str()[0]) == sizeof(wchar_t), "<0606bf17> wchar_t must be 4 byte size");
 
     if (!CryptAcquireContextW(
@@ -222,15 +222,20 @@ CryptoContextProvider::ProviderInfoWrapper CryptoContextProvider::createByNameIm
 
     auto kc = opts.keyContainerProvider->provide(ctx, certAlias);
     if (kc.has_value()) {
-        // TODO: Сохранить с временным именем, после открытия контекста можно удалить, чтобы не замусоривалась папка с
-        //       криптоконтейнерами и не было случайных пересечений
-        // получаем информацию о ключе из БД
-        auto fullName = getContainerFullName(kc->group, kc->name.isEmpty() ? kc->id : kc->name);
-        if (!opts.store->isContainerExists(fullName)) {
-            // если ещё ключ не был сохранен в хранилище КриптоПРО - сохраняем
-            opts.store->saveContainerFiles(fullName, kc->files);
+        if (kc->removable) {
+            keyName = kc->name;
+        } else {
+            // TODO: Сохранить с временным именем, после открытия контекста можно удалить, чтобы не замусоривалась папка
+            // с
+            //       криптоконтейнерами и не было случайных пересечений
+            // получаем информацию о ключе из БД
+            auto fullName = getContainerFullName(kc->group, kc->name.isEmpty() ? kc->id : kc->name);
+            if (!opts.store->isContainerExists(fullName)) {
+                // если ещё ключ не был сохранен в хранилище КриптоПРО - сохраняем
+                opts.store->saveContainerFiles(fullName, kc->files);
+            }
+            keyName = fullName;
         }
-        keyName = fullName;
         pin = kc->pin;
     } else if (opts.config) {
         // получаем информацию о ключе из настроек
@@ -243,7 +248,7 @@ CryptoContextProvider::ProviderInfoWrapper CryptoContextProvider::createByNameIm
         }
     }
 
-    return createProvider(pin, keyName, keyStore);
+    return createProvider(pin, keyName, keyStore, kc->removable);
 }
 
 CryptoContextProvider::ProviderInfoWrapper CryptoContextProvider::createEmpty()
@@ -259,15 +264,26 @@ CryptoContextProvider::ProviderInfoWrapper CryptoContextProvider::createEmpty()
     });
 }
 
-void CryptoContextProvider::resetCachedContext(const QString& certAlias) {
-    providerInfoCache.reset(certAlias);
-}
+void CryptoContextProvider::resetCachedContext(const QString& certAlias) { providerInfoCache.reset(certAlias); }
 
 QString getContainerFullName(const QString& group, const QString& name)
 {
     return group.isEmpty() ? name : QString("%1/%2").arg(group, name);
 }
 
+Data getCryptFuncResultData(const std::function<bool(BYTE*, DWORD*)>& func, const QString& errorMessage)
+{
+    DWORD dataLen = 0;
+    if (!func(nullptr, &dataLen))
+        throw CPCSPException(errorMessage);
+    Data res(dataLen, 0);
+
+    static_assert(sizeof(BYTE) == sizeof(char));
+
+    if (!func((BYTE*)res.data(), &dataLen))
+        throw CPCSPException(errorMessage);
+    return res;
+}
 }
 }
 }

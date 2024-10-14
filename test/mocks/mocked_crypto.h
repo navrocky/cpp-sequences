@@ -10,6 +10,7 @@ public:
     Crypto::CMSSignerPtr getCMSSigner() const override;
     Crypto::CertInfoFetcherNNPtr getCertInfoFetcher() const override;
     Crypto::KeyContainersPtr getKeyContainers() const override;
+    void start() override;
 };
 
 class MockedKeyContainerProvider : public Crypto::KeyContainerProvider {

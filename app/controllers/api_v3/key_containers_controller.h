@@ -9,15 +9,20 @@ namespace ApiV3 {
 class KeyContainersController : public HTTP::ApiController {
     Q_OBJECT
 public:
-    KeyContainersController(const HTTP::RequestHandlerPtr& requestHandler,
-        const KeyContainers::KeyContainersServiceNNPtr& keyContainersService);
+    struct Opts {
+        KeyContainers::KeyContainersServiceNNPtr keyContainersService;
+        Crypto::ProviderNNPtr cryptoProvider;
+    };
+
+    KeyContainersController(const HTTP::RequestHandlerPtr& requestHandler, Opts&& opts);
 
 private:
     HttpPromise upload(HttpDataPtr data);
     HttpPromise list(HttpDataPtr data);
+    HttpPromise update(HttpDataPtr data);
     HttpPromise remove(HttpDataPtr data);
 
-    KeyContainers::KeyContainersServiceNNPtr keyContainersService;
+    Opts opts;
     Telemetry::Metrics::CounterPtr<uint64_t> uploadRequests;
 };
 }

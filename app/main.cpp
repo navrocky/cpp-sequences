@@ -54,6 +54,8 @@ CommandLineOptionsPtr getCommandLineOpts(const QCommandLineParser& parser, const
 
 int main(int argc, char* argv[])
 {
+    qRegisterMetaType<std::vector<QString>>();
+
     Configuration::Logger loggerConfiguration;
     try {
         QCoreApplication app(argc, argv);

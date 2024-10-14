@@ -1,6 +1,7 @@
 #pragma once
 
 #include <memory>
+#include <lib/core/pointers.h>
 
 namespace Crypto {
 namespace CryptoPro {
@@ -17,6 +18,8 @@ using MutexPtr = std::shared_ptr<Mutex>;
 
 class CryptoContextProvider;
 using CryptoContextProviderPtr = std::shared_ptr<CryptoContextProvider>;
+
+DEFINE_CLASS_POINTER(KeyContainersEnumerator);
 
 }
 }

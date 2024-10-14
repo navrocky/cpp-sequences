@@ -23,6 +23,7 @@ set(SOURCES
     config_change_detector.h
     content_type.cpp
     content_type.h
+    context.cpp
     context.h
     definitions.h
     env_config_value_provider.cpp
@@ -37,13 +38,15 @@ set(SOURCES
     implicit_shareable.h
     json_tools.cpp
     json_tools.h
-    log_init.cpp
-    log_init.h
+    logger.cpp
+    logger.h
     not_null.h
     options.cpp
     options.h
     paging.cpp
     paging.h
+    parser_stream.cpp
+    parser_stream.h
     pointers.h
     promise.h
     qvariant_walker.cpp
@@ -67,6 +70,5 @@ set(DEPS
     yaml-cpp
 )
 
-add_library(${TARGET} ${SOURCES}
-  parser_stream.h parser_stream.cpp)
+add_library(${TARGET} ${SOURCES})
 target_link_libraries(${TARGET} ${DEPS})

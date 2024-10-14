@@ -9,6 +9,7 @@ namespace Core {
 
 ContentType ContentType::APPLICATION_JSON("application/json");
 ContentType ContentType::APPLICATION_JSON_UTF8("application/json; charset=utf-8");
+ContentType ContentType::MULTIPART_FORM_DATA("multipart/form-data");
 
 class InvalidContentTypeException : public Core::IllegalArgumentException {
 public:

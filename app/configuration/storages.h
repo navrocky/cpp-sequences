@@ -20,6 +20,7 @@ public:
     DB::ConnectionNNPtr getDbConnection() { return cpp::check_not_null(dbConnection); };
     CpDss::CertMetaRepositoryNNPtr getDssCertMetaRepo() { return cpp::check_not_null(dssCertMetaRepo); };
     KeyContainers::UsersInfoRepositoryNNPtr getUsersInfoRepo() { return cpp::check_not_null(usersInfoRepo); };
+    KeyContainers::KeyContainerFilesRepositoryNNPtr getKeyContainerFilesRepo() { return cpp::check_not_null(keyContainerFilesRepo); };
 
 private:
     void initSql(const Core::Options& opts, const QString& driver, bool enableMigrations);

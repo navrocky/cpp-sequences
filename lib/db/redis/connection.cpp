@@ -4,7 +4,7 @@
 
 #include <QLoggingCategory>
 
-#include <lib/core/log_init.h>
+#include <lib/core/logger.h>
 
 #include "context.h"
 #include "executor.h"

@@ -63,6 +63,8 @@ CertInfoFetcherNNPtr Provider::getCertInfoFetcher() const { return cpp::assume_n
 
 KeyContainersPtr Provider::getKeyContainers() const { return keyContainers; }
 
+void Provider::start() { }
+
 void Provider::init(const Impl::ConfigPtr& config)
 {
     static bool initialized = false;

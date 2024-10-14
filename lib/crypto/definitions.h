@@ -21,9 +21,7 @@ class CMSSigner;
 using CMSSignerPtr = std::shared_ptr<const CMSSigner>;
 
 DEFINE_CLASS_POINTER(CertInfoFetcher);
-
-class KeyContainers;
-using KeyContainersPtr = std::shared_ptr<const KeyContainers>;
+DEFINE_CLASS_POINTER(KeyContainers);
 
 class KeyContainerProvider;
 using KeyContainerProviderPtr = std::shared_ptr<const KeyContainerProvider>;

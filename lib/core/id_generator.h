@@ -1,7 +1,5 @@
 #pragma once
 
-#include <memory>
-
 #include "types.h"
 
 namespace Core {
@@ -11,8 +9,6 @@ public:
     virtual ~IdGenerator() { }
     virtual Id generate() const = 0;
 };
-
-using IdGeneratorPtr = std::shared_ptr<IdGenerator>;
 
 class UuidIdGenerator : public IdGenerator {
 public:

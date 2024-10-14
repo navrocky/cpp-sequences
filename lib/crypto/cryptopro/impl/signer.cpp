@@ -18,36 +18,6 @@ namespace Impl {
 
 namespace {
 
-Data getCryptFuncResultData(
-    const std::function<bool(BYTE* pbData, DWORD* pdwDataLen)>& func, const QString& errorMessage)
-{
-    DWORD dataLen = 0;
-    if (!func(nullptr, &dataLen))
-        throw CPCSPException(errorMessage);
-    Data res(dataLen, 0);
-
-    static_assert(sizeof(BYTE) == sizeof(char));
-
-    if (!func((BYTE*)res.data(), &dataLen))
-        throw CPCSPException(errorMessage);
-    return res;
-}
-
-template <typename T>
-T getCryptFuncNumericResult(
-    const std::function<bool(BYTE* pbData, DWORD* pdwDataLen)>& func, const QString& errorMessage)
-{
-    DWORD dataLen = 0;
-    if (!func(nullptr, &dataLen))
-        throw CPCSPException(errorMessage);
-    if (sizeof(T) != dataLen)
-        throw Core::InternalErrorException(QString("<ab05a0f0> Wrong data size: %1").arg(errorMessage));
-    T res = 0;
-    if (!func((BYTE*)&res, &dataLen))
-        throw CPCSPException(errorMessage);
-    return res;
-}
-
 Wrapper<HCRYPTHASH> calcHash(HCRYPTPROV hProv, ALG_ID algId, const Data& data)
 {
     HCRYPTHASH hHash;

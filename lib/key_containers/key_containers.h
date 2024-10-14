@@ -22,13 +22,25 @@
 
 namespace KeyContainers {
 
+enum class KeyType {
+    // Хранимый в БД сайнера
+    PERSISTENT,
+    // Извлекаемый (аппаратный)
+    REMOVABLE,
+};
+
+KeyType keyTypeFromStr(const QString& s);
+QString keyTypeToStr(KeyType t);
+
 struct KeyContainer {
     Id id;
+    KeyType type;
     QString name;
     QString alias;
     QString pin;
-    Id userInfoId;
+    std::optional<Id> userInfoId;
     QDateTime createdAt;
+    QDateTime updatedAt;
     QString group;
     QVariant metadata;
 };
@@ -88,10 +100,28 @@ struct NewKeyContainer {
     NewKeyContainerFiles files;
 };
 
+struct NewRemovableContainer {
+    // full qualified имя контейнера
+    QString name;
+    QString alias;
+    QString group;
+    QString pin;
+    QVariant metadata;
+};
+
+struct UpdateContainer {
+    std::optional<QString> name;
+    std::optional<QString> alias;
+    std::optional<QString> group;
+    std::optional<QString> pin;
+    std::optional<QVariant> metadata;
+};
+
 class CryptoProvider {
 public:
     virtual ~CryptoProvider();
     virtual void validate(const ContextPtr& ctx, const Id& id, NewKeyContainer& keyContainer) = 0;
+    virtual void validatePin(const ContextPtr& ctx, const Id& id, const QString& pin) = 0;
     virtual void remove(const ContextPtr& ctx, const KeyContainer& keyContainer) = 0;
 };
 
@@ -115,11 +145,16 @@ public:
         const KeyContainersFilter& filter = KeyContainersFilter(), const Paging& paging = Paging());
     std::optional<KeyContainer> findById(const ContextPtr& ctx, const Id& id);
     Id upload(const ContextPtr& ctx, const NewKeyContainer& container);
+    Id addRemovable(const ContextPtr& ctx, const NewRemovableContainer& container);
+    void update(const ContextPtr& ctx, const Id& id, const UpdateContainer& container);
     void deleteById(const ContextPtr& ctx, const Id& id);
 
 private:
     UserInfo findOrCreateUserInfo(const ContextPtr& ctx, const DB::RWTransactionPtr& tx);
     void checkPermissionsForFind(const ContextPtr& ctx, KeyContainersFilter& filter);
+
+    void checkExistingName(const DB::ROTransactionPtr& tx, const QString& name);
+    void checkExistingAlias(const DB::ROTransactionPtr& tx, const QString& alias);
 
     Opts opts;
 };

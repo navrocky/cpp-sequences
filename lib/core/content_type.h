@@ -10,6 +10,7 @@ class ContentType {
 public:
     static ContentType APPLICATION_JSON;
     static ContentType APPLICATION_JSON_UTF8;
+    static ContentType MULTIPART_FORM_DATA;
 
     ContentType(const QString& s);
 

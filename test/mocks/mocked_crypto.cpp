@@ -13,6 +13,12 @@ public:
     {
         // nothing to do
     }
+    std::vector<QString> getRemovableFQCNs() override { return std::vector<QString>(); }
+
+    void validatePin(const ContextPtr& ctx, const QString& name, const QString& pin) const override
+    {
+        // all fine
+    }
 };
 
 Crypto::DigestPtr MockedCryptoProvider::getDigest() const { throw Core::TODOException("<548b2b2d>"); }
@@ -30,6 +36,8 @@ Crypto::KeyContainersPtr MockedCryptoProvider::getKeyContainers() const
 {
     return std::make_shared<MockedKeyContainers>();
 }
+
+void MockedCryptoProvider::start() { }
 
 std::optional<Crypto::KeyContainer> MockedKeyContainerProvider::provide(
     const ContextPtr& ctx, const QString& nameOrAliasOrId) const

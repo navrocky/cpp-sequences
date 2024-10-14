@@ -3,6 +3,7 @@
 #include <optional>
 #include <vector>
 
+#include <QObject>
 #include <QString>
 
 #include <lib/core/definitions.h>
@@ -17,6 +18,7 @@ struct KeyContainer {
     };
 
     QString id;
+    bool removable;
     QString name;
     QString group;
     QString pin;
@@ -37,7 +39,8 @@ public:
     virtual std::optional<KeyContainer> provide(const ContextPtr& ctx, const QString& nameOrAliasOrId) const = 0;
 };
 
-class KeyContainers {
+class KeyContainers : public QObject {
+    Q_OBJECT
 public:
     virtual ~KeyContainers() { }
 
@@ -47,10 +50,19 @@ public:
     /// контейнера
     virtual void validate(const ContextPtr& ctx, KeyContainer& keyContainer) const = 0;
 
+    /// Проверить ПИН для ключевого контейнера
+    virtual void validatePin(const ContextPtr& ctx, const QString& name, const QString& pin) const = 0;
+
     /// Удаление контейнера из внутреннего хранилища. Некоторые криптопровайдеры держат контейнеры у себя в своих
     /// локальных хранилищах, если пользователь удаляет контейнер через API надо подчистить его ещё во внутреннем
     /// хранилище.
     virtual void remove(const ContextPtr& ctx, const KeyContainer& keyContainer) const = 0;
+
+    /// Получение списка full qualified имен извлекаемых контейнеров, которые в данный момент подключены
+    virtual std::vector<QString> getRemovableFQCNs() = 0;
+
+signals:
+    void removableContainersChanged(std::vector<QString> fqcnsAdded, std::vector<QString> fqcnsRemoved);
 };
 
 }

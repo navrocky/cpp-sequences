@@ -1,4 +1,4 @@
-#include "log_init.h"
+#include "logger.h"
 
 #include <QRegularExpression>
 
@@ -31,10 +31,16 @@ void logInit(const Logger& logger, QString uid, const std::vector<std::pair<QStr
     if (vars.empty()) {
         l << " Initialized";
     } else {
-        l << " Initialized: " << (vars >> mapToVector([](auto p) {
-            return QString("%1=%2").arg(cleanVarName(p.first), p.second.toString());
-        }) >> joinToString(", "));
+        l << " Initialized: " << logVars(vars);
     }
 }
 
+QDebug operator<<(QDebug d, const LoggedVars& vars)
+{
+    return d << (vars.vars >> mapToVector([](auto p) {
+        return QString("%1=%2").arg(cleanVarName(p.first), p.second.toString());
+    }) >> joinToString(", "));
+}
+
+QDebug operator<<(QDebug d, const LoggedObject& vars) { return d << vars.name << " {" << logVars(vars.vars) << "}"; };
 }

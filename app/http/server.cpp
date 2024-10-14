@@ -11,7 +11,7 @@
 
 #include <http/request_handler.h>
 #include <lib/core/exception.h>
-#include <lib/core/log_init.h>
+#include <lib/core/logger.h>
 
 namespace {
 Q_LOGGING_CATEGORY(log, "HttpServer")

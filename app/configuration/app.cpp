@@ -80,9 +80,12 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
     providers.reg<Crypto::CryptoPro::Provider>();
 #endif
 
+    auto idGenerator = makeShared<Core::UuidIdGenerator>();
+
     auto cryptoKeyContainerAdapter = std::make_shared<CryptoKeyContainerAdapter>(CryptoKeyContainerAdapter::Opts {
-        .dbConnection = storages.dbConnection,
-        .kcFilesRepo = storages.keyContainerFilesRepo,
+        .dbConnection = storages.getDbConnection(),
+        .kcFilesRepo = storages.getKeyContainerFilesRepo(),
+        .idGenerator = idGenerator,
     });
 
     auto providerName = opts.require<QString>("provider");
@@ -111,7 +114,6 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
             },
     });
 
-    auto idGenerator = make_shared<Core::UuidIdGenerator>();
     auto rolesRepository = make_shared<Auth::ConfigRolesRepository>(config);
     auto usersRepository = make_shared<Auth::ConfigUsersRepository>(Auth::ConfigUsersRepository::Opts {
         .configNode = config,
@@ -157,7 +159,7 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
     auto keyContainersService
         = makeShared<KeyContainers::KeyContainersService>(KeyContainers::KeyContainersService::Opts {
             .dbConnection = storages.dbConnection,
-            .idGenerator = idGenerator,
+            .idGenerator = idGenerator.as_nullable(),
             .repository = storages.keyContainersRepo,
             .filesRepository = storages.keyContainerFilesRepo,
             .usersInfoRepository = storages.usersInfoRepo,
@@ -165,8 +167,8 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
             .containerFilesValidator = cryptoKeyContainerAdapter,
         });
 
-    cryptoKeyContainerAdapter->cryptoProvider = provider.as_nullable();
-    cryptoKeyContainerAdapter->kcService = keyContainersService.as_nullable();
+    cryptoKeyContainerAdapter->setCryptoProvider(provider.as_nullable());
+    cryptoKeyContainerAdapter->setKcService(keyContainersService.as_nullable());
 
     auto dssCertificatesService = makeShared<CpDss::CertificatesService>(CpDss::CertificatesService::Opts {
         .keyContainersService = keyContainersService,
@@ -189,7 +191,11 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
     controllers.push_back(make_shared<ApiV1Controller>(provider, requestHandler, smev3XmlSigner));
     controllers.push_back(make_shared<ApiV2Controller>(provider, requestHandler, smev3XmlSigner));
 
-    controllers.push_back(make_shared<ApiV3::KeyContainersController>(requestHandler, keyContainersService));
+    controllers.push_back(make_shared<ApiV3::KeyContainersController>(requestHandler,
+        ApiV3::KeyContainersController::Opts {
+            .keyContainersService = keyContainersService,
+            .cryptoProvider = provider,
+        }));
 
     controllers.push_back(make_shared<CpDss::CertsController>(requestHandler,
         CpDss::CertsController::Opts {
@@ -237,6 +243,9 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
                 _exit(1);
             }
         });
+
+        // start crypto provider
+        provider->start();
     }
 
     controllers.push_back(make_shared<CpDss::PolicyController>(requestHandler,

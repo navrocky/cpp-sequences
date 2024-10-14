@@ -743,6 +743,40 @@ paths:
                 $ref: '#/components/schemas/KeyContainerUploadResult'
 
   /v3/key_containers/{id}:
+    patch:
+      tags:
+        - v3/key_containers
+      security:
+        - BasicAuth: []
+        #{{#oAuth2.enabled}}
+        - OAuth2: []
+        #{{/oAuth2.enabled}}
+      summary: Обновление контейнера
+      parameters:
+        - in: path
+          name: id
+          description: Идентификатор обновляемого контейнера
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/KeyContainerUpdateRequest'
+            encoding:
+              meta:
+                contentType: application/json
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KeyContainerUpdateRequest'
+            encoding:
+              meta:
+                contentType: application/json
+      responses:
+        '200':
+          description: Обновлено успешно
+
     delete:
       tags:
         - v3/key_containers
@@ -1016,7 +1050,27 @@ components:
         metadata:
           type: object
           description: Дополнительные метаданные
-
+    KeyContainerUpdateRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          description: Имя контейнера
+        alias:
+          type: string
+          description: Дополнительное имя контейнера
+        group:
+          type: string
+          description: >
+            Название группы, которой будет принадлежать контейнер. Если группа не указана, присваивается группа
+            пользователя
+        pin:
+          type: string
+          description: >
+            PIN код контейнера
+        metadata:
+          type: string
+          description: Дополнительные метаданные, ассоциированные с контейнером в формате JSON
     PaginatedResponse:
       type: object
       required:

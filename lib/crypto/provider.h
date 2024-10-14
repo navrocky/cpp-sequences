@@ -30,6 +30,9 @@ public:
 
     /// @brief Получение класса, отвечающего за работу с ключевыми контейнерами
     virtual KeyContainersPtr getKeyContainers() const = 0;
+
+    // Запустить все внутренние процессы в провайдере
+    virtual void start() = 0;
 };
 
 }

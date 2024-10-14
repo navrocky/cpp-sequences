@@ -14,6 +14,7 @@
 #include <lib/crypto/cryptopro/impl/cert_info_fetcher.h>
 #include <lib/crypto/cryptopro/impl/config.h>
 #include <lib/crypto/cryptopro/impl/key_containers.h>
+#include <lib/crypto/cryptopro/impl/key_containers_enumerator.h>
 #include <lib/crypto/cryptopro/impl/key_containers_file_store.h>
 #include <lib/crypto/cryptopro/impl/mutex.h>
 #include <lib/crypto/cryptopro/impl/name_file.h>
@@ -284,6 +285,7 @@ TEST_CASE("CPCSP: Key containers", "[cryptopro]")
         .mutex = std::make_shared<Crypto::CryptoPro::Impl::Mutex>(false),
         .store = store,
         .cryptoContextProvider = cryptoContextProvider,
+        .keyContainersEnumerator = makeShared<Crypto::CryptoPro::Impl::KeyContainersEnumerator>(),
     });
 
     SECTION("Validate empty key container")
@@ -349,4 +351,14 @@ TEST_CASE("Parse X500 name", "[cryptopro]")
         };
         REQUIRE(res == expected);
     }
+}
+
+TEST_CASE("Enum containers", "[cryptopro]")
+{
+    Crypto::CryptoPro::Impl::KeyContainersEnumerator enumerator;
+    auto containers = enumerator.enumContainerNames({
+        .enumSoftwareKeys = true,
+        .enumHardwareKeys = false,
+    });
+    REQUIRE(!containers.empty());
 }

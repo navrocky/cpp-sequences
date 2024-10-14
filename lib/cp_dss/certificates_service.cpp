@@ -2,6 +2,7 @@
 
 #include <QJsonObject>
 
+#include <lib/core/logger.h>
 #include <lib/core/std_tools.h>
 #include <lib/crypto/asn1_parser.h>
 #include <lib/crypto/cert_info_fetcher.h>
@@ -12,6 +13,8 @@
 
 using namespace std;
 using namespace Core::Json;
+
+CLASS_LOGGER(CpDss::CertificatesService)
 
 namespace CpDss {
 
@@ -153,7 +156,7 @@ Certificate makeCertificate(const ContextPtr& ctx, const CertMeta& certMeta,
         .storageInfo = { Certificate::ServerKeyStorageInfo {} },
         .remainingPinAttempts = 10, // TODO
         .serialNumber = certInfo.serial.toHex().toUpper(),
-        .userId = kc.userInfoId,
+        .userId = kc.userInfoId ? *kc.userInfoId : QString(),
 
     };
 }
@@ -167,14 +170,20 @@ std::vector<Certificate> CertificatesService::getList(const ContextPtr& ctx)
 
     map<Id, Crypto::CertInfoFetcher::Info> certInfos;
     for (const auto& kc : keyContainers) {
-        certInfos[kc.id] = cif->get(ctx, kc.id);
+        try {
+            certInfos[kc.id] = cif->get(ctx, kc.id);
+        } catch (const std::exception& e) {
+            qCCritical(log).noquote() << ctx << "<867c61ba>" << e.what();
+        }
     }
 
     DB::runWithRWTransaction(opts.dbConnection, [&](const DB::RWTransactionPtr& tx) {
         for (const auto& kc : keyContainers) {
-            auto certInfo = cif->get(ctx, kc.id);
+            auto certInfoIt = certInfos.find(kc.id);
+            if (certInfoIt == certInfos.end())
+                continue;
             auto certMeta = getCertMetaByContainerId(tx, kc.id);
-            res.push_back(makeCertificate(ctx, certMeta, certInfo, dgst, kc));
+            res.push_back(makeCertificate(ctx, certMeta, certInfoIt->second, dgst, kc));
         }
     });
 

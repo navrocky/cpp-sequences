@@ -28,6 +28,8 @@ public:
     CertInfoFetcherNNPtr getCertInfoFetcher() const override;
     KeyContainersPtr getKeyContainers() const override;
 
+    void start() override;
+
 private:
     void init(const Impl::ConfigPtr& config);
 
@@ -35,8 +37,7 @@ private:
     std::shared_ptr<const Signer> signer;
     std::shared_ptr<const CMSSigner> cmsSigner;
     CertInfoFetcherPtr certInfoFetcher;
-    std::shared_ptr<const KeyContainers> keyContainers;
+    std::shared_ptr<KeyContainers> keyContainers;
 };
-
 }
 }
