@@ -108,6 +108,25 @@ db:
   # database: /var/run/signer/db.sqlite
   # database: ":memory:"
 
+# опции журнала аудита
+audit:
+  # Вывод записей журнала в логгер
+  logger:
+    # enabled: false
+  # Вывод записей журнала в таблицу в базу данных
+  sql:
+    # enabled: false
+
+    # Имя таблицы
+    # table: "audit"
+
+    # driver: QPSQL
+    # port: 5432
+    # host: localhost
+    # database: signer
+    # user: signer
+    # password: signer
+
 # CryptoPro CSP
 csp:
   # Хранилище контейнеров

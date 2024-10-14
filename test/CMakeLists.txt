@@ -22,6 +22,8 @@ set(SOURCES
     mocks/mocked_key_container_files_validator.cpp
     mocks/mocked_http_server.h
     mocks/mocked_http_server.cpp
+    mocks/mocked_audit_log_backend.h
+    mocks/mocked_audit_log_backend.cpp
     tests/xml_test.cpp
     tests/xml_transform_test.cpp
     tests/config_test.cpp
@@ -33,6 +35,8 @@ set(SOURCES
     tests/key_container_files_repo_test.cpp
     tests/users_info_repo_test.cpp
     tests/key_containers_repo_test.cpp
+    tests/cp_dss_cert_meta_repo_test.cpp
+    tests/audit_log_test.cpp
 )
 
 set(DEPS
@@ -89,8 +93,6 @@ if(USE_SQL_STORAGE)
 endif()
 
 find_package(Qt5 REQUIRED COMPONENTS ${QT5_COMPONENTS})
-add_executable(${TARGET} ${SOURCES}
-  tests/cp_dss_cert_meta_repo_test.cpp
-  mocks/mocked_audit_log_backend.h mocks/mocked_audit_log_backend.cpp)
+add_executable(${TARGET} ${SOURCES})
 target_link_libraries(${TARGET} ${DEPS})
 add_coverage(${TARGET})

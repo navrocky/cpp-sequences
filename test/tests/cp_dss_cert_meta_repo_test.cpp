@@ -3,7 +3,6 @@
 #include <lib/3rdparty/catch/catch.hpp>
 
 #include <QDebug>
-#include <QSqlDatabase>
 #include <QStringList>
 
 #include <lib/cp_dss/mem/cert_meta_repository.h>

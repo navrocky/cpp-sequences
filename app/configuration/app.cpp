@@ -45,6 +45,10 @@
 #include <controllers/debug_controller.h>
 #endif
 
+#ifdef USE_SQL_STORAGE
+#include <lib/audit/sql_log_backend.h>
+#endif
+
 #include "../auth/basic_auth_middleware.h"
 #include "../auth/check_protected_middleware.h"
 #include "../auth/oauth2_middleware.h"
@@ -83,9 +87,35 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
 
     auto idGenerator = makeShared<Core::UuidIdGenerator>();
 
+    auto auditConfig = opts.getGroup("audit");
+    std::vector<Audit::LogBackendPtr> auditLogBackends;
+    auto auditLoggerConfig = auditConfig.getGroup("logger");
+    if (auditLoggerConfig.getOrDefault("enabled", false)) {
+        auditLogBackends.push_back(std::make_shared<Audit::LoggerLogBackend>());
+    }
+#ifdef USE_SQL_STORAGE
+    auto auditSqlConfig = auditConfig.getGroup("sql");
+    if (auditSqlConfig.getOrDefault("enabled", false)) {
+
+        auto dbConnection = makeShared<DB::Sql::Connection>(DB::Sql::Connection::Opts {
+            .driver = auditSqlConfig.getOrDefault<QString>("driver", "QPSQL").toUpper(),
+            .hostName = auditSqlConfig.getOrDefault<QString>("host", ""),
+            .port = auditSqlConfig.getOrDefault<int>("port", 0),
+            .databaseName = auditSqlConfig.getOrDefault<QString>("database", ""),
+            .userName = auditSqlConfig.getOrDefault<QString>("user", ""),
+            .password = auditSqlConfig.getOrDefault<QString>("password", ""),
+        });
+
+        auditLogBackends.push_back(std::make_shared<Audit::SqlLogBackend>(Audit::SqlLogBackend::Opts {
+            .dbConnection = dbConnection,
+            .tableName = auditSqlConfig.require<QString>("table"),
+        }));
+    }
+
+#endif
     auto auditLog = makeShared<Audit::Log>(Audit::Log::Opts {
         .idGenerator = idGenerator,
-        .backends = { std::make_shared<Audit::LoggerLogBackend>() },
+        .backends = auditLogBackends,
     });
 
     auto cryptoKeyContainerAdapter = makeShared<CryptoKeyContainerAdapter>(CryptoKeyContainerAdapter::Opts {

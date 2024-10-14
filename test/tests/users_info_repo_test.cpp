@@ -3,7 +3,6 @@
 #include <lib/3rdparty/catch/catch.hpp>
 
 #include <QDebug>
-#include <QSqlDatabase>
 #include <QStringList>
 
 #ifdef USE_SQL_STORAGE
