@@ -2,7 +2,9 @@
 
 #include <QLoggingCategory>
 
+#include <lib/audit/log.h>
 #include <lib/core/exception.h>
+#include <lib/core/logger.h>
 #include <lib/crypto/cert_info_fetcher.h>
 #include <lib/crypto/cms_signer.h>
 #include <lib/crypto/digest.h>
@@ -16,10 +18,9 @@ namespace {
 Q_LOGGING_CATEGORY(log, "ApiV1Controller")
 }
 
-ApiV1Controller::ApiV1Controller(const Crypto::ProviderNNPtr& provider, const HTTP::RequestHandlerPtr& requestHandler, const XML::SignerPtr& xmlSigner)
+ApiV1Controller::ApiV1Controller(const HTTP::RequestHandlerPtr& requestHandler, Opts&& opts)
     : ApiController(requestHandler)
-    , provider(provider)
-    , xmlSigner(xmlSigner)
+    , opts(std::move(opts))
     , rawSignRequests(Telemetry::Metrics::Provider::instance()->createUIntCounter(
           "api_v1_raw_sign_requests", tr("API V1: Number of raw sign requests")))
     , smimeSignRequests(Telemetry::Metrics::Provider::instance()->createUIntCounter(
@@ -41,10 +42,11 @@ ApiV1Controller::ApiV1Controller(const Crypto::ProviderNNPtr& provider, const HT
 }
 
 template <typename T>
-HttpPromise sign(ApiV1Controller* handler, const ContextPtr& ctx, const Crypto::ProviderNNPtr& provider, const T& signer,
-    const HttpDataPtr& data, const QString& type, Telemetry::Metrics::CounterPtr<uint64_t> counter)
+HttpPromise sign(ApiV1Controller* handler, const ContextPtr& ctx, const ApiV1Controller::Opts& opts, const T& signer,
+    const HttpDataPtr& data, const QString& type, Telemetry::Metrics::CounterPtr<uint64_t> counter,
+    const QString& auditActionName)
 {
-    return handler->handleAsync([ctx, handler, data, provider, signer, type, counter]() {
+    return handler->handleAsync([ctx, handler, data, opts, signer, type, counter, auditActionName]() {
         auto certAlias = HTTP::RequiredParameter(data, "cert").asString().trimmed();
         auto content = handler->requireParameter(data, "content").asByteArray();
 
@@ -59,7 +61,12 @@ HttpPromise sign(ApiV1Controller* handler, const ContextPtr& ctx, const Crypto::
 
         auto signatureValue = signer->sign(ctx, content, certAlias);
 
-        auto certInfo = provider->getCertInfoFetcher()->get(ctx, certAlias);
+        auto certInfo = opts.provider->getCertInfoFetcher()->get(ctx, certAlias);
+
+        opts.auditLog->logAction(ctx, auditActionName,
+            {
+                LOG_VAR(certAlias),
+            });
 
         QJsonObject o;
         o["signature"] = QString(signatureValue.toBase64());
@@ -73,13 +80,13 @@ HttpPromise sign(ApiV1Controller* handler, const ContextPtr& ctx, const Crypto::
 HttpPromise ApiV1Controller::rawSign(HttpDataPtr data)
 {
     auto ctx = getCtx(data);
-    return sign(this, ctx, provider, provider->getSigner(), data, "RAW", rawSignRequests);
+    return sign(this, ctx, opts, opts.provider->getSigner(), data, "RAW", rawSignRequests, "raw");
 }
 
 HttpPromise ApiV1Controller::smimeSign(HttpDataPtr data)
 {
     auto ctx = getCtx(data);
-    return sign(this, ctx, provider, provider->getCMSSigner(), data, "SMIME", smimeSignRequests);
+    return sign(this, ctx, opts, opts.provider->getCMSSigner(), data, "SMIME", smimeSignRequests, "smime");
 }
 
 HttpPromise ApiV1Controller::rawSignVerify(HttpDataPtr data)
@@ -101,7 +108,12 @@ HttpPromise ApiV1Controller::rawSignVerify(HttpDataPtr data)
                 << ", signature=" << signatureBase64 << ", content=" << content.size() << " bytes";
         }
 
-        auto valid = provider->getSigner()->verify(ctx, content, signature, certAlias);
+        auto valid = opts.provider->getSigner()->verify(ctx, content, signature, certAlias);
+
+        opts.auditLog->logAction(ctx, "verify_raw",
+            {
+                LOG_VAR(certAlias),
+            });
 
         QJsonObject o;
         o["valid"] = valid;
@@ -135,8 +147,14 @@ HttpPromise ApiV1Controller::calcCertDigest(HttpDataPtr data)
                 << ", algorithm=" << algorithm;
         }
 
-        auto certBody = provider->getCertInfoFetcher()->get(ctx, certAlias).body;
-        auto digest = provider->getDigest()->calc(ctx, strToDigestAlg(algorithm), certBody);
+        auto certBody = opts.provider->getCertInfoFetcher()->get(ctx, certAlias).body;
+        auto digest = opts.provider->getDigest()->calc(ctx, strToDigestAlg(algorithm), certBody);
+
+        opts.auditLog->logAction(ctx, "calc_cert_digest",
+            {
+                LOG_VAR(certAlias),
+                LOG_VAR(algorithm),
+            });
 
         QJsonObject o;
         o["digest"] = QString(digest.toBase64());
@@ -159,7 +177,14 @@ HttpPromise ApiV1Controller::xmlDSig(HttpDataPtr data)
         });
 
         auto signedContent
-            = xmlSigner->sign(ctx, content, references, target, cert, XML::Signer::Algorithm::XMLDSigSmev);
+            = opts.xmlSigner->sign(ctx, content, references, target, cert, XML::Signer::Algorithm::XMLDSigSmev);
+
+        opts.auditLog->logAction(ctx, "xmldsig",
+            {
+                LOG_VAR(cert),
+                LOG_VAR(references),
+                LOG_VAR(target),
+            });
 
         QJsonObject o;
         o["signed_content"] = QString::fromUtf8(signedContent);

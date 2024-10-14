@@ -1,6 +1,8 @@
 #include "documents_controller.h"
 
+#include <lib/audit/log.h>
 #include <lib/core/base64_tools.h>
+#include <lib/core/logger.h>
 #include <lib/core/qvariant_walker.h>
 #include <lib/cp_dss/documents_service.h>
 
@@ -43,10 +45,18 @@ DocumentsController::DocumentsController(const HTTP::RequestHandlerPtr& requestH
 HttpPromise DocumentsController::postDocuments(HttpDataPtr data)
 {
     auto service = opts.documentsService;
-    return handleAsync([data, service]() {
+    auto auditLog = opts.auditLog;
+    return handleAsync([data, service, auditLog]() {
         auto ctx = HTTP::getCtx(data);
         auto doc = HTTP::parseJsonBody(data->request).toVariant() >> toModel<Document>();
         auto signature = service->processDocument(ctx, doc);
+
+        auditLog->logAction(ctx, "cp_dss_sign_document",
+            {
+                LOG_VAR(doc.signature->certificateId),
+                LOG_VAR(doc.signature->parameters),
+            });
+
         data->response->setStatus(HttpStatus::Ok, toJsonString(QVariant(signature.toBase64())),
             Core::ContentType::APPLICATION_JSON.toString());
         return data;

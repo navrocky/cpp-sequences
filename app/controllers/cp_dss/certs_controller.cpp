@@ -2,8 +2,10 @@
 
 #include <QVariantMap>
 
+#include <lib/audit/log.h>
 #include <lib/core/base64_tools.h>
 #include <lib/core/exception.h>
+#include <lib/core/logger.h>
 #include <lib/core/qvariant_walker.h>
 #include <lib/cp_dss/certificates_service.h>
 #include <lib/cp_dss/documents_service.h>

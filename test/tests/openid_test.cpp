@@ -52,7 +52,7 @@ Crypto::ProviderOpts createProviderOpts()
 {
     return Crypto::ProviderOpts {
         .config = createConfig(),
-        .keyContainerProvider = std::make_shared<MockedKeyContainerProvider>(),
+        .keyContainerProvider = makeShared<MockedKeyContainerProvider>(),
     };
 }
 

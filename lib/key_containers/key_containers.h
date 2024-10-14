@@ -9,6 +9,7 @@
 #include <QStringList>
 #include <QVariant>
 
+#include <lib/audit/log.h>
 #include <lib/auth/definitions.h>
 #include <lib/core/context.h>
 #include <lib/core/id_generator.h>
@@ -128,13 +129,13 @@ public:
 class KeyContainersService {
 public:
     struct Opts {
-        RequiredPtr<DB::Connection> dbConnection;
-        RequiredPtr<Core::IdGenerator> idGenerator;
-        RequiredPtr<KeyContainersRepository> repository;
-        RequiredPtr<KeyContainerFilesRepository> filesRepository;
-        RequiredPtr<UsersInfoRepository> usersInfoRepository;
-        RequiredPtr<Auth::PermissionsService> permissionsService;
-        RequiredPtr<CryptoProvider> containerFilesValidator;
+        DB::ConnectionNNPtr dbConnection;
+        Core::IdGeneratorNNPtr idGenerator;
+        KeyContainersRepositoryNNPtr repository;
+        KeyContainerFilesRepositoryNNPtr filesRepository;
+        UsersInfoRepositoryNNPtr usersInfoRepository;
+        Auth::PermissionsServiceNNPtr permissionsService;
+        CryptoProviderNNPtr containerFilesValidator;
     };
 
     KeyContainersService(const Opts& opts);

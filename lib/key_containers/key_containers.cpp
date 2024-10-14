@@ -18,7 +18,7 @@
 
 using namespace std;
 
-CLASS_LOGGER(KeyContainers::KeyContainers)
+// CLASS_LOGGER(KeyContainers::KeyContainers)
 
 namespace KeyContainers {
 
@@ -146,7 +146,7 @@ Id KeyContainersService::upload(const ContextPtr& ctx, const NewKeyContainer& co
     auto containerId = opts.idGenerator->generate();
     opts.containerFilesValidator->validate(ctx, containerId, validatedContainer);
 
-    return DB::runWithRWTransaction(opts.dbConnection, [&](auto tx) {
+    DB::runWithRWTransaction(opts.dbConnection, [&](auto tx) {
         // check for existing by name
         if (!opts.repository
                  ->findAll(tx, KeyContainersFilter { .idOrNameOrAlias = validatedContainer.name, .groups = { group } },
@@ -199,25 +199,17 @@ Id KeyContainersService::upload(const ContextPtr& ctx, const NewKeyContainer& co
 
         return containerId;
     });
+
+    return containerId;
 }
 
 Id KeyContainersService::addRemovable(const ContextPtr& ctx, const NewRemovableContainer& container)
 {
-    if (log().isDebugEnabled()) {
-        qCDebug(log) << ctx << "<19dd7e92> Add removable: "
-                     << Core::logVars({
-                            LOG_VAR(container.name),
-                            LOG_VAR(container.alias),
-                            LOG_VAR(container.group),
-                            LOG_VAR(container.pin),
-                            LOG_VAR(container.metadata),
-                        });
-    }
     // TODO: check permissions
 
     auto containerId = opts.idGenerator->generate();
 
-    return DB::runWithRWTransaction(opts.dbConnection, [&](auto tx) {
+    DB::runWithRWTransaction(opts.dbConnection, [&](auto tx) {
         // check for existing by name
         if (!opts.repository
                  ->findAll(tx,
@@ -253,9 +245,9 @@ Id KeyContainersService::addRemovable(const ContextPtr& ctx, const NewRemovableC
         };
 
         opts.repository->save(tx, c);
-
-        return containerId;
     });
+
+    return containerId;
 }
 
 template <typename Dst, typename Src>
@@ -289,16 +281,16 @@ void updateField(Dst& dst, DstFieldPtr dstField, const Src& src, SrcFieldPtr src
 
 void KeyContainersService::update(const ContextPtr& ctx, const Id& id, const UpdateContainer& container)
 {
-    if (log().isDebugEnabled()) {
-        qCDebug(log) << ctx << "<94fbdd26> Update: "
-                     << Core::logVars({
-                            LOG_VAR(container.name),
-                            LOG_VAR(container.alias),
-                            LOG_VAR(container.group),
-                            LOG_VAR(container.pin),
-                            LOG_VAR(container.metadata),
-                        });
-    }
+    // if (log().isDebugEnabled()) {
+    //     qCDebug(log) << ctx << "<94fbdd26> Update: "
+    //                  << Core::logVars({
+    //                         LOG_VAR(container.name),
+    //                         LOG_VAR(container.alias),
+    //                         LOG_VAR(container.group),
+    //                         LOG_VAR(container.pin),
+    //                         LOG_VAR(container.metadata),
+    //                     });
+    // }
 
     // TODO: check update permissions
 

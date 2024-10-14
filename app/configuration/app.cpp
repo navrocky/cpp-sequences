@@ -15,6 +15,7 @@
 #include <controllers/swagger_controller.h>
 #include <http/request_handler.h>
 #include <http/requests_watch_dog.h>
+#include <lib/audit/logger_log_backend.h>
 #include <lib/auth/config_roles_repository.h>
 #include <lib/auth/config_users_repository.h>
 #include <lib/auth/permissions_service.h>
@@ -82,7 +83,12 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
 
     auto idGenerator = makeShared<Core::UuidIdGenerator>();
 
-    auto cryptoKeyContainerAdapter = std::make_shared<CryptoKeyContainerAdapter>(CryptoKeyContainerAdapter::Opts {
+    auto auditLog = makeShared<Audit::Log>(Audit::Log::Opts {
+        .idGenerator = idGenerator,
+        .backends = { std::make_shared<Audit::LoggerLogBackend>() },
+    });
+
+    auto cryptoKeyContainerAdapter = makeShared<CryptoKeyContainerAdapter>(CryptoKeyContainerAdapter::Opts {
         .dbConnection = storages.getDbConnection(),
         .kcFilesRepo = storages.getKeyContainerFilesRepo(),
         .idGenerator = idGenerator,
@@ -100,7 +106,7 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
 
     telemetryConf = make_shared<Configuration::Telemetry>();
 
-    auto smev3XmlSigner = make_shared<XML::Smev3Signer>(provider);
+    auto smev3XmlSigner = makeShared<XML::Smev3Signer>(provider);
     auto watchDogConfig = opts.getGroup("watchDog");
     auto requestsWatchDog = makeShared<HTTP::RequestsWatchDog>(HTTP::RequestsWatchDog::Opts {
         .checkIntervalInMsecs = watchDogConfig.getOrDefault("checkIntervalInMsecs", 1000),
@@ -114,12 +120,12 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
             },
     });
 
-    auto rolesRepository = make_shared<Auth::ConfigRolesRepository>(config);
+    auto rolesRepository = makeShared<Auth::ConfigRolesRepository>(config);
     auto usersRepository = make_shared<Auth::ConfigUsersRepository>(Auth::ConfigUsersRepository::Opts {
         .configNode = config,
         .rolesRepository = rolesRepository,
     });
-    auto permissionService = make_shared<Auth::PermissionsService>(Auth::PermissionsService::Opts {
+    auto permissionService = makeShared<Auth::PermissionsService>(Auth::PermissionsService::Opts {
         .rolesRepository = rolesRepository,
     });
 
@@ -158,11 +164,11 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
 
     auto keyContainersService
         = makeShared<KeyContainers::KeyContainersService>(KeyContainers::KeyContainersService::Opts {
-            .dbConnection = storages.dbConnection,
-            .idGenerator = idGenerator.as_nullable(),
-            .repository = storages.keyContainersRepo,
-            .filesRepository = storages.keyContainerFilesRepo,
-            .usersInfoRepository = storages.usersInfoRepo,
+            .dbConnection = storages.getDbConnection(),
+            .idGenerator = idGenerator,
+            .repository = storages.getKeyContainersRepo(),
+            .filesRepository = storages.getKeyContainerFilesRepo(),
+            .usersInfoRepository = storages.getUsersInfoRepo(),
             .permissionsService = permissionService,
             .containerFilesValidator = cryptoKeyContainerAdapter,
         });
@@ -188,22 +194,35 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
 
     controllers.push_back(make_shared<HealthcheckController>(requestHandler));
     controllers.push_back(make_shared<MainPageController>(requestHandler));
-    controllers.push_back(make_shared<ApiV1Controller>(provider, requestHandler, smev3XmlSigner));
-    controllers.push_back(make_shared<ApiV2Controller>(provider, requestHandler, smev3XmlSigner));
+    controllers.push_back(make_shared<ApiV1Controller>(requestHandler,
+        ApiV1Controller::Opts {
+            .provider = provider,
+            .xmlSigner = smev3XmlSigner,
+            .auditLog = auditLog,
+        }));
+    controllers.push_back(make_shared<ApiV2Controller>(requestHandler,
+        ApiV2Controller::Opts {
+            .provider = provider,
+            .xmlSigner = smev3XmlSigner,
+            .auditLog = auditLog,
+        }));
 
     controllers.push_back(make_shared<ApiV3::KeyContainersController>(requestHandler,
         ApiV3::KeyContainersController::Opts {
             .keyContainersService = keyContainersService,
             .cryptoProvider = provider,
+            .auditLog = auditLog,
         }));
 
     controllers.push_back(make_shared<CpDss::CertsController>(requestHandler,
         CpDss::CertsController::Opts {
             .certificatesService = dssCertificatesService,
+            .auditLog = auditLog,
         }));
     controllers.push_back(make_shared<CpDss::DocumentsController>(requestHandler,
         CpDss::DocumentsController::Opts {
             .documentsService = dssDocumentsService,
+            .auditLog = auditLog,
         }));
 
 #ifdef USE_DEBUG_TOOLS

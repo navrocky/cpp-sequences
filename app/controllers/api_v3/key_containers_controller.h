@@ -1,6 +1,7 @@
 #pragma once
 
 #include <http/api_controller.h>
+#include <lib/audit/definitions.h>
 #include <lib/key_containers/key_containers.h>
 #include <lib/telemetry/core/metrics/definitions.h>
 
@@ -12,6 +13,7 @@ public:
     struct Opts {
         KeyContainers::KeyContainersServiceNNPtr keyContainersService;
         Crypto::ProviderNNPtr cryptoProvider;
+        Audit::LogNNPtr auditLog;
     };
 
     KeyContainersController(const HTTP::RequestHandlerPtr& requestHandler, Opts&& opts);

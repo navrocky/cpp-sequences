@@ -90,6 +90,7 @@ endif()
 
 find_package(Qt5 REQUIRED COMPONENTS ${QT5_COMPONENTS})
 add_executable(${TARGET} ${SOURCES}
-  tests/cp_dss_cert_meta_repo_test.cpp)
+  tests/cp_dss_cert_meta_repo_test.cpp
+  mocks/mocked_audit_log_backend.h mocks/mocked_audit_log_backend.cpp)
 target_link_libraries(${TARGET} ${DEPS})
 add_coverage(${TARGET})

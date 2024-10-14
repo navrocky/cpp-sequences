@@ -2,7 +2,8 @@
 
 #include <QRegularExpression>
 
-#include <lib/core/std_tools.h>
+#include "std_tools.h"
+#include "qstring_tools.h"
 
 namespace Core {
 
@@ -38,7 +39,7 @@ void logInit(const Logger& logger, QString uid, const std::vector<std::pair<QStr
 QDebug operator<<(QDebug d, const LoggedVars& vars)
 {
     return d << (vars.vars >> mapToVector([](auto p) {
-        return QString("%1=%2").arg(cleanVarName(p.first), p.second.toString());
+        return QString("%1=%2").arg(cleanVarName(p.first), p.second >> toQString());
     }) >> joinToString(", "));
 }
 

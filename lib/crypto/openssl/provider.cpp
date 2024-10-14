@@ -37,7 +37,7 @@ Provider::Provider(const ProviderOpts& opts)
     init(cfg);
 
     auto certKeyRepo = std::make_shared<Impl::X509CertKeyProxyRepository>(std::vector<Impl::X509CertKeyRepositoryPtr> {
-        std::make_shared<Impl::X509CertKeyContainersRepository>(opts.keyContainerProvider),
+        std::make_shared<Impl::X509CertKeyContainersRepository>(opts.keyContainerProvider.as_nullable()),
         std::make_shared<Impl::X509CertKeyFileRepository>(cfg),
     });
 
@@ -53,15 +53,15 @@ Provider::~Provider() { }
 
 void Provider::globalFinalize() { OPENSSL_cleanup(); }
 
-DigestPtr Provider::getDigest() const { return digest; }
+DigestNNPtr Provider::getDigest() const { return cpp::check_not_null(digest); }
 
-SignerPtr Provider::getSigner() const { return signer; }
+SignerNNPtr Provider::getSigner() const { return cpp::check_not_null(signer); }
 
-CMSSignerPtr Provider::getCMSSigner() const { return cmsSigner; }
+CMSSignerNNPtr Provider::getCMSSigner() const { return cpp::check_not_null(cmsSigner); }
 
 CertInfoFetcherNNPtr Provider::getCertInfoFetcher() const { return cpp::assume_not_null(certInfoFetcher); }
 
-KeyContainersPtr Provider::getKeyContainers() const { return keyContainers; }
+KeyContainersNNPtr Provider::getKeyContainers() const { return cpp::check_not_null(keyContainers); }
 
 void Provider::start() { }
 

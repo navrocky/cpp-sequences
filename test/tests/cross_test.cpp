@@ -57,11 +57,15 @@ TEST_CASE("OpenSSL vs CryptoPro", "[sslvscsp]")
     auto cpConfig = createCPConfig();
     auto data = readResource("smev3_data.xml");
 
-    Crypto::ProviderOpts sslOpts
-        = { .config = sslConfig, .keyContainerProvider = std::make_shared<MockedKeyContainerProvider>() };
+    Crypto::ProviderOpts sslOpts = {
+        .config = sslConfig,
+        .keyContainerProvider = makeShared<MockedKeyContainerProvider>(),
+    };
 
-    Crypto::ProviderOpts cpOpts
-        = { .config = cpConfig, .keyContainerProvider = std::make_shared<MockedKeyContainerProvider>() };
+    Crypto::ProviderOpts cpOpts = {
+        .config = cpConfig,
+        .keyContainerProvider = makeShared<MockedKeyContainerProvider>(),
+    };
 
     SECTION("Info")
     {
@@ -74,7 +78,7 @@ TEST_CASE("OpenSSL vs CryptoPro", "[sslvscsp]")
         REQUIRE(sslInfo.notAfter == cpInfo.notAfter);
         REQUIRE(sslInfo.notBefore == cpInfo.notBefore);
         REQUIRE(sslInfo.serial == cpInfo.serial);
-        
+
         // FIXME: отключено полное сравнение, из за того, что в openssl пока не поддерживается часть полей информации
         // REQUIRE(sslInfo == cpInfo);
     }

@@ -20,6 +20,7 @@ public:
     DB::ConnectionNNPtr getDbConnection() { return cpp::check_not_null(dbConnection); };
     CpDss::CertMetaRepositoryNNPtr getDssCertMetaRepo() { return cpp::check_not_null(dssCertMetaRepo); };
     KeyContainers::UsersInfoRepositoryNNPtr getUsersInfoRepo() { return cpp::check_not_null(usersInfoRepo); };
+    KeyContainers::KeyContainersRepositoryNNPtr getKeyContainersRepo() { return cpp::check_not_null(keyContainersRepo); };
     KeyContainers::KeyContainerFilesRepositoryNNPtr getKeyContainerFilesRepo() { return cpp::check_not_null(keyContainerFilesRepo); };
 
 private:

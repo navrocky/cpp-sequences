@@ -7,6 +7,7 @@
 #include <QJsonObject>
 
 #include "exception.h"
+#include "qstring_tools.h"
 
 namespace Core {
 namespace Json {
@@ -26,11 +27,6 @@ QJsonDocument parseDocument(const QByteArray& data);
 
 struct ToJsonMarker { };
 inline ToJsonMarker toJson() { return {}; }
-
-struct ToQStringMarker { };
-inline ToQStringMarker toQString() { return {}; }
-
-inline QString operator>>(const QString& s, const ToQStringMarker& m) { return s; }
 
 template <typename T>
 struct ToModelMarker { };
@@ -78,8 +74,6 @@ QJsonValue operator>>(const std::vector<T>& vec, const ToJsonMarker& m)
     }
     return arr;
 }
-
-
 
 template <typename K, typename V>
 QJsonValue operator>>(const std::map<K, V>& map, const ToJsonMarker& m)

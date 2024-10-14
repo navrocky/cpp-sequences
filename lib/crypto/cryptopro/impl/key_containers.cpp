@@ -123,7 +123,7 @@ void KeyContainers::validateContainer(const ContextPtr& ctx, const KeyContainer&
     kcCopy.group = QString();
     kcCopy.name = containerName;
 
-    auto keyContainerProvider = std::make_shared<ValidationKeyContainerProvider>(kcCopy);
+    auto keyContainerProvider = makeShared<ValidationKeyContainerProvider>(kcCopy);
 
     ConfigPtr config;
 

@@ -44,7 +44,7 @@ class KeyContainers : public Crypto::KeyContainers {
 public:
     struct Opts {
         RequiredPtr<Mutex> mutex;
-        RequiredPtr<KeyContainersFileStore> store;
+        KeyContainersFileStoreNNPtr store;
         RequiredPtr<CryptoContextProvider> cryptoContextProvider;
         // время проверки на появление и исчезновение извлекаемых носителей. 0 - не включать проверку
         int checkRemovableIntervalMsec = 0;

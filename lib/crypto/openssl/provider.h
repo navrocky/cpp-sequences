@@ -22,20 +22,20 @@ public:
     static void globalInitialize();
     static void globalFinalize();
 
-    DigestPtr getDigest() const override;
-    SignerPtr getSigner() const override;
-    CMSSignerPtr getCMSSigner() const override;
+    DigestNNPtr getDigest() const override;
+    SignerNNPtr getSigner() const override;
+    CMSSignerNNPtr getCMSSigner() const override;
     CertInfoFetcherNNPtr getCertInfoFetcher() const override;
-    KeyContainersPtr getKeyContainers() const override;
+    KeyContainersNNPtr getKeyContainers() const override;
 
     void start() override;
 
 private:
     void init(const Impl::ConfigPtr& config);
 
-    std::shared_ptr<const Digest> digest;
-    std::shared_ptr<const Signer> signer;
-    std::shared_ptr<const CMSSigner> cmsSigner;
+    std::shared_ptr<Digest> digest;
+    std::shared_ptr<Signer> signer;
+    std::shared_ptr<CMSSigner> cmsSigner;
     CertInfoFetcherPtr certInfoFetcher;
     std::shared_ptr<KeyContainers> keyContainers;
 };

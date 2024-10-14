@@ -82,7 +82,7 @@ Crypto::ProviderOpts createProviderOpts()
 {
     return Crypto::ProviderOpts {
         .config = createConfig(),
-        .keyContainerProvider = std::make_shared<MockedKeyContainerProvider>(),
+        .keyContainerProvider = makeShared<MockedKeyContainerProvider>(),
     };
 }
 
@@ -262,7 +262,7 @@ TEST_CASE("CPCSP: Key containers", "[cryptopro]")
 {
     auto opts = createProviderOpts();
     auto conf = std::make_shared<Crypto::CryptoPro::Impl::Config>(opts.config);
-    auto store = std::make_shared<Crypto::CryptoPro::Impl::KeyContainersFileStore>(conf->keyStoreDir);
+    auto store = makeShared<Crypto::CryptoPro::Impl::KeyContainersFileStore>(conf->keyStoreDir);
     Id containerId = "123";
     Crypto::KeyContainer cont = {
         .id = containerId,
@@ -271,7 +271,7 @@ TEST_CASE("CPCSP: Key containers", "[cryptopro]")
         .files = readContainerFiles("../../scripts/keys/testrgos.000"),
     };
 
-    std::static_pointer_cast<MockedKeyContainerProvider>(opts.keyContainerProvider)->onProvide =
+    std::static_pointer_cast<MockedKeyContainerProvider>(opts.keyContainerProvider.as_nullable())->onProvide =
         [&](const QString& id) { return id == containerId ? std::optional<Crypto::KeyContainer>(cont) : std::nullopt; };
 
     auto cryptoContextProvider = std::make_shared<Crypto::CryptoPro::Impl::CryptoContextProvider>(

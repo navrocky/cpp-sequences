@@ -1106,16 +1106,9 @@ components:
         - CertificateId
       properties: 
         Type:
-          type: string
+          type: integer
           description: Тип подписи
-          default: GOST3410
-          enum:
-            - CAdES
-            - CMS
-            - PDF
-            - MSOffice
-            - XMLDSig
-            - GOST3410
+          default: 1
         CertificateId:
           type: integer
           description: Идентификатор сертификата подписи

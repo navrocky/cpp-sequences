@@ -45,8 +45,8 @@ public:
 
     struct Opts {
         ConfigPtr config;
-        RequiredPtr<KeyContainerProvider> keyContainerProvider;
-        RequiredPtr<KeyContainersFileStore> store;
+        KeyContainerProviderNNPtr keyContainerProvider;
+        KeyContainersFileStoreNNPtr store;
     };
 
     CryptoContextProvider(const Opts& opts);

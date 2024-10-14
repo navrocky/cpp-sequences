@@ -64,10 +64,10 @@ struct MemConfiguration : public Configuration {
     MemConfiguration()
     {
         TestModule m;
-        connection = m.dbConnection();
-        usersInfoRepo = m.usersInfoRepository();
-        contRepo = m.keyContainersRepository();
-        filesRepo = m.keyContainerFilesRepository();
+        connection = m.dbConnection().as_nullable();
+        usersInfoRepo = m.usersInfoRepository().as_nullable();
+        contRepo = m.keyContainersRepository().as_nullable();
+        filesRepo = m.keyContainerFilesRepository().as_nullable();
     }
 };
 

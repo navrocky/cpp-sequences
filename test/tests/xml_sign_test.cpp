@@ -26,7 +26,7 @@ static auto ctx = std::make_shared<Context>();
 
 Crypto::ProviderNNPtr createProvider()
 {
-    auto keyContainerProvider = std::make_shared<MockedKeyContainerProvider>();
+    auto keyContainerProvider = makeShared<MockedKeyContainerProvider>();
 
 #if defined(USE_OPENSSL)
 

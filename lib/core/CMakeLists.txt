@@ -70,5 +70,6 @@ set(DEPS
     yaml-cpp
 )
 
-add_library(${TARGET} ${SOURCES})
+add_library(${TARGET} ${SOURCES}
+  qstring_tools.h qstring_tools.cpp)
 target_link_libraries(${TARGET} ${DEPS})

@@ -10,20 +10,11 @@ namespace Crypto {
 using Data = QByteArray;
 
 DEFINE_CLASS_POINTER(Provider)
-
-class Digest;
-using DigestPtr = std::shared_ptr<const Digest>;
-
-class Signer;
-using SignerPtr = std::shared_ptr<const Signer>;
-
-class CMSSigner;
-using CMSSignerPtr = std::shared_ptr<const CMSSigner>;
-
-DEFINE_CLASS_POINTER(CertInfoFetcher);
-DEFINE_CLASS_POINTER(KeyContainers);
-
-class KeyContainerProvider;
-using KeyContainerProviderPtr = std::shared_ptr<const KeyContainerProvider>;
+DEFINE_CLASS_POINTER(Digest)
+DEFINE_CLASS_POINTER(Signer)
+DEFINE_CLASS_POINTER(CMSSigner)
+DEFINE_CLASS_POINTER(CertInfoFetcher)
+DEFINE_CLASS_POINTER(KeyContainers)
+DEFINE_CLASS_POINTER(KeyContainerProvider)
 
 }

@@ -2,8 +2,10 @@
 
 #include <QLoggingCategory>
 
+#include <lib/audit/log.h>
 #include <lib/core/content_type.h>
 #include <lib/core/json_tools.h>
+#include <lib/core/logger.h>
 #include <lib/core/qvariant_walker.h>
 #include <lib/core/std_tools.h>
 #include <lib/crypto/key_containers.h>
@@ -73,6 +75,16 @@ HttpPromise KeyContainersController::upload(HttpDataPtr data)
                 .pin = pin,
                 .metadata = metadata,
                 .files = files,
+            });
+
+        opts.auditLog->logAction(ctx, "v3_key_containers_upload",
+            {
+                LOG_VAR(id),
+                LOG_VAR(name),
+                LOG_VAR(alias),
+                LOG_VAR(group),
+                LOG_VAR(metadata),
+                { "filesCount", QVariant::fromValue(files.size()) },
             });
 
         QJsonObject o;
@@ -158,6 +170,16 @@ HttpPromise KeyContainersController::update(HttpDataPtr data)
                 .pin = strToOpt(pin),
                 .metadata = metadata.isNull() ? nullopt : optional(metadata),
             });
+
+        opts.auditLog->logAction(ctx, "v3_key_containers_update",
+            {
+                LOG_VAR(id),
+                LOG_VAR(name),
+                LOG_VAR(alias),
+                LOG_VAR(group),
+                LOG_VAR(metadata),
+            });
+
         data->response->setStatus(HttpStatus::Ok);
         return data;
     });
@@ -169,6 +191,12 @@ HttpPromise KeyContainersController::remove(HttpDataPtr data)
         auto ctx = getCtx(data);
         auto id = requireParameter(data, "id").asString();
         opts.keyContainersService->deleteById(ctx, id);
+
+        opts.auditLog->logAction(ctx, "v3_key_containers_remove",
+            {
+                LOG_VAR(id),
+            });
+
         data->response->setStatus(HttpStatus::Ok);
         return data;
     });

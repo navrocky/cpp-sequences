@@ -132,7 +132,7 @@ std::vector<QString> getHashesForCert(const Crypto::CertInfoFetcher::Info& info)
 }
 
 Certificate makeCertificate(const ContextPtr& ctx, const CertMeta& certMeta,
-    const Crypto::CertInfoFetcher::Info& certInfo, const Crypto::DigestPtr& dgst, const KeyContainers::KeyContainer& kc)
+    const Crypto::CertInfoFetcher::Info& certInfo, const Crypto::DigestNNPtr& dgst, const KeyContainers::KeyContainer& kc)
 {
     auto thumbprint = dgst->calc(ctx, Crypto::Digest::Algorithm::SHA1, certInfo.body);
     return {

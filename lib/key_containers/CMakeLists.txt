@@ -18,8 +18,9 @@ set(QT5_COMPONENTS Core)
 
 set(DEPS
     Qt5::Core
-    signer-auth
     QuaZip::QuaZip
+    signer-auth
+    signer-audit
 )
 
 if(USE_SQL_STORAGE)

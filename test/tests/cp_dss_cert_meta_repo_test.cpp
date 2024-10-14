@@ -51,7 +51,7 @@ struct MemConfiguration : public Configuration {
     MemConfiguration()
     {
         TestModule m;
-        connection = m.dbConnection();
+        connection = m.dbConnection().as_nullable();
         certMetaRepo = m.certMetaRepository().as_nullable();
     }
 };

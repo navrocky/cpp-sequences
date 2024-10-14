@@ -9,9 +9,11 @@
 #include "variant_tools.h"
 #include "class_logger.h"
 
-#define LOG_VAR(name) { #name, name >> Core::toQVariant() }
+#define LOG_VAR(name) { Core::cleanVarName(#name), name >> Core::toQVariant() }
 
 namespace Core {
+
+QString cleanVarName(const QString& fullVarName);
 
 using Logger = const QLoggingCategory& (*)();
 

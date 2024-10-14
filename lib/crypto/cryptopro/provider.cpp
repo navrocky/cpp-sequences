@@ -36,7 +36,7 @@ Provider::Provider(const ProviderOpts& opts)
 
     auto m = std::make_shared<Impl::Mutex>(parsedConf->disableParallelQueries);
 
-    auto store = std::make_shared<Impl::KeyContainersFileStore>(parsedConf->keyStoreDir);
+    auto store = makeShared<Impl::KeyContainersFileStore>(parsedConf->keyStoreDir);
 
     auto cryptoContextProvider = std::make_shared<Impl::CryptoContextProvider>(Impl::CryptoContextProvider::Opts {
         .config = parsedConf,

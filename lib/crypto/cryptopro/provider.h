@@ -13,11 +13,11 @@ public:
 
     static QString name() { return "csp"; }
 
-    DigestPtr getDigest() const override { return digest; }
-    SignerPtr getSigner() const override { return signer; }
-    CMSSignerPtr getCMSSigner() const override { return cmsSigner; }
+    DigestNNPtr getDigest() const override { return cpp::check_not_null(digest); }
+    SignerNNPtr getSigner() const override { return cpp::check_not_null(signer); }
+    CMSSignerNNPtr getCMSSigner() const override { return cpp::check_not_null(cmsSigner); }
     CertInfoFetcherNNPtr getCertInfoFetcher() const override { return cpp::assume_not_null(certInfoFetcher); }
-    KeyContainersPtr getKeyContainers() const override { return keyContainers; }
+    KeyContainersNNPtr getKeyContainers() const override { return cpp::check_not_null(keyContainers); }
 
     void start() override;
 
