@@ -17,7 +17,7 @@ printNewRelease() {
   if [ -z "${LAST_VERSION}" ]; then
     COMMITS="HEAD"
   else
-    COMMITS="v${LAST_VERSION}..HEAD"
+    COMMITS="${LAST_VERSION}..HEAD"
   fi
   GIT_LOG_COMMAND="git log --format=%s ${COMMITS}"
   $GIT_LOG_COMMAND | while IFS=$'\n' read -r LINE; do
