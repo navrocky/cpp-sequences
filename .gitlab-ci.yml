@@ -12,29 +12,30 @@ variables:
       Возможные значения YES, NO
     value: "NO"
 
-before_script:
-  # Использование ssh в пайплайне. Взято из https://docs.gitlab.com/ee/ci/ssh_keys/
-  - |
-    alpine_init_ssh()
-    {
-      which ssh-agent || apk add --no-cache openssh
-      which ssh-add
-      eval $(ssh-agent -s)
-      ssh-add <(echo "$SSH_PRIVATE_KEY")
-      mkdir -p ~/.ssh
-      [[ -f /.dockerenv ]] && echo -e "Host *\n\tStrictHostKeyChecking no\n\n" > ~/.ssh/config
-    }
+default:
+  before_script:
+    # Использование ssh в пайплайне. Взято из https://docs.gitlab.com/ee/ci/ssh_keys/
+    - |
+      alpine_init_ssh()
+      {
+        which ssh-agent || apk add --no-cache openssh
+        which ssh-add
+        eval $(ssh-agent -s)
+        ssh-add <(echo "$SSH_PRIVATE_KEY")
+        mkdir -p ~/.ssh
+        [[ -f /.dockerenv ]] && echo -e "Host *\n\tStrictHostKeyChecking no\n\n" > ~/.ssh/config
+      }
 
-  # Авторизация в Docker
-  - |
-    docker_auth()
-    {
-      mkdir -p ~/.docker && echo ${DOCKER_AUTH_CONFIG} > ~/.docker/config.json
-    }
+    # Авторизация в Docker
+    - |
+      docker_auth()
+      {
+        mkdir -p ~/.docker && echo ${DOCKER_AUTH_CONFIG} > ~/.docker/config.json
+      }
 
-  # Получение номера задачи
-  - TASK_NUM=$(echo ${CI_COMMIT_REF_NAME} | sed -E '/[/-][A-Z]+-[0-9]+/!{s/.+//};s/.+[/-][A-Z]+-([0-9]+).+/\1/')
-  - export TASK_NUM_WITH_MR=$([ -z "$TASK_NUM" ] && echo "${CI_COMMIT_REF_SLUG}" || echo "mr${TASK_NUM}")
+    # Получение номера задачи
+    - TASK_NUM=$(echo ${CI_COMMIT_REF_NAME} | sed -E '/[/-][A-Z]+-[0-9]+/!{s/.+//};s/.+[/-][A-Z]+-([0-9]+).+/\1/')
+    - export TASK_NUM_WITH_MR=$([ -z "$TASK_NUM" ] && echo "${CI_COMMIT_REF_SLUG}" || echo "mr${TASK_NUM}")
 
 stages:
   - prepare
@@ -79,6 +80,7 @@ include:
       --tag ${BUILD_IMAGE}:${TAG}
       --tag ${BUILD_IMAGE}:${BRANCH_TAG}
       --tag ${BUILD_IMAGE}:${LATEST_TAG}
+      --label pro.rnds.disposable=true
       -f ${DOCKER_FILE} .
     - docker push ${BUILD_IMAGE}:${TAG}
     - docker push ${BUILD_IMAGE}:${BRANCH_TAG}
@@ -241,39 +243,63 @@ tests:integration:smolensk-csp:
   interruptible: true
   script:
     - docker_auth
-    - . ./version
-    - export TAG=${BASE_TAG}-${BUILD_VARIANT}
-    - export BRANCH_TAG=${BASE_BRANCH_TAG}-${BUILD_VARIANT}
-    - export LATEST_TAG=${BUILD_VARIANT}
+    - TAG=${CI_COMMIT_SHA}-${BUILD_VARIANT}
+    - BRANCH_TAG=${BASE_BRANCH_TAG}-${BUILD_VARIANT}
+    - LATEST_TAG=${BUILD_VARIANT}
+    - VERSION_TAG=${CI_COMMIT_SHA}-${BUILD_VARIANT}
+    - COMMIT_TIME=$(git show -s --format=%ci ${CI_COMMIT_SHA})
+    - ADDITIONAL_ARGS=()
+
+    - if [ -z $CI_COMMIT_TAG ]; then
+        ADDITIONAL_ARGS+=(--label pro.rnds.disposable=true)
+        VERSION_TAG=$(git describe --tags)-${BUILD_VARIANT}
+      else
+        ADDITIONAL_ARGS+=(--label pro.rnds.disposable=false)
+      fi
+
     - |
-      if [ "$DISABLE_BUILD_CACHE" == "NO" ]; then
-        BUILD_ARGS=" \
+      if [ "${DISABLE_BUILD_CACHE}" == "NO" ]; then
+        ADDITIONAL_ARGS+=( \
           --build-arg BUILDKIT_INLINE_CACHE=1 \
           --cache-from ${IMAGE}:${TAG} \
           --cache-from ${IMAGE}:${BRANCH_TAG} \
-          --cache-from ${IMAGE}:${LATEST_TAG}"
-      else
-        BUILD_ARGS=
+          --cache-from ${IMAGE}:${LATEST_TAG} \
+        )
+        docker pull ${IMAGE}:${TAG} || \
+          docker pull ${IMAGE}:${BRANCH_TAG} || \
+          docker pull ${IMAGE}:${LATEST_TAG} || \
+          true
       fi
-      docker pull ${IMAGE}:${TAG} || \
-        docker pull ${IMAGE}:${BRANCH_TAG} || \
-        docker pull ${IMAGE}:${LATEST_TAG} || \
-        true
+
     - >
       docker build
-      $BUILD_ARGS
+      "${ADDITIONAL_ARGS[@]}"
       --build-arg IMAGE=${BUILD_IMAGE_WITH_TAG}
-      --build-arg CRYPTOPRO_LOGIN=${CRYPTOPRO_LOGIN}
-      --build-arg CRYPTOPRO_PASSWORD=${CRYPTOPRO_PASSWORD}
+      --label org.label-schema.build-date="${CI_JOB_STARTED_AT}"
+      --label org.label-schema.name="signer"
+      --label org.label-schema.description="Cryptographic service (DSS)"
+      --label org.label-schema.vcs-ref=${CI_COMMIT_SHORT_SHA}
+      --label org.label-schema.vendor="RND Soft LLC"
+      --label org.label-schema.vendor="RND Soft LLC"
+      --label org.label-schema.vcs-url="https://br.rnds.pro/klyuchnik/signer-cpp"
+      --label org.label-schema.version="${VERSION_TAG}"
+      --label org.label-schema.schema-version="1.0"
       --tag ${IMAGE}:${TAG}
-      --tag ${IMAGE}:${SIGNER_VERSION}-${TAG}
+      --tag ${IMAGE}:${VERSION_TAG}
       --tag ${IMAGE}:${BRANCH_TAG}
       --tag ${IMAGE}:${LATEST_TAG}
       -f ${DOCKER_FILE} .
     - docker push ${IMAGE}:${TAG}
-    - docker push ${IMAGE}:${SIGNER_VERSION}-${TAG}
-    - docker push ${IMAGE}:${BRANCH_TAG}
-    - '[ "${CI_DEFAULT_BRANCH}" == "${CI_COMMIT_REF_NAME}" ] && docker push ${IMAGE}:${LATEST_TAG} || true'
+    - |
+      if [ -z $CI_COMMIT_TAG ]; then
+        docker push ${IMAGE}:${VERSION_TAG}
+      else
+        docker push ${IMAGE}:${BRANCH_TAG}
+      fi
+    - |
+      if [ "${CI_COMMIT_REF_NAME}" == "${CI_DEFAULT_BRANCH}" ]; then
+        docker push ${IMAGE}:${LATEST_TAG}
+      fi
   only:
     - master
     - tags

@@ -1,4 +1,3 @@
-
 # Signer
 
 [![pipeline status](https://br.rnds.pro/smev/signer-cpp/badges/master/pipeline.svg)](https://br.rnds.pro/smev/signer-cpp/-/commits/master)
@@ -189,6 +188,7 @@ docker run -d --name signer \
    ```
    cp -R scripts/keys/* /var/opt/cprocsp/keys/$(id -un)
    ```
+   
 4. Установить тестовый сертификат в хранилище КриптоПро: 
    ```
    /opt/cprocsp/bin/amd64/certmgr -install -store uMy -file integration_tests/resources/test_gost12_256.der
