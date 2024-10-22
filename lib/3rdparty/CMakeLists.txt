@@ -7,5 +7,8 @@ add_subdirectory(yaml-cpp)
 add_subdirectory(http-server)
 add_subdirectory(qtpromise)
 
+set(WITH_INSTALLER OFF)
+add_subdirectory(libmstch)
+
 set(BUILD_SHARED_LIBS OFF)
 add_subdirectory(quazip)

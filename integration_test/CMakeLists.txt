@@ -15,6 +15,7 @@ set(SOURCES
     tests/api_v1_test.cpp
     tests/app_reloading_test.cpp
     tests/key_containers_test.cpp
+    tests/ssl_test.cpp
     tests/controllers_test.cpp
 )
 

@@ -1,10 +1,9 @@
 #pragma once
 
-#include <memory>
+#include <lib/core/pointers.h>
 
 namespace XML {
 
-class Signer;
-using SignerPtr = std::shared_ptr<Signer>;
+DEFINE_CLASS_POINTER(Signer);
 
 }

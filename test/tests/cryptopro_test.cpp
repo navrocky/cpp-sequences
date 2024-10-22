@@ -11,8 +11,10 @@
 #include <lib/core/finalize.h>
 #include <lib/crypto/cert_info_fetcher.h>
 #include <lib/crypto/cms_signer.h>
+#include <lib/crypto/cryptopro/impl/cert_info_fetcher.h>
 #include <lib/crypto/cryptopro/impl/config.h>
 #include <lib/crypto/cryptopro/impl/key_containers.h>
+#include <lib/crypto/cryptopro/impl/key_containers_enumerator.h>
 #include <lib/crypto/cryptopro/impl/key_containers_file_store.h>
 #include <lib/crypto/cryptopro/impl/mutex.h>
 #include <lib/crypto/cryptopro/impl/name_file.h>
@@ -80,7 +82,7 @@ Crypto::ProviderOpts createProviderOpts()
 {
     return Crypto::ProviderOpts {
         .config = createConfig(),
-        .keyContainerProvider = std::make_shared<MockedKeyContainerProvider>(),
+        .keyContainerProvider = makeShared<MockedKeyContainerProvider>(),
     };
 }
 
@@ -171,8 +173,8 @@ TEST_CASE("CPCSP: Get certificate body", "[cryptopro]")
     auto infoFetcher = Crypto::CryptoPro::Provider(config).getCertInfoFetcher();
     auto certInfo = infoFetcher->get(ctx, KEY_ALIAS_GOST_256);
     REQUIRE(certInfo.body.size() == 493);
-    REQUIRE(certInfo.subject == "AU, Some-State, Internet Widgits Pty Ltd");
-    REQUIRE(certInfo.issuer == "AU, Some-State, Internet Widgits Pty Ltd");
+    REQUIRE(certInfo.subject.toStdString() == "C=AU, S=Some-State, O=Internet Widgits Pty Ltd");
+    REQUIRE(certInfo.issuer.toStdString() == "C=AU, S=Some-State, O=Internet Widgits Pty Ltd");
     REQUIRE(certInfo.signatureAlgOid == "1.2.643.7.1.1.3.2");
 
     auto certInfo2 = infoFetcher->get(ctx, CERT_ALIAS_GOST_256_IN_STORE);
@@ -260,7 +262,7 @@ TEST_CASE("CPCSP: Key containers", "[cryptopro]")
 {
     auto opts = createProviderOpts();
     auto conf = std::make_shared<Crypto::CryptoPro::Impl::Config>(opts.config);
-    auto store = std::make_shared<Crypto::CryptoPro::Impl::KeyContainersFileStore>(conf->keyStoreDir);
+    auto store = makeShared<Crypto::CryptoPro::Impl::KeyContainersFileStore>(conf->keyStoreDir);
     Id containerId = "123";
     Crypto::KeyContainer cont = {
         .id = containerId,
@@ -269,7 +271,7 @@ TEST_CASE("CPCSP: Key containers", "[cryptopro]")
         .files = readContainerFiles("../../scripts/keys/testrgos.000"),
     };
 
-    std::static_pointer_cast<MockedKeyContainerProvider>(opts.keyContainerProvider)->onProvide =
+    std::static_pointer_cast<MockedKeyContainerProvider>(opts.keyContainerProvider.as_nullable())->onProvide =
         [&](const QString& id) { return id == containerId ? std::optional<Crypto::KeyContainer>(cont) : std::nullopt; };
 
     auto cryptoContextProvider = std::make_shared<Crypto::CryptoPro::Impl::CryptoContextProvider>(
@@ -283,6 +285,7 @@ TEST_CASE("CPCSP: Key containers", "[cryptopro]")
         .mutex = std::make_shared<Crypto::CryptoPro::Impl::Mutex>(false),
         .store = store,
         .cryptoContextProvider = cryptoContextProvider,
+        .keyContainersEnumerator = makeShared<Crypto::CryptoPro::Impl::KeyContainersEnumerator>(),
     });
 
     SECTION("Validate empty key container")
@@ -318,4 +321,44 @@ TEST_CASE("CPCSP: Key containers", "[cryptopro]")
 
         REQUIRE(!result.isEmpty());
     }
+}
+
+TEST_CASE("Parse X500 name", "[cryptopro]")
+{
+    SECTION("One with quotes")
+    {
+        auto res = Crypto::CryptoPro::Impl::parseX500Name("O=\"LLC \"\"РНД Софт\"\"\"");
+        vector<pair<QString, QString>> expected = { pair("O", "LLC \"РНД Софт\"") };
+        REQUIRE(res == expected);
+    }
+
+    SECTION("Many without quotes")
+    {
+        auto s = "E=ivan@example.ru, C=RU, S=61 Ростовская область, L=Г. РОСТОВ-НА-ДОНУ, G=ИВАН ИВАНОВИЧ, SN=ИВАНОВ, "
+                 "СНИЛС=123456789, ИНН=987654321, CN=ИВАНОВ ИВАН ИВАНОВИЧ";
+        auto res = Crypto::CryptoPro::Impl::parseX500Name(s)
+            >> mapToVector([](auto p) { return pair(p.first.toStdString(), p.second.toStdString()); });
+        vector<pair<string, string>> expected = {
+            pair("E", "ivan@example.ru"),
+            pair("C", "RU"),
+            pair("S", "61 Ростовская область"),
+            pair("L", "Г. РОСТОВ-НА-ДОНУ"),
+            pair("G", "ИВАН ИВАНОВИЧ"),
+            pair("SN", "ИВАНОВ"),
+            pair("СНИЛС", "123456789"),
+            pair("ИНН", "987654321"),
+            pair("CN", "ИВАНОВ ИВАН ИВАНОВИЧ"),
+        };
+        REQUIRE(res == expected);
+    }
+}
+
+TEST_CASE("Enum containers", "[cryptopro]")
+{
+    Crypto::CryptoPro::Impl::KeyContainersEnumerator enumerator;
+    auto containers = enumerator.enumContainerNames({
+        .enumSoftwareKeys = true,
+        .enumHardwareKeys = false,
+    });
+    REQUIRE(!containers.empty());
 }

@@ -7,7 +7,9 @@
 #include <QStringList>
 #include <QtConcurrent>
 
+#include <lib/audit/log.h>
 #include <lib/core/exception.h>
+#include <lib/core/logger.h>
 #include <lib/crypto/cert_info_fetcher.h>
 #include <lib/crypto/cms_signer.h>
 #include <lib/crypto/digest.h>
@@ -44,11 +46,9 @@ QString validateContentType(HttpDataPtr data, const QStringList& validContentTyp
 
 }
 
-ApiV2Controller::ApiV2Controller(const Crypto::ProviderPtr& provider, const HTTP::RequestHandlerPtr& requestHandler,
-    const XML::SignerPtr& xmlSigner, QObject* parent)
-    : ApiController(requestHandler, parent)
-    , provider(provider)
-    , xmlSigner(xmlSigner)
+ApiV2Controller::ApiV2Controller(const HTTP::RequestHandlerPtr& requestHandler, Opts&& opts)
+    : ApiController(requestHandler, { .basePath = "/v2" })
+    , opts(std::move(opts))
     , calcDigestRequests(Telemetry::Metrics::Provider::instance()->createUIntCounter(
           "api_v2_calc_digest_requests", tr("API V2: Number of calc digest requests")))
     , rawSignRequests(Telemetry::Metrics::Provider::instance()->createUIntCounter(
@@ -68,35 +68,39 @@ ApiV2Controller::ApiV2Controller(const Crypto::ProviderPtr& provider, const HTTP
 {
     HTTP::RequestHandler::RouteOpts routeOpts = { .protectedMethod = true, .heavy = true };
 
-    addRoute(Method::Post, "/v2/calc_digest", routeOpts, this, &ApiV2Controller::calcDigest);
-    addRoute(Method::Post, "/v2/raw_sign", routeOpts, this, &ApiV2Controller::rawSign);
-    addRoute(Method::Post, "/v2/raw_sign_verify", routeOpts, this, &ApiV2Controller::rawSignVerify);
-    addRoute(Method::Post, "/v2/cms_sign", routeOpts, this, &ApiV2Controller::cmsSign);
-    addRoute(Method::Post, "/v2/cms_sign_verify", routeOpts, this, &ApiV2Controller::cmsSignVerify);
-    addRoute(Method::Post, "/v2/xml_sign", routeOpts, this, &ApiV2Controller::xmlSign);
-    addRoute(Method::Post, "/v2/xml_sign_verify", routeOpts, this, &ApiV2Controller::xmlSignVerify);
-    addRoute(Method::Get, "/v2/get_cert_info", routeOpts, this, &ApiV2Controller::getCertInfo);
+    addRoute(Method::Post, "/calc_digest", routeOpts, this, &ApiV2Controller::calcDigest);
+    addRoute(Method::Post, "/raw_sign", routeOpts, this, &ApiV2Controller::rawSign);
+    addRoute(Method::Post, "/raw_sign_verify", routeOpts, this, &ApiV2Controller::rawSignVerify);
+    addRoute(Method::Post, "/cms_sign", routeOpts, this, &ApiV2Controller::cmsSign);
+    addRoute(Method::Post, "/cms_sign_verify", routeOpts, this, &ApiV2Controller::cmsSignVerify);
+    addRoute(Method::Post, "/xml_sign", routeOpts, this, &ApiV2Controller::xmlSign);
+    addRoute(Method::Post, "/xml_sign_verify", routeOpts, this, &ApiV2Controller::xmlSignVerify);
+    addRoute(Method::Get, "/get_cert_info", routeOpts, this, &ApiV2Controller::getCertInfo);
 }
 
 HttpPromise ApiV2Controller::calcDigest(HttpDataPtr data)
 {
-    auto digest = provider->getDigest();
+    auto digest = opts.provider->getDigest();
     return handleAsync([this, data, digest]() {
         auto ctx = getCtx(data);
-        auto algorithmName = requireParameter(data, "algorithm").asString();
+        auto algorithm = requireParameter(data, "algorithm").asString();
         auto dataToProcess = data->request->body();
 
         calcDigestRequests->inc({
-            { "algorithm", algorithmName },
+            { "algorithm", algorithm },
         });
 
         if (log().isDebugEnabled()) {
-            qCDebug(log).noquote().nospace()
-                << data->requestId << " <be87ef63> Calc digest: algorithm=" << algorithmName
-                << ", data=" << dataToProcess.size() << " bytes";
+            qCDebug(log).noquote().nospace() << data->requestId << " <be87ef63> Calc digest: algorithm=" << algorithm
+                                             << ", data=" << dataToProcess.size() << " bytes";
         }
 
-        auto digestValue = digest->calc(ctx, Crypto::Digest::stringToAlgorithm(algorithmName), dataToProcess);
+        auto digestValue = digest->calc(ctx, Crypto::Digest::stringToAlgorithm(algorithm), dataToProcess);
+
+        opts.auditLog->logAction(ctx, "v2_calc_digest",
+            {
+                LOG_VAR(algorithm),
+            });
 
         QJsonObject o;
         o["digest"] = QString(digestValue.toBase64());
@@ -106,23 +110,29 @@ HttpPromise ApiV2Controller::calcDigest(HttpDataPtr data)
 }
 
 template <typename T>
-HttpPromise sign(ApiV2Controller* handler, const ContextPtr& ctx, const T& signer, const HttpDataPtr& data,
-    const QString& type, Telemetry::Metrics::CounterPtr<uint64_t> counter)
+HttpPromise sign(ApiV2Controller* handler, const ContextPtr& ctx, const ApiV2Controller::Opts& opts, const T& signer,
+    const HttpDataPtr& data, const QString& type, Telemetry::Metrics::CounterPtr<uint64_t> counter,
+    const QString& auditActionName)
 {
-    return handler->handleAsync([handler, ctx, data, signer, type, counter]() {
-        auto certAlias = handler->requireParameter(data, "cert").asString();
+    return handler->handleAsync([handler, ctx, data, signer, type, counter, opts, auditActionName]() {
+        auto cert = handler->requireParameter(data, "cert").asString();
         auto dataToProcess = data->request->body();
 
         counter->inc({
-            { "cert", certAlias },
+            { "cert", cert },
         });
 
         if (log().isDebugEnabled()) {
-            qCDebug(log).noquote().nospace() << data->requestId << " <76e305bd> " << type << " sign: cert=" << certAlias
+            qCDebug(log).noquote().nospace() << data->requestId << " <76e305bd> " << type << " sign: cert=" << cert
                                              << ", data=" << dataToProcess.size() << " bytes";
         }
 
-        auto signatureValue = signer->sign(ctx, dataToProcess, certAlias);
+        auto signatureValue = signer->sign(ctx, dataToProcess, cert);
+
+        opts.auditLog->logAction(ctx, auditActionName,
+            {
+                LOG_VAR(cert),
+            });
 
         QJsonObject o;
         o["signature"] = QString(signatureValue.toBase64());
@@ -132,27 +142,33 @@ HttpPromise sign(ApiV2Controller* handler, const ContextPtr& ctx, const T& signe
 }
 
 template <typename T>
-HttpPromise verify(ApiV2Controller* handler, const ContextPtr& ctx, const T& signer, const HttpDataPtr& data,
-    const QString& type, Telemetry::Metrics::CounterPtr<uint64_t> counter)
+HttpPromise verify(ApiV2Controller* handler, const ContextPtr& ctx, const ApiV2Controller::Opts& opts, const T& signer,
+    const HttpDataPtr& data, const QString& type, Telemetry::Metrics::CounterPtr<uint64_t> counter,
+    const QString& auditActionName)
 {
-    return handler->handleAsync([handler, ctx, data, signer, type, counter]() {
-        auto certAlias = handler->requireParameter(data, "cert").asString();
+    return handler->handleAsync([handler, ctx, data, signer, type, counter, opts, auditActionName]() {
+        auto cert = handler->requireParameter(data, "cert").asString();
         auto signature = QByteArray::fromBase64(handler->requireParameter(data, "signature").asString().toUtf8());
 
         counter->inc({
-            { "cert", certAlias },
+            { "cert", cert },
         });
 
         auto dataToProcess = data->request->body();
 
         if (log().isDebugEnabled()) {
             qCDebug(log).noquote().nospace()
-                << data->requestId << " <fe08e507> Verify " << type << " sign: cert=" << certAlias
+                << data->requestId << " <fe08e507> Verify " << type << " sign: cert=" << cert
                 << ", signature=" << dataToProcess.size() << " bytes"
                 << ", data=" << dataToProcess.size() << " bytes";
         }
 
-        auto valid = signer->verify(ctx, dataToProcess, signature, certAlias);
+        auto valid = signer->verify(ctx, dataToProcess, signature, cert);
+
+        opts.auditLog->logAction(ctx, auditActionName,
+            {
+                LOG_VAR(cert),
+            });
 
         QJsonObject o;
         o["valid"] = valid;
@@ -164,41 +180,48 @@ HttpPromise verify(ApiV2Controller* handler, const ContextPtr& ctx, const T& sig
 HttpPromise ApiV2Controller::rawSign(HttpDataPtr data)
 {
     auto ctx = getCtx(data);
-    return sign(this, ctx, provider->getSigner(), data, "RAW", rawSignRequests);
+    return sign(this, ctx, opts, opts.provider->getSigner(), data, "RAW", rawSignRequests, "v2_raw_sign");
 }
 
 HttpPromise ApiV2Controller::rawSignVerify(HttpDataPtr data)
 {
     auto ctx = getCtx(data);
-    return verify(this, ctx, provider->getSigner(), data, "RAW", rawSignVerifyRequests);
+    return verify(
+        this, ctx, opts, opts.provider->getSigner(), data, "RAW", rawSignVerifyRequests, "v2_raw_sign_verify");
 }
 
 HttpPromise ApiV2Controller::cmsSign(HttpDataPtr data)
 {
     auto ctx = getCtx(data);
-    return sign(this, ctx, provider->getCMSSigner(), data, "CMS", cmsSignRequests);
+    return sign(this, ctx, opts, opts.provider->getCMSSigner(), data, "CMS", cmsSignRequests, "v2_cms_sign");
 }
 
 HttpPromise ApiV2Controller::cmsSignVerify(HttpDataPtr data)
 {
     auto ctx = getCtx(data);
-    return verify(this, ctx, provider->getCMSSigner(), data, "CMS", cmsSignVerifyRequests);
+    return verify(
+        this, ctx, opts, opts.provider->getCMSSigner(), data, "CMS", cmsSignVerifyRequests, "v2_cms_sign_verify");
 }
 
 QString dateToStr(const QDateTime& dt) { return dt.toString(Qt::ISODate); }
 
 HttpPromise ApiV2Controller::getCertInfo(HttpDataPtr data)
 {
-    auto fetcher = provider->getCertInfoFetcher();
+    auto fetcher = opts.provider->getCertInfoFetcher();
     return handleAsync([this, data, fetcher]() {
         auto ctx = getCtx(data);
-        auto certAlias = requireParameter(data, "cert").asString();
+        auto cert = requireParameter(data, "cert").asString();
 
         getCertRequests->inc({
-            { "cert", certAlias },
+            { "cert", cert },
         });
 
-        auto info = fetcher->get(ctx, certAlias);
+        auto info = fetcher->get(ctx, cert);
+
+        opts.auditLog->logAction(ctx, "v2_get_cert_info",
+            {
+                LOG_VAR(cert),
+            });
 
         QJsonObject o;
         o["body"] = QString::fromUtf8(info.body.toBase64());
@@ -223,24 +246,32 @@ HttpPromise ApiV2Controller::xmlSign(HttpDataPtr data)
 
         auto references = requireParameter(data, "references").asString();
         auto target = requireParameter(data, "target").asString();
-        auto certAlias = requireParameter(data, "cert").asString();
-        auto algorithmStr = requireParameter(data, "algorithm").asString();
+        auto cert = requireParameter(data, "cert").asString();
+        auto algorithm = requireParameter(data, "algorithm").asString();
         auto dataToProcess = data->request->body();
 
-        auto algorithm = algorithmFromStr(algorithmStr);
+        auto alg = algorithmFromStr(algorithm);
 
         xmlSignRequests->inc({
-            { "cert", certAlias },
+            { "cert", cert },
         });
 
         if (log().isDebugEnabled()) {
             qCDebug(log).noquote().nospace()
-                << data->requestId << " <77d628b9> XML sign: cert=" << certAlias << ", references=" << references
-                << ", target=" << target << ", algorithm=" << algorithmStr << ", data=" << dataToProcess.size()
+                << data->requestId << " <77d628b9> XML sign: cert=" << cert << ", references=" << references
+                << ", target=" << target << ", algorithm=" << algorithm << ", data=" << dataToProcess.size()
                 << " bytes";
         }
 
-        auto signedContent = xmlSigner->sign(ctx, dataToProcess, references, target, certAlias, algorithm);
+        auto signedContent = opts.xmlSigner->sign(ctx, dataToProcess, references, target, cert, alg);
+
+        opts.auditLog->logAction(ctx, "v2_xml_sign",
+            {
+                LOG_VAR(cert),
+                LOG_VAR(references),
+                LOG_VAR(target),
+                LOG_VAR(algorithm),
+            });
 
         QJsonObject o;
         o["signed_content"] = QString(signedContent);
@@ -264,7 +295,9 @@ HttpPromise ApiV2Controller::xmlSignVerify(HttpDataPtr data)
                 << data->requestId << " <2cb440b6> XML sign verify: xml=" << xml.size() << " bytes";
         }
 
-        auto valid = xmlSigner->verify(ctx, xml);
+        auto valid = opts.xmlSigner->verify(ctx, xml);
+
+        opts.auditLog->logAction(ctx, "v2_xml_sign_verify", {});
 
         QJsonObject o;
         o["valid"] = valid;

@@ -20,6 +20,10 @@ set(SOURCES
     mocks/mocked_entities.cpp
     mocks/mocked_key_container_files_validator.h
     mocks/mocked_key_container_files_validator.cpp
+    mocks/mocked_http_server.h
+    mocks/mocked_http_server.cpp
+    mocks/mocked_audit_log_backend.h
+    mocks/mocked_audit_log_backend.cpp
     tests/xml_test.cpp
     tests/xml_transform_test.cpp
     tests/config_test.cpp
@@ -27,17 +31,23 @@ set(SOURCES
     tests/key_containers_test.cpp
     tests/tools_test.cpp
     tests/crypto_test.cpp
+    tests/openid_test.cpp
     tests/key_container_files_repo_test.cpp
     tests/users_info_repo_test.cpp
     tests/key_containers_repo_test.cpp
+    tests/cp_dss_cert_meta_repo_test.cpp
+    tests/audit_log_test.cpp
 )
 
 set(DEPS
     Qt5::Core
+    http-server
     pthread
     signer-xml
     signer-db-mem
     signer-key-containers
+    signer-openid
+    signer-cp-dss
 )
 
 if(USE_SQL_STORAGE)

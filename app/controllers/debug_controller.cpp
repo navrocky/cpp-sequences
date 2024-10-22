@@ -2,13 +2,12 @@
 
 #include <lib/core/exception.h>
 
-DebugController::DebugController(const HTTP::RequestHandlerPtr& requestHandler, QObject* parent)
-    : ApiController(requestHandler, parent)
+DebugController::DebugController(const HTTP::RequestHandlerPtr& requestHandler)
+    : ApiController(requestHandler, Opts { .basePath = "/debug" })
 {
-    addRoute(Method::Get, "/debug/long_request", { .heavy = true }, this, &DebugController::longRequest);
-    addRoute(Method::Get, "/debug/error", {}, this, &DebugController::errorRequest);
-    addRoute(
-        Method::Get, "/debug/protected", { .protectedMethod = true }, this, &DebugController::protectedMethodRequest);
+    addRoute(Method::Get, "/long_request", { .heavy = true }, this, &DebugController::longRequest);
+    addRoute(Method::Get, "/error", {}, this, &DebugController::errorRequest);
+    addRoute(Method::Get, "/protected", { .protectedMethod = true }, this, &DebugController::protectedMethodRequest);
 }
 
 HttpPromise DebugController::longRequest(HttpDataPtr data)

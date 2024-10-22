@@ -6,7 +6,7 @@
 #include <QString>
 #include <QUuid>
 
-#include <lib/core/log_init.h>
+#include <lib/core/logger.h>
 
 #include "tools.h"
 

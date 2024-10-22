@@ -12,7 +12,7 @@ ENV CMAKE_VERSION=3.26.1
 
 RUN set -ex && \
     mkdir -p /tmp/cmake && cd /tmp/cmake && \
-    curl -O https://qlibrary.rnds.pro/repository/public-blob/cmake/cmake-${CMAKE_VERSION}-linux-x86_64.tar.gz && \
+    curl -O https://library.rnds.pro/repository/public-blob/cmake/cmake-${CMAKE_VERSION}-linux-x86_64.tar.gz && \
     tar xzf cmake-*.tar.gz && ls && \
     cd cmake-*-linux-x86_64 && \
     cp -R * /usr/ && \
@@ -37,7 +37,7 @@ ENV CRYPTOPRO_CSP_VERSION=5.0.13000
 
 RUN set -ex && \
     cd /tmp && \
-    curl -O https://qlibrary.rnds.pro/repository/public-blob/cryptopro/linux-amd64_deb-${CRYPTOPRO_CSP_VERSION}.tgz && \
+    curl -O https://library.rnds.pro/repository/public-blob/cryptopro/linux-amd64_deb-${CRYPTOPRO_CSP_VERSION}.tgz && \
     tar xf linux-amd64_deb-${CRYPTOPRO_CSP_VERSION}.tgz -C . && \
     rm *.tgz && \
     cd linux-amd64_deb && \
@@ -50,7 +50,7 @@ COPY scripts/keys/ /var/opt/cprocsp/keys/root/
 ENV OPENTELEMETRY_CPP_VERSION=1.8.3
 
 RUN set -ex && cd /tmp && \
-    curl -O https://qlibrary.rnds.pro/repository/public-blob/opentelemetry-cpp/opentelemetry-cpp-${OPENTELEMETRY_CPP_VERSION}.tar.gz && \
+    curl -O https://library.rnds.pro/repository/public-blob/opentelemetry-cpp/opentelemetry-cpp-${OPENTELEMETRY_CPP_VERSION}.tar.gz && \
     tar xzf opentelemetry-cpp-${OPENTELEMETRY_CPP_VERSION}.tar.gz && \
     rm opentelemetry-cpp-${OPENTELEMETRY_CPP_VERSION}.tar.gz && \
     cd /tmp/opentelemetry-cpp-${OPENTELEMETRY_CPP_VERSION} && \

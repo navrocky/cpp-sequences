@@ -66,13 +66,13 @@ void UsersInfoRepository::save(const DB::RWTransactionPtr& tx, const UserInfo& i
 {
     executeQuery(Connection::getSqlDatabase(tx),
         insertInto("users_info")
-            ->add("id", info.id)
-            ->add("external_id", info.externalId)
-            ->add("name", info.name)
-            ->add("email", info.email)
-            ->add("created_at", info.createdAt)
-            ->add("groups", info.groups >> joinToString(","))
-            ->add("roles", info.roles >> joinToString(","))
+            ->set("id", info.id)
+            ->set("external_id", info.externalId)
+            ->set("name", info.name)
+            ->set("email", info.email)
+            ->set("created_at", info.createdAt)
+            ->set("groups", info.groups >> joinToString(","))
+            ->set("roles", info.roles >> joinToString(","))
             ->onConflictUpdateAll("id"));
 }
 

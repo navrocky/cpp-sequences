@@ -6,24 +6,36 @@
 #include <lib/key_containers/key_containers.h>
 
 // Links crypto provider and key containers service together
-class CryptoKeyContainerAdapter : public Crypto::KeyContainerProvider,
+class CryptoKeyContainerAdapter : public QObject,
+                                  public Crypto::KeyContainerProvider,
                                   public KeyContainers::CryptoProvider {
+    Q_OBJECT
 public:
     struct Opts {
-        RequiredPtr<DB::Connection> dbConnection;
-        RequiredPtr<KeyContainers::KeyContainerFilesRepository> kcFilesRepo;
+        DB::ConnectionNNPtr dbConnection;
+        KeyContainers::KeyContainerFilesRepositoryNNPtr kcFilesRepo;
+        Core::IdGeneratorNNPtr idGenerator;
     };
     CryptoKeyContainerAdapter(Opts&& opts);
 
-    std::weak_ptr<KeyContainers::KeyContainersService> kcService;
-    std::weak_ptr<const Crypto::Provider> cryptoProvider;
-
-    std::optional<Crypto::KeyContainer> provide(
-        const ContextPtr& ctx, const QString& nameOrAliasOrId) const override;
+    std::optional<Crypto::KeyContainer> provide(const ContextPtr& ctx, const QString& nameOrAliasOrId) const override;
 
     void validate(const ContextPtr& ctx, const Id& id, KeyContainers::NewKeyContainer& keyContainer) override;
+    void validatePin(const ContextPtr& ctx, const Id& id, const QString& pin) override;
+
     void remove(const ContextPtr& ctx, const KeyContainers::KeyContainer& keyContainer) override;
+
+    Crypto::ProviderPtr getCryptoProvider() const;
+    void setCryptoProvider(const Crypto::ProviderPtr& newCryptoProvider);
+
+    KeyContainers::KeyContainersServicePtr getKcService() const;
+    void setKcService(const KeyContainers::KeyContainersServicePtr& newKcService);
+
+private slots:
+    void removableContainersChanged(const std::vector<QString>& added, const std::vector<QString>& removed);
 
 private:
     Opts opts;
+    Crypto::ProviderWeakPtr cryptoProvider;
+    KeyContainers::KeyContainersServiceWeakPtr kcService;
 };

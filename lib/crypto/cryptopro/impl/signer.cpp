@@ -1,6 +1,5 @@
 #include "signer.h"
 
-// #include <stdexcept>
 #include <vector>
 
 #include <cpcsp/CSP_WinCrypt.h>
@@ -40,17 +39,11 @@ QString getSignatureAlgorithm(HCRYPTPROV prov, DWORD keySpec)
         throw CPCSPException("<a4be2cc5>");
     finalize { CryptDestroyKey(hKey); };
 
-    DWORD certSize;
+    auto certBody = getCryptFuncResultData(
+        [&](auto data, auto dataLen) { return CryptGetKeyParam(hKey, KP_CERTIFICATE, data, dataLen, 0); },
+        "<08a68c9c>");
 
-    if (!CryptGetKeyParam(hKey, KP_CERTIFICATE, nullptr, &certSize, 0))
-        throw CPCSPException("<08a68c9c>");
-
-    std::vector<BYTE> certBody(certSize);
-
-    if (!CryptGetKeyParam(hKey, KP_CERTIFICATE, certBody.data(), &certSize, 0))
-        throw CPCSPException("<91e001a9>");
-
-    PCCERT_CONTEXT certCtx = CertCreateCertificateContext(Encoding, certBody.data(), certSize);
+    PCCERT_CONTEXT certCtx = CertCreateCertificateContext(Encoding, (BYTE*)certBody.data(), certBody.size());
     finalize
     {
         if (!CertFreeCertificateContext(certCtx))
@@ -66,7 +59,11 @@ ALG_ID getHashAlgForSignAlg(const QString& alg)
     if (alg == szOID_CP_GOST_R3411_12_512_R3410)
         return CALG_GR3411_2012_512;
     if (alg == szOID_RSA_SHA256RSA)
-        return CALG_SHA;
+        return CALG_SHA_256;
+    if (alg == szOID_RSA_SHA384RSA)
+        return CALG_SHA_384;
+    if (alg == szOID_RSA_SHA512RSA)
+        return CALG_SHA_512;
     throw Core::Exception(
         Core::StdError::IllegalArgument, QString("<547be1c4> Unsupported signature algorithm: %1").arg(alg));
 }
@@ -89,37 +86,70 @@ Wrapper<HCRYPTKEY> importPublicKey(HCRYPTPROV hProv, PCCERT_CONTEXT cert)
     });
 }
 
-Data Signer::sign(const ContextPtr& ctx, const Data& data, const QString& certAlias) const
+Data Signer::sign(const ContextPtr& ctx, const Data& data, const QString& certAlias, const SignOpts& signOpts) const
 {
     return handleCSPErrorAndResetCache(opts.cryptoContextProvider, certAlias, [&]() {
         auto lock = opts.m->getLock();
         auto prov = opts.cryptoContextProvider->createByName(ctx, certAlias);
 
         auto hashAlgId = getHashAlgForSignAlg(getSignatureAlgorithm((*prov).hProv, (*prov).keySpec));
-        auto hash = calcHash((*prov).hProv, hashAlgId, data);
+        auto hash = calcHash(prov->hProv, hashAlgId, data);
 
-        DWORD dwSigLen = 0;
-        if (!CryptSignHash(*hash, (*prov).keySpec, nullptr, 0, nullptr, &dwSigLen))
-            throw CPCSPException("<b0ec6c5b> Error during CryptSignHash");
+        auto signature = getCryptFuncResultData(
+            [&](auto data, auto dataLen) { return CryptSignHash(*hash, prov->keySpec, nullptr, 0, data, dataLen); },
+            "<b0ec6c5b> CryptSignHash");
 
-        Data signature(dwSigLen, 0);
-
-        if (!CryptSignHash(*hash, (*prov).keySpec, nullptr, 0, (BYTE*)signature.data(), &dwSigLen))
-            throw CPCSPException("<212ea350> Error during CryptSignHash");
-
-        std::reverse(signature.begin(), signature.end());
+        if (signOpts.reverseSignature)
+            std::reverse(signature.begin(), signature.end());
 
         return signature;
     });
 }
 
-bool verifyImpl(const Data& data, const Data& signature, HCRYPTPROV prov, HCRYPTKEY pubKey, const QString& pubKeyAlg)
+Data Signer::signHash(
+    const ContextPtr& ctx, const Data& hashData, const QString& certAlias, const SignHashOpts& signHashOpts) const
+{
+    return handleCSPErrorAndResetCache(opts.cryptoContextProvider, certAlias, [&]() {
+        auto lock = opts.m->getLock();
+        auto prov = opts.cryptoContextProvider->createByName(ctx, certAlias);
+
+        auto hashAlgId = getHashAlgForSignAlg(getSignatureAlgorithm((*prov).hProv, (*prov).keySpec));
+
+        HCRYPTHASH hHash;
+        if (!CryptCreateHash(prov->hProv, hashAlgId, 0, 0, &hHash))
+            throw CPCSPException("<9763137a> Error during CryptCreateHash");
+        finalize { CryptDestroyHash(hHash); };
+
+        auto hashSizeData = getCryptFuncNumericResult<uint32_t>(
+            [&](auto data, auto dataLen) { return CryptGetHashParam(hHash, HP_HASHSIZE, data, dataLen, 0); },
+            "<6da6cf0b> CryptGetHashParam");
+        if (hashData.size() != hashSizeData)
+            throw Core::IllegalArgumentException(
+                QString("<22c9af40> Invalid hash size. Expected %1 bytes").arg(hashSizeData));
+
+        if (!CryptSetHashParam(hHash, HP_HASHVAL, (BYTE*)hashData.data(), 0))
+            throw CPCSPException("<71e5896c> CryptSetHashParam");
+
+        auto signature = getCryptFuncResultData(
+            [&](auto data, auto dataLen) { return CryptSignHash(hHash, prov->keySpec, nullptr, 0, data, dataLen); },
+            "<b0ec6c5b> CryptSignHash");
+
+        if (signHashOpts.reverseSignature)
+            std::reverse(signature.begin(), signature.end());
+
+        return signature;
+    });
+}
+
+bool verifyImpl(const Data& data, const Data& signature, HCRYPTPROV prov, HCRYPTKEY pubKey, const QString& pubKeyAlg,
+    const VerifyOpts& verifyOpts)
 {
     auto hashAlgId = getHashAlgForSignAlg(pubKeyAlg);
     auto hash = calcHash(prov, hashAlgId, data);
 
     auto reversed = signature;
-    std::reverse(reversed.begin(), reversed.end());
+    if (verifyOpts.reverseSignature)
+        std::reverse(reversed.begin(), reversed.end());
 
     if (!CryptVerifySignature(*hash, (const BYTE*)reversed.data(), reversed.size(), pubKey, nullptr, 0)) {
         if (GetLastError() == (DWORD)NTE_BAD_SIGNATURE)
@@ -129,7 +159,8 @@ bool verifyImpl(const Data& data, const Data& signature, HCRYPTPROV prov, HCRYPT
     return true;
 }
 
-bool Signer::verify(const ContextPtr& ctx, const Data& data, const Data& signature, const QString& certAlias) const
+bool Signer::verify(const ContextPtr& ctx, const Data& data, const Data& signature, const QString& certAlias,
+    const VerifyOpts& verifyOpts) const
 {
     return handleCSPErrorAndResetCache(opts.cryptoContextProvider, certAlias, [&]() {
         auto lock = opts.m->getLock();
@@ -154,11 +185,12 @@ bool Signer::verify(const ContextPtr& ctx, const Data& data, const Data& signatu
             pubKeyAlg = getSignatureAlgorithm((*prov).hProv, (*prov).keySpec);
         }
 
-        return verifyImpl(data, signature, (*prov).hProv, *pubKey, pubKeyAlg);
+        return verifyImpl(data, signature, (*prov).hProv, *pubKey, pubKeyAlg, verifyOpts);
     });
 }
 
-bool Signer::verify(const ContextPtr& ctx, const Data& data, const Data& signature, const Data& cert) const
+bool Signer::verify(const ContextPtr& ctx, const Data& data, const Data& signature, const Data& cert,
+    const VerifyOpts& verifyOpts) const
 {
     auto lock = opts.m->getLock();
     auto prov = opts.cryptoContextProvider->createEmpty();
@@ -173,7 +205,7 @@ bool Signer::verify(const ContextPtr& ctx, const Data& data, const Data& signatu
     auto pubKey = importPublicKey((*prov).hProv, certCtx);
     auto pubKeyAlg = certCtx->pCertInfo->SignatureAlgorithm.pszObjId;
 
-    return verifyImpl(data, signature, (*prov).hProv, *pubKey, pubKeyAlg);
+    return verifyImpl(data, signature, (*prov).hProv, *pubKey, pubKeyAlg, verifyOpts);
 }
 
 }

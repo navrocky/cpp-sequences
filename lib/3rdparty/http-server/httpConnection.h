@@ -32,14 +32,14 @@ private:
     QTimer *timeoutTimer;
     bool keepAliveMode;
 
-    HttpRequest *currentRequest;
-    HttpResponse *currentResponse;
+    HttpRequestPtr currentRequest;
+    HttpResponsePtr currentResponse;
 
     HttpRequestHandler *requestHandler;
     // Responses are stored in a queue to support HTTP pipelining and sending multiple responses
-    std::queue<HttpResponse *> pendingResponses;
+    std::queue<HttpResponsePtr> pendingResponses;
     // Store data for each request to enable asynchronous logic
-    std::unordered_map<HttpResponse *, HttpDataPtr> data;
+    std::unordered_map<HttpResponsePtr, HttpDataPtr> data;
 
     const QSslConfiguration *sslConfig;
 

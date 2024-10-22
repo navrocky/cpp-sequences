@@ -4,5 +4,5 @@
 
 class CheckProtectedMiddleware : public HTTP::Middleware {
 public:
-    HttpPromise process(HttpDataPtr data);
+    HttpPromise process(HttpDataPtr data) override;
 };

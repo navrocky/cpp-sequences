@@ -12,6 +12,7 @@ set(SOURCES
     config_roles_repository.h
     config_roles_repository.cpp
     users.h
+    users.cpp
     definitions.h
     config_users_repository.h
     config_users_repository.cpp
@@ -24,6 +25,5 @@ set(DEPS
     yaml-cpp
 )
 
-add_library(${TARGET} ${SOURCES}
-    users.cpp)
+add_library(${TARGET} ${SOURCES})
 target_link_libraries(${TARGET} ${DEPS})

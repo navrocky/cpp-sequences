@@ -11,7 +11,7 @@ class ConfigUsersRepository : public UsersRepository {
 public:
     struct Opts {
         Core::ConfigNode configNode;
-        RolesRepositoryPtr rolesRepository;
+        RolesRepositoryNNPtr rolesRepository;
     };
 
     ConfigUsersRepository(const Opts& opts);

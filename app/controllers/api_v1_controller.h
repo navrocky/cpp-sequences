@@ -1,5 +1,6 @@
 #pragma once
 
+#include <lib/audit/definitions.h>
 #include <lib/crypto/definitions.h>
 #include <lib/telemetry/core/metrics/definitions.h>
 #include <lib/xml/definitions.h>
@@ -9,8 +10,13 @@
 class ApiV1Controller : public HTTP::ApiController {
     Q_OBJECT
 public:
-    ApiV1Controller(const Crypto::ProviderPtr& provider, const HTTP::RequestHandlerPtr& requestHandler,
-        const XML::SignerPtr& xmlSigner, QObject* parent = nullptr);
+    struct Opts {
+        Crypto::ProviderNNPtr provider;
+        XML::SignerNNPtr xmlSigner;
+        Audit::LogNNPtr auditLog;
+    };
+
+    ApiV1Controller(const HTTP::RequestHandlerPtr& requestHandler, Opts&& opts);
 
 private:
     HttpPromise rawSign(HttpDataPtr data);
@@ -19,8 +25,7 @@ private:
     HttpPromise calcCertDigest(HttpDataPtr data);
     HttpPromise xmlDSig(HttpDataPtr data);
 
-    Crypto::ProviderPtr provider;
-    XML::SignerPtr xmlSigner;
+    Opts opts;
 
     Telemetry::Metrics::CounterPtr<uint64_t> rawSignRequests;
     Telemetry::Metrics::CounterPtr<uint64_t> smimeSignRequests;

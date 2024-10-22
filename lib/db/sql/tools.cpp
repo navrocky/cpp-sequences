@@ -65,7 +65,7 @@ QVariant getValueByName(const QSqlQuery& q, const QString& name)
 {
     int i = q.record().indexOf(name);
     if (i < 0)
-        throw Core::InternalErrorException(QString("<383eb96b> Field \"%1\"not found in selected row").arg(name));
+        throw Core::InternalErrorException(QString("<383eb96b> Field \"%1\" not found in selected row").arg(name));
     return q.value(i);
 }
 

@@ -66,16 +66,16 @@ Configuration createConfiguration()
                 }
             },
         };
-        return std::make_shared<MockedRolesRepository>(roles);
+        return makeShared<MockedRolesRepository>(roles);
     };
 
     auto keyContainersService = m.keyContainersService();
 
     return {
         .ctx = ctx,
-        .keyContainersService = keyContainersService,
-        .keyContainersRepository = m.keyContainersRepository(),
-        .keyContainerFilesRepository = m.keyContainerFilesRepository(),
+        .keyContainersService = keyContainersService.as_nullable(),
+        .keyContainersRepository = m.keyContainersRepository().as_nullable(),
+        .keyContainerFilesRepository = m.keyContainerFilesRepository().as_nullable(),
     };
 }
 

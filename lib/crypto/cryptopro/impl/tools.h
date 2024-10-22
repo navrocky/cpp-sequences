@@ -34,7 +34,7 @@ struct ProviderInfo {
     DWORD keySpec = AT_KEYEXCHANGE;
 };
 
-Wrapper<ProviderInfo> createProvider(QString pin, QString keyName, QString keyStore);
+Wrapper<ProviderInfo> createProvider(QString pin, QString keyName, QString keyStore, bool removable);
 Wrapper<PCCERT_CONTEXT> loadCertFromStore(const ConfigPtr& config, const QString& certAlias);
 
 QString getContainerFullName(const QString& group, const QString& name);
@@ -45,8 +45,8 @@ public:
 
     struct Opts {
         ConfigPtr config;
-        RequiredPtr<KeyContainerProvider> keyContainerProvider;
-        RequiredPtr<KeyContainersFileStore> store;
+        KeyContainerProviderNNPtr keyContainerProvider;
+        KeyContainersFileStoreNNPtr store;
     };
 
     CryptoContextProvider(const Opts& opts);
@@ -73,6 +73,24 @@ Result handleCSPErrorAndResetCache(
         cryptoContextProvider->resetCachedContext(certAlias);
         throw e;
     }
+}
+
+Data getCryptFuncResultData(
+    const std::function<bool(BYTE* pbData, DWORD* pdwDataLen)>& func, const QString& errorMessage);
+
+template <typename T>
+T getCryptFuncNumericResult(
+    const std::function<bool(BYTE* pbData, DWORD* pdwDataLen)>& func, const QString& errorMessage)
+{
+    DWORD dataLen = 0;
+    if (!func(nullptr, &dataLen))
+        throw CPCSPException(errorMessage);
+    if (sizeof(T) != dataLen)
+        throw Core::InternalErrorException(QString("<ab05a0f0> Wrong data size: %1").arg(errorMessage));
+    T res = 0;
+    if (!func((BYTE*)&res, &dataLen))
+        throw CPCSPException(errorMessage);
+    return res;
 }
 
 }

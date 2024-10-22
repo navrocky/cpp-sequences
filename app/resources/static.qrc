@@ -7,10 +7,13 @@
         <file>swagger/index.css</file>
         <file>swagger/index.html</file>
         <file>swagger/oauth2-redirect.html</file>
-        <file alias="swagger/swagger-initializer.js">swagger/swagger-initializer.js.txt</file>
         <file alias="swagger/swagger-ui-bundle.js">swagger/swagger-ui-bundle.js.txt</file>
         <file>openapi.yaml</file>
         <file>swagger/signer-logo.svg</file>
         <file>css/pico.min.css</file>
+        <file alias="swagger-initializer.js">swagger-initializer.js.txt</file>
+    </qresource>
+    <qresource prefix="/">
+        <file>mocks/policy_response.json</file>
     </qresource>
 </RCC>

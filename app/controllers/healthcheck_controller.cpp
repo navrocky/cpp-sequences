@@ -1,7 +1,7 @@
 #include "healthcheck_controller.h"
 
-HealthcheckController::HealthcheckController(const HTTP::RequestHandlerPtr& requestHandler, QObject* parent)
-    : HTTP::Controller(requestHandler, parent)
+HealthcheckController::HealthcheckController(const HTTP::RequestHandlerPtr& requestHandler)
+    : HTTP::Controller(requestHandler)
 {
     addRoute(Method::Get, "/healthcheck", {}, this, &HealthcheckController::healthcheck);
 }

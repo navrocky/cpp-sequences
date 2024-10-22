@@ -2,25 +2,56 @@
 
 #include <QLoggingCategory>
 
+#include <controllers/api_v1_controller.h>
+#include <controllers/api_v2_controller.h>
+#include <controllers/api_v3/key_containers_controller.h>
+#include <controllers/cp_dss/certs_controller.h>
+#include <controllers/cp_dss/documents_controller.h>
+#include <controllers/cp_dss/keys_controller.h>
+#include <controllers/cp_dss/policy_controller.h>
+#include <controllers/healthcheck_controller.h>
+#include <controllers/main_page_controller.h>
+#include <controllers/static_controller.h>
+#include <controllers/swagger_controller.h>
 #include <http/request_handler.h>
 #include <http/requests_watch_dog.h>
+#include <lib/audit/logger_log_backend.h>
 #include <lib/auth/config_roles_repository.h>
 #include <lib/auth/config_users_repository.h>
 #include <lib/auth/permissions_service.h>
 #include <lib/core/id_generator.h>
 #include <lib/core/std_tools.h>
-#include <lib/key_containers/key_containers.h>
-#include <lib/xml/smev3_signer.h>
+#include <lib/cp_dss/certificates_service.h>
+#include <lib/cp_dss/documents_service.h>
+#include <lib/cp_dss/policy_service.h>
+#include <lib/crypto/key_containers.h>
 #include <lib/crypto/provider_factory.h>
+#include <lib/db/sql/connection.h>
+#include <lib/key_containers/key_containers.h>
+#include <lib/key_containers/sql/key_container_files_repository.h>
+#include <lib/key_containers/sql/key_containers_repository.h>
+#include <lib/key_containers/sql/users_info_repository.h>
+#include <lib/openid/client.h>
+#include <lib/openid/configuration_service.h>
+#include <lib/openid/jwt_token_validator.h>
+#include <lib/xml/smev3_signer.h>
 #ifdef USE_OPENSSL
 #include <lib/crypto/openssl/provider.h>
 #endif
 #ifdef USE_CRYPTOPRO
 #include <lib/crypto/cryptopro/provider.h>
 #endif
+#ifdef USE_DEBUG_TOOLS
+#include <controllers/debug_controller.h>
+#endif
+
+#ifdef USE_SQL_STORAGE
+#include <lib/audit/sql_log_backend.h>
+#endif
 
 #include "../auth/basic_auth_middleware.h"
 #include "../auth/check_protected_middleware.h"
+#include "../auth/oauth2_middleware.h"
 #include "../common/crypto_key_container_adapter.h"
 #include "storages.h"
 
@@ -54,9 +85,43 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
     providers.reg<Crypto::CryptoPro::Provider>();
 #endif
 
-    auto cryptoKeyContainerAdapter = std::make_shared<CryptoKeyContainerAdapter>(CryptoKeyContainerAdapter::Opts {
-        .dbConnection = storages.dbConnection,
-        .kcFilesRepo = storages.keyContainerFilesRepo,
+    auto idGenerator = makeShared<Core::UuidIdGenerator>();
+
+    auto auditConfig = opts.getGroup("audit");
+    std::vector<Audit::LogBackendPtr> auditLogBackends;
+    auto auditLoggerConfig = auditConfig.getGroup("logger");
+    if (auditLoggerConfig.getOrDefault("enabled", false)) {
+        auditLogBackends.push_back(std::make_shared<Audit::LoggerLogBackend>());
+    }
+#ifdef USE_SQL_STORAGE
+    auto auditSqlConfig = auditConfig.getGroup("sql");
+    if (auditSqlConfig.getOrDefault("enabled", false)) {
+
+        auto dbConnection = makeShared<DB::Sql::Connection>(DB::Sql::Connection::Opts {
+            .driver = auditSqlConfig.getOrDefault<QString>("driver", "QPSQL").toUpper(),
+            .hostName = auditSqlConfig.getOrDefault<QString>("host", ""),
+            .port = auditSqlConfig.getOrDefault<int>("port", 0),
+            .databaseName = auditSqlConfig.getOrDefault<QString>("database", ""),
+            .userName = auditSqlConfig.getOrDefault<QString>("user", ""),
+            .password = auditSqlConfig.getOrDefault<QString>("password", ""),
+        });
+
+        auditLogBackends.push_back(std::make_shared<Audit::SqlLogBackend>(Audit::SqlLogBackend::Opts {
+            .dbConnection = dbConnection,
+            .tableName = auditSqlConfig.require<QString>("table"),
+        }));
+    }
+
+#endif
+    auto auditLog = makeShared<Audit::Log>(Audit::Log::Opts {
+        .idGenerator = idGenerator,
+        .backends = auditLogBackends,
+    });
+
+    auto cryptoKeyContainerAdapter = makeShared<CryptoKeyContainerAdapter>(CryptoKeyContainerAdapter::Opts {
+        .dbConnection = storages.getDbConnection(),
+        .kcFilesRepo = storages.getKeyContainerFilesRepo(),
+        .idGenerator = idGenerator,
     });
 
     auto providerName = opts.require<QString>("provider");
@@ -71,11 +136,11 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
 
     telemetryConf = make_shared<Configuration::Telemetry>();
 
-    auto smev3XmlSigner = make_shared<XML::Smev3Signer>(provider);
-    auto watchDogConfig = config.follow("watchDog");
-    auto requestsWatchDog = std::make_shared<HTTP::RequestsWatchDog>(HTTP::RequestsWatchDog::Opts {
-        .checkIntervalInMsecs = watchDogConfig["checkIntervalInMsecs"].optInt(1000),
-        .timeLimitInMsecs = watchDogConfig["timeLimitInMsecs"].optInt(20000),
+    auto smev3XmlSigner = makeShared<XML::Smev3Signer>(provider);
+    auto watchDogConfig = opts.getGroup("watchDog");
+    auto requestsWatchDog = makeShared<HTTP::RequestsWatchDog>(HTTP::RequestsWatchDog::Opts {
+        .checkIntervalInMsecs = watchDogConfig.getOrDefault("checkIntervalInMsecs", 1000),
+        .timeLimitInMsecs = watchDogConfig.getOrDefault("timeLimitInMsecs", 20000),
         .onHung =
             [opts](const auto& info) {
                 if (opts.getOrDefault("watchDog.terminateOnHung", true)) {
@@ -85,48 +150,113 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
             },
     });
 
-    auto idGenerator = make_shared<Core::UuidIdGenerator>();
-    auto rolesRepository = make_shared<Auth::ConfigRolesRepository>(config);
+    auto rolesRepository = makeShared<Auth::ConfigRolesRepository>(config);
     auto usersRepository = make_shared<Auth::ConfigUsersRepository>(Auth::ConfigUsersRepository::Opts {
         .configNode = config,
         .rolesRepository = rolesRepository,
     });
-    auto permissionService = make_shared<Auth::PermissionsService>(Auth::PermissionsService::Opts {
+    auto permissionService = makeShared<Auth::PermissionsService>(Auth::PermissionsService::Opts {
         .rolesRepository = rolesRepository,
     });
 
+    auto openIdConfig = opts.getGroup("openId");
+    auto openIdEnabled = openIdConfig.getOrDefault("enabled", false);
+    QString openIdClientId;
+    OpenId::ConfigurationServicePtr openIdConfService;
+    OpenId::JwtTokenValidatorPtr jwtValidator;
+    if (openIdEnabled) {
+        openIdClientId = openIdConfig.require<QString>("clientId");
+        auto openIdClient = makeShared<OpenId::HttpClient>();
+        auto confService = makeShared<OpenId::ConfigurationServiceImpl>(OpenId::ConfigurationServiceImpl::Opts {
+            .configurationUrl = openIdConfig.require<QString>("configurationUrl"),
+            .client = openIdClient,
+        });
+        openIdConfService = confService.as_nullable();
+        jwtValidator = makeShared<OpenId::JwtTokenValidator>(OpenId::JwtTokenValidator::Opts {
+                                                                 .configurationService = confService,
+                                                                 .cryptoProvider = provider,
+                                                             })
+                           .as_nullable();
+    }
+
     auto requestHandler = std::make_shared<HTTP::RequestHandler>(HTTP::RequestHandler::Opts {
-        .username = config["username"].reqStr(),
-        .password = config["password"].reqStr(),
-        .maxRequestsInFlight = config["maxRequestsInFlight"].optInt(100),
+        .maxRequestsInFlight = opts.getOrDefault("maxRequestsInFlight", 100),
         .watchDog = requestsWatchDog,
     });
-    requestHandler->addMiddleware(make_shared<BasicAuthMiddleware>(usersRepository));
-    requestHandler->addMiddleware(make_shared<CheckProtectedMiddleware>());
+    requestHandler->addMiddleware(makeShared<BasicAuthMiddleware>(usersRepository));
+    if (jwtValidator) {
+        requestHandler->addMiddleware(makeShared<OAuth2Middleware>(OAuth2Middleware::Opts {
+            .jwtValidator = cpp::check_not_null(jwtValidator),
+            .clientId = openIdClientId,
+        }));
+    }
+    requestHandler->addMiddleware(makeShared<CheckProtectedMiddleware>());
 
     auto keyContainersService
-        = make_shared<KeyContainers::KeyContainersService>(KeyContainers::KeyContainersService::Opts {
-            .dbConnection = storages.dbConnection,
+        = makeShared<KeyContainers::KeyContainersService>(KeyContainers::KeyContainersService::Opts {
+            .dbConnection = storages.getDbConnection(),
             .idGenerator = idGenerator,
-            .repository = storages.keyContainersRepo,
-            .filesRepository = storages.keyContainerFilesRepo,
-            .usersInfoRepository = storages.usersInfoRepo,
+            .repository = storages.getKeyContainersRepo(),
+            .filesRepository = storages.getKeyContainerFilesRepo(),
+            .usersInfoRepository = storages.getUsersInfoRepo(),
             .permissionsService = permissionService,
             .containerFilesValidator = cryptoKeyContainerAdapter,
         });
 
-    cryptoKeyContainerAdapter->cryptoProvider = provider;
-    cryptoKeyContainerAdapter->kcService = keyContainersService;
+    cryptoKeyContainerAdapter->setCryptoProvider(provider.as_nullable());
+    cryptoKeyContainerAdapter->setKcService(keyContainersService.as_nullable());
 
-    healthCheckController = make_shared<HealthcheckController>(requestHandler);
-    mainPageController = make_shared<MainPageController>(requestHandler);
-    apiV1Controller = make_shared<ApiV1Controller>(provider, requestHandler, smev3XmlSigner);
-    apiV2Controller = make_shared<ApiV2Controller>(provider, requestHandler, smev3XmlSigner);
+    auto dssCertificatesService = makeShared<CpDss::CertificatesService>(CpDss::CertificatesService::Opts {
+        .keyContainersService = keyContainersService,
+        .usersInfoRepo = storages.getUsersInfoRepo(),
+        .cryptoProvider = provider,
+        .certMetaRepo = storages.getDssCertMetaRepo(),
+        .dbConnection = storages.getDbConnection(),
+    });
 
-    apiV3KeyContainerController = make_shared<ApiV3::KeyContainersController>(requestHandler, keyContainersService);
+    auto dssDocumentsService = makeShared<CpDss::DocumentsService>(CpDss::DocumentsService::Opts {
+        .cryptoProvider = provider,
+        .certMetaRepo = storages.getDssCertMetaRepo(),
+        .dbConnection = storages.getDbConnection(),
+    });
+
+    auto dssPolicyService = makeShared<CpDss::PolicyService>(CpDss::PolicyService::Opts {});
+
+    controllers.push_back(make_shared<HealthcheckController>(requestHandler));
+    controllers.push_back(make_shared<MainPageController>(requestHandler));
+    controllers.push_back(make_shared<ApiV1Controller>(requestHandler,
+        ApiV1Controller::Opts {
+            .provider = provider,
+            .xmlSigner = smev3XmlSigner,
+            .auditLog = auditLog,
+        }));
+    controllers.push_back(make_shared<ApiV2Controller>(requestHandler,
+        ApiV2Controller::Opts {
+            .provider = provider,
+            .xmlSigner = smev3XmlSigner,
+            .auditLog = auditLog,
+        }));
+
+    controllers.push_back(make_shared<ApiV3::KeyContainersController>(requestHandler,
+        ApiV3::KeyContainersController::Opts {
+            .keyContainersService = keyContainersService,
+            .cryptoProvider = provider,
+            .auditLog = auditLog,
+        }));
+
+    controllers.push_back(make_shared<CpDss::CertsController>(requestHandler,
+        CpDss::CertsController::Opts {
+            .certificatesService = dssCertificatesService,
+            .auditLog = auditLog,
+        }));
+    controllers.push_back(make_shared<CpDss::DocumentsController>(requestHandler,
+        CpDss::DocumentsController::Opts {
+            .documentsService = dssDocumentsService,
+            .auditLog = auditLog,
+        }));
 
 #ifdef USE_DEBUG_TOOLS
-    debugController = make_shared<DebugController>(requestHandler);
+    controllers.push_back(make_shared<DebugController>(requestHandler));
 #endif
     telemetryConf->configureRequestHandler(requestHandler);
 
@@ -162,11 +292,26 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
                 _exit(1);
             }
         });
+
+        // start crypto provider
+        provider->start();
     }
 
+    controllers.push_back(make_shared<CpDss::PolicyController>(requestHandler,
+        CpDss::PolicyController::Opts {
+            .policyService = dssPolicyService,
+            .sslEnabled = httpServer ? httpServer->isSslEnabled() : false,
+        }));
+    controllers.push_back(make_shared<CpDss::KeysController>(requestHandler, CpDss::KeysController::Opts {}));
+
     // static controllers must be latest in initialization sequence
-    swaggerController = make_shared<SwaggerController>(requestHandler);
-    staticController = make_shared<StaticController>(requestHandler);
+    controllers.push_back(make_shared<SwaggerController>(requestHandler,
+        SwaggerController::Opts {
+            .sslEnabled = httpServer->isSslEnabled(),
+            .clientId = openIdClientId,
+            .openIdConfService = openIdConfService,
+        }));
+    controllers.push_back(make_shared<StaticController>(requestHandler));
 }
 
 void App::shutdown()

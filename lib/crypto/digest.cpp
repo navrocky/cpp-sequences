@@ -10,9 +10,11 @@
 
 namespace Crypto {
 
-static const std::map<QString, Digest::Algorithm> algMapping
-    = { { "GOST_3411_2012_256", Digest::Algorithm::GOST_3411_2012_256 },
-          { "GOST_3411_2012_512", Digest::Algorithm::GOST_3411_2012_512 } };
+static const std::map<QString, Digest::Algorithm> algMapping = {
+    { "GOST_3411_2012_256", Digest::Algorithm::GOST_3411_2012_256 },
+    { "GOST_3411_2012_512", Digest::Algorithm::GOST_3411_2012_512 },
+    { "SHA1", Digest::Algorithm::SHA1 },
+};
 
 Digest::Algorithm Digest::stringToAlgorithm(const QString& s)
 {

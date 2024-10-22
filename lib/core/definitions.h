@@ -1,13 +1,12 @@
 #pragma once
 
-#include <memory>
+#include "pointers.h"
 
-struct Context;
-using ContextPtr = std::shared_ptr<Context>;
+DEFINE_STRUCT_POINTER(Context)
 
 namespace Core {
 
-class CommandLineOptions;
-using CommandLineOptionsPtr = std::shared_ptr<CommandLineOptions>;
+DEFINE_CLASS_POINTER(CommandLineOptions)
+DEFINE_CLASS_POINTER(IdGenerator)
 
 }

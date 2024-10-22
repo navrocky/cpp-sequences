@@ -8,6 +8,7 @@
 #include <lib/3rdparty/catch/catch.hpp>
 #include <lib/core/id_generator.h>
 #include <lib/key_containers/key_containers.h>
+#include <lib/test/await.h>
 
 #include "../tools.h"
 

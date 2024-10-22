@@ -12,8 +12,8 @@ namespace {
 Q_LOGGING_CATEGORY(log, "ApiController")
 }
 
-ApiController::ApiController(const RequestHandlerPtr& requestHandler, QObject* parent)
-    : Controller(requestHandler, parent)
+ApiController::ApiController(const RequestHandlerPtr& requestHandler, const Opts& opts)
+    : Controller(requestHandler, opts)
 {
 }
 

@@ -3,7 +3,6 @@
 #include <lib/3rdparty/catch/catch.hpp>
 
 #include <QDebug>
-#include <QSqlDatabase>
 #include <QStringList>
 
 #ifdef USE_SQL_STORAGE
@@ -50,8 +49,8 @@ struct MemConfiguration : public Configuration {
     MemConfiguration()
     {
         TestModule m;
-        connection = m.dbConnection();
-        repo = m.usersInfoRepository();
+        connection = m.dbConnection().as_nullable();
+        repo = m.usersInfoRepository().as_nullable();
     }
 };
 

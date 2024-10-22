@@ -5,11 +5,12 @@
 
 class MockedCryptoProvider : public Crypto::Provider {
 public:
-    Crypto::DigestPtr getDigest() const override;
-    Crypto::SignerPtr getSigner() const override;
-    Crypto::CMSSignerPtr getCMSSigner() const override;
-    Crypto::CertInfoFetcherPtr getCertInfoFetcher() const override;
-    Crypto::KeyContainersPtr getKeyContainers() const override;
+    Crypto::DigestNNPtr getDigest() const override;
+    Crypto::SignerNNPtr getSigner() const override;
+    Crypto::CMSSignerNNPtr getCMSSigner() const override;
+    Crypto::CertInfoFetcherNNPtr getCertInfoFetcher() const override;
+    Crypto::KeyContainersNNPtr getKeyContainers() const override;
+    void start() override;
 };
 
 class MockedKeyContainerProvider : public Crypto::KeyContainerProvider {

@@ -24,9 +24,9 @@ using namespace Catch;
 
 static auto ctx = std::make_shared<Context>();
 
-Crypto::ProviderPtr createProvider()
+Crypto::ProviderNNPtr createProvider()
 {
-    auto keyContainerProvider = std::make_shared<MockedKeyContainerProvider>();
+    auto keyContainerProvider = makeShared<MockedKeyContainerProvider>();
 
 #if defined(USE_OPENSSL)
 
@@ -37,7 +37,7 @@ Crypto::ProviderPtr createProvider()
         .keyContainerProvider = keyContainerProvider,
     };
 
-    return std::make_shared<Crypto::OpenSSL::Provider>(providerOpts);
+    return makeShared<Crypto::OpenSSL::Provider>(providerOpts);
 
 #elif defined(USE_CRYPTOPRO)
 
@@ -62,7 +62,7 @@ Crypto::ProviderPtr createProvider()
         .keyContainerProvider = keyContainerProvider,
     };
 
-    return std::make_shared<Crypto::CryptoPro::Provider>(providerOpts);
+    return makeShared<Crypto::CryptoPro::Provider>(providerOpts);
 
 #endif
     throw Core::InternalErrorException("<d2e19d3a> All supported cryptoproviders turned off");

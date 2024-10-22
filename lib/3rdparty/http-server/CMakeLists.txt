@@ -9,6 +9,7 @@ include_directories(${CMAKE_SOURCE_DIR}/lib/3rdparty/qtpromise/include)
 set(CMAKE_AUTOMOC ON)
 
 set(SOURCES
+    forward.h
     const.h
     httpConnection.cpp
     httpConnection.h

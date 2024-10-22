@@ -5,7 +5,7 @@
 class HealthcheckController : public HTTP::Controller {
     Q_OBJECT
 public:
-    HealthcheckController(const HTTP::RequestHandlerPtr& requestHandler, QObject* parent = nullptr);
+    HealthcheckController(const HTTP::RequestHandlerPtr& requestHandler);
 
 private:
     HttpPromise healthcheck(HttpDataPtr data);

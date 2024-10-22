@@ -7,6 +7,7 @@
 #include <QRegularExpression>
 
 #include "exception.h"
+#include "parser_stream.h"
 
 using namespace std;
 
@@ -17,63 +18,6 @@ namespace Core {
 // <part> ::= "/" (<ident> | <var> | "*")?
 // <ident> ::= [A-Za-z0-9-]+
 // <var> ::= "{" <ident> "}"
-
-class ParserStream {
-public:
-    ParserStream(const QString& s)
-        : s(s)
-    {
-    }
-
-    optional<QChar> getNextChar()
-    {
-        if (isFinished())
-            return std::nullopt;
-        return s[ptr++];
-    }
-
-    bool isFinished() const { return ptr >= s.length(); };
-
-    int ptr = 0;
-
-    QString readString(const function<bool(QChar)>& testFunc)
-    {
-        QString ident;
-        while (true) {
-            auto oldPtr = ptr;
-            auto ch = getNextChar();
-            if (!ch)
-                return ident;
-            if (!testFunc(*ch)) {
-                ptr = oldPtr;
-                return ident;
-            }
-            ident.append(*ch);
-        }
-    }
-
-    bool tryToken(const QString& token)
-    {
-        auto oldPtr = ptr;
-        for (int i = 0; i < token.length(); i++) {
-            auto ch = getNextChar();
-            if (!ch || *ch != token[i]) {
-                ptr = oldPtr;
-                return false;
-            }
-        }
-        return true;
-    }
-
-    [[noreturn]]
-    void throwError(const QString& message)
-    {
-        throw Core::IllegalArgumentException(QString("%1, pos=%2").arg(message).arg(ptr));
-    }
-
-private:
-    QString s;
-};
 
 QString parseIdent(ParserStream& s)
 {
@@ -156,7 +100,7 @@ QString convertRouteToRx(const QString& route)
 
         QString pathRx = "^";
 
-        for (int i = 0; i < path.size(); i++) {
+        for (size_t i = 0; i < path.size(); i++) {
             auto p = path[i];
             bool isLast = i == path.size() - 1;
 
@@ -164,7 +108,7 @@ QString convertRouteToRx(const QString& route)
             if (holds_alternative<IdentPart>(p)) {
                 pathRx += QRegularExpression::escape(get<IdentPart>(p).name);
             } else if (holds_alternative<VarPart>(p)) {
-                pathRx += QString("(?<%1>[^/]+)").arg(get<VarPart>(p).name);
+                pathRx += QString("(?<%1>[^\\/]+)").arg(get<VarPart>(p).name);
             } else if (holds_alternative<AnyPathPart>(p)) {
                 if (!isLast)
                     throw Core::IllegalArgumentException("<00151f0d> Any path marker \"**\" must be last in the path");
@@ -187,6 +131,11 @@ QString convertRouteToRx(const QString& route)
     } catch (const Core::IllegalArgumentException& e) {
         throw Core::IllegalArgumentException(QString("%1, path=%2").arg(e.what(), route));
     }
+}
+
+QString joinPath(const QString& left, const QString& right)
+{
+    return !left.endsWith("/") && !right.startsWith("/") ? left + "/" + right : left + right;
 }
 
 }

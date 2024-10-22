@@ -53,6 +53,7 @@ struct Config {
     QString keyStoreDir;
     bool disableParallelQueries = false;
     bool useContextCache = true;
+    int checkRemovableIntervalMsec;
 
     const Key* findKeyByName(const QString& name) const;
 };

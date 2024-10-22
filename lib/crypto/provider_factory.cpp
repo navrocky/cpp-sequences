@@ -4,7 +4,7 @@
 
 namespace Crypto {
 
-ProviderPtr ProviderFactory::build(const QString& name, const ProviderOpts& opts) const
+ProviderNNPtr ProviderFactory::build(const QString& name, const ProviderOpts& opts) const
 {
     auto it = providers.find(name.toStdString());
     if (it == providers.end()) {

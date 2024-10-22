@@ -1,0 +1,57 @@
+#include "documents_service.h"
+
+#include <lib/core/exception.h>
+#include <lib/core/qvariant_walker.h>
+#include <lib/core/std_tools.h>
+#include <lib/core/variant_tools.h>
+#include <lib/crypto/provider.h>
+#include <lib/crypto/signer.h>
+#include <lib/db/connection.h>
+
+#include "cert_meta_repository.h"
+
+namespace CpDss {
+
+DocumentsService::DocumentsService(Opts&& opts)
+    : opts(std::move(opts))
+{
+}
+
+QByteArray DocumentsService::processDocument(const ContextPtr& ctx, const Document& document)
+{
+    if (document.signature.has_value()) {
+        return signDocument(ctx, document);
+    } else {
+        throw Core::InternalErrorException("<829633bf> Unsupported operation on document");
+    }
+}
+
+QByteArray DocumentsService::signDocument(const ContextPtr& ctx, const Document& document)
+{
+    auto signParams = document.signature.value();
+
+    if (signParams.type != SignatureType::GOST3410)
+        throw Core::IllegalArgumentException(
+            QString("<a5d478b4> Unsupported type of signature: %1").arg((int)signParams.type));
+
+    auto containerId = DB::runWithROTransaction(opts.dbConnection.as_nullable(), [&](auto tx) {
+        auto certMeta = opts.certMetaRepo->findByDssID(tx, signParams.certificateId) >> valueOrThrow([&]() {
+            return Core::NotFoundException(
+                QString("<8314a360> Certificate not found by id=%1").arg(signParams.certificateId));
+        });
+        return certMeta.containerId;
+    });
+
+    auto signer = opts.cryptoProvider->getSigner();
+
+    Core::QVariantWalker w(signParams.parameters);
+
+    auto signHash = w["Hash"].optional<QString>().toLower();
+    if (signHash == "true") {
+        return signer->signHash(ctx, document.content, containerId, { .reverseSignature = false });
+    } else {
+        return signer->sign(ctx, document.content, containerId, { .reverseSignature = false });
+    }
+}
+
+}

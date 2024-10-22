@@ -8,3 +8,5 @@ void MockedKeyContainersCryptoProvider::validate(
 void MockedKeyContainersCryptoProvider::remove(const ContextPtr& ctx, const KeyContainers::KeyContainer& keyContainer)
 {
 }
+
+void MockedKeyContainersCryptoProvider::validatePin(const ContextPtr& ctx, const Id& id, const QString& pin) { }

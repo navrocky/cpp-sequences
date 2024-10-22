@@ -5,7 +5,7 @@
 class DebugController : public HTTP::ApiController {
     Q_OBJECT
 public:
-    DebugController(const HTTP::RequestHandlerPtr& requestHandler, QObject* parent = nullptr);
+    DebugController(const HTTP::RequestHandlerPtr& requestHandler);
 
 private:
     HttpPromise longRequest(HttpDataPtr data);

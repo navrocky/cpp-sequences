@@ -5,6 +5,7 @@
 
 #include <lib/3rdparty/http-server/httpRequest.h>
 #include <lib/core/exception.h>
+#include <lib/core/http_tools.h>
 
 #include "request_handler.h"
 #include "tools.h"
@@ -15,9 +16,9 @@ namespace {
 Q_LOGGING_CATEGORY(log, "HttpController")
 }
 
-Controller::Controller(const RequestHandlerPtr& requestHandler, QObject* parent)
-    : QObject(parent)
-    , requestHandler(requestHandler)
+Controller::Controller(const RequestHandlerPtr& requestHandler, const Opts& opts)
+    : requestHandler(requestHandler)
+    , opts(opts)
 {
 }
 
@@ -53,7 +54,7 @@ QString Controller::renderStatusPage(const QString& title, const QString& body)
     return sl.join("");
 }
 
-QString Controller::getRequestHost(const HttpRequest& request)
+QString getRequestHost(const HttpRequest& request, bool sslEnabled)
 {
     QString proto;
     QString host;
@@ -77,7 +78,7 @@ QString Controller::getRequestHost(const HttpRequest& request)
     if (proto.isEmpty())
         request.header("X-Forwarded-Proto", &proto);
     if (proto.isEmpty())
-        proto = "http";
+        proto = sslEnabled ? "https" : "http";
 
     if (host.isEmpty())
         request.header("X-Forwarded-Host", &host);
@@ -120,7 +121,9 @@ void Controller::addRoute(Method method, QString path, const RequestHandler::Rou
             m = "DELETE";
             break;
     }
-    requestHandler->addRoute(m, path, routeOpts, handler,
+
+    auto finalPath = Core::joinPath(opts.basePath, path);
+    requestHandler->addRoute(m, finalPath, routeOpts, handler,
         std::bind(&Controller::handleError, this, std::placeholders::_1, std::placeholders::_2));
 }
 

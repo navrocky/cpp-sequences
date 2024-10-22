@@ -11,10 +11,18 @@
 
 #include <http/request_handler.h>
 #include <lib/core/exception.h>
-#include <lib/core/log_init.h>
+#include <lib/core/logger.h>
 
 namespace {
 Q_LOGGING_CATEGORY(log, "HttpServer")
+
+void checkFileExists(const QString& name, const QString& file)
+{
+    if (!file.isEmpty() && !QFile(file).exists())
+        throw Core::IllegalArgumentException(
+            QString("<462a9671> File \"%1\" not found for config key \"%2\"").arg(file, name));
+}
+
 }
 
 namespace HTTP {
@@ -35,13 +43,21 @@ Server::Server(const Core::Options& opts, const RequestHandlerPtr& requestHandle
 
     HttpServerConfig serverConfig;
     serverConfig.port = port;
-    serverConfig.requestTimeout = 20;
+    serverConfig.requestTimeout = opts.getOrDefault("requestTimeout", 20);
     serverConfig.verbosity = HttpServerConfig::Verbose::Info;
     serverConfig.requestIdGenerator = &generateRequestId;
     serverConfig.maxRequestSize = opts.getOrDefault("maxRequestSize", 1024 * 1024);
     serverConfig.maxMultipartSize = opts.getOrDefault("maxMultipartSize", 10 * 1024 * 1024);
     serverConfig.responseTimeout = opts.getOrDefault("responseTimeout", 5 * 60);
     serverConfig.maxConnections = opts.getOrDefault("maxConnections", 200);
+    auto sslOpts = opts.getGroup("ssl");
+    serverConfig.sslCertPath = sslOpts.getOrDefault("certPath", QString());
+    checkFileExists("ssl.certPath", serverConfig.sslCertPath);
+    serverConfig.sslKeyPath = sslOpts.getOrDefault("keyPath", QString());
+    checkFileExists("ssl.keyPath", serverConfig.sslKeyPath);
+    serverConfig.sslKeyPassPhrase = sslOpts.getOrDefault("keyPassPhrase", QString()).toUtf8();
+
+    sslEnabled = !serverConfig.sslCertPath.isEmpty();
 
     Core::logInit(log, "<1f3b16a1>",
         {
@@ -51,6 +67,8 @@ Server::Server(const Core::Options& opts, const RequestHandlerPtr& requestHandle
             LOG_VAR(serverConfig.responseTimeout),
             LOG_VAR(serverConfig.maxConnections),
             LOG_VAR(serverConfig.requestTimeout),
+            LOG_VAR(serverConfig.sslCertPath),
+            LOG_VAR(serverConfig.sslKeyPath),
         });
 
     server = std::make_shared<::HttpServer>(serverConfig, requestHandler.get());

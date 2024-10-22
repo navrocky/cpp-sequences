@@ -7,7 +7,7 @@
 
 #include <lib/core/exception.h>
 #include <lib/core/http_tools.h>
-#include <lib/core/log_init.h>
+#include <lib/core/logger.h>
 #include <lib/telemetry/core/metrics/bucket_aggregation.h>
 #include <lib/telemetry/core/metrics/counter.h>
 #include <lib/telemetry/core/metrics/gauge.h>
@@ -23,7 +23,7 @@ namespace HTTP {
 namespace {
 Q_LOGGING_CATEGORY(log, "RequestHandler");
 
-HttpPromise handleMiddlewares(size_t index, const std::vector<MiddlewarePtr>& middlewares, const HttpDataPtr& data)
+HttpPromise handleMiddlewares(size_t index, const std::vector<MiddlewareNNPtr>& middlewares, const HttpDataPtr& data)
 {
     if (index < middlewares.size()) {
         auto middleware = middlewares[index];
@@ -55,16 +55,12 @@ RequestHandler::RequestHandler(const Opts& opts)
     , heavyRequestsInFlight(0)
     , currentRequestId(0)
 {
-    this->opts.username = this->opts.username.trimmed();
-    this->opts.password = this->opts.password.trimmed();
-
     if (log().isDebugEnabled()) {
         QTimer::singleShot(0, this, &RequestHandler::logRoutes);
     }
 
     Core::logInit(log, "<d5c7d7d1>",
         {
-            LOG_VAR(opts.username),
             LOG_VAR(opts.maxRequestsInFlight),
         });
 }
@@ -136,7 +132,7 @@ void RequestHandler::addRoute(const QString& method, const QString& path, const 
     routes.push_back(Route { method, path });
 }
 
-void RequestHandler::addMiddleware(const MiddlewarePtr& middleware) { middlewares.push_back(middleware); }
+void RequestHandler::addMiddleware(const MiddlewareNNPtr& middleware) { middlewares.push_back(middleware); }
 
 QJsonDocument RequestHandler::renderErrorJson(const QString& code, const QString& message, const QString& uid)
 {
@@ -269,15 +265,20 @@ HttpPromise RequestHandler::handleNotFound(HttpDataPtr data)
 
 void RequestHandler::logRoutes()
 {
+    auto sortedRoutes = routes;
+    std::sort(sortedRoutes.begin(), sortedRoutes.end());
+
     QStringList sl;
     sl << "<28ed121b> Active HTTP routes:";
     int i = 1;
-    for (const auto& r : routes) {
+    for (const auto& r : sortedRoutes) {
         sl << QString("  %1) %2 %3").arg(i++).arg(r.method, r.path);
     }
     qCDebug(log).noquote() << sl.join("\n");
 }
 
 void RequestHandler::updateHeavyRequestsHistogram() { heavyRequestsInFlightGauge->record(heavyRequestsInFlight); }
+
+bool RequestHandler::Route::operator<(const Route& r2) { return path < r2.path; }
 
 }

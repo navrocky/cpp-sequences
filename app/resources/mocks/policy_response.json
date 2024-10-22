@@ -1,0 +1,133 @@
+{
+    "CertificateAuthorityID": 8,
+    "CertificateBase64": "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",
+    "CertificateType": "ServerSide",
+    "CspID": "a909ed46-728b-416f-84dc-fb00cdcc4c42",
+    "DName": "CN=Navrocky Vlad Test 3, L=Ростов-на-Дону, SN=Навроцкий, G=Владислав",
+    "FriendlyName": "",
+    "HasPin": true,
+    "HashAlgorithms": [
+        "GR 34.11-2012 256"
+    ],
+    "ID": 99044,
+    "IsArchived": false,
+    "IsDefault": false,
+    "IssuerName": [
+        {
+            "IsRequired": false,
+            "Name": "Общее имя",
+            "OID": "2.5.4.3",
+            "Order": 0,
+            "StringIdentifier": "CN",
+            "Value": "Sub-TESTCA20-2012-CA"
+        },
+        {
+            "IsRequired": false,
+            "Name": "Организация",
+            "OID": "2.5.4.10",
+            "Order": 7,
+            "StringIdentifier": "O",
+            "Value": "ООО \"КРИПТО-ПРО\""
+        },
+        {
+            "IsRequired": false,
+            "Name": "Подразделение",
+            "OID": "2.5.4.11",
+            "Order": 8,
+            "StringIdentifier": "OU",
+            "Value": "Удостоверяющий центр"
+        },
+        {
+            "IsRequired": false,
+            "Name": "Адрес",
+            "OID": "2.5.4.9",
+            "Order": 6,
+            "StringIdentifier": "STREET",
+            "Value": "ул. Сущёвский Вал 18"
+        },
+        {
+            "IsRequired": false,
+            "Name": "Город",
+            "OID": "2.5.4.7",
+            "Order": 5,
+            "StringIdentifier": "L",
+            "Value": "Москва"
+        },
+        {
+            "IsRequired": false,
+            "Name": "Страна/регион",
+            "OID": "2.5.4.6",
+            "Order": 3,
+            "StringIdentifier": "C",
+            "Value": "RU"
+        },
+        {
+            "IsRequired": false,
+            "Name": "ИНН",
+            "OID": "1.2.643.3.131.1.1",
+            "Order": 12,
+            "StringIdentifier": "ИНН",
+            "Value": "007717107991"
+        },
+        {
+            "IsRequired": false,
+            "Name": "ОГРН",
+            "OID": "1.2.643.100.1",
+            "Order": 10,
+            "StringIdentifier": "ОГРН",
+            "Value": "1037700085444"
+        }
+    ],
+    "PrivateKeyNotAfter": "2025-10-09T13:20:36",
+    "PrivateKeyNotBefore": "2024-10-09T13:30:35.68",
+    "ProviderName": null,
+    "ProviderType": 0,
+    "RemainingPinAttempts": 2147483647,
+    "SerialNumber": "3933AD0004B276B642E83E43AAF41598",
+    "Status": {
+        "ActiveCertId": 0,
+        "PinCode": null,
+        "RevocationInfo": null,
+        "Value": "ACTIVE"
+    },
+    "Storage": "Server",
+    "StorageInfo": [],
+    "SubjectName": [
+        {
+            "IsRequired": false,
+            "Name": "Общее имя",
+            "OID": "2.5.4.3",
+            "Order": 0,
+            "StringIdentifier": "CN",
+            "Value": "Navrocky Vlad Test 3"
+        },
+        {
+            "IsRequired": false,
+            "Name": "Город",
+            "OID": "2.5.4.7",
+            "Order": 5,
+            "StringIdentifier": "L",
+            "Value": "Ростов-на-Дону"
+        },
+        {
+            "IsRequired": false,
+            "Name": "Фамилия",
+            "OID": "2.5.4.4",
+            "Order": 1,
+            "StringIdentifier": "SN",
+            "Value": "Навроцкий"
+        },
+        {
+            "IsRequired": false,
+            "Name": "Имя и отчество",
+            "OID": "2.5.4.42",
+            "Order": 2,
+            "StringIdentifier": "G",
+            "Value": "Владислав"
+        }
+    ],
+    "Thumbprint": "6B1526DB6EBDFE6ACAB5432BE558411A4825AE71",
+    "UserId": "b0f2a3d5-c96c-49a9-86b8-7dcd00b420ae",
+    "ValidFrom": 1728469237,
+    "ValidTo": 1760005837
+}

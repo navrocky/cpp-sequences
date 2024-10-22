@@ -9,7 +9,7 @@ using namespace DB::Sql;
 
 TEST_CASE("Insert into", "[sql_builder]")
 {
-    auto b = insertInto("table")->add("id", 1)->add("title", "Test");
+    auto b = insertInto("table")->set("id", 1)->set("title", "Test");
     REQUIRE(b->getSql().toStdString() == "INSERT INTO \"table\" (\"id\", \"title\") VALUES (?, ?)");
     REQUIRE(b->getValues() == std::vector<QVariant> { 1, "Test" });
 }

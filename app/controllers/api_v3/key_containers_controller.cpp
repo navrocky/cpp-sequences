@@ -2,30 +2,43 @@
 
 #include <QLoggingCategory>
 
+#include <lib/audit/log.h>
+#include <lib/core/content_type.h>
 #include <lib/core/json_tools.h>
+#include <lib/core/logger.h>
+#include <lib/core/qvariant_walker.h>
 #include <lib/core/std_tools.h>
+#include <lib/crypto/key_containers.h>
+#include <lib/crypto/provider.h>
 #include <lib/telemetry/core/metrics/counter.h>
 #include <lib/telemetry/core/metrics/provider.h>
 
-#include "../../http/base_json_serialization.h"
 #include "../../http/tools.h"
+
+using namespace std;
 
 namespace ApiV3 {
 
 Q_LOGGING_CATEGORY(log, "ApiV3::KeyContainersController")
 
-KeyContainersController::KeyContainersController(const HTTP::RequestHandlerPtr& requestHandler,
-    const KeyContainers::KeyContainersServicePtr& keyContainersService, QObject* parent)
-    : ApiController(requestHandler, parent)
-    , keyContainersService(keyContainersService)
+struct KeyContainerEx {
+    KeyContainers::KeyContainer kc;
+    QString onlineStatus;
+};
+
+KeyContainersController::KeyContainersController(const HTTP::RequestHandlerPtr& requestHandler, Opts&& opts)
+    : ApiController(requestHandler, { .basePath = "/v3" })
+    , opts(std::move(opts))
     , uploadRequests(Telemetry::Metrics::Provider::instance()->createUIntCounter(
           "api_v1_raw_sign_requests", tr("API V3: Number of key containers upload requests")))
 {
-    addRoute(Method::Post, "/v3/key_containers", { .protectedMethod = true, .heavy = true }, this,
+    addRoute(Method::Post, "/key_containers", { .protectedMethod = true, .heavy = true }, this,
         &KeyContainersController::upload);
-    addRoute(Method::Get, "/v3/key_containers", { .protectedMethod = true, .heavy = true }, this,
+    addRoute(Method::Get, "/key_containers", { .protectedMethod = true, .heavy = true }, this,
         &KeyContainersController::list);
-    addRoute(Method::Delete, "/v3/key_containers/{id}", { .protectedMethod = true, .heavy = true }, this,
+    addRoute(Method::Patch, "/key_containers/{id}", { .protectedMethod = true, .heavy = true }, this,
+        &KeyContainersController::update);
+    addRoute(Method::Delete, "/key_containers/{id}", { .protectedMethod = true, .heavy = true }, this,
         &KeyContainersController::remove);
 }
 
@@ -33,7 +46,7 @@ HttpPromise KeyContainersController::upload(HttpDataPtr data)
 {
     return handleAsync([this, data]() {
         const auto& mime = data->request->mimeType();
-        if (mime != "multipart/form-data")
+        if (Core::ContentType(mime) != Core::ContentType::MULTIPART_FORM_DATA)
             throw Core::IllegalArgumentException("<28c6863c> Unsupported content type");
 
         auto name = optParameter(data, "name").asString();
@@ -54,7 +67,7 @@ HttpPromise KeyContainersController::upload(HttpDataPtr data)
 
         auto ctx = getCtx(data);
 
-        auto id = keyContainersService->upload(ctx,
+        auto id = opts.keyContainersService->upload(ctx,
             {
                 .name = name,
                 .alias = alias,
@@ -62,6 +75,16 @@ HttpPromise KeyContainersController::upload(HttpDataPtr data)
                 .pin = pin,
                 .metadata = metadata,
                 .files = files,
+            });
+
+        opts.auditLog->logAction(ctx, "v3_key_containers_upload",
+            {
+                LOG_VAR(id),
+                LOG_VAR(name),
+                LOG_VAR(alias),
+                LOG_VAR(group),
+                LOG_VAR(metadata),
+                { "filesCount", QVariant::fromValue(files.size()) },
             });
 
         QJsonObject o;
@@ -78,9 +101,86 @@ HttpPromise KeyContainersController::list(HttpDataPtr data)
 
         KeyContainers::KeyContainersFilter filter = {};
 
-        auto response = keyContainersService->findAllAndCount(ctx, filter, HTTP::pagingFromGetRequest(data));
+        auto response = opts.keyContainersService->findAllAndCount(ctx, filter, HTTP::pagingFromGetRequest(data));
 
-        data->response->setStatus(HttpStatus::Ok, toJsonDocument(response));
+        auto kc = opts.cryptoProvider->getKeyContainers();
+        auto removableNames = kc->getRemovableFQCNs() >> toSet();
+
+        auto responseEx = PaginatedResult<KeyContainerEx> {
+            .total = response.total,
+            .items = response.items >> mapToVector([&](const auto& kc) {
+                QString status = "ONLINE";
+                if (kc.type == KeyContainers::KeyType::REMOVABLE) {
+                    if (removableNames.find(kc.name) == removableNames.end()) {
+                        status = "OFFLINE";
+                    }
+                }
+                return KeyContainerEx {
+                    .kc = kc,
+                    .onlineStatus = status,
+                };
+            }),
+        };
+
+        data->response->setStatus(HttpStatus::Ok, toJsonDocument(responseEx));
+        return data;
+    });
+}
+
+optional<QString> strToOpt(const QString& s) { return s.isEmpty() ? nullopt : optional(s); }
+
+HttpPromise KeyContainersController::update(HttpDataPtr data)
+{
+    return handleAsync([this, data]() {
+        const auto& mime = data->request->mimeType();
+        auto ctx = getCtx(data);
+
+        QString id = requireParameter(data, "id").asString();
+        QString name;
+        QString alias;
+        QString group;
+        QString pin;
+        QVariant metadata;
+        if (Core::ContentType(mime) == Core::ContentType::MULTIPART_FORM_DATA) {
+            // TODO: реализовать поддержку optional в параметрах
+            name = optParameter(data, "name").asString();
+            alias = optParameter(data, "alias").asString();
+            group = optParameter(data, "group").asString();
+            pin = optParameter(data, "pin").asString();
+            QString metaJson = optParameter(data, "metadata").asString();
+            if (!metaJson.isEmpty())
+                metadata = Core::Json::parseDocument(metaJson.toUtf8()).toVariant();
+        } else if (Core::ContentType(mime) == Core::ContentType::APPLICATION_JSON) {
+            auto json = HTTP::parseJsonBody(data->request);
+            Core::QVariantWalker w(json.toVariant());
+            name = w["name"].optional<QString>();
+            alias = w["alias"].optional<QString>();
+            group = w["group"].optional<QString>();
+            pin = w["pin"].optional<QString>();
+            metadata = w["metadata"].optional<QVariant>();
+        } else {
+            throw Core::IllegalArgumentException(QString("<28c6863c> Unsupported content type: %1").arg(mime));
+        }
+
+        opts.keyContainersService->update(ctx, id,
+            {
+                .name = strToOpt(name),
+                .alias = strToOpt(alias),
+                .group = strToOpt(group),
+                .pin = strToOpt(pin),
+                .metadata = metadata.isNull() ? nullopt : optional(metadata),
+            });
+
+        opts.auditLog->logAction(ctx, "v3_key_containers_update",
+            {
+                LOG_VAR(id),
+                LOG_VAR(name),
+                LOG_VAR(alias),
+                LOG_VAR(group),
+                LOG_VAR(metadata),
+            });
+
+        data->response->setStatus(HttpStatus::Ok);
         return data;
     });
 }
@@ -90,26 +190,35 @@ HttpPromise KeyContainersController::remove(HttpDataPtr data)
     return handleAsync([this, data]() {
         auto ctx = getCtx(data);
         auto id = requireParameter(data, "id").asString();
-        keyContainersService->deleteById(ctx, id);
+        opts.keyContainersService->deleteById(ctx, id);
+
+        opts.auditLog->logAction(ctx, "v3_key_containers_remove",
+            {
+                LOG_VAR(id),
+            });
+
         data->response->setStatus(HttpStatus::Ok);
         return data;
     });
 }
 }
 
-template <>
-QJsonValue toJson(const KeyContainers::KeyContainer& kc)
+QJsonValue operator>>(const ApiV3::KeyContainerEx& kc, const ToJsonMarker&)
 {
     QJsonObject o;
-    o["id"] = kc.id;
-    if (!kc.name.isEmpty())
-        o["name"] = kc.name;
-    if (!kc.alias.isEmpty())
-        o["alias"] = kc.alias;
-    if (!kc.group.isEmpty())
-        o["group"] = kc.group;
-    o["created_at"] = kc.createdAt.toUTC().toString(Qt::DateFormat::ISODate);
-    if (!kc.metadata.isNull())
-        o["metadata"] = QJsonValue::fromVariant(kc.metadata);
+    o["id"] = kc.kc.id;
+    o["type"] = keyTypeToStr(kc.kc.type);
+    if (!kc.kc.name.isEmpty())
+        o["name"] = kc.kc.name;
+    if (!kc.kc.alias.isEmpty())
+        o["alias"] = kc.kc.alias;
+    if (!kc.kc.group.isEmpty())
+        o["group"] = kc.kc.group;
+    o["created_at"] = kc.kc.createdAt.toUTC().toString(Qt::DateFormat::ISODate);
+    if (kc.kc.updatedAt.isValid())
+        o["updated_at"] = kc.kc.updatedAt.toUTC().toString(Qt::DateFormat::ISODate);
+    if (!kc.kc.metadata.isNull())
+        o["metadata"] = QJsonValue::fromVariant(kc.kc.metadata);
+    o["online_status"] = kc.onlineStatus;
     return o;
 }

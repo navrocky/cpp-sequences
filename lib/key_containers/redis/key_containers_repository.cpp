@@ -48,12 +48,14 @@ optional<KeyContainer> rowToKeyContainer(const QVariant& row)
     auto metadataStr = r[7] >> as<QString>();
     auto metadata = !metadataStr.isEmpty() ? QJsonDocument::fromJson(metadataStr.toUtf8()).toVariant() : QVariant();
 
+    auto userInfoId = r[4] >> as<QString>();
+
     return KeyContainer {
         .id = idVar >> as<QString>(),
         .name = r[1] >> as<QString>(),
         .alias = r[2] >> as<QString>(),
         .pin = r[3] >> as<QString>(),
-        .userInfoId = r[4] >> as<QString>(),
+        .userInfoId = !userInfoId.isEmpty() ? std::optional(userInfoId) : std::nullopt,
         .createdAt = QDateTime::fromString((r[5] >> as<QString>()), Qt::ISODate),
         .group = r[6] >> as<QString>(),
         .metadata = metadata,
@@ -75,7 +77,7 @@ void addRemoveCommands(const DB::RWTransactionPtr& tx, const KeyContainers::User
     if (!c)
         return;
 
-    auto ownerExternalId = getOwnerExternalId(tx, userInfoRepository, c->userInfoId);
+    auto ownerExternalId = c->userInfoId ? getOwnerExternalId(tx, userInfoRepository, *c->userInfoId) : QString();
 
     commands.push_back(cmdDeleteEntity(COLLECTION_NAME, id));
     commands.push_back(cmdRemoveFromIndex(COLLECTION_NAME, id, FIELD_NAME, c->name));
@@ -157,14 +159,14 @@ void KeyContainersRepository::save(const DB::RWTransactionPtr& tx, const KeyCont
     auto name = c.name.toStdString();
     auto alias = c.alias.toStdString();
     auto pin = c.pin.toStdString();
-    auto userInfoId = c.userInfoId.toStdString();
+    auto userInfoId = c.userInfoId ? c.userInfoId->toStdString() : std::string();
     auto createdAt = c.createdAt.toString(Qt::ISODate).toStdString();
     auto group = c.group.toStdString();
     auto metadata = c.metadata.isValid()
         ? std::string()
         : QString::fromUtf8(QJsonDocument::fromVariant(c.metadata).toJson(QJsonDocument::Compact)).toStdString();
 
-    auto user = userInfoRepository->findById(tx,  c.userInfoId);
+    auto user = c.userInfoId ? userInfoRepository->findById(tx, *c.userInfoId) : std::nullopt;
     auto ownerExternalId = (user ? user->externalId : QString()).toStdString();
 
     auto key = createEntityKey(COLLECTION_NAME, c.id);

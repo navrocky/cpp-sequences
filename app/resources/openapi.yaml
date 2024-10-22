@@ -1,4 +1,4 @@
-openapi: 3.0.3
+openapi: '3.0.3'
 info:
   title: Signer
   description: >-
@@ -69,6 +69,10 @@ paths:
                 $ref: '#/components/schemas/V1RawAndSmimeResult'
       security:
         - BasicAuth: []
+        #{{#oAuth2.enabled}}
+        - OAuth2: []
+        #{{/oAuth2.enabled}}
+
   /smime:
     post:
       tags: [v1]
@@ -107,6 +111,9 @@ paths:
                 $ref: '#/components/schemas/V1RawAndSmimeResult'
       security:
         - BasicAuth: []
+        #{{#oAuth2.enabled}}
+        - OAuth2: []
+        #{{/oAuth2.enabled}}
 
   /verify_raw:
     post:
@@ -153,6 +160,10 @@ paths:
                 $ref: '#/components/schemas/V1VerifyRawResult'
       security:
         - BasicAuth: []
+        #{{#oAuth2.enabled}}
+        - OAuth2: []
+        #{{/oAuth2.enabled}}
+
   /calc_cert_digest:
     post:
       tags: [v1]
@@ -191,6 +202,9 @@ paths:
                 $ref: '#/components/schemas/V1CalcCertDigestResult'
       security:
         - BasicAuth: []
+        #{{#oAuth2.enabled}}
+        - OAuth2: []
+        #{{/oAuth2.enabled}}
 
   /xmldsig:
     post:
@@ -215,7 +229,9 @@ paths:
                 $ref: '#/components/schemas/V1XmlDSigResult'
       security:
         - BasicAuth: []
-
+        #{{#oAuth2.enabled}}
+        - OAuth2: []
+        #{{/oAuth2.enabled}}
 
   /v2/calc_digest:
     post:
@@ -260,6 +276,9 @@ paths:
                 $ref: '#/components/schemas/Error'
       security:
         - BasicAuth: []
+        #{{#oAuth2.enabled}}
+        - OAuth2: []
+        #{{/oAuth2.enabled}}
 
   /v2/raw_sign:
     post:
@@ -308,6 +327,9 @@ paths:
                 $ref: '#/components/schemas/Error'
       security:
         - BasicAuth: []
+        #{{#oAuth2.enabled}}
+        - OAuth2: []
+        #{{/oAuth2.enabled}}
 
   /v2/raw_sign_verify:
     post:
@@ -362,6 +384,9 @@ paths:
                 $ref: '#/components/schemas/Error'
       security:
         - BasicAuth: []
+        #{{#oAuth2.enabled}}
+        - OAuth2: []
+        #{{/oAuth2.enabled}}
 
   /v2/cms_sign:
     post:
@@ -410,6 +435,9 @@ paths:
                 $ref: '#/components/schemas/Error'
       security:
         - BasicAuth: []
+        #{{#oAuth2.enabled}}
+        - OAuth2: []
+        #{{/oAuth2.enabled}}
 
   /v2/cms_sign_verify:
     post:
@@ -464,6 +492,9 @@ paths:
                 $ref: '#/components/schemas/Error'
       security:
         - BasicAuth: []
+        #{{#oAuth2.enabled}}
+        - OAuth2: []
+        #{{/oAuth2.enabled}}
 
   /v2/xml_sign:
     post:
@@ -542,6 +573,9 @@ paths:
                 $ref: '#/components/schemas/V1XmlDSigResult'
       security:
         - BasicAuth: []
+        #{{#oAuth2.enabled}}
+        - OAuth2: []
+        #{{/oAuth2.enabled}}
 
   /v2/xml_sign_verify:
     post:
@@ -565,6 +599,9 @@ paths:
                 $ref: '#/components/schemas/SignatureVerificationResult'
       security:
         - BasicAuth: []
+        #{{#oAuth2.enabled}}
+        - OAuth2: []
+        #{{/oAuth2.enabled}}
 
   /v2/get_cert_info:
     get:
@@ -601,6 +638,9 @@ paths:
                 $ref: '#/components/schemas/Error'
       security:
         - BasicAuth: []
+        #{{#oAuth2.enabled}}
+        - OAuth2: []
+        #{{/oAuth2.enabled}}
 
   /v3/key_containers:
     get:
@@ -608,6 +648,9 @@ paths:
         - v3/key_containers
       security:
         - BasicAuth: []
+        #{{#oAuth2.enabled}}
+        - OAuth2: []
+        #{{/oAuth2.enabled}}
       summary: Получение списка загруженных крипто-контейнеров
       parameters:
         - in: query
@@ -645,6 +688,9 @@ paths:
         - v3/key_containers
       security:
         - BasicAuth: []
+        #{{#oAuth2.enabled}}
+        - OAuth2: []
+        #{{/oAuth2.enabled}}
       summary: Загрузка крипто-контейнера из файла
       description: |
             Для OpenSSL поддерживаются форматы сертификата и ключа `PEM` и `DER`. 
@@ -697,11 +743,48 @@ paths:
                 $ref: '#/components/schemas/KeyContainerUploadResult'
 
   /v3/key_containers/{id}:
+    patch:
+      tags:
+        - v3/key_containers
+      security:
+        - BasicAuth: []
+        #{{#oAuth2.enabled}}
+        - OAuth2: []
+        #{{/oAuth2.enabled}}
+      summary: Обновление контейнера
+      parameters:
+        - in: path
+          name: id
+          description: Идентификатор обновляемого контейнера
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/KeyContainerUpdateRequest'
+            encoding:
+              meta:
+                contentType: application/json
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KeyContainerUpdateRequest'
+            encoding:
+              meta:
+                contentType: application/json
+      responses:
+        '200':
+          description: Обновлено успешно
+
     delete:
       tags:
         - v3/key_containers
       security:
         - BasicAuth: []
+        #{{#oAuth2.enabled}}
+        - OAuth2: []
+        #{{/oAuth2.enabled}}
       summary: Удаление контейнера
       parameters:
         - in: path
@@ -713,6 +796,61 @@ paths:
       responses:
         '200':
           description: Удалено успешно
+
+  /cp-dss/rest/api/certificates:
+    get:
+      tags:
+        - dss
+      security:
+        - BasicAuth: []
+        #{{#oAuth2.enabled}}
+        - OAuth2: [dss]
+        #{{/oAuth2.enabled}}
+      summary: Получение списка сертификатов
+      responses:
+        '200':
+          description: Список сертификатов
+
+  /cp-dss/rest/api/documents:
+    post:
+      tags:
+        - dss
+      security:
+        - BasicAuth: []
+        #{{#oAuth2.enabled}}
+        - OAuth2: [dss]
+        #{{/oAuth2.enabled}}
+      summary: Подпись документа
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CpDssDocumentsRequest'
+      responses:
+        '200':
+          description: Подписанный документ в кодировке Base64
+          content:
+            application/json:
+              schema:
+                type: string
+
+  /cp-dss/rest/api/policy:
+    get:
+      tags:
+        - dss
+      security:
+        - BasicAuth: []
+        #{{#oAuth2.enabled}}
+        - OAuth2: [dss]
+        #{{/oAuth2.enabled}}
+      summary: Получение настроек Сервиса Подписи
+      responses:
+        '200':
+          description: Политика Сервиса Подписи
+          content:
+            application/json:
+              schema:
+                type: object
 
   /healthcheck:
     get:
@@ -912,7 +1050,27 @@ components:
         metadata:
           type: object
           description: Дополнительные метаданные
-
+    KeyContainerUpdateRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          description: Имя контейнера
+        alias:
+          type: string
+          description: Дополнительное имя контейнера
+        group:
+          type: string
+          description: >
+            Название группы, которой будет принадлежать контейнер. Если группа не указана, присваивается группа
+            пользователя
+        pin:
+          type: string
+          description: >
+            PIN код контейнера
+        metadata:
+          type: string
+          description: Дополнительные метаданные, ассоциированные с контейнером в формате JSON
     PaginatedResponse:
       type: object
       required:
@@ -928,7 +1086,56 @@ components:
             type: object
             description: Список записей
             properties: {}
+    CpDssDocumentsRequest:
+      type: object
+      required:
+        - Content
+      properties:
+        Content:
+          type: string
+          description: Документ (в кодировке Base64)
+        Name:
+          type: string
+          description: Название документа
+        Signature:
+          $ref: '#/components/schemas/CpDssDocumentsSignatureRequest'
+    CpDssDocumentsSignatureRequest:
+      type: object
+      required:
+        - Type
+        - CertificateId
+      properties: 
+        Type:
+          type: integer
+          description: Тип подписи
+          default: 1
+        CertificateId:
+          type: integer
+          description: Идентификатор сертификата подписи
+        Parameters:
+          type: object
+          description: Дополнительные параметры подписи. Зависят от типа
+        PinCode:
+          type: string
+          description: Пин-код к крипто контейнеру
+        DocumentInfo:
+          type: string
+          description: Сведения о документе. Например, имя файла
+        DocumentType:
+          type: string
+          description: Тип документа. Параметр используется для визуализации документа
+  
   securitySchemes:
     BasicAuth:
       type: http
       scheme: basic
+    #{{# oAuth2.enabled }}
+    OAuth2:
+      type: oauth2
+      description: Это API использует OAuth 2 с implicit grant flow.
+      flows:
+        implicit:   # <---- OAuth flow(authorizationCode, implicit, password or clientCredentials)
+          authorizationUrl: "{{ oAuth2.authUrl }}"
+          scopes:
+            dss: Доступ к функционалу DSS сервиса
+    #{{/ oAuth2.enabled }}

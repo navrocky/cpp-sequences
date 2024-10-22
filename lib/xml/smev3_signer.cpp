@@ -113,8 +113,8 @@ Element buildSignedInfoElement(
     return signedInfoEL;
 }
 
-Element buildKeyInfoElement(const ContextPtr& ctx, const Document& doc,
-    const Crypto::CertInfoFetcher::Info& certInfo, const QString& certAlias)
+Element buildKeyInfoElement(
+    const ContextPtr& ctx, const Document& doc, const Crypto::CertInfoFetcher::Info& certInfo, const QString& certAlias)
 {
     Element keyInfoEL = doc.createElement("ds:KeyInfo");
     Element x509DataEL = doc.createElement("ds:X509Data");
@@ -129,7 +129,7 @@ Element buildKeyInfoElement(const ContextPtr& ctx, const Document& doc,
 }
 
 Element buildXmlDSig(const ContextPtr& ctx, const Document& doc, const String& references, const String& digestValue,
-    const SignatureAlgAssociations& sigAlgAssoc, const Crypto::SignerPtr& signer,
+    const SignatureAlgAssociations& sigAlgAssoc, const Crypto::SignerNNPtr& signer,
     const Crypto::CertInfoFetcher::Info& certInfo, const QString& certAlias)
 {
     Element signedInfoEL = buildSignedInfoElement(doc, references, digestValue, sigAlgAssoc);
@@ -154,17 +154,13 @@ Element buildXmlDSig(const ContextPtr& ctx, const Document& doc, const String& r
 
 }
 
-Smev3Signer::Smev3Signer(const Crypto::ProviderPtr& provider)
+Smev3Signer::Smev3Signer(const Crypto::ProviderNNPtr& provider)
     : provider(provider)
 {
 }
 
-QByteArray Smev3Signer::sign(const ContextPtr& ctx,
-                             const QByteArray& xml,
-                             const QString& references,
-                             const QString& target,
-                             const QString& cert,
-                             Algorithm algorithm)
+QByteArray Smev3Signer::sign(const ContextPtr& ctx, const QByteArray& xml, const QString& references,
+    const QString& target, const QString& cert, Algorithm algorithm)
 {
     if (algorithm != Algorithm::XMLDSigSmev)
         throw Core::TODOException("<1196f7b4> Signing modes other than Smev is not supported");
@@ -191,14 +187,14 @@ QByteArray Smev3Signer::sign(const ContextPtr& ctx,
     if (targetElems.empty())
         throw Core::IllegalArgumentException(QString("<f6759c6b> Cannot find any nodes by XPath: %1").arg(target));
     for (auto& targetEL : targetElems) {
-        targetEL.appendChild(buildXmlDSig(
-            ctx, doc, references, digestValue, sigAlgAssoc, provider->getSigner(), certInfo, cert));
+        targetEL.appendChild(
+            buildXmlDSig(ctx, doc, references, digestValue, sigAlgAssoc, provider->getSigner(), certInfo, cert));
     }
 
     return doc.toByteArray();
 }
 
-void verifyDigestOfReference(const ContextPtr& ctx, const Crypto::ProviderPtr& provider, const Document& doc,
+void verifyDigestOfReference(const ContextPtr& ctx, const Crypto::ProviderNNPtr& provider, const Document& doc,
     XPath& xpath, const Element& signedInfoNode)
 {
     xpath.setContextNode(signedInfoNode);
@@ -231,14 +227,13 @@ void verifyDigestOfReference(const ContextPtr& ctx, const Crypto::ProviderPtr& p
     auto originalDigestValue = xpath.evaluate("ds:DigestValue/text()").asSingleNode().requireText();
 
     auto sigAlgAssoc = getSignatureAlgAssociationByDigestAlgUrn(digestAlg);
-    auto calculatedDigestValue
-        = String(provider->getDigest()->calc(ctx, sigAlgAssoc.hashAlg, transformed).toBase64());
+    auto calculatedDigestValue = String(provider->getDigest()->calc(ctx, sigAlgAssoc.hashAlg, transformed).toBase64());
     if (originalDigestValue != calculatedDigestValue)
         throw Core::IllegalArgumentException("<90bbe83a> Digest is not valid");
 }
 
 void verifySignature(
-    const ContextPtr& ctx, const Crypto::ProviderPtr& provider, XPath& xpath, const Element& signatureNode)
+    const ContextPtr& ctx, const Crypto::ProviderNNPtr& provider, XPath& xpath, const Element& signatureNode)
 {
     xpath.setContextNode(signatureNode);
 

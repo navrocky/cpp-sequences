@@ -3,13 +3,14 @@
 #include <QLoggingCategory>
 
 #include <lib/core/exception.h>
-#include <lib/core/log_init.h>
+#include <lib/core/logger.h>
 
 #include "impl/cert_info_fetcher.h"
 #include "impl/cms_signer.h"
 #include "impl/config.h"
 #include "impl/digest.h"
 #include "impl/key_containers.h"
+#include "impl/key_containers_enumerator.h"
 #include "impl/key_containers_file_store.h"
 #include "impl/mutex.h"
 #include "impl/signer.h"
@@ -35,7 +36,7 @@ Provider::Provider(const ProviderOpts& opts)
 
     auto m = std::make_shared<Impl::Mutex>(parsedConf->disableParallelQueries);
 
-    auto store = std::make_shared<Impl::KeyContainersFileStore>(parsedConf->keyStoreDir);
+    auto store = makeShared<Impl::KeyContainersFileStore>(parsedConf->keyStoreDir);
 
     auto cryptoContextProvider = std::make_shared<Impl::CryptoContextProvider>(Impl::CryptoContextProvider::Opts {
         .config = parsedConf,
@@ -64,8 +65,12 @@ Provider::Provider(const ProviderOpts& opts)
         .mutex = m,
         .store = store,
         .cryptoContextProvider = cryptoContextProvider,
+        .checkRemovableIntervalMsec = parsedConf->checkRemovableIntervalMsec,
+        .keyContainersEnumerator = makeShared<Impl::KeyContainersEnumerator>(),
     });
 }
+
+void Provider::start() { std::static_pointer_cast<Impl::KeyContainers>(keyContainers)->start(); }
 
 }
 }

@@ -33,6 +33,8 @@ set(SOURCES
     impl/mutex.h
     impl/mutex.cpp
     impl/definitions.h
+    impl/key_containers_enumerator.h
+    impl/key_containers_enumerator.cpp
 )
 
 add_library(${TARGET} ${SOURCES})

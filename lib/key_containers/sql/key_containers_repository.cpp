@@ -25,13 +25,17 @@ KeyContainer rowToKeyContainer(const QSqlQuery& q)
         metadata = Core::Json::parseDocument(m.toString().toUtf8()).toVariant();
     }
 
+    auto keyType = getValueByName(q, "key_type").toString();
+
     return {
         .id = getValueByName(q, "id").toString(),
+        .type = keyType.isEmpty() ? KeyType::PERSISTENT : keyTypeFromStr(keyType),
         .name = getValueByName(q, "name").toString(),
         .alias = getValueByName(q, "alias").toString(),
         .pin = getValueByName(q, "pin").toString(),
         .userInfoId = getValueByName(q, "user_info_id").toString(),
         .createdAt = getValueByName(q, "created_at").toDateTime(),
+        .updatedAt = getValueByName(q, "updated_at").toDateTime(),
         .group = getValueByName(q, "group_name").toString(),
         .metadata = metadata,
     };
@@ -104,14 +108,16 @@ void KeyContainersRepository::save(const DB::RWTransactionPtr& tx, const KeyCont
 {
     executeQuery(Connection::getSqlDatabase(tx),
         insertInto(KEY_CONTAINERS_TABLE_NAME)
-            ->add("id", c.id)
-            ->add("name", c.name)
-            ->add("alias", c.alias)
-            ->add("pin", c.pin)
-            ->add("user_info_id", c.userInfoId)
-            ->add("created_at", c.createdAt)
-            ->add("group_name", c.group)
-            ->add("metadata", QString::fromUtf8(QJsonDocument::fromVariant(c.metadata).toJson(QJsonDocument::Compact)))
+            ->set("id", c.id)
+            ->set("key_type", keyTypeToStr(c.type))
+            ->set("name", c.name)
+            ->set("alias", c.alias)
+            ->set("pin", c.pin)
+            ->set("user_info_id", c.userInfoId ? *c.userInfoId : QVariant())
+            ->set("created_at", c.createdAt)
+            ->set("updated_at", c.updatedAt)
+            ->set("group_name", c.group)
+            ->set("metadata", QString::fromUtf8(QJsonDocument::fromVariant(c.metadata).toJson(QJsonDocument::Compact)))
             ->onConflictUpdateAll("id"));
 }
 

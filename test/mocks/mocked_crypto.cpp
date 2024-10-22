@@ -13,20 +13,31 @@ public:
     {
         // nothing to do
     }
+    std::vector<QString> getRemovableFQCNs() override { return std::vector<QString>(); }
+
+    void validatePin(const ContextPtr& ctx, const QString& name, const QString& pin) const override
+    {
+        // all fine
+    }
 };
 
-Crypto::DigestPtr MockedCryptoProvider::getDigest() const { throw Core::TODOException("<548b2b2d>"); }
+Crypto::DigestNNPtr MockedCryptoProvider::getDigest() const { throw Core::TODOException("<548b2b2d>"); }
 
-Crypto::SignerPtr MockedCryptoProvider::getSigner() const { throw Core::TODOException("<6cb5cc0e>"); }
+Crypto::SignerNNPtr MockedCryptoProvider::getSigner() const { throw Core::TODOException("<6cb5cc0e>"); }
 
-Crypto::CMSSignerPtr MockedCryptoProvider::getCMSSigner() const { throw Core::TODOException("<dbc0ad72>"); }
+Crypto::CMSSignerNNPtr MockedCryptoProvider::getCMSSigner() const { throw Core::TODOException("<dbc0ad72>"); }
 
-Crypto::CertInfoFetcherPtr MockedCryptoProvider::getCertInfoFetcher() const { throw Core::TODOException("<f0cd80eb>"); }
-
-Crypto::KeyContainersPtr MockedCryptoProvider::getKeyContainers() const
+Crypto::CertInfoFetcherNNPtr MockedCryptoProvider::getCertInfoFetcher() const
 {
-    return std::make_shared<MockedKeyContainers>();
+    throw Core::TODOException("<f0cd80eb>");
 }
+
+Crypto::KeyContainersNNPtr MockedCryptoProvider::getKeyContainers() const
+{
+    return makeShared<MockedKeyContainers>();
+}
+
+void MockedCryptoProvider::start() { }
 
 std::optional<Crypto::KeyContainer> MockedKeyContainerProvider::provide(
     const ContextPtr& ctx, const QString& nameOrAliasOrId) const

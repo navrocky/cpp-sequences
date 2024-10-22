@@ -1,19 +1,12 @@
 #pragma once
 
-#include <memory>
+#include <lib/core/pointers.h>
 
 namespace Auth {
 
-class RolesRepository;
-using RolesRepositoryPtr = std::shared_ptr<RolesRepository>;
-
-class PermissionsService;
-using PermissionsServicePtr = std::shared_ptr<PermissionsService>;
-
-class UsersRepository;
-using UsersRepositoryPtr = std::shared_ptr<UsersRepository>;
-
-class PermissionsService;
-using PermissionsServicePtr = std::shared_ptr<PermissionsService>;
+DEFINE_CLASS_POINTER(RolesRepository)
+DEFINE_CLASS_POINTER(PermissionsService)
+DEFINE_CLASS_POINTER(UsersRepository)
+DEFINE_CLASS_POINTER(PermissionsService)
 
 }

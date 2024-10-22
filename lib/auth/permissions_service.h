@@ -1,7 +1,5 @@
 #pragma once
 
-#include <set>
-
 #include <QString>
 
 #include <lib/core/context.h>
@@ -14,20 +12,16 @@ namespace Auth {
 class PermissionsService {
 public:
     struct Opts {
-        RolesRepositoryPtr rolesRepository;
+        RolesRepositoryNNPtr rolesRepository;
     };
     PermissionsService(const Opts& opts);
-    std::optional<Permission::GroupSpecifier> hasPermission(const ContextPtr& ctx,
-                                                               const QString& permissionName);
+    std::optional<Permission::GroupSpecifier> hasPermission(const ContextPtr& ctx, const QString& permissionName);
     Permission::GroupSpecifier checkPermission(const ContextPtr& ctx, const QString& permissionName);
 
 private:
     std::vector<Auth::Permission> getPermissions(const ContextPtr& ctx);
 
-
     Opts opts;
 };
-
-
 
 }

@@ -27,11 +27,15 @@ public:
         Delete
     };
 
-    Controller(const RequestHandlerPtr& requestHandler, QObject* parent = nullptr);
+    struct Opts {
+        QString basePath;
+    };
+
+    Controller(const RequestHandlerPtr& requestHandler, const Opts& opts = Opts());
 
     static HttpPromise handleAsync(const std::function<HttpDataPtr()>& block);
     static QString renderStatusPage(const QString& title, const QString& body);
-    static QString getRequestHost(const HttpRequest& request);
+    // static QString getRequestHost(const HttpRequest& request, bool sslEnabled);
 
     // static QString tryGetStrParameter(const HttpDataPtr& data, const QString& name);
     // static QString requireStrParameter(const HttpDataPtr& data, const QString& name);
@@ -49,7 +53,7 @@ protected:
     }
 
     void addRoute(Method method, QString path, const RequestHandler::RouteOpts& routeOpts,
-                  std::function<HttpPromise(HttpDataPtr)> handler);
+        std::function<HttpPromise(HttpDataPtr)> handler);
 
     virtual HttpPromise handleError(HttpDataPtr data, const std::exception& e);
 
@@ -59,6 +63,9 @@ protected:
 
 private:
     RequestHandlerPtr requestHandler;
+    Opts opts;
 };
+
+QString getRequestHost(const HttpRequest& request, bool sslEnabled);
 
 }

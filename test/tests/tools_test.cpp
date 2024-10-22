@@ -11,6 +11,8 @@
 #include <lib/core/size_limited_cache.h>
 #include <lib/core/std_tools.h>
 #include <lib/core/thread_cache.h>
+#include <lib/core/types.h>
+#include <lib/cp_dss/certificates_service.h>
 
 using namespace std;
 
@@ -118,10 +120,10 @@ TEST_CASE("Thread cache", "[tools]")
 TEST_CASE("Convert route to RX", "[tools]")
 {
     REQUIRE(
-        Core::convertRouteToRx("/keys/{id}").toStdString() == QString("^\\/keys\\/(?<id>[^/]+)\\/?$").toStdString());
+        Core::convertRouteToRx("/keys/{id}").toStdString() == QString("^\\/keys\\/(?<id>[^\\/]+)\\/?$").toStdString());
     REQUIRE(Core::convertRouteToRx("/keys/**").toStdString() == QString("^\\/keys\\/.*$").toStdString());
     REQUIRE(Core::convertRouteToRx("/keys/{id}/values/**").toStdString()
-        == QString("^\\/keys\\/(?<id>[^/]+)\\/values\\/.*$").toStdString());
+        == QString("^\\/keys\\/(?<id>[^\\/]+)\\/values\\/.*$").toStdString());
     REQUIRE(Core::convertRouteToRx("/").toStdString() == QString("^\\/$").toStdString());
     REQUIRE(
         Core::convertRouteToRx("/v2/calc_digest").toStdString() == QString("^\\/v2\\/calc_digest\\/?$").toStdString());

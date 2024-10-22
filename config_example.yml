@@ -2,11 +2,21 @@
 username: ${env://SIGNER_USER:-admin}
 password: ${env://SIGNER_PASSWORD:-123456}
 
+# Тип активного крипто-провайдера
+provider: ${SIGNER_PROVIDER:-csp}
+
 # Порт, на котором отвечает сайнер
 port: 8505
 
-# Тип активного крипто-провайдера
-provider: ${SIGNER_PROVIDER:-csp}
+ssl:
+  # Путь к сертификату SSL
+  # certPath: ""
+
+  # Путь к ключу сертификата SSL
+  # keyPath: ""
+
+  # Пароль к ключу
+  # keyPassPhrase: ""
 
 # Таймаут на генерацию ответа в секундах
 #responseTimeout: 300
@@ -33,6 +43,15 @@ watchDog:
   # checkIntervalInMsecs: 1000
   # Максимально допустимое время исполнения запроса в миллисекундах
   # timeLimitInMsecs: 20000
+
+# OpenId connect авторизация
+openId:
+  # Разрешена авторизация по OpenId
+  # enabled: false
+  # Опциональное указание client id для Swagger клиента
+  # clientId:
+  # Конфигурационный URL
+  # configurationUrl: http://localhost:8080/realms/signer/.well-known/openid-configuration
 
 # Список пользователей для Basic авторизации
 users:
@@ -89,6 +108,25 @@ db:
   # database: /var/run/signer/db.sqlite
   # database: ":memory:"
 
+# опции журнала аудита
+audit:
+  # Вывод записей журнала в логгер
+  logger:
+    # enabled: false
+  # Вывод записей журнала в таблицу в базу данных
+  sql:
+    # enabled: false
+
+    # Имя таблицы
+    # table: "audit"
+
+    # driver: QPSQL
+    # port: 5432
+    # host: localhost
+    # database: signer
+    # user: signer
+    # password: signer
+
 # CryptoPro CSP
 csp:
   # Хранилище контейнеров
@@ -105,6 +143,9 @@ csp:
   # На данный момент эта функция экспериментальная и не рекомендуется к использованию, так как нет гарантий что
   # криптография будет правильно работать на "грязном" контексте
   # useContextCache: false
+
+  # Интервал проверки на появление и удаление извлекаемых носителей (0 - не включать)
+  # checkRemovableIntervalMsec: 0
 
   # Настройки доступа к контейнерам в хранилище
   keys:

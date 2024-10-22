@@ -56,7 +56,7 @@ public:
     };
 
 private:
-    const std::vector<QString> allowedMethods = {"GET", "HEAD", "POST", "PUT", "DELETE", "OPTIONS"};
+    const std::vector<QString> allowedMethods = {"GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"};
 
     HttpServerConfig *config;
 

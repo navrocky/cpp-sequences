@@ -8,6 +8,7 @@ find_package(OpenSSL REQUIRED COMPONENTS)
 set(SOURCES
     provider.h
     provider.cpp
+    impl/definitions.h
     impl/config.h
     impl/config.cpp
     impl/digest.h
@@ -34,8 +35,7 @@ set(SOURCES
     impl/x509_cert_repository.cpp
 )
 
-add_library(${TARGET} ${SOURCES}
-    impl/definitions.h)
+add_library(${TARGET} ${SOURCES})
 
 target_link_libraries(${TARGET}
     Qt5::Core

@@ -11,12 +11,19 @@ set(CMAKE_AUTOMOC ON)
 set(SOURCES
     app_reloader.cpp
     app_reloader.h
+    async_lazy.h
+    base64_tools.cpp
+    base64_tools.h
+    class_logger.h
     command_line_options.cpp
     command_line_options.h
     config.cpp
     config.h
     config_change_detector.cpp
     config_change_detector.h
+    content_type.cpp
+    content_type.h
+    context.cpp
     context.h
     definitions.h
     env_config_value_provider.cpp
@@ -31,12 +38,21 @@ set(SOURCES
     implicit_shareable.h
     json_tools.cpp
     json_tools.h
-    log_init.cpp
-    log_init.h
+    logger.cpp
+    logger.h
+    not_null.h
     options.cpp
     options.h
+    paging.cpp
+    paging.h
+    parser_stream.cpp
+    parser_stream.h
     pointers.h
+    promise.h
+    qvariant_walker.cpp
+    qvariant_walker.h
     required_ptr.h
+    result.h
     size_limited_cache.h
     std_tools.cpp
     std_tools.h
@@ -54,5 +70,6 @@ set(DEPS
     yaml-cpp
 )
 
-add_library(${TARGET} ${SOURCES})
+add_library(${TARGET} ${SOURCES}
+  qstring_tools.h qstring_tools.cpp)
 target_link_libraries(${TARGET} ${DEPS})

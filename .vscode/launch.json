@@ -9,7 +9,7 @@
             "type": "cppdbg",
             "request": "launch",
             "program": "${workspaceRoot}/build/test/signer-test",
-            "args": ["CPCSP: Sign RAW"],
+            "args": ["OpenSSL vs CryptoPro"],
             "visualizerFile": "${workspaceRoot}/.devcontainer/qt5.natvis.xml",
             "showDisplayString": true,
             "cwd": "${workspaceRoot}/build/test/"

@@ -29,7 +29,9 @@ bool KeyContainersRepository::doFilter(
     if (!filter.name.isEmpty() && c.name != filter.name)
         return false;
     if (!filter.ownerExternalId.isEmpty()) {
-        auto userInfo = userInfoRepository->findOne(tx, { .ids = { c.userInfoId } });
+        if (!c.userInfoId)
+            return false;
+        auto userInfo = userInfoRepository->findOne(tx, { .ids = { *c.userInfoId } });
         if (!userInfo)
             return false;
         if (userInfo->externalId != filter.ownerExternalId)

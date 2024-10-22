@@ -9,6 +9,7 @@
 
 #include <lib/core/std_tools.h>
 #include <lib/core/types.h>
+#include <lib/core/paging.h>
 #include <lib/core/variant_tools.h>
 
 #include "definitions.h"

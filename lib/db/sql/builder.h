@@ -55,7 +55,7 @@ using InsertBuilderPtr = std::shared_ptr<InsertBuilder>;
 class InsertBuilder : public Builder {
 public:
     InsertBuilder(const QString& tableName);
-    InsertBuilderPtr add(const QString& columnName, const QVariant& value);
+    InsertBuilderPtr set(const QString& columnName, const QVariant& value);
     InsertBuilderPtr onConflictUpdateAll(const QString& conflictTarget = QString());
 
     QString getSql() const override;
@@ -154,6 +154,10 @@ private:
 };
 
 ConditionPtr eq(const ConditionPtr& left, const ConditionPtr& right);
+
+// FIXME: not working
+// inline ConditionPtr operator==(const ConditionPtr& left, const ConditionPtr& right) { return eq(left, right); }
+
 ConditionPtr in(const ConditionPtr& value, const std::vector<ValuePtr>& set);
 ConditionPtr combineWithAnd(const std::vector<ConditionPtr>& conditions);
 ConditionPtr combineWithOr(const std::vector<ConditionPtr>& conditions);
@@ -184,6 +188,7 @@ class SelectBuilder : public Builder {
 public:
     SelectBuilderPtr fromTable(const QString& tableName, const QString& alias = QString());
     SelectBuilderPtr allFields();
+    SelectBuilderPtr field(const QString& name, const QString& alias = QString());
     SelectBuilderPtr count();
     SelectBuilderPtr where(const ConditionPtr& condition);
     SelectBuilderPtr join(const QString& tableName, const QString& alias, const ConditionPtr& cond);

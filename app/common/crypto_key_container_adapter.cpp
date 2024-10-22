@@ -1,8 +1,14 @@
 #include "crypto_key_container_adapter.h"
 
 #include <lib/core/exception.h>
+#include <lib/core/logger.h>
 #include <lib/crypto/provider.h>
 #include <lib/db/connection.h>
+#include <lib/key_containers/key_containers.h>
+
+using namespace std;
+
+CLASS_LOGGER(CryptoKeyContainerAdapter)
 
 CryptoKeyContainerAdapter::CryptoKeyContainerAdapter(Opts&& opts)
     : opts(std::move(opts))
@@ -19,11 +25,20 @@ std::optional<Crypto::KeyContainer> CryptoKeyContainerAdapter::provide(
     if (!kc)
         return std::nullopt;
 
-    auto files = DB::runWithROTransaction(
-        opts.dbConnection, [this, &kc](const auto& tx) { return opts.kcFilesRepo->findByContainerId(tx, kc->id); });
+    std::vector<KeyContainers::KeyContainerFile> files;
+
+    switch (kc->type) {
+        case KeyContainers::KeyType::PERSISTENT:
+            files = DB::runWithROTransaction(opts.dbConnection,
+                [this, &kc](const auto& tx) { return opts.kcFilesRepo->findByContainerId(tx, kc->id); });
+            break;
+        case KeyContainers::KeyType::REMOVABLE:
+            break;
+    }
 
     return Crypto::KeyContainer {
         .id = kc->id,
+        .removable = kc->type == KeyContainers::KeyType::REMOVABLE,
         .name = kc->name,
         .group = kc->group,
         .pin = kc->pin,
@@ -66,6 +81,16 @@ void CryptoKeyContainerAdapter::validate(
     });
 }
 
+void CryptoKeyContainerAdapter::validatePin(const ContextPtr& ctx, const Id& id, const QString& pin)
+{
+    auto provider = cryptoProvider.lock();
+    auto kcs = kcService.lock();
+    auto kc = kcs->findById(ctx, id);
+    if (!kc)
+        throw Core::NotFoundException(QString("<d40dd5dc> Container not found by id: %1").arg(id));
+    provider->getKeyContainers()->validatePin(ctx, kc->name, pin);
+}
+
 void CryptoKeyContainerAdapter::remove(const ContextPtr& ctx, const KeyContainers::KeyContainer& keyContainer)
 {
     auto provider = cryptoProvider.lock();
@@ -75,4 +100,46 @@ void CryptoKeyContainerAdapter::remove(const ContextPtr& ctx, const KeyContainer
             .name = keyContainer.name,
             .group = keyContainer.group,
         });
+}
+
+Crypto::ProviderPtr CryptoKeyContainerAdapter::getCryptoProvider() const { return cryptoProvider.lock(); }
+
+void CryptoKeyContainerAdapter::setCryptoProvider(const Crypto::ProviderPtr& newCryptoProvider)
+{
+    cryptoProvider = newCryptoProvider;
+
+    if (newCryptoProvider) {
+        connect(newCryptoProvider->getKeyContainers().get(), &Crypto::KeyContainers::removableContainersChanged, this,
+            &CryptoKeyContainerAdapter::removableContainersChanged);
+    }
+}
+
+KeyContainers::KeyContainersServicePtr CryptoKeyContainerAdapter::getKcService() const { return kcService.lock(); }
+
+void CryptoKeyContainerAdapter::setKcService(const KeyContainers::KeyContainersServicePtr& newKcService)
+{
+    kcService = newKcService;
+}
+
+void CryptoKeyContainerAdapter::removableContainersChanged(
+    const std::vector<QString>& added, const std::vector<QString>& removed)
+{
+    auto ctx = make_shared<Context>();
+    try {
+        auto kcs = kcService.lock();
+        if (!kcs)
+            throw Core::InternalErrorException("<ca7c29ed>");
+
+        ctx->requestId = opts.idGenerator->generate();
+        ctx->internalCall = true;
+
+        for (const auto& name : added) {
+            auto kc = kcs->findAll(ctx, { .name = name }, { .limit = 1 }) >> firstOrNull();
+            if (kc)
+                continue;
+            kcs->addRemovable(ctx, { .name = name });
+        }
+    } catch (const std::exception& e) {
+        qCCritical(log).noquote() << ctx << "<c85ae988>" << e.what();
+    }
 }
