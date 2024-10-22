@@ -115,6 +115,7 @@ prepare:smolensk:
     - ninja signer
     - cd ..
     - cp build/app/signer .
+    - git describe --tags > app_version
   only:
     - master
     - tags
@@ -122,6 +123,7 @@ prepare:smolensk:
   artifacts:
     paths:
       - "signer"
+      - "app_version"
 
 compile:smolensk:
   extends: .compile
@@ -243,28 +245,28 @@ tests:integration:smolensk-csp:
   interruptible: true
   script:
     - docker_auth
-    - TAG=${CI_COMMIT_SHA}-${BUILD_VARIANT}
+    - TAG=${CI_COMMIT_SHORT_SHA}-${BUILD_VARIANT}
     - BRANCH_TAG=${BASE_BRANCH_TAG}-${BUILD_VARIANT}
     - LATEST_TAG=${BUILD_VARIANT}
-    - VERSION_TAG=${CI_COMMIT_SHA}-${BUILD_VARIANT}
-    - COMMIT_TIME=$(git show -s --format=%ci ${CI_COMMIT_SHA})
-    - ADDITIONAL_ARGS=()
+    - VERSION_TAG=${CI_COMMIT_SHORT_SHA}-${BUILD_VARIANT}
+    - ADDITIONAL_ARGS=""
+    - APP_VERSION=$(cat app_version)
+    - VERSION_TAG=${APP_VERSION}-${BUILD_VARIANT}
 
-    - if [ -z $CI_COMMIT_TAG ]; then
-        ADDITIONAL_ARGS+=(--label pro.rnds.disposable=true)
-        VERSION_TAG=$(git describe --tags)-${BUILD_VARIANT}
+    - |
+      if [ -z "${CI_COMMIT_TAG}" ]; then
+        ADDITIONAL_ARGS="${ADDITIONAL_ARGS} --label pro.rnds.disposable=true"
       else
-        ADDITIONAL_ARGS+=(--label pro.rnds.disposable=false)
+        ADDITIONAL_ARGS="${ADDITIONAL_ARGS} --label pro.rnds.disposable=false"
       fi
 
     - |
       if [ "${DISABLE_BUILD_CACHE}" == "NO" ]; then
-        ADDITIONAL_ARGS+=( \
+        ADDITIONAL_ARGS="${ADDITIONAL_ARGS} \
           --build-arg BUILDKIT_INLINE_CACHE=1 \
           --cache-from ${IMAGE}:${TAG} \
           --cache-from ${IMAGE}:${BRANCH_TAG} \
-          --cache-from ${IMAGE}:${LATEST_TAG} \
-        )
+          --cache-from ${IMAGE}:${LATEST_TAG}"
         docker pull ${IMAGE}:${TAG} || \
           docker pull ${IMAGE}:${BRANCH_TAG} || \
           docker pull ${IMAGE}:${LATEST_TAG} || \
@@ -273,7 +275,7 @@ tests:integration:smolensk-csp:
 
     - >
       docker build
-      "${ADDITIONAL_ARGS[@]}"
+      ${ADDITIONAL_ARGS}
       --build-arg IMAGE=${BUILD_IMAGE_WITH_TAG}
       --label org.label-schema.build-date="${CI_JOB_STARTED_AT}"
       --label org.label-schema.name="signer"
@@ -291,14 +293,13 @@ tests:integration:smolensk-csp:
       -f ${DOCKER_FILE} .
     - docker push ${IMAGE}:${TAG}
     - |
-      if [ -z $CI_COMMIT_TAG ]; then
-        docker push ${IMAGE}:${VERSION_TAG}
-      else
-        docker push ${IMAGE}:${BRANCH_TAG}
-      fi
-    - |
       if [ "${CI_COMMIT_REF_NAME}" == "${CI_DEFAULT_BRANCH}" ]; then
+        docker push ${IMAGE}:${VERSION_TAG}
         docker push ${IMAGE}:${LATEST_TAG}
+      else
+        if [ -z "${CI_COMMIT_TAG}" ]; then
+          docker push ${IMAGE}:${BRANCH_TAG}
+        fi
       fi
   only:
     - master
