@@ -5,11 +5,9 @@ cmake_policy(SET CMP0048 NEW)
 project(signer LANGUAGES CXX)
 
 include(cmake/git.cmake)
-get_git_info("GIT_REVISION" "GIT_COMMIT_NUMBER")
+get_git_info("GIT_REVISION" "GIT_COMMIT_NUMBER" "APP_VERSION")
 
 # read version
-file(READ "version" VERSION_FILE_CONTENT)
-string(REGEX REPLACE "^.+SIGNER_VERSION=([0-9.]+).*$" "\\1" APP_VERSION ${VERSION_FILE_CONTENT})
 message(STATUS "Signer version: " ${APP_VERSION})
 
 configure_file(config.h.in config.h)

@@ -35,7 +35,7 @@ Q_LOGGING_CATEGORY(log, "Main")
 QString getAppVersion()
 {
     QStringList sl;
-    sl << APP_VERSION << GIT_COMMIT_NUMBER << GIT_REVISION;
+    sl << APP_VERSION;
     QString buildVariant = BUILD_VARIANT;
     if (!buildVariant.isEmpty())
         sl << buildVariant;
