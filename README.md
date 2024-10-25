@@ -69,6 +69,7 @@ SIGNER_LOG_MAX_SIZE=100 ./signer -c ./config.yml
 | SIGNER_LOG_COLORS | string |управление цветным выводом в консоль (on, off, auto) | auto
 | SIGNER_EXIT_AFTER_START | bool |произвести инициализацию и завершиться (необходимо для выделенного прогона миграций) | false
 | SIGNER_DB_MIGRATIONS_ENABLED | bool | включить автомиграции БД при старте приложения | true
+| SIGNER_CSP_LICENSE | string | Лицензия КриптоПРО CSP 5. Применим к docker-образам с постфиксом csp |
 
 ### Запуск в docker
 
