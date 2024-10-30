@@ -743,6 +743,35 @@ paths:
                 $ref: '#/components/schemas/KeyContainerUploadResult'
 
   /v3/key_containers/{id}:
+    get:
+      tags:
+        - v3/key_containers
+      security:
+        - BasicAuth: []
+        #{{#oAuth2.enabled}}
+        - OAuth2: []
+        #{{/oAuth2.enabled}}
+      summary: Получение контейнера по ID
+      parameters:
+        - in: path
+          name: id
+          description: Идентификатор контейнера
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Информация о контейнере
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KeyContainer'
+        '404':
+          description: Контейнер не найден по ID
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
     patch:
       tags:
         - v3/key_containers

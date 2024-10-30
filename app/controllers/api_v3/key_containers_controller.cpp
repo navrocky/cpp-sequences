@@ -26,6 +26,20 @@ struct KeyContainerEx {
     QString onlineStatus;
 };
 
+KeyContainerEx kcToKcEx(const KeyContainers::KeyContainer& kc, const std::set<QString>& removableNames)
+{
+    QString status = "ONLINE";
+    if (kc.type == KeyContainers::KeyType::REMOVABLE) {
+        if (removableNames.find(kc.name) == removableNames.end()) {
+            status = "OFFLINE";
+        }
+    }
+    return KeyContainerEx {
+        .kc = kc,
+        .onlineStatus = status,
+    };
+}
+
 KeyContainersController::KeyContainersController(const HTTP::RequestHandlerPtr& requestHandler, Opts&& opts)
     : ApiController(requestHandler, { .basePath = "/v3" })
     , opts(std::move(opts))
@@ -36,6 +50,8 @@ KeyContainersController::KeyContainersController(const HTTP::RequestHandlerPtr& 
         &KeyContainersController::upload);
     addRoute(Method::Get, "/key_containers", { .protectedMethod = true, .heavy = true }, this,
         &KeyContainersController::list);
+    addRoute(Method::Get, "/key_containers/{id}", { .protectedMethod = true, .heavy = true }, this,
+        &KeyContainersController::getById);
     addRoute(Method::Patch, "/key_containers/{id}", { .protectedMethod = true, .heavy = true }, this,
         &KeyContainersController::update);
     addRoute(Method::Delete, "/key_containers/{id}", { .protectedMethod = true, .heavy = true }, this,
@@ -108,21 +124,31 @@ HttpPromise KeyContainersController::list(HttpDataPtr data)
 
         auto responseEx = PaginatedResult<KeyContainerEx> {
             .total = response.total,
-            .items = response.items >> mapToVector([&](const auto& kc) {
-                QString status = "ONLINE";
-                if (kc.type == KeyContainers::KeyType::REMOVABLE) {
-                    if (removableNames.find(kc.name) == removableNames.end()) {
-                        status = "OFFLINE";
-                    }
-                }
-                return KeyContainerEx {
-                    .kc = kc,
-                    .onlineStatus = status,
-                };
-            }),
+            .items = response.items >> mapToVector([&](const auto& kc) { return kcToKcEx(kc, removableNames); }),
         };
 
         data->response->setStatus(HttpStatus::Ok, toJsonDocument(responseEx));
+        return data;
+    });
+}
+
+HttpPromise KeyContainersController::getById(HttpDataPtr data)
+{
+    return handleAsync([this, data]() {
+        auto ctx = getCtx(data);
+
+        QString id = requireParameter(data, "id").asString();
+        KeyContainers::KeyContainersFilter filter = { .ids = { id } };
+
+        auto kc = opts.keyContainersService->findAll(ctx, filter, { .limit = 1 }) >> firstOrNull();
+
+        if (!kc)
+            throw Core::NotFoundException(QString("<30dfe307> Key container not found by id: %1").arg(id));
+
+        auto cryptoKc = opts.cryptoProvider->getKeyContainers();
+        auto removableNames = cryptoKc->getRemovableFQCNs() >> toSet();
+
+        data->response->setStatus(HttpStatus::Ok, toJsonDocument(kcToKcEx(*kc, removableNames)));
         return data;
     });
 }
