@@ -1,7 +1,10 @@
+// clazy:excludeall=non-pod-global-static
+
 #include "key_containers_controller.h"
 
 #include <QLoggingCategory>
 
+#include <lib/audit/common_attrs.h>
 #include <lib/audit/log.h>
 #include <lib/core/content_type.h>
 #include <lib/core/json_tools.h>
@@ -16,10 +19,21 @@
 #include "../../http/tools.h"
 
 using namespace std;
+using namespace Audit;
 
 namespace ApiV3 {
 
 Q_LOGGING_CATEGORY(log, "ApiV3::KeyContainersController")
+
+AUDIT_DEFINE_ACTION(V3_KEY_CONTAINERS_UPLOAD, "Загрузка ключевого контейнера (API v3)")
+AUDIT_DEFINE_ACTION(V3_KEY_CONTAINERS_UPDATE, "Обновление параметров ключевого контейнера (API v3)")
+AUDIT_DEFINE_ACTION(V3_KEY_CONTAINERS_REMOVE, "Удаление ключевого контейнера (API v3)")
+
+AUDIT_DEFINE_ATTR(NAME, "Имя контейнера", AttrType::STRING)
+AUDIT_DEFINE_ATTR(ALIAS, "Дополнительное имя контейнера", AttrType::STRING)
+AUDIT_DEFINE_ATTR(GROUP, "Группа", AttrType::STRING)
+AUDIT_DEFINE_ATTR(METADATA, "Метаданные", AttrType::OBJECT)
+AUDIT_DEFINE_ATTR(FILES_COUNT, "Количество файлов", AttrType::INT)
 
 struct KeyContainerEx {
     KeyContainers::KeyContainer kc;
@@ -30,7 +44,7 @@ KeyContainersController::KeyContainersController(const HTTP::RequestHandlerPtr& 
     : ApiController(requestHandler, { .basePath = "/v3" })
     , opts(std::move(opts))
     , uploadRequests(Telemetry::Metrics::Provider::instance()->createUIntCounter(
-          "api_v1_raw_sign_requests", tr("API V3: Number of key containers upload requests")))
+          "api_v3_key_containers_upload", tr("API V3: Number of key containers upload requests")))
 {
     addRoute(Method::Post, "/key_containers", { .protectedMethod = true, .heavy = true }, this,
         &KeyContainersController::upload);
@@ -77,14 +91,14 @@ HttpPromise KeyContainersController::upload(HttpDataPtr data)
                 .files = files,
             });
 
-        opts.auditLog->logAction(ctx, "v3_key_containers_upload",
+        opts.auditLog->logAction(ctx, V3_KEY_CONTAINERS_UPLOAD_DESCR,
             {
-                LOG_VAR(id),
-                LOG_VAR(name),
-                LOG_VAR(alias),
-                LOG_VAR(group),
-                LOG_VAR(metadata),
-                { "filesCount", QVariant::fromValue(files.size()) },
+                AUDIT_ATTR(CommonAttrs::ID_ATTR, id),
+                AUDIT_ATTR(NAME_ATTR, name),
+                AUDIT_ATTR(ALIAS_ATTR, alias),
+                AUDIT_ATTR(GROUP_ATTR, group),
+                AUDIT_ATTR(METADATA_ATTR, metadata),
+                AUDIT_ATTR(FILES_COUNT_ATTR, QVariant::fromValue(files.size())),
             });
 
         QJsonObject o;
@@ -171,13 +185,13 @@ HttpPromise KeyContainersController::update(HttpDataPtr data)
                 .metadata = metadata.isNull() ? nullopt : optional(metadata),
             });
 
-        opts.auditLog->logAction(ctx, "v3_key_containers_update",
+        opts.auditLog->logAction(ctx, V3_KEY_CONTAINERS_UPDATE_DESCR,
             {
-                LOG_VAR(id),
-                LOG_VAR(name),
-                LOG_VAR(alias),
-                LOG_VAR(group),
-                LOG_VAR(metadata),
+                AUDIT_ATTR(CommonAttrs::ID_ATTR, id),
+                AUDIT_ATTR(NAME_ATTR, name),
+                AUDIT_ATTR(ALIAS_ATTR, alias),
+                AUDIT_ATTR(GROUP_ATTR, group),
+                AUDIT_ATTR(METADATA_ATTR, metadata),
             });
 
         data->response->setStatus(HttpStatus::Ok);
@@ -192,9 +206,9 @@ HttpPromise KeyContainersController::remove(HttpDataPtr data)
         auto id = requireParameter(data, "id").asString();
         opts.keyContainersService->deleteById(ctx, id);
 
-        opts.auditLog->logAction(ctx, "v3_key_containers_remove",
+        opts.auditLog->logAction(ctx, V3_KEY_CONTAINERS_REMOVE_DESCR,
             {
-                LOG_VAR(id),
+                AUDIT_ATTR(CommonAttrs::ID_ATTR, id),
             });
 
         data->response->setStatus(HttpStatus::Ok);

@@ -26,7 +26,8 @@ tags:
   - name: v2
     description: Устаревшее API
   - name: v3/key_containers
-    description: Управление крипто-контейнерами
+  - name: v3/audit
+    description: Журнал аудита действий пользователей
   - name: other
     description: Разное
 paths:
@@ -797,6 +798,32 @@ paths:
         '200':
           description: Удалено успешно
 
+  /v3/audit/action_descriptors:
+    get:
+      tags:
+        - v3/audit
+      summary: Получение списка описателей действий в журнале аудита
+      responses:
+        '200':
+          description: Список описателей
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditActionDescriptor'
+  /v3/audit/action_attr_descriptors:
+    get:
+      tags:
+        - v3/audit
+      summary: Получение списка описателей атрибутов действий в журнале аудита
+      responses:
+        '200':
+          description: Список описателей
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditActionAttrDescriptor'
+
+
   /cp-dss/rest/api/certificates:
     get:
       tags:
@@ -1124,7 +1151,31 @@ components:
         DocumentType:
           type: string
           description: Тип документа. Параметр используется для визуализации документа
-  
+    AuditActionDescriptor:
+      type: object
+      required: [name, title]
+      properties:
+        name:
+          type: string
+          description: Внутреннее имя действия
+        title:
+          type: string
+          description: Человекочитаемое имя действия
+    AuditActionAttrDescriptor:
+      type: object
+      required: [name, title, type]
+      properties:
+        type:
+          type: string
+          description: Тип значения атрибута
+          enum: [BOOL, INT, FLOAT, STRING, OBJECT]
+        name:
+          type: string
+          description: Внутреннее имя атрибута
+        title:
+          type: string
+          description: Человекочитаемое имя атрибута
+
   securitySchemes:
     BasicAuth:
       type: http

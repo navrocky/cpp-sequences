@@ -66,6 +66,8 @@ set(SOURCES
     controllers/swagger_controller.cpp
     controllers/static_controller.h
     controllers/static_controller.cpp
+    controllers/api_v3/audit_controller.h
+    controllers/api_v3/audit_controller.cpp
     controllers/api_v3/key_containers_controller.h
     controllers/api_v3/key_containers_controller.cpp
     controllers/cp_dss/certs_controller.h

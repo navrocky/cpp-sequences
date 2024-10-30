@@ -24,7 +24,7 @@ void SqlLogBackend::logAction(const ContextPtr& ctx, const Action& action)
         }
         auto b = insertInto(opts.tableName)
                      ->set("id", action.id)
-                     ->set("kind", action.kind)
+                     ->set("kind", action.name)
                      ->set("user_uid", action.userId)
                      ->set("user_login", action.userLogin)
                      ->set("created_at", action.createdAt)

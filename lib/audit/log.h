@@ -9,6 +9,7 @@
 #include <lib/core/definitions.h>
 #include <lib/core/id_generator.h>
 
+#include "action_descriptor.h"
 #include "definitions.h"
 
 namespace Audit {
@@ -16,7 +17,7 @@ namespace Audit {
 struct Action {
     QString id;
     QDateTime createdAt;
-    QString kind;
+    QString name;
     QString userId;
     QString userLogin;
     QString userEmail;
@@ -29,16 +30,19 @@ public:
     virtual void logAction(const ContextPtr& ctx, const Action& action) = 0;
 };
 
+#define AUDIT_ATTR(ATTR_DESCR, VALUE) { ATTR_DESCR.name, VALUE }
+
 class Log {
 public:
     struct Opts {
         Core::IdGeneratorNNPtr idGenerator;
         std::vector<LogBackendPtr> backends;
+        std::vector<ActionDescriptor> validActions;
     };
 
     Log(Opts&& opts);
 
-    void logAction(const ContextPtr& ctx, const QString& kind, const QVariantMap& data = QVariantMap());
+    void logAction(const ContextPtr& ctx, const ActionDescriptor& descr, const QVariantMap& data = QVariantMap());
 
 private:
     Opts opts;

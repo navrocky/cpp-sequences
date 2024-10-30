@@ -4,6 +4,7 @@
 
 #include <controllers/api_v1_controller.h>
 #include <controllers/api_v2_controller.h>
+#include <controllers/api_v3/audit_controller.h>
 #include <controllers/api_v3/key_containers_controller.h>
 #include <controllers/cp_dss/certs_controller.h>
 #include <controllers/cp_dss/documents_controller.h>
@@ -254,6 +255,7 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
             .documentsService = dssDocumentsService,
             .auditLog = auditLog,
         }));
+    controllers.push_back(make_shared<ApiV3::AuditController>(requestHandler));
 
 #ifdef USE_DEBUG_TOOLS
     controllers.push_back(make_shared<DebugController>(requestHandler));

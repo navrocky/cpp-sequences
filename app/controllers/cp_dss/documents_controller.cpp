@@ -1,5 +1,8 @@
+// clazy:excludeall=non-pod-global-static
+
 #include "documents_controller.h"
 
+#include <lib/audit/common_attrs.h>
 #include <lib/audit/log.h>
 #include <lib/core/base64_tools.h>
 #include <lib/core/logger.h>
@@ -11,7 +14,13 @@
 #include "common.h"
 #include "serialization.h"
 
+using namespace Audit;
+
 namespace CpDss {
+
+AUDIT_DEFINE_ACTION(CP_DSS_SIGN_DOCUMENT, "Подпись документа (КриптоПро DSS v1)")
+AUDIT_DEFINE_ATTR(DSS_CERTIFICATE_ID, "DSS идентификатор сертификата", AttrType::INT)
+AUDIT_DEFINE_ATTR(SIGNATURE_PARAMS, "Параметры подписи", AttrType::OBJECT)
 
 Document::Signature operator>>(const QVariant& v, const ToModelMarker<Document::Signature>&)
 {
@@ -51,10 +60,10 @@ HttpPromise DocumentsController::postDocuments(HttpDataPtr data)
         auto doc = HTTP::parseJsonBody(data->request).toVariant() >> toModel<Document>();
         auto signature = service->processDocument(ctx, doc);
 
-        auditLog->logAction(ctx, "cp_dss_sign_document",
+        auditLog->logAction(ctx, CP_DSS_SIGN_DOCUMENT_DESCR,
             {
-                LOG_VAR(doc.signature->certificateId),
-                LOG_VAR(doc.signature->parameters),
+                AUDIT_ATTR(DSS_CERTIFICATE_ID_ATTR, doc.signature->certificateId),
+                AUDIT_ATTR(SIGNATURE_PARAMS_ATTR, doc.signature->parameters),
             });
 
         data->response->setStatus(HttpStatus::Ok, toJsonString(QVariant(signature.toBase64())),
