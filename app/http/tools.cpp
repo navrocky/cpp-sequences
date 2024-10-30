@@ -43,4 +43,36 @@ QString readFile(const QString& name)
         throw Core::InternalErrorException(QString("<6e95c5ce> Cannot open file: %1").arg(name));
     return QString::fromUtf8(f.readAll());
 }
+
+QString getBasePath(HttpDataPtr data, const QString& configuredBasePath)
+{
+    auto request = data->request;
+    auto requestPath = request->uri().path();
+
+    QString forwardedPath;
+    if (request->header("X-Forwarded-Path", &forwardedPath)) {
+        if (!configuredBasePath.isEmpty())
+            throw Core::InternalErrorException(
+                "<b96f96c1> Using of custom basePath and X-Forwarded-Path is unsupported");
+        if (forwardedPath.endsWith(requestPath)) {
+            return forwardedPath.left(forwardedPath.size() - requestPath.size());
+        } else {
+            throw Core::IllegalArgumentException(
+                QString("<dd828761> Cannot suggest base path for X-Forwarded-Path=\"%1\" and requestPath=\"%2\"")
+                    .arg(forwardedPath, requestPath));
+        }
+    }
+
+    return configuredBasePath;
+}
+
+QString removeBasePath(const QString& url, const QString& basePath)
+{
+    if (!url.startsWith(basePath))
+        return url;
+    QString res = url.right(url.size() - basePath.size());
+    if (!res.startsWith("/"))
+        res += "/";
+    return res;
+}
 }

@@ -16,7 +16,8 @@ HttpPromise DebugController::longRequest(HttpDataPtr data)
     QStringList sl;
     sl << "<p>" << tr("This request was executed in %1 msec").arg(duration) << "</p>";
 
-    data->response->setStatus(HttpStatus::Ok, renderStatusPage(tr("Long request"), sl.join("")), "text/html");
+    data->response->setStatus(
+        HttpStatus::Ok, renderStatusPage(tr("Long request"), sl.join(""), getBasePath(data)), "text/html");
     return HttpPromise::resolve(data).delay(duration);
 }
 
@@ -29,7 +30,7 @@ HttpPromise DebugController::errorRequest(HttpDataPtr data)
 
 HttpPromise DebugController::protectedMethodRequest(HttpDataPtr data)
 {
-    data->response->setStatus(
-        HttpStatus::Ok, renderStatusPage(tr("Protected content"), tr("Protected content")), "text/html");
+    data->response->setStatus(HttpStatus::Ok,
+        renderStatusPage(tr("Protected content"), tr("Protected content"), getBasePath(data)), "text/html");
     return HttpPromise::resolve(data);
 }

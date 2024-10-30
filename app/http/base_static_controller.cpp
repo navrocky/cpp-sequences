@@ -2,6 +2,8 @@
 
 #include <lib/core/exception.h>
 
+#include "tools.h"
+
 namespace HTTP {
 
 BaseStaticController::BaseStaticController(const QString& resourcesPath, const RequestHandlerPtr& requestHandler)
@@ -55,8 +57,8 @@ QString mimeFromFile(const QFile& f)
 
 HttpPromise BaseStaticController::handleStatic(HttpDataPtr data)
 {
-    auto path = data->request->uri().path();
-    auto resourcePath = ":" + concatPaths(resourcesPath, data->request->uri().path());
+    auto path = removeBasePath(data->request->uri().path(), getBasePath(data));
+    auto resourcePath = ":" + concatPaths(resourcesPath, path);
 
     QFile f;
     if (!tryOpenFile(resourcePath, "", f))

@@ -62,6 +62,7 @@ RequestHandler::RequestHandler(const Opts& opts)
     Core::logInit(log, "<d5c7d7d1>",
         {
             LOG_VAR(opts.maxRequestsInFlight),
+            LOG_VAR(opts.basePath),
         });
 }
 
@@ -69,67 +70,73 @@ void RequestHandler::addRoute(const QString& method, const QString& path, const 
     const std::function<HttpPromise(HttpDataPtr)>& handler,
     const std::function<HttpPromise(HttpDataPtr, const std::exception&)>& errorHandler)
 {
-    router.addRoute(method, Core::convertRouteToRx(path), [handler, routeOpts, this, errorHandler](HttpDataPtr data) {
-        try {
-            if (routeOpts.protectedMethod) {
-                data->state["protectedRoute"] = true;
-            }
+    auto fullPath = Core::joinPath(opts.basePath, path);
+    if (fullPath.isEmpty())
+        fullPath = "/";
 
-            auto ctx = std::make_shared<Context>();
-            ctx->requestId = data->requestId;
-            HTTP::setCtx(data, ctx);
-
-            if (routeOpts.heavy) {
-                if (heavyRequestsInFlight >= opts.maxRequestsInFlight) {
-                    qCWarning(log).noquote() << ctx->requestId << "<fbe491e0> Request rejected "
-                                             << QString("%1 %2").arg(data->request->method(), data->request->uriStr())
-                                             << ". Too many requests. Current limit is" << opts.maxRequestsInFlight;
-                    tooManyRequestsCounter->inc({
-                        { "method", data->request->method() },
-                        { "path", data->request->uriStr() },
-                    });
-                    data->response->setStatus(HttpStatus::TooManyRequests,
-                        renderErrorJson("TOO_MANY_REQUESTS",
-                            QString("The limit of incoming requests has been reached. Current limit is %1")
-                                .arg(opts.maxRequestsInFlight),
-                            "0a51b7e9"));
-                    return HttpPromise::resolve(data);
+    router.addRoute(
+        method, Core::convertRouteToRx(fullPath), [handler, routeOpts, this, errorHandler](HttpDataPtr data) {
+            try {
+                if (routeOpts.protectedMethod) {
+                    data->state["protectedRoute"] = true;
                 }
-                ++heavyRequestsInFlight;
-                updateHeavyRequestsHistogram();
-            }
 
-            auto result = handleMiddlewares(0, middlewares, data)
-                              .then([handler](const HttpDataPtr& data) { return handler(data); })
-                              .then([this, routeOpts](HttpDataPtr data) {
-                                  if (routeOpts.heavy) {
-                                      --heavyRequestsInFlight;
-                                      updateHeavyRequestsHistogram();
-                                  }
-                                  return HttpPromise::resolve(data);
-                              });
+                auto ctx = std::make_shared<Context>();
+                ctx->requestId = data->requestId;
+                HTTP::setCtx(data, ctx);
 
-            if (errorHandler)
-                result = result.fail([data, errorHandler, routeOpts, this](const std::exception& e) {
-                    if (routeOpts.heavy) {
-                        --heavyRequestsInFlight;
-                        updateHeavyRequestsHistogram();
+                if (routeOpts.heavy) {
+                    if (heavyRequestsInFlight >= opts.maxRequestsInFlight) {
+                        qCWarning(log).noquote()
+                            << ctx->requestId << "<fbe491e0> Request rejected "
+                            << QString("%1 %2").arg(data->request->method(), data->request->uriStr())
+                            << ". Too many requests. Current limit is" << opts.maxRequestsInFlight;
+                        tooManyRequestsCounter->inc({
+                            { "method", data->request->method() },
+                            { "path", data->request->uriStr() },
+                        });
+                        data->response->setStatus(HttpStatus::TooManyRequests,
+                            renderErrorJson("TOO_MANY_REQUESTS",
+                                QString("The limit of incoming requests has been reached. Current limit is %1")
+                                    .arg(opts.maxRequestsInFlight),
+                                "0a51b7e9"));
+                        return HttpPromise::resolve(data);
                     }
+                    ++heavyRequestsInFlight;
+                    updateHeavyRequestsHistogram();
+                }
+
+                auto result = handleMiddlewares(0, middlewares, data)
+                                  .then([handler](const HttpDataPtr& data) { return handler(data); })
+                                  .then([this, routeOpts](HttpDataPtr data) {
+                                      if (routeOpts.heavy) {
+                                          --heavyRequestsInFlight;
+                                          updateHeavyRequestsHistogram();
+                                      }
+                                      return HttpPromise::resolve(data);
+                                  });
+
+                if (errorHandler)
+                    result = result.fail([data, errorHandler, routeOpts, this](const std::exception& e) {
+                        if (routeOpts.heavy) {
+                            --heavyRequestsInFlight;
+                            updateHeavyRequestsHistogram();
+                        }
+                        return errorHandler(data, e);
+                    });
+                return result;
+            } catch (const std::exception& e) {
+                if (routeOpts.heavy) {
+                    --heavyRequestsInFlight;
+                    updateHeavyRequestsHistogram();
+                }
+                if (errorHandler)
                     return errorHandler(data, e);
-                });
-            return result;
-        } catch (const std::exception& e) {
-            if (routeOpts.heavy) {
-                --heavyRequestsInFlight;
-                updateHeavyRequestsHistogram();
+                else
+                    throw;
             }
-            if (errorHandler)
-                return errorHandler(data, e);
-            else
-                throw;
-        }
-    });
-    routes.push_back(Route { method, path });
+        });
+    routes.push_back(Route { method, fullPath });
 }
 
 void RequestHandler::addMiddleware(const MiddlewareNNPtr& middleware) { middlewares.push_back(middleware); }
@@ -144,6 +151,8 @@ QJsonDocument RequestHandler::renderErrorJson(const QString& code, const QString
         o["uid"] = uid;
     return QJsonDocument(o);
 }
+
+QString RequestHandler::getBasePath() const { return opts.basePath; }
 
 HttpPromise RequestHandler::handle(HttpDataPtr data)
 {
@@ -253,11 +262,12 @@ HttpPromise RequestHandler::handleNotFound(HttpDataPtr data)
             RequestHandler::renderErrorJson(
                 "NOT_FOUND", QString("Specified URL not found: %1").arg(data->request->uri().toString()), "761f29e2"));
     } else {
+        auto basePath = HTTP::getBasePath(data, opts.basePath);
         QStringList sl;
         sl << "<p>" << tr("Specified URL not found:") << "</p>";
         sl << "<blockquote>" << data->request->uri().toString() << "</blockquote>";
         data->response->setStatus(
-            HttpStatus::NotFound, Controller::renderStatusPage(tr("Not found"), sl.join("")), "text/html");
+            HttpStatus::NotFound, Controller::renderStatusPage(tr("Not found"), sl.join(""), basePath), "text/html");
     }
 
     return HttpPromise::resolve(data);

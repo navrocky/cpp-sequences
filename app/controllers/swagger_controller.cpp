@@ -5,6 +5,7 @@
 #include <QRegularExpression>
 
 #include <lib/core/exception.h>
+#include <lib/core/http_tools.h>
 #include <lib/core/std_tools.h>
 #include <lib/core/yaml_tools.h>
 #include <lib/openid/configuration.h>
@@ -40,13 +41,14 @@ SwaggerController::SwaggerController(const HTTP::RequestHandlerPtr& requestHandl
 HttpPromise SwaggerController::handleOpenApi(HttpDataPtr data)
 {
     auto sslEnabled = opts.sslEnabled;
-    return handleWithConf(opts.openIdConfService, [data, sslEnabled](const OpenId::ConfigurationPtr& conf) {
+    auto basePath = getBasePath(data);
+    return handleWithConf(opts.openIdConfService, [data, sslEnabled, basePath](const OpenId::ConfigurationPtr& conf) {
         auto authEnpoint = conf ? conf->authorizationEndpoint : QString();
         auto tokenEnpoint = conf ? conf->tokenEndpoint : QString();
 
         auto vars = QVariantMap {
             { "version", QCoreApplication::applicationVersion() },
-            { "baseUrl", HTTP::getRequestHost(*data->request, sslEnabled) },
+            { "baseUrl", Core::joinPath(HTTP::getRequestHost(*data->request, sslEnabled), basePath) },
             {
                 "oAuth2",
                 QVariantMap {
