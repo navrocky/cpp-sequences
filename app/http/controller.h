@@ -34,12 +34,7 @@ public:
     Controller(const RequestHandlerPtr& requestHandler, const Opts& opts = Opts());
 
     static HttpPromise handleAsync(const std::function<HttpDataPtr()>& block);
-    static QString renderStatusPage(const QString& title, const QString& body);
-    // static QString getRequestHost(const HttpRequest& request, bool sslEnabled);
-
-    // static QString tryGetStrParameter(const HttpDataPtr& data, const QString& name);
-    // static QString requireStrParameter(const HttpDataPtr& data, const QString& name);
-    // static QByteArray requireDataParameter(const HttpDataPtr& data, const QString& name);
+    static QString renderStatusPage(const QString& title, const QString& body, const QString& basePath);
 
     static RequiredParameter requireParameter(const HttpDataPtr& data, const QString& name);
     static OptionalParameter optParameter(const HttpDataPtr& data, const QString& name);
@@ -60,6 +55,8 @@ protected:
     HttpStatus codeToStatus(const QString& code);
 
     ContextPtr getCtx(const HttpDataPtr& data);
+
+    QString getBasePath(HttpDataPtr data);
 
 private:
     RequestHandlerPtr requestHandler;

@@ -1,13 +1,17 @@
 #include "main_page_controller.h"
 
+#include <lib/core/http_tools.h>
+
 MainPageController::MainPageController(const HTTP::RequestHandlerPtr& requestHandler)
     : HTTP::Controller(requestHandler)
 {
-    addRoute(Method::Get, "/", {}, this, &MainPageController::mainPage);
+    addRoute(Method::Get, "", {}, this, &MainPageController::mainPage);
 }
 
 HttpPromise MainPageController::mainPage(HttpDataPtr data)
 {
+    auto basePath = getBasePath(data);
+
     QStringList sl;
     sl << "<p>" << tr("This is a cryptographic service with the following features:") << "</p>" << "<ul>" << "<li>"
        << tr("sign binary and text data") << "</li>" << "<li>" << tr("verify signature of signed data") << "</li>"
@@ -29,8 +33,9 @@ HttpPromise MainPageController::mainPage(HttpDataPtr data)
 #ifdef USE_REDIS_STORAGE
        << "<li>" << tr("REDIS storage support") << "</li>"
 #endif
-       << "</ul>" << "<p><a href=\"swagger/\">" << tr("Open API") << "</a></p>";
+       << "</ul>" << QString("<p><a href=\"%1\">").arg(Core::joinPath(basePath, "swagger/")) << tr("Open API")
+       << "</a></p>";
 
-    data->response->setStatus(HttpStatus::Ok, renderStatusPage(tr("Signer"), sl.join("")), "text/html");
+    data->response->setStatus(HttpStatus::Ok, renderStatusPage(tr("Signer"), sl.join(""), basePath), "text/html");
     return HttpPromise::resolve(data);
 }

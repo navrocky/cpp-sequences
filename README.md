@@ -1,4 +1,4 @@
-# Signer
+#Signer
 
 [![pipeline status](https://br.rnds.pro/smev/signer-cpp/badges/master/pipeline.svg)](https://br.rnds.pro/smev/signer-cpp/-/commits/master)
 
@@ -55,6 +55,7 @@ SIGNER_LOG_MAX_SIZE=100 ./signer -c ./config.yml
 |Имя| Тип| Описание|По умолчанию|
 |----|---|---|---|
 | SIGNER_PORT | int |порт на котором запускается Signer | 8505
+| SIGNER_BASE_PATH | string | Базовая часть пути запроса. Может использоваться совместно с reverse proxy. | 
 | SIGNER_USERNAME | string |пользователь для Basic авторизации |
 | SIGNER_PASSWORD | string |пароль пользователя для Basic авторизации |
 | SIGNER_PROVIDER | string |тип используемого криптопровайдера |
@@ -80,6 +81,22 @@ docker run -d --name signer \
   harbor.rnds.pro/rnds/signer-cpp:smolensk-csp \
   -c /config.yml
 ```
+
+### Использование вместе с reverse proxy
+
+Поддерживаемые HTTP заголовки:
+
+| Имя | Описание |
+|-----|----------|
+| `Forwarded` | Стандартный заголовок, содержащий полную информацию, кто, куда, на какой порт |
+| `X-Forwarded-Host` | Исходный хост запроса |
+| `X-Forwarded-Proto` | Исходная схема (протокол) запроса |
+| `X-Forwarded-Path` | Исходный путь запроса (в случае если reverse proxy изменяет путь). Это нестандартный заголовок, но часто используемый. |
+
+Также можно статически задать базовую часть пути всех запросов, так называемый base path, в конфигурационном файле 
+в параметре `basePath`, либо через переменную среды `SIGNER_BASE_PATH`.
+
+Одновременное использование `X-Forwarded-Path` и статическое конфигурирование `basePath` не поддерживается.
 
 ## КриптоПро
 

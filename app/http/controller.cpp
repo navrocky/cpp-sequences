@@ -35,7 +35,7 @@ HttpPromise Controller::handleAsync(const std::function<HttpDataPtr()>& block)
     }));
 }
 
-QString Controller::renderStatusPage(const QString& title, const QString& body)
+QString Controller::renderStatusPage(const QString& title, const QString& body, const QString& basePath)
 {
     QStringList sl;
     sl << "<!DOCTYPE html>"
@@ -43,11 +43,11 @@ QString Controller::renderStatusPage(const QString& title, const QString& body)
        << "<head>"
        << "<meta charset=\"utf-8\">"
        << "<title>" << title << "</title>"
-       << "<link rel=\"stylesheet\" href=\"/css/pico.min.css\">"
-       << "</head>"
+       << QString("<link rel=\"stylesheet\" href=\"%1\">").arg(Core::joinPath(basePath, "/css/pico.min.css")) << "</head>"
        << "<body>"
        << "<main class=\"container\">"
-       << "<h1><img src=\"/swagger/signer-logo.svg\" style=\"margin-right:20px\">" << title << "</h1>" << body << "<hr>"
+       << QString("<h1><img src=\"%1\" style=\"margin-right:20px\">").arg(Core::joinPath(basePath, "/swagger/signer-logo.svg")) << title
+       << "</h1>" << body << "<hr>"
        << "<small>Version " << QCoreApplication::applicationVersion() << "</small></main>"
        << "</body>"
        << "</html>";
@@ -131,6 +131,8 @@ HttpPromise Controller::handleError(HttpDataPtr data, const std::exception& e)
 {
     qCCritical(log).noquote() << data->requestId << e.what();
 
+    auto basePath = getBasePath(data);
+
     auto coreException = dynamic_cast<const Core::Exception*>(&e);
 
     QString code = Core::StdError::InternalError;
@@ -153,7 +155,8 @@ HttpPromise Controller::handleError(HttpDataPtr data, const std::exception& e)
     } else {
         QStringList sl;
         sl << "<p>" << e.what() << "</p>";
-        data->response->setStatus(codeToStatus(code), renderStatusPage(tr("Error"), sl.join("")), "text/html");
+        data->response->setStatus(
+            codeToStatus(code), renderStatusPage(tr("Error"), sl.join(""), basePath), "text/html");
     }
     return HttpPromise::resolve(data);
 }
@@ -178,4 +181,10 @@ HttpStatus Controller::codeToStatus(const QString& code)
 }
 
 ContextPtr Controller::getCtx(const HttpDataPtr& data) { return HTTP::getCtx(data); }
+
+QString Controller::getBasePath(HttpDataPtr data)
+{
+    return HTTP::getBasePath(data, requestHandler->getBasePath());
+}
+
 }

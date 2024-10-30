@@ -19,6 +19,7 @@ class RequestHandler : public HttpRequestHandler {
     Q_OBJECT
 public:
     struct Opts {
+        QString basePath;
         int maxRequestsInFlight = 100;
         RequestsWatchDogNNPtr watchDog;
     };
@@ -37,6 +38,8 @@ public:
     void addMiddleware(const MiddlewareNNPtr& middleware);
 
     static QJsonDocument renderErrorJson(const QString& code, const QString& message, const QString& uid);
+
+    QString getBasePath() const;
 
 signals:
     void requestsInFlightChanged(int);

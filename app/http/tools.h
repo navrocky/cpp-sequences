@@ -18,4 +18,7 @@ QJsonDocument parseJsonBody(const HttpRequestPtr& request);
 
 QString readFile(const QString& name);
 
+QString getBasePath(HttpDataPtr data, const QString& configuredBasePath);
+QString removeBasePath(const QString& url, const QString& basePath);
+
 }

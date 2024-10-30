@@ -181,6 +181,7 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
     }
 
     auto requestHandler = std::make_shared<HTTP::RequestHandler>(HTTP::RequestHandler::Opts {
+        .basePath = opts.getOrDefault("basePath", QString()),
         .maxRequestsInFlight = opts.getOrDefault("maxRequestsInFlight", 100),
         .watchDog = requestsWatchDog,
     });
