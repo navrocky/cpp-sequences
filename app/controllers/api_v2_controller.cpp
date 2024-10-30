@@ -1,3 +1,4 @@
+// clazy:excludeall=non-pod-global-static
 #include "api_v2_controller.h"
 
 #include <functional>
@@ -7,6 +8,7 @@
 #include <QStringList>
 #include <QtConcurrent>
 
+#include <lib/audit/common_attrs.h>
 #include <lib/audit/log.h>
 #include <lib/core/exception.h>
 #include <lib/core/logger.h>
@@ -19,8 +21,19 @@
 #include <lib/telemetry/core/metrics/provider.h>
 #include <lib/xml/signer.h>
 
+using namespace Audit;
+
 namespace {
 Q_LOGGING_CATEGORY(log, "ApiV2Controller")
+
+AUDIT_DEFINE_ACTION(V2_CALC_DIGEST, "Вычисление ХЭШ (API v2)")
+AUDIT_DEFINE_ACTION(V2_GET_CERT_INFO, "Получение информации по сертификату (API v2)")
+AUDIT_DEFINE_ACTION(V2_RAW_SIGN, "RAW подпись (API v2)")
+AUDIT_DEFINE_ACTION(V2_RAW_SIGN_VERIFY, "Проверка RAW подписи (API v2)")
+AUDIT_DEFINE_ACTION(V2_CMS_SIGN, "CMS подпись (API v2)")
+AUDIT_DEFINE_ACTION(V2_CMS_SIGN_VERIFY, "Проверка RAW подписи (API v2)")
+AUDIT_DEFINE_ACTION(V2_XML_SIGN, "Подпись XML документа (API v2)")
+AUDIT_DEFINE_ACTION(V2_XML_SIGN_VERIFY, "Проверка подписи XML документа (API v2)")
 
 XML::Signer::Algorithm algorithmFromStr(const QString& s)
 {
@@ -97,9 +110,9 @@ HttpPromise ApiV2Controller::calcDigest(HttpDataPtr data)
 
         auto digestValue = digest->calc(ctx, Crypto::Digest::stringToAlgorithm(algorithm), dataToProcess);
 
-        opts.auditLog->logAction(ctx, "v2_calc_digest",
+        opts.auditLog->logAction(ctx, V2_CALC_DIGEST_DESCR,
             {
-                LOG_VAR(algorithm),
+                AUDIT_ATTR(CommonAttrs::DIGEST_ALGORITHM_ATTR, algorithm),
             });
 
         QJsonObject o;
@@ -112,9 +125,9 @@ HttpPromise ApiV2Controller::calcDigest(HttpDataPtr data)
 template <typename T>
 HttpPromise sign(ApiV2Controller* handler, const ContextPtr& ctx, const ApiV2Controller::Opts& opts, const T& signer,
     const HttpDataPtr& data, const QString& type, Telemetry::Metrics::CounterPtr<uint64_t> counter,
-    const QString& auditActionName)
+    const Audit::ActionDescriptor& auditAction)
 {
-    return handler->handleAsync([handler, ctx, data, signer, type, counter, opts, auditActionName]() {
+    return handler->handleAsync([handler, ctx, data, signer, type, counter, opts, auditAction]() {
         auto cert = handler->requireParameter(data, "cert").asString();
         auto dataToProcess = data->request->body();
 
@@ -129,9 +142,9 @@ HttpPromise sign(ApiV2Controller* handler, const ContextPtr& ctx, const ApiV2Con
 
         auto signatureValue = signer->sign(ctx, dataToProcess, cert);
 
-        opts.auditLog->logAction(ctx, auditActionName,
+        opts.auditLog->logAction(ctx, auditAction,
             {
-                LOG_VAR(cert),
+                AUDIT_ATTR(CommonAttrs::CERT_ALIAS_ATTR, cert),
             });
 
         QJsonObject o;
@@ -144,9 +157,9 @@ HttpPromise sign(ApiV2Controller* handler, const ContextPtr& ctx, const ApiV2Con
 template <typename T>
 HttpPromise verify(ApiV2Controller* handler, const ContextPtr& ctx, const ApiV2Controller::Opts& opts, const T& signer,
     const HttpDataPtr& data, const QString& type, Telemetry::Metrics::CounterPtr<uint64_t> counter,
-    const QString& auditActionName)
+    const Audit::ActionDescriptor& auditAction)
 {
-    return handler->handleAsync([handler, ctx, data, signer, type, counter, opts, auditActionName]() {
+    return handler->handleAsync([handler, ctx, data, signer, type, counter, opts, auditAction]() {
         auto cert = handler->requireParameter(data, "cert").asString();
         auto signature = QByteArray::fromBase64(handler->requireParameter(data, "signature").asString().toUtf8());
 
@@ -165,9 +178,9 @@ HttpPromise verify(ApiV2Controller* handler, const ContextPtr& ctx, const ApiV2C
 
         auto valid = signer->verify(ctx, dataToProcess, signature, cert);
 
-        opts.auditLog->logAction(ctx, auditActionName,
+        opts.auditLog->logAction(ctx, auditAction,
             {
-                LOG_VAR(cert),
+                AUDIT_ATTR(CommonAttrs::CERT_ALIAS_ATTR, cert),
             });
 
         QJsonObject o;
@@ -180,27 +193,27 @@ HttpPromise verify(ApiV2Controller* handler, const ContextPtr& ctx, const ApiV2C
 HttpPromise ApiV2Controller::rawSign(HttpDataPtr data)
 {
     auto ctx = getCtx(data);
-    return sign(this, ctx, opts, opts.provider->getSigner(), data, "RAW", rawSignRequests, "v2_raw_sign");
+    return sign(this, ctx, opts, opts.provider->getSigner(), data, "RAW", rawSignRequests, V2_RAW_SIGN_DESCR);
 }
 
 HttpPromise ApiV2Controller::rawSignVerify(HttpDataPtr data)
 {
     auto ctx = getCtx(data);
     return verify(
-        this, ctx, opts, opts.provider->getSigner(), data, "RAW", rawSignVerifyRequests, "v2_raw_sign_verify");
+        this, ctx, opts, opts.provider->getSigner(), data, "RAW", rawSignVerifyRequests, V2_RAW_SIGN_VERIFY_DESCR);
 }
 
 HttpPromise ApiV2Controller::cmsSign(HttpDataPtr data)
 {
     auto ctx = getCtx(data);
-    return sign(this, ctx, opts, opts.provider->getCMSSigner(), data, "CMS", cmsSignRequests, "v2_cms_sign");
+    return sign(this, ctx, opts, opts.provider->getCMSSigner(), data, "CMS", cmsSignRequests, V2_CMS_SIGN_DESCR);
 }
 
 HttpPromise ApiV2Controller::cmsSignVerify(HttpDataPtr data)
 {
     auto ctx = getCtx(data);
     return verify(
-        this, ctx, opts, opts.provider->getCMSSigner(), data, "CMS", cmsSignVerifyRequests, "v2_cms_sign_verify");
+        this, ctx, opts, opts.provider->getCMSSigner(), data, "CMS", cmsSignVerifyRequests, V2_CMS_SIGN_VERIFY_DESCR);
 }
 
 QString dateToStr(const QDateTime& dt) { return dt.toString(Qt::ISODate); }
@@ -218,9 +231,9 @@ HttpPromise ApiV2Controller::getCertInfo(HttpDataPtr data)
 
         auto info = fetcher->get(ctx, cert);
 
-        opts.auditLog->logAction(ctx, "v2_get_cert_info",
+        opts.auditLog->logAction(ctx, V2_GET_CERT_INFO_DESCR,
             {
-                LOG_VAR(cert),
+                AUDIT_ATTR(CommonAttrs::CERT_ALIAS_ATTR, cert),
             });
 
         QJsonObject o;
@@ -265,12 +278,12 @@ HttpPromise ApiV2Controller::xmlSign(HttpDataPtr data)
 
         auto signedContent = opts.xmlSigner->sign(ctx, dataToProcess, references, target, cert, alg);
 
-        opts.auditLog->logAction(ctx, "v2_xml_sign",
+        opts.auditLog->logAction(ctx, V2_XML_SIGN_DESCR,
             {
-                LOG_VAR(cert),
-                LOG_VAR(references),
-                LOG_VAR(target),
-                LOG_VAR(algorithm),
+                AUDIT_ATTR(CommonAttrs::CERT_ALIAS_ATTR, cert),
+                AUDIT_ATTR(CommonAttrs::REFERENCES_ATTR, references),
+                AUDIT_ATTR(CommonAttrs::TARGET_ATTR, target),
+                AUDIT_ATTR(CommonAttrs::SIGN_ALGORITHM_ATTR, algorithm),
             });
 
         QJsonObject o;
@@ -297,7 +310,7 @@ HttpPromise ApiV2Controller::xmlSignVerify(HttpDataPtr data)
 
         auto valid = opts.xmlSigner->verify(ctx, xml);
 
-        opts.auditLog->logAction(ctx, "v2_xml_sign_verify", {});
+        opts.auditLog->logAction(ctx, V2_XML_SIGN_VERIFY_DESCR, {});
 
         QJsonObject o;
         o["valid"] = valid;

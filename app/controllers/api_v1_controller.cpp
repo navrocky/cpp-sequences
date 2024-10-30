@@ -1,7 +1,10 @@
+// clazy:excludeall=non-pod-global-static
+
 #include "api_v1_controller.h"
 
 #include <QLoggingCategory>
 
+#include <lib/audit/common_attrs.h>
 #include <lib/audit/log.h>
 #include <lib/core/exception.h>
 #include <lib/core/logger.h>
@@ -14,8 +17,17 @@
 #include <lib/telemetry/core/metrics/provider.h>
 #include <lib/xml/signer.h>
 
+using namespace Audit;
+
 namespace {
 Q_LOGGING_CATEGORY(log, "ApiV1Controller")
+
+AUDIT_DEFINE_ACTION(V1_RAW_SIGN, "RAW подпись (API v1)")
+AUDIT_DEFINE_ACTION(V1_RAW_SIGN_VERIFY, "Проверка RAW подписи (API v1)")
+AUDIT_DEFINE_ACTION(V1_SMIME_SIGN, "SMIME подпись (API v1)")
+AUDIT_DEFINE_ACTION(V1_CALC_CERT_DIGEST, "Вычисление ХЭШ сертификата (API v1)")
+AUDIT_DEFINE_ACTION(V1_XML_DIGITAL_SIGN, "Цифровая подпись XML документа (API v1)")
+
 }
 
 ApiV1Controller::ApiV1Controller(const HTTP::RequestHandlerPtr& requestHandler, Opts&& opts)
@@ -44,9 +56,9 @@ ApiV1Controller::ApiV1Controller(const HTTP::RequestHandlerPtr& requestHandler, 
 template <typename T>
 HttpPromise sign(ApiV1Controller* handler, const ContextPtr& ctx, const ApiV1Controller::Opts& opts, const T& signer,
     const HttpDataPtr& data, const QString& type, Telemetry::Metrics::CounterPtr<uint64_t> counter,
-    const QString& auditActionName)
+    const Audit::ActionDescriptor& auditAction)
 {
-    return handler->handleAsync([ctx, handler, data, opts, signer, type, counter, auditActionName]() {
+    return handler->handleAsync([ctx, handler, data, opts, signer, type, counter, auditAction]() {
         auto certAlias = HTTP::RequiredParameter(data, "cert").asString().trimmed();
         auto content = handler->requireParameter(data, "content").asByteArray();
 
@@ -63,9 +75,9 @@ HttpPromise sign(ApiV1Controller* handler, const ContextPtr& ctx, const ApiV1Con
 
         auto certInfo = opts.provider->getCertInfoFetcher()->get(ctx, certAlias);
 
-        opts.auditLog->logAction(ctx, auditActionName,
+        opts.auditLog->logAction(ctx, auditAction,
             {
-                LOG_VAR(certAlias),
+                AUDIT_ATTR(CommonAttrs::CERT_ALIAS_ATTR, certAlias),
             });
 
         QJsonObject o;
@@ -80,13 +92,13 @@ HttpPromise sign(ApiV1Controller* handler, const ContextPtr& ctx, const ApiV1Con
 HttpPromise ApiV1Controller::rawSign(HttpDataPtr data)
 {
     auto ctx = getCtx(data);
-    return sign(this, ctx, opts, opts.provider->getSigner(), data, "RAW", rawSignRequests, "raw");
+    return sign(this, ctx, opts, opts.provider->getSigner(), data, "RAW", rawSignRequests, V1_RAW_SIGN_DESCR);
 }
 
 HttpPromise ApiV1Controller::smimeSign(HttpDataPtr data)
 {
     auto ctx = getCtx(data);
-    return sign(this, ctx, opts, opts.provider->getCMSSigner(), data, "SMIME", smimeSignRequests, "smime");
+    return sign(this, ctx, opts, opts.provider->getCMSSigner(), data, "SMIME", smimeSignRequests, V1_SMIME_SIGN_DESCR);
 }
 
 HttpPromise ApiV1Controller::rawSignVerify(HttpDataPtr data)
@@ -110,9 +122,9 @@ HttpPromise ApiV1Controller::rawSignVerify(HttpDataPtr data)
 
         auto valid = opts.provider->getSigner()->verify(ctx, content, signature, certAlias);
 
-        opts.auditLog->logAction(ctx, "verify_raw",
+        opts.auditLog->logAction(ctx, V1_RAW_SIGN_VERIFY_DESCR,
             {
-                LOG_VAR(certAlias),
+                AUDIT_ATTR(CommonAttrs::CERT_ALIAS_ATTR, certAlias),
             });
 
         QJsonObject o;
@@ -150,10 +162,10 @@ HttpPromise ApiV1Controller::calcCertDigest(HttpDataPtr data)
         auto certBody = opts.provider->getCertInfoFetcher()->get(ctx, certAlias).body;
         auto digest = opts.provider->getDigest()->calc(ctx, strToDigestAlg(algorithm), certBody);
 
-        opts.auditLog->logAction(ctx, "calc_cert_digest",
+        opts.auditLog->logAction(ctx, V1_CALC_CERT_DIGEST_DESCR,
             {
-                LOG_VAR(certAlias),
-                LOG_VAR(algorithm),
+                AUDIT_ATTR(CommonAttrs::CERT_ALIAS_ATTR, certAlias),
+                AUDIT_ATTR(CommonAttrs::DIGEST_ALGORITHM_ATTR, algorithm),
             });
 
         QJsonObject o;
@@ -179,11 +191,11 @@ HttpPromise ApiV1Controller::xmlDSig(HttpDataPtr data)
         auto signedContent
             = opts.xmlSigner->sign(ctx, content, references, target, cert, XML::Signer::Algorithm::XMLDSigSmev);
 
-        opts.auditLog->logAction(ctx, "xmldsig",
+        opts.auditLog->logAction(ctx, V1_XML_DIGITAL_SIGN_DESCR,
             {
-                LOG_VAR(cert),
-                LOG_VAR(references),
-                LOG_VAR(target),
+                AUDIT_ATTR(CommonAttrs::CERT_ALIAS_ATTR, cert),
+                AUDIT_ATTR(CommonAttrs::REFERENCES_ATTR, references),
+                AUDIT_ATTR(CommonAttrs::TARGET_ATTR, target),
             });
 
         QJsonObject o;

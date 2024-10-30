@@ -3,6 +3,10 @@ set(TARGET signer-audit)
 set(QT5_COMPONENTS Core)
 
 set(SOURCES
+  action_descriptor.cpp
+  action_descriptor.h
+  common_attrs.cpp
+  common_attrs.h
   definitions.h
   log.cpp
   log.h

@@ -10,12 +10,12 @@ Log::Log(Opts&& opts)
 {
 }
 
-void Log::logAction(const ContextPtr& ctx, const QString& kind, const QVariantMap& data)
+void Log::logAction(const ContextPtr& ctx, const ActionDescriptor& descr, const QVariantMap& data)
 {
     Action action = {
         .id = opts.idGenerator->generate(),
         .createdAt = QDateTime::currentDateTime(),
-        .kind = kind,
+        .name = descr.name,
         .userId = ctx->userInfo->id,
         .userLogin = ctx->userInfo->login,
         .userEmail = ctx->userInfo->email,

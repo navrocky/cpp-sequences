@@ -44,7 +44,7 @@ TEST_CASE("Audit: SQL backend", "[audit]")
     log.logAction(ctx,
         { .id = "1234",
             .createdAt = QDateTime::currentDateTime(),
-            .kind = "some_action",
+            .name = "some_action",
             .userId = "12345678",
             .userLogin = "user",
             .userEmail = "user@example.com",
