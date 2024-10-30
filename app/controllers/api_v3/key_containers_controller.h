@@ -21,6 +21,7 @@ public:
 private:
     HttpPromise upload(HttpDataPtr data);
     HttpPromise list(HttpDataPtr data);
+    HttpPromise getById(HttpDataPtr data);
     HttpPromise update(HttpDataPtr data);
     HttpPromise remove(HttpDataPtr data);
 
