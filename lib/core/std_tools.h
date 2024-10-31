@@ -210,7 +210,7 @@ inline std::vector<V> operator>>(const Iterable& iterable, const IterableMapToVe
 }
 
 ///////////////////////////////////////////////////////////////////////////////
-// iterable >> filterToVector([](const auto& v) { return v+1; })
+// iterable >> filterToVector<ItemType>([](const auto& v) { return v+1; })
 
 template <typename T>
 struct IterableFilterToVectorMarker {
