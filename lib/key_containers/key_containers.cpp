@@ -148,10 +148,10 @@ Id KeyContainersService::upload(const ContextPtr& ctx, const NewKeyContainer& co
 
     DB::runWithRWTransaction(opts.dbConnection, [&](auto tx) {
         // check for existing by name
-        checkExistingName(tx, container.name);
+        checkExistingName(tx, container.name, group, Id());
 
         // check for existing by alias
-        checkExistingName(tx, container.alias);
+        checkExistingAlias(tx, container.alias, group, Id());
 
         auto now = QDateTime::currentDateTime();
 
@@ -197,10 +197,10 @@ Id KeyContainersService::addRemovable(const ContextPtr& ctx, const NewRemovableC
 
     DB::runWithRWTransaction(opts.dbConnection, [&](auto tx) {
         // check for existing by name
-        checkExistingName(tx, container.name);
+        checkExistingName(tx, container.name, QString(), Id());
 
         // check for existing by alias
-        checkExistingAlias(tx, container.alias);
+        checkExistingAlias(tx, container.alias, QString(), Id());
 
         auto now = QDateTime::currentDateTime();
 
@@ -268,11 +268,17 @@ void KeyContainersService::update(const ContextPtr& ctx, const Id& id, const Upd
 
     // TODO: check update permissions
 
+    // use first group of user if group is not specified
+    auto group = container.group ? *container.group : QString();
+    if (group.isEmpty() && !ctx->userInfo->groups.empty()) {
+        group = *ctx->userInfo->groups.begin();
+    }
+
     DB::runWithRWTransaction(opts.dbConnection, [&](auto tx) {
         if (container.name)
-            checkExistingName(tx, *container.name, id);
+            checkExistingName(tx, *container.name, group, id);
         if (container.alias)
-            checkExistingAlias(tx, *container.alias, id);
+            checkExistingAlias(tx, *container.alias, group, id);
 
         optional<KeyContainer> kc = opts.repository->findAll(tx, { .ids = { id } }, { .limit = 1 }) >> firstOrNull();
         if (!kc)
@@ -393,18 +399,20 @@ void KeyContainersService::checkPermissionsForFind(const ContextPtr& ctx, KeyCon
 }
 
 // check for existing by name
-void KeyContainersService::checkExistingName(const DB::ROTransactionPtr& tx, const QString& name, const Id& skipId)
+void KeyContainersService::checkExistingName(
+    const DB::ROTransactionPtr& tx, const QString& name, const QString& group, const Id& skipId)
 {
-    auto items = opts.repository->findAll(tx, KeyContainersFilter { .idOrNameOrAlias = name }, {})
+    auto items = opts.repository->findAll(tx, KeyContainersFilter { .idOrNameOrAlias = name, .groups = { group } }, {})
         >> filterToVector<KeyContainer>([&](const auto& kc) { return kc.id != skipId; });
     if (!items.empty())
         throw Core::AlreadyExistsException(
             QString("<deaa2455> Container with name \"%1\" conflicting with existing").arg(name));
 }
 
-void KeyContainersService::checkExistingAlias(const DB::ROTransactionPtr& tx, const QString& alias, const Id& skipId)
+void KeyContainersService::checkExistingAlias(
+    const DB::ROTransactionPtr& tx, const QString& alias, const QString& group, const Id& skipId)
 {
-    auto items = opts.repository->findAll(tx, KeyContainersFilter { .idOrNameOrAlias = alias }, {})
+    auto items = opts.repository->findAll(tx, KeyContainersFilter { .idOrNameOrAlias = alias, .groups = { group } }, {})
         >> filterToVector<KeyContainer>([&](const auto& kc) { return kc.id != skipId; });
     if (!items.empty())
         throw Core::AlreadyExistsException(

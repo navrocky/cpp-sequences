@@ -154,8 +154,9 @@ private:
     UserInfo findOrCreateUserInfo(const ContextPtr& ctx, const DB::RWTransactionPtr& tx);
     void checkPermissionsForFind(const ContextPtr& ctx, KeyContainersFilter& filter);
 
-    void checkExistingName(const DB::ROTransactionPtr& tx, const QString& name, const Id& skipId = Id());
-    void checkExistingAlias(const DB::ROTransactionPtr& tx, const QString& alias, const Id& skipId = Id());
+    void checkExistingName(const DB::ROTransactionPtr& tx, const QString& name, const QString& group, const Id& skipId);
+    void checkExistingAlias(
+        const DB::ROTransactionPtr& tx, const QString& alias, const QString& group, const Id& skipId);
 
     Opts opts;
 };
