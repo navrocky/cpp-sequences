@@ -148,10 +148,12 @@ Id KeyContainersService::upload(const ContextPtr& ctx, const NewKeyContainer& co
 
     DB::runWithRWTransaction(opts.dbConnection, [&](auto tx) {
         // check for existing by name
-        checkExistingName(tx, container.name, group, Id());
+        if (!validatedContainer.name.isEmpty())
+            checkExistingName(tx, validatedContainer.name, group, Id());
 
         // check for existing by alias
-        checkExistingAlias(tx, container.alias, group, Id());
+        if (!validatedContainer.alias.isEmpty())
+            checkExistingAlias(tx, validatedContainer.alias, group, Id());
 
         auto now = QDateTime::currentDateTime();
 
