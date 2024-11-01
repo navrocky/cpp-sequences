@@ -43,11 +43,13 @@ QString Controller::renderStatusPage(const QString& title, const QString& body, 
        << "<head>"
        << "<meta charset=\"utf-8\">"
        << "<title>" << title << "</title>"
-       << QString("<link rel=\"stylesheet\" href=\"%1\">").arg(Core::joinPath(basePath, "/css/pico.min.css")) << "</head>"
+       << QString("<link rel=\"stylesheet\" href=\"%1\">").arg(Core::joinPath(basePath, "/css/pico.min.css"))
+       << "</head>"
        << "<body>"
        << "<main class=\"container\">"
-       << QString("<h1><img src=\"%1\" style=\"margin-right:20px\">").arg(Core::joinPath(basePath, "/swagger/signer-logo.svg")) << title
-       << "</h1>" << body << "<hr>"
+       << QString("<h1><img src=\"%1\" style=\"margin-right:20px\">")
+              .arg(Core::joinPath(basePath, "/swagger/signer-logo.svg"))
+       << title << "</h1>" << body << "<hr>"
        << "<small>Version " << QCoreApplication::applicationVersion() << "</small></main>"
        << "</body>"
        << "</html>";
@@ -131,8 +133,6 @@ HttpPromise Controller::handleError(HttpDataPtr data, const std::exception& e)
 {
     qCCritical(log).noquote() << data->requestId << e.what();
 
-    auto basePath = getBasePath(data);
-
     auto coreException = dynamic_cast<const Core::Exception*>(&e);
 
     QString code = Core::StdError::InternalError;
@@ -153,6 +153,12 @@ HttpPromise Controller::handleError(HttpDataPtr data, const std::exception& e)
         }
         data->response->setStatus(codeToStatus(code), RequestHandler::renderErrorJson(code, message, uid));
     } else {
+        QString basePath;
+        try {
+            basePath = getBasePath(data);
+        } catch (...) {
+            // ignore errors here
+        }
         QStringList sl;
         sl << "<p>" << e.what() << "</p>";
         data->response->setStatus(
@@ -182,9 +188,6 @@ HttpStatus Controller::codeToStatus(const QString& code)
 
 ContextPtr Controller::getCtx(const HttpDataPtr& data) { return HTTP::getCtx(data); }
 
-QString Controller::getBasePath(HttpDataPtr data)
-{
-    return HTTP::getBasePath(data, requestHandler->getBasePath());
-}
+QString Controller::getBasePath(HttpDataPtr data) { return HTTP::getBasePath(data, requestHandler->getBasePath()); }
 
 }
