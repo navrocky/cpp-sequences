@@ -127,7 +127,8 @@ DWORD keyTypeToSpec(const QString& certAlias, const QString& type)
 
 Q_GLOBAL_STATIC(PinBlocker, pinChecker)
 
-Wrapper<ProviderInfo> createProvider(QString pin, QString keyName, QString keyStore, bool removable)
+Wrapper<ProviderInfo> createProvider(
+    QString pin, QString keyName, QString keyStore, bool removable, Id certId, const QString& certName)
 {
     ProviderInfo provInfo;
 
@@ -170,6 +171,8 @@ Wrapper<ProviderInfo> createProvider(QString pin, QString keyName, QString keySt
     }
 
     provInfo.keySpec = detectKeySpec(provInfo.hProv);
+    provInfo.certId = certId;
+    provInfo.certName = certName;
 
     auto wrapped = wrap(provInfo, [](const auto& h) {
         if (!CryptReleaseContext(h.hProv, 0))
@@ -219,6 +222,8 @@ CryptoContextProvider::ProviderInfoWrapper CryptoContextProvider::createByNameIm
     QString pin;
     QString keyName = certAlias;
     QString keyStore = opts.config ? opts.config->keyStore : "HDImage";
+    Id certId;
+    QString certName;
 
     auto kc = opts.keyContainerProvider->provide(ctx, certAlias);
     if (kc.has_value()) {
@@ -237,6 +242,8 @@ CryptoContextProvider::ProviderInfoWrapper CryptoContextProvider::createByNameIm
             keyName = fullName;
         }
         pin = kc->pin;
+        certId = kc->id;
+        certName = kc->name;
     } else if (opts.config) {
         // получаем информацию о ключе из настроек
         auto key = opts.config->findKeyByName(certAlias);
@@ -248,7 +255,7 @@ CryptoContextProvider::ProviderInfoWrapper CryptoContextProvider::createByNameIm
         }
     }
 
-    return createProvider(pin, keyName, keyStore, kc->removable);
+    return createProvider(pin, keyName, keyStore, kc->removable, certId, certName);
 }
 
 CryptoContextProvider::ProviderInfoWrapper CryptoContextProvider::createEmpty()

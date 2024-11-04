@@ -32,9 +32,11 @@ public:
 struct ProviderInfo {
     HCRYPTPROV hProv = 0;
     DWORD keySpec = AT_KEYEXCHANGE;
+    Id certId;
+    QString certName;
 };
 
-Wrapper<ProviderInfo> createProvider(QString pin, QString keyName, QString keyStore, bool removable);
+Wrapper<ProviderInfo> createProvider(QString pin, QString keyName, QString keyStore, bool removable, Id certId, const QString& certName);
 Wrapper<PCCERT_CONTEXT> loadCertFromStore(const ConfigPtr& config, const QString& certAlias);
 
 QString getContainerFullName(const QString& group, const QString& name);

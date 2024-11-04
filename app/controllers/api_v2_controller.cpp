@@ -27,7 +27,6 @@ namespace {
 Q_LOGGING_CATEGORY(log, "ApiV2Controller")
 
 AUDIT_DEFINE_ACTION(V2_CALC_DIGEST, "Вычисление ХЭШ (API v2)")
-AUDIT_DEFINE_ACTION(V2_GET_CERT_INFO, "Получение информации по сертификату (API v2)")
 AUDIT_DEFINE_ACTION(V2_RAW_SIGN, "RAW подпись (API v2)")
 AUDIT_DEFINE_ACTION(V2_RAW_SIGN_VERIFY, "Проверка RAW подписи (API v2)")
 AUDIT_DEFINE_ACTION(V2_CMS_SIGN, "CMS подпись (API v2)")
@@ -144,7 +143,7 @@ HttpPromise sign(ApiV2Controller* handler, const ContextPtr& ctx, const ApiV2Con
 
         opts.auditLog->logAction(ctx, auditAction,
             {
-                AUDIT_ATTR(CommonAttrs::CERT_ALIAS_ATTR, cert),
+                AUDIT_ATTR(CommonAttrs::CERT_NAME_ALIAS_ID_ATTR, cert),
             });
 
         QJsonObject o;
@@ -180,7 +179,7 @@ HttpPromise verify(ApiV2Controller* handler, const ContextPtr& ctx, const ApiV2C
 
         opts.auditLog->logAction(ctx, auditAction,
             {
-                AUDIT_ATTR(CommonAttrs::CERT_ALIAS_ATTR, cert),
+                AUDIT_ATTR(CommonAttrs::CERT_NAME_ALIAS_ID_ATTR, cert),
             });
 
         QJsonObject o;
@@ -231,11 +230,6 @@ HttpPromise ApiV2Controller::getCertInfo(HttpDataPtr data)
 
         auto info = fetcher->get(ctx, cert);
 
-        opts.auditLog->logAction(ctx, V2_GET_CERT_INFO_DESCR,
-            {
-                AUDIT_ATTR(CommonAttrs::CERT_ALIAS_ATTR, cert),
-            });
-
         QJsonObject o;
         o["body"] = QString::fromUtf8(info.body.toBase64());
         o["serial"] = QString::fromUtf8(info.serial.toHex());
@@ -280,7 +274,7 @@ HttpPromise ApiV2Controller::xmlSign(HttpDataPtr data)
 
         opts.auditLog->logAction(ctx, V2_XML_SIGN_DESCR,
             {
-                AUDIT_ATTR(CommonAttrs::CERT_ALIAS_ATTR, cert),
+                AUDIT_ATTR(CommonAttrs::CERT_NAME_ALIAS_ID_ATTR, cert),
                 AUDIT_ATTR(CommonAttrs::REFERENCES_ATTR, references),
                 AUDIT_ATTR(CommonAttrs::TARGET_ATTR, target),
                 AUDIT_ATTR(CommonAttrs::SIGN_ALGORITHM_ATTR, algorithm),

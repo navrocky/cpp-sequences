@@ -77,7 +77,7 @@ HttpPromise sign(ApiV1Controller* handler, const ContextPtr& ctx, const ApiV1Con
 
         opts.auditLog->logAction(ctx, auditAction,
             {
-                AUDIT_ATTR(CommonAttrs::CERT_ALIAS_ATTR, certAlias),
+                AUDIT_ATTR(CommonAttrs::CERT_NAME_ALIAS_ID_ATTR, certAlias),
             });
 
         QJsonObject o;
@@ -124,7 +124,7 @@ HttpPromise ApiV1Controller::rawSignVerify(HttpDataPtr data)
 
         opts.auditLog->logAction(ctx, V1_RAW_SIGN_VERIFY_DESCR,
             {
-                AUDIT_ATTR(CommonAttrs::CERT_ALIAS_ATTR, certAlias),
+                AUDIT_ATTR(CommonAttrs::CERT_NAME_ALIAS_ID_ATTR, certAlias),
             });
 
         QJsonObject o;
@@ -164,7 +164,7 @@ HttpPromise ApiV1Controller::calcCertDigest(HttpDataPtr data)
 
         opts.auditLog->logAction(ctx, V1_CALC_CERT_DIGEST_DESCR,
             {
-                AUDIT_ATTR(CommonAttrs::CERT_ALIAS_ATTR, certAlias),
+                AUDIT_ATTR(CommonAttrs::CERT_NAME_ALIAS_ID_ATTR, certAlias),
                 AUDIT_ATTR(CommonAttrs::DIGEST_ALGORITHM_ATTR, algorithm),
             });
 
@@ -193,7 +193,7 @@ HttpPromise ApiV1Controller::xmlDSig(HttpDataPtr data)
 
         opts.auditLog->logAction(ctx, V1_XML_DIGITAL_SIGN_DESCR,
             {
-                AUDIT_ATTR(CommonAttrs::CERT_ALIAS_ATTR, cert),
+                AUDIT_ATTR(CommonAttrs::CERT_NAME_ALIAS_ID_ATTR, cert),
                 AUDIT_ATTR(CommonAttrs::REFERENCES_ATTR, references),
                 AUDIT_ATTR(CommonAttrs::TARGET_ATTR, target),
             });

@@ -6,6 +6,8 @@
 #include <cpcsp/CSP_WinDef.h>
 #include <cpcsp/WinCryptEx.h>
 
+#include <lib/audit/common_attrs.h>
+#include <lib/audit/log.h>
 #include <lib/core/finalize.h>
 #include <lib/core/wrapper.h>
 
@@ -86,11 +88,21 @@ Wrapper<HCRYPTKEY> importPublicKey(HCRYPTPROV hProv, PCCERT_CONTEXT cert)
     });
 }
 
+void addAuditAttrsFromProv(const ContextPtr& ctx, const CryptoContextProvider::ProviderInfoWrapper& prov)
+{
+    if (!prov->certId.isEmpty())
+        Audit::addAttrsToContext(ctx, { AUDIT_ATTR(Audit::CommonAttrs::CERT_ID_ATTR, prov->certId) });
+    if (!prov->certName.isEmpty())
+        Audit::addAttrsToContext(ctx, { AUDIT_ATTR(Audit::CommonAttrs::CERT_NAME_ATTR, prov->certId) });
+}
+
 Data Signer::sign(const ContextPtr& ctx, const Data& data, const QString& certAlias, const SignOpts& signOpts) const
 {
     return handleCSPErrorAndResetCache(opts.cryptoContextProvider, certAlias, [&]() {
         auto lock = opts.m->getLock();
         auto prov = opts.cryptoContextProvider->createByName(ctx, certAlias);
+
+        addAuditAttrsFromProv(ctx, prov);
 
         auto hashAlgId = getHashAlgForSignAlg(getSignatureAlgorithm((*prov).hProv, (*prov).keySpec));
         auto hash = calcHash(prov->hProv, hashAlgId, data);
@@ -112,6 +124,8 @@ Data Signer::signHash(
     return handleCSPErrorAndResetCache(opts.cryptoContextProvider, certAlias, [&]() {
         auto lock = opts.m->getLock();
         auto prov = opts.cryptoContextProvider->createByName(ctx, certAlias);
+
+        addAuditAttrsFromProv(ctx, prov);
 
         auto hashAlgId = getHashAlgForSignAlg(getSignatureAlgorithm((*prov).hProv, (*prov).keySpec));
 
@@ -175,6 +189,7 @@ bool Signer::verify(const ContextPtr& ctx, const Data& data, const Data& signatu
             pubKeyAlg = (*cert)->pCertInfo->SignatureAlgorithm.pszObjId;
         } else {
             prov = opts.cryptoContextProvider->createByName(ctx, certAlias);
+            addAuditAttrsFromProv(ctx, prov);
             HCRYPTKEY hKey;
             if (!CryptGetUserKey((*prov).hProv, (*prov).keySpec, &hKey))
                 throw CPCSPException("<0eb19c9e> Cannot get public key");

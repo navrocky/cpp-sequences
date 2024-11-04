@@ -48,4 +48,7 @@ private:
     Opts opts;
 };
 
+QVariantMap getAttrsFromContext(const ContextPtr& ctx);
+void addAttrsToContext(const ContextPtr& ctx, const QVariantMap& data);
+
 }

@@ -109,7 +109,7 @@ HttpPromise KeyContainersController::upload(HttpDataPtr data)
 
         opts.auditLog->logAction(ctx, V3_KEY_CONTAINERS_UPLOAD_DESCR,
             {
-                AUDIT_ATTR(CommonAttrs::ID_ATTR, id),
+                AUDIT_ATTR(CommonAttrs::CERT_ID_ATTR, id),
                 AUDIT_ATTR(NAME_ATTR, name),
                 AUDIT_ATTR(ALIAS_ATTR, alias),
                 AUDIT_ATTR(GROUP_ATTR, group),
@@ -213,7 +213,7 @@ HttpPromise KeyContainersController::update(HttpDataPtr data)
 
         opts.auditLog->logAction(ctx, V3_KEY_CONTAINERS_UPDATE_DESCR,
             {
-                AUDIT_ATTR(CommonAttrs::ID_ATTR, id),
+                AUDIT_ATTR(CommonAttrs::CERT_ID_ATTR, id),
                 AUDIT_ATTR(NAME_ATTR, name),
                 AUDIT_ATTR(ALIAS_ATTR, alias),
                 AUDIT_ATTR(GROUP_ATTR, group),
@@ -234,7 +234,7 @@ HttpPromise KeyContainersController::remove(HttpDataPtr data)
 
         opts.auditLog->logAction(ctx, V3_KEY_CONTAINERS_REMOVE_DESCR,
             {
-                AUDIT_ATTR(CommonAttrs::ID_ATTR, id),
+                AUDIT_ATTR(CommonAttrs::CERT_ID_ATTR, id),
             });
 
         data->response->setStatus(HttpStatus::Ok);
