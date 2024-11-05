@@ -76,7 +76,7 @@ void KeyContainersFileStore::deleteContainerFiles(const QString& name)
 {
     auto dir = getContainerDirByName(name);
     if (dir.isEmpty())
-        throw Core::InternalErrorException(QString("<8ff519b7> Container files not found by name: %1").arg(name));
+        return;
     QDir(dir).removeRecursively();
 }
 
