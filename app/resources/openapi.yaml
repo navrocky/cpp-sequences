@@ -1,6 +1,6 @@
 openapi: '3.0.3'
 info:
-  title: Signer
+  title: "{{ appName }}"
   description: >-
     Сетевой криптографический сервис предоставляющий следующие возможности:
 
@@ -16,22 +16,30 @@ info:
 
   version: "{{ version }}"
 externalDocs:
-  description: Подробнее о Signer
-  url: http://rnds.pro
+  description: "Подробнее о {{ appName }}"
+  url: "{{ productInfoUrl }}"
 servers:
   - url: "{{ baseUrl }}"
 tags:
+#{{^hideApiV1}}
   - name: v1
-    description: Устаревшее API работы с Signer (не рекомендуется к использованию в новых проектах)
+    description: Устаревшее API (не рекомендуется к использованию в новых проектах)
+#{{/hideApiV1}}
+#{{^hideApiV2}}
   - name: v2
-    description: Устаревшее API
+    description: Устаревшее API (не рекомендуется к использованию в новых проектах)
+#{{/hideApiV2}}
   - name: v3/key_containers
+    description: Работа с ключевыми контейнерами
   - name: v3/audit
     description: Журнал аудита действий пользователей
   - name: other
     description: Разное
+  - name: dss
+    description: API совместимости с КриптоПро DSS
 paths:
 
+#{{^hideApiV1}}
   /raw:
     post:
       tags: [v1]
@@ -233,7 +241,8 @@ paths:
         #{{#oAuth2.enabled}}
         - OAuth2: []
         #{{/oAuth2.enabled}}
-
+#{{/hideApiV1}}
+#{{^hideApiV2}}
   /v2/calc_digest:
     post:
       tags:
@@ -642,7 +651,7 @@ paths:
         #{{#oAuth2.enabled}}
         - OAuth2: []
         #{{/oAuth2.enabled}}
-
+#{{/hideApiV2}}
   /v3/key_containers:
     get:
       tags:

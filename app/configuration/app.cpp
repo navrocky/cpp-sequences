@@ -314,6 +314,10 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
             .sslEnabled = httpServer->isSslEnabled(),
             .clientId = openIdClientId,
             .openIdConfService = openIdConfService,
+            .appName = opts.getOrDefault("appName", QString("Signer")),
+            .productInfoUrl = opts.getOrDefault("productInfoUrl", QString("https://rnds.pro")),
+            .hideApiV1 = opts.getOrDefault("hideApiV1", false),
+            .hideApiV2 = opts.getOrDefault("hideApiV2", false),
         }));
     controllers.push_back(make_shared<StaticController>(requestHandler));
 }
