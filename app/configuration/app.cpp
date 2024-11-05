@@ -123,6 +123,7 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
         .dbConnection = storages.getDbConnection(),
         .kcFilesRepo = storages.getKeyContainerFilesRepo(),
         .idGenerator = idGenerator,
+        .auditLog = auditLog,
     });
 
     auto providerName = opts.require<QString>("provider");

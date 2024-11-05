@@ -30,7 +30,7 @@ AUDIT_DEFINE_ACTION(V3_KEY_CONTAINERS_UPDATE, "Обновление параме
 AUDIT_DEFINE_ACTION(V3_KEY_CONTAINERS_REMOVE, "Удаление ключевого контейнера (API v3)")
 
 AUDIT_DEFINE_ATTR(NAME, "Имя контейнера", AttrType::STRING)
-AUDIT_DEFINE_ATTR(ALIAS, "Дополнительное имя контейнера", AttrType::STRING)
+AUDIT_DEFINE_ATTR(ALIAS, "Псевдоним контейнера", AttrType::STRING)
 AUDIT_DEFINE_ATTR(GROUP, "Группа", AttrType::STRING)
 AUDIT_DEFINE_ATTR(METADATA, "Метаданные", AttrType::OBJECT)
 AUDIT_DEFINE_ATTR(FILES_COUNT, "Количество файлов", AttrType::INT)
