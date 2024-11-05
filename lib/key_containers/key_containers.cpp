@@ -286,7 +286,7 @@ void KeyContainersService::update(const ContextPtr& ctx, const Id& id, const Upd
         if (!kc)
             throw Core::NotFoundException(QString("<7364721c> Container not found by id: %1").arg(id));
 
-        if (kc->type == KeyType::REMOVABLE && container.name)
+        if (kc->type == KeyType::REMOVABLE && container.name && *container.name != kc->name)
             throw Core::IllegalArgumentException("<d5c0aa76> Cannot update name for removable container");
 
         if (container.pin)
