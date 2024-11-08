@@ -60,61 +60,95 @@ struct Value {
     thread::id threadId;
 };
 
+enum class ThreadState {
+    THREAD1_STEP1,
+    THREAD1_STEP2,
+    THREAD2_STEP1,
+    FINISH,
+};
+
 TEST_CASE("Thread cache", "[tools]")
 {
-    Core::ThreadCache<QString, Value> threadCache(2, 2);
+    for (int i = 0; i < 1; i++) {
+        Core::ThreadCache<QString, Value> threadCache(2, 2);
 
-    auto valueFactory = [](const auto& key) { return Value { .key = key, .threadId = this_thread::get_id() }; };
+        auto valueFactory = [](const auto& key) { return Value { .key = key, .threadId = this_thread::get_id() }; };
 
-    mutex m1;
-    std::condition_variable resumeThread1;
-    mutex m2;
-    std::condition_variable resumeThread2;
-    std::atomic_bool resumeThread2Triggered = false;
+        mutex m;
+        std::condition_variable cv;
+        ThreadState state = ThreadState::THREAD1_STEP1;
 
-    thread::id threadId1;
-    thread::id threadId2;
+        thread::id threadId1;
+        thread::id threadId2;
 
-    thread thread1([&]() {
-        // put two values to cache
-        auto v1 = threadCache.get("1", valueFactory);
-        REQUIRE(v1.key == "1");
-        threadId1 = v1.threadId;
+        auto setState = [&state, &cv](ThreadState newState) {
+            if (state == newState)
+                return;
+            state = newState;
+            cv.notify_one();
+        };
 
-        // resume thread 2
-        resumeThread2.notify_one();
-        resumeThread2Triggered = true;
+        thread thread1([&]() {
+            Value v1;
+            while (state != ThreadState::FINISH) {
+                unique_lock l(m);
+                switch (state) {
+                    case ThreadState::THREAD1_STEP1: {
+                        // put two values to cache
+                        v1 = threadCache.get("1", valueFactory);
+                        REQUIRE(v1.key == "1");
+                        threadId1 = v1.threadId;
+                        setState(ThreadState::THREAD2_STEP1);
+                        break;
+                    }
+                    case ThreadState::THREAD1_STEP2: {
+                        auto v2 = threadCache.get("1", valueFactory);
+                        REQUIRE(v2.key == "1");
+                        REQUIRE(v1.threadId == v2.threadId);
+                        setState(ThreadState::FINISH);
+                        break;
+                    }
+                    case ThreadState::FINISH: {
+                        break;
+                    }
+                    default: {
+                        cv.wait(l);
+                        break;
+                    }
+                }
+            }
+        });
 
-        // wait for thread2 finished
-        {
-            unique_lock l(m1);
-            resumeThread1.wait(l);
-        }
+        thread thread2([&]() {
+            Value v1;
+            while (state!= ThreadState::FINISH) {
+                unique_lock l(m);
+                switch (state) {
+                    case ThreadState::THREAD2_STEP1: {
+                        auto v = threadCache.get("1", valueFactory);
+                        REQUIRE(v.key == "1");
+                        REQUIRE(v.threadId != threadId1);
+                        threadId2 = v.threadId;
+                        state = ThreadState::THREAD1_STEP2;
+                        cv.notify_one();
+                        break;
+                    }
+                    case ThreadState::FINISH: {
+                        break;
+                    }
+                    default: {
+                        cv.wait(l);
+                        break;
+                    }
+                }
+            }
+        });
 
-        auto v2 = threadCache.get("1", valueFactory);
-        REQUIRE(v2.key == "1");
-        REQUIRE(v1.threadId == v2.threadId);
-    });
+        thread1.join();
+        thread2.join();
 
-    thread thread2([&]() {
-        // wait for signal for resuming
-        if (!resumeThread2Triggered) {
-            unique_lock l(m2);
-            resumeThread2.wait(l);
-        }
-        auto v = threadCache.get("1", valueFactory);
-        REQUIRE(v.key == "1");
-        REQUIRE(v.threadId != threadId1);
-        threadId2 = v.threadId;
-
-        // resume thread 1
-        resumeThread1.notify_one();
-    });
-
-    thread1.join();
-    thread2.join();
-
-    REQUIRE(threadId1 != threadId2);
+        REQUIRE(threadId1 != threadId2);
+    }
 }
 
 TEST_CASE("Convert route to RX", "[tools]")
