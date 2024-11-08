@@ -1,5 +1,7 @@
 #include "documents_service.h"
 
+#include <lib/audit/common_attrs.h>
+#include <lib/audit/log.h>
 #include <lib/core/exception.h>
 #include <lib/core/qvariant_walker.h>
 #include <lib/core/std_tools.h>
@@ -11,6 +13,8 @@
 #include "cert_meta_repository.h"
 
 namespace CpDss {
+
+AUDIT_DEFINE_ATTR(SIGN_HASH, "Подпись ХЕШ значения", Audit::AttrType::BOOL)
 
 DocumentsService::DocumentsService(Opts&& opts)
     : opts(std::move(opts))
@@ -46,8 +50,15 @@ QByteArray DocumentsService::signDocument(const ContextPtr& ctx, const Document&
 
     Core::QVariantWalker w(signParams.parameters);
 
-    auto signHash = w["Hash"].optional<QString>().toLower();
-    if (signHash == "true") {
+    auto signHash = w["Hash"].optional<QString>().toLower() == "true";
+
+    Audit::addAttrsToContext(ctx,
+        {
+            AUDIT_ATTR(Audit::CommonAttrs::CERT_ID_ATTR, containerId),
+            AUDIT_ATTR(SIGN_HASH_ATTR, signHash),
+        });
+
+    if (signHash) {
         return signer->signHash(ctx, document.content, containerId, { .reverseSignature = false });
     } else {
         return signer->sign(ctx, document.content, containerId, { .reverseSignature = false });
