@@ -1,6 +1,6 @@
 openapi: '3.0.3'
 info:
-  title: Signer
+  title: "{{ appName }}"
   description: >-
     Сетевой криптографический сервис предоставляющий следующие возможности:
 
@@ -16,22 +16,40 @@ info:
 
   version: "{{ version }}"
 externalDocs:
-  description: Подробнее о Signer
-  url: http://rnds.pro
+  description: "Подробнее о {{ appName }}"
+  url: "{{ productInfoUrl }}"
 servers:
   - url: "{{ baseUrl }}"
 tags:
+#{{^hideApiV1}}
   - name: v1
-    description: Устаревшее API работы с Signer (не рекомендуется к использованию в новых проектах)
+    description: Устаревшее API (не рекомендуется к использованию в новых проектах)
+#{{/hideApiV1}}
+#{{^hideApiV2}}
   - name: v2
-    description: Устаревшее API
+    description: Устаревшее API (не рекомендуется к использованию в новых проектах)
+#{{/hideApiV2}}
   - name: v3/key_containers
+    description: Работа с ключевыми контейнерами
   - name: v3/audit
     description: Журнал аудита действий пользователей
+  - name: v3/cert
+    description: Сертификаты
+  - name: v3/digest
+    description: Вычисление ХЭШ
+  - name: v3/raw_sign
+    description: Сырая подпись данных
+  - name: v3/cms_sign
+    description: CMS (SMIME) подпись данных
+  - name: v3/xml_sign
+    description: Подпись XML документа
   - name: other
     description: Разное
+  - name: dss
+    description: API совместимости с КриптоПро DSS
 paths:
 
+#{{^hideApiV1}}
   /raw:
     post:
       tags: [v1]
@@ -233,7 +251,8 @@ paths:
         #{{#oAuth2.enabled}}
         - OAuth2: []
         #{{/oAuth2.enabled}}
-
+#{{/hideApiV1}}
+#{{^hideApiV2}}
   /v2/calc_digest:
     post:
       tags:
@@ -642,7 +661,7 @@ paths:
         #{{#oAuth2.enabled}}
         - OAuth2: []
         #{{/oAuth2.enabled}}
-
+#{{/hideApiV2}}
   /v3/key_containers:
     get:
       tags:
@@ -851,7 +870,414 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AuditActionAttrDescriptor'
+  /v3/digest/calc:
+    post:
+      tags:
+        - v3/digest
+      summary: Вычисление хэш
+      description: Вычисление хэш
+      parameters:
+        - in: query
+          name: algorithm
+          description: Алгоритм вычисления хэша
+          required: true
+          schema:
+            type: string
+            enum: [GOST_3411_2012_256, GOST_3411_2012_512, SHA1]
+          example: GOST_3411_2012_256
 
+      requestBody:
+        description: Данные для вычисления хэша
+        required: true
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+          plain/text:
+            schema:
+              type: string
+              example: Тестовые данные
+      responses:
+        '200':
+          description: Результат вычисления хэша
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HashResult'
+        '500':
+          description: Внутренняя ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+        - BasicAuth: []
+        #{{#oAuth2.enabled}}
+        - OAuth2: []
+        #{{/oAuth2.enabled}}
+
+  /v3/raw_sign/sign:
+    post:
+      tags:
+        - v3/raw_sign
+      summary: Вычисление RAW подписи
+      description: Вычисление RAW подписи
+      parameters:
+        - in: query
+          name: cert
+          description: Имя сертификата или alias
+          required: true
+          example: test_gost12_256
+          schema:
+            type: string
+      requestBody:
+        description: Данные для вычисления подписи
+        required: true
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+          plain/text:
+            schema:
+              type: string
+              example: Тестовые данные для подписи
+      responses:
+        '200':
+          description: Вычисленная подпись
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Signature'
+        '500':
+          description: Внутренняя ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Приватный ключ для подписи не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+        - BasicAuth: []
+        #{{#oAuth2.enabled}}
+        - OAuth2: []
+        #{{/oAuth2.enabled}}
+
+  /v3/raw_sign/verify:
+    post:
+      tags:
+        - v3/raw_sign
+      summary: Проверка RAW подписи
+      description: Проверка RAW подписи
+      parameters:
+        - in: query
+          name: cert
+          description: Имя сертификата или alias
+          required: true
+          schema:
+            type: string
+          example: test_gost12_256
+        - in: query
+          name: signature
+          description: Подпись, закодированная в base64
+          required: true
+          schema:
+            type: string
+      requestBody:
+        description: Данные для проверки подписи
+        required: true
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+          plain/text:
+            schema:
+              type: string
+              example: Тестовые данные для подписи
+      responses:
+        '200':
+          description: Результат верификации
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SignatureVerificationResult'
+        '500':
+          description: Внутренняя ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Публичный ключ не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+        - BasicAuth: []
+        #{{#oAuth2.enabled}}
+        - OAuth2: []
+        #{{/oAuth2.enabled}}
+
+  /v3/cms_sign/sign:
+    post:
+      tags:
+        - v3/cms_sign
+      summary: Вычисление CMS (SMIME) подписи
+      description: Вычисление CMS (SMIME) подписи
+      parameters:
+        - in: query
+          name: cert
+          description: Имя сертификата или alias
+          required: true
+          example: test_gost12_256
+          schema:
+            type: string
+      requestBody:
+        description: Данные для вычисления подписи
+        required: true
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+          plain/text:
+            schema:
+              type: string
+              example: Тестовые данные для подписи
+      responses:
+        '200':
+          description: Вычисленная подпись
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Signature'
+        '500':
+          description: Внутренняя ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Приватный ключ для подписи не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+        - BasicAuth: []
+        #{{#oAuth2.enabled}}
+        - OAuth2: []
+        #{{/oAuth2.enabled}}
+
+  /v3/cms_sign/verify:
+    post:
+      tags:
+        - v3/cms_sign
+      summary: Проверка CMS (SMIME) подписи
+      description: Проверка CMS (SMIME) подписи
+      parameters:
+        - in: query
+          name: cert
+          description: Имя сертификата или alias
+          required: true
+          schema:
+            type: string
+          example: test_gost12_256
+        - in: query
+          name: signature
+          description: Подпись, закодированная в base64
+          required: true
+          schema:
+            type: string
+      requestBody:
+        description: Данные для проверки подписи
+        required: true
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+          plain/text:
+            schema:
+              type: string
+              example: Тестовые данные для подписи
+      responses:
+        '200':
+          description: Результат верификации
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SignatureVerificationResult'
+        '500':
+          description: Внутренняя ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Публичный ключ не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+        - BasicAuth: []
+        #{{#oAuth2.enabled}}
+        - OAuth2: []
+        #{{/oAuth2.enabled}}
+
+  /v3/xml_sign/sign:
+    post:
+      tags:
+        - v3/xml_sign
+      summary: Подписание XML документа (XMLDSig) с учетом СМЭВ специфики
+      description: Подписание XML документа (XMLDSig) с учетом СМЭВ специфики
+      parameters:
+        - in: query
+          name: cert
+          description: Имя сертификата или alias
+          required: true
+          example: test_gost12_256
+          schema:
+            type: string
+        - in: query
+          name: algorithm
+          description: >
+            Алгоритм подписи:
+              * `XML_DSIG` - стандартный режим подписи
+              * `XML_DSIG_SMEV` - с добавлением СМЕВ трансформации
+          required: true
+          example: XML_DSIG_SMEV
+          schema:
+            type: string
+            enum: [XML_DSIG_SMEV, XML_DSIG]
+        - in: query
+          name: target
+          description: Xpath элемента в который нужно положить подпись
+          required: true
+          example: '//*[local-name()="CallerInformationSystemSignature"]'
+          schema:
+            type: string
+        - in: query
+          name: references
+          description: Подписываемый элемент
+          required: true
+          example: '#SIGNED_BY_CALLER'
+          schema:
+            type: string
+      requestBody:
+        description: XML документ для подписания
+        required: true
+        content:
+          application/xml:
+            schema:
+              type: string
+            example:
+              <?xml version="1.0" encoding="UTF-8"?>
+              <soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:ns="urn://x-artefacts-smev-gov-ru/services/message-exchange/types/1.1" xmlns:m0="urn://x-artefacts-smev-gov-ru/services/message-exchange/types/1.2" xmlns:m1="urn://x-artefacts-smev-gov-ru/services/message-exchange/types/basic/1.2">
+                <soap:Body>
+                  <m0:SendRequestRequest>
+                    <m0:SenderProvidedRequestData Id="SIGNED_BY_CALLER">
+                      <m0:MessageID>26272a94-3381-11ed-83f7-024233d28420</m0:MessageID>
+                      <m1:MessagePrimaryContent>
+                        <WorkFactRequest xmlns="http://kvs.pfr.com/work-fact/1.0.3">
+                          <Snils>99999999901</Snils>
+                          <StartPeriod>2016-04-01</StartPeriod>
+                          <EndPeriod>2016-05-31</EndPeriod>
+                        </WorkFactRequest>
+                      </m1:MessagePrimaryContent>
+                      <m0:TestMessage />
+                    </m0:SenderProvidedRequestData>
+                    <m0:CallerInformationSystemSignature>
+                    </m0:CallerInformationSystemSignature>
+                  </m0:SendRequestRequest>
+                </soap:Body>
+              </soap:Envelope>
+
+      responses:
+        '200':
+          description: Подписанный конверт
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/V1XmlDSigResult'
+      security:
+        - BasicAuth: []
+        #{{#oAuth2.enabled}}
+        - OAuth2: []
+        #{{/oAuth2.enabled}}
+
+  /v3/xml_sign/verify:
+    post:
+      tags:
+        - v3/xml_sign
+      summary: Проверка подписи XML документа (XMLDSig) с учетом СМЭВ специфики
+      description: Проверка подписи XML документа (XMLDSig) с учетом СМЭВ специфики
+      requestBody:
+        description: Подписанный XML документ для проверки
+        required: true
+        content:
+          application/xml:
+            schema:
+              type: string
+      responses:
+        '200':
+          description: Результат верификации
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SignatureVerificationResult'
+      security:
+        - BasicAuth: []
+        #{{#oAuth2.enabled}}
+        - OAuth2: []
+        #{{/oAuth2.enabled}}
+
+  /v3/cert/info:
+    get:
+      tags:
+        - v3/cert
+      summary: Получение информации о сертификате
+      description: Получение информации сертификате
+      parameters:
+        - in: query
+          name: cert
+          description: Имя сертификата или alias
+          required: true
+          schema:
+            type: string
+          example: test_gost12_256
+      responses:
+        '200':
+          description: Тело сертификата
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CertResult'
+        '500':
+          description: Внутренняя ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Сертификат не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+        - BasicAuth: []
+        #{{#oAuth2.enabled}}
+        - OAuth2: []
+        #{{/oAuth2.enabled}}
 
   /cp-dss/rest/api/certificates:
     get:

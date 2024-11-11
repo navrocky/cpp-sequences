@@ -9,6 +9,10 @@ public:
         bool sslEnabled;
         QString clientId;
         OpenId::ConfigurationServicePtr openIdConfService;
+        QString appName;
+        QString productInfoUrl;
+        bool hideApiV1;
+        bool hideApiV2;
     };
 
     SwaggerController(const HTTP::RequestHandlerPtr& requestHandler, const Opts& opts);

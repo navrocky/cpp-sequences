@@ -93,7 +93,7 @@ void addAuditAttrsFromProv(const ContextPtr& ctx, const CryptoContextProvider::P
     if (!prov->certId.isEmpty())
         Audit::addAttrsToContext(ctx, { AUDIT_ATTR(Audit::CommonAttrs::CERT_ID_ATTR, prov->certId) });
     if (!prov->certName.isEmpty())
-        Audit::addAttrsToContext(ctx, { AUDIT_ATTR(Audit::CommonAttrs::CERT_NAME_ATTR, prov->certId) });
+        Audit::addAttrsToContext(ctx, { AUDIT_ATTR(Audit::CommonAttrs::CERT_NAME_ATTR, prov->certName) });
 }
 
 Data Signer::sign(const ContextPtr& ctx, const Data& data, const QString& certAlias, const SignOpts& signOpts) const

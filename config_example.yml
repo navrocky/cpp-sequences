@@ -11,6 +11,18 @@ port: 8505
 # Базовый путь для всех запросов
 # basePath: /signer
 
+# Имя приложения
+# appName: Signer
+
+# URL страницы продукта
+# productInfoUrl: https://rnds.pro
+
+# Скрыть в Swagger информацию о API V1
+# hideApiV1: false
+
+# Скрыть в Swagger информацию о API V2
+# hideApiV2: false
+
 ssl:
   # Путь к сертификату SSL
   # certPath: ""

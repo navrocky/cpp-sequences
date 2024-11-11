@@ -10,27 +10,44 @@ Log::Log(Opts&& opts)
 {
 }
 
+void mergeMap(QVariantMap& dst, const QVariantMap& src)
+{
+    auto keys = src.keys();
+    for (const auto& key : keys) {
+        auto v = src[key];
+        bool skip = v.isNull() || !v.isValid();
+
+        // skip empty strings
+        if (v.type() == QVariant::String && v.toString().isEmpty())
+            skip = true;
+
+        if (!skip)
+            dst[key] = v;
+    }
+}
+
 void Log::logAction(const ContextPtr& ctx, const ActionDescriptor& descr, const QVariantMap& data)
 {
-    auto m = data;
+    QVariantMap m;
+    mergeMap(m, data);
 
     auto ctxAttrs = getAttrsFromContext(ctx);
-    if (!ctxAttrs.empty()) {
-        auto keys = ctxAttrs.keys();
-        for (const auto& key : keys) {
-            m[key] = ctxAttrs[key];
-        }
-    }
+    if (!ctxAttrs.empty())
+        mergeMap(m, ctxAttrs);
 
     Action action = {
         .id = opts.idGenerator->generate(),
         .createdAt = QDateTime::currentDateTime(),
         .name = descr.name,
-        .userId = ctx->userInfo->id,
-        .userLogin = ctx->userInfo->login,
-        .userEmail = ctx->userInfo->email,
         .data = m,
     };
+
+    if (ctx->userInfo) {
+        action.userId = ctx->userInfo->id;
+        action.userLogin = ctx->userInfo->login;
+        action.userEmail = ctx->userInfo->email;
+    }
+
     for (const auto& b : opts.backends) {
         b->logAction(ctx, action);
     }

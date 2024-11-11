@@ -5,9 +5,9 @@
 namespace Audit {
 namespace CommonAttrs {
 
-AUDIT_DEFINE_ATTR(CERT_ID, "Идентификатор сертификата", AttrType::STRING)
-AUDIT_DEFINE_ATTR(CERT_NAME, "Имя сертификата", AttrType::STRING)
-AUDIT_DEFINE_ATTR(CERT_NAME_ALIAS_ID, "Имя, псевдоним или ID сертификата", AttrType::STRING)
+AUDIT_DEFINE_ATTR(CERT_ID, "Идентификатор ключа", AttrType::STRING)
+AUDIT_DEFINE_ATTR(CERT_NAME, "Имя ключа", AttrType::STRING)
+AUDIT_DEFINE_ATTR(CERT_NAME_ALIAS_ID, "Имя, псевдоним или ID ключа", AttrType::STRING)
 AUDIT_DEFINE_ATTR(DIGEST_ALGORITHM, "ХЭШ алгоритм", AttrType::STRING)
 AUDIT_DEFINE_ATTR(SIGN_ALGORITHM, "Алгоритм подписи", AttrType::STRING)
 AUDIT_DEFINE_ATTR(REFERENCES, "Ссылки", AttrType::STRING)

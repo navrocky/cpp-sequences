@@ -5,6 +5,7 @@
 #include <controllers/api_v1_controller.h>
 #include <controllers/api_v2_controller.h>
 #include <controllers/api_v3/audit_controller.h>
+#include <controllers/api_v3/crypto_controller.h>
 #include <controllers/api_v3/key_containers_controller.h>
 #include <controllers/cp_dss/certs_controller.h>
 #include <controllers/cp_dss/documents_controller.h>
@@ -123,6 +124,7 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
         .dbConnection = storages.getDbConnection(),
         .kcFilesRepo = storages.getKeyContainerFilesRepo(),
         .idGenerator = idGenerator,
+        .auditLog = auditLog,
     });
 
     auto providerName = opts.require<QString>("provider");
@@ -238,14 +240,18 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
             .xmlSigner = smev3XmlSigner,
             .auditLog = auditLog,
         }));
-
+    controllers.push_back(make_shared<ApiV3::CryptoController>(requestHandler,
+        ApiV3::CryptoController::Opts {
+            .provider = provider,
+            .xmlSigner = smev3XmlSigner,
+            .auditLog = auditLog,
+        }));
     controllers.push_back(make_shared<ApiV3::KeyContainersController>(requestHandler,
         ApiV3::KeyContainersController::Opts {
             .keyContainersService = keyContainersService,
             .cryptoProvider = provider,
             .auditLog = auditLog,
         }));
-
     controllers.push_back(make_shared<CpDss::CertsController>(requestHandler,
         CpDss::CertsController::Opts {
             .certificatesService = dssCertificatesService,
@@ -313,6 +319,10 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
             .sslEnabled = httpServer->isSslEnabled(),
             .clientId = openIdClientId,
             .openIdConfService = openIdConfService,
+            .appName = opts.getOrDefault("appName", QString("Signer")),
+            .productInfoUrl = opts.getOrDefault("productInfoUrl", QString("https://rnds.pro")),
+            .hideApiV1 = opts.getOrDefault("hideApiV1", false),
+            .hideApiV2 = opts.getOrDefault("hideApiV2", false),
         }));
     controllers.push_back(make_shared<StaticController>(requestHandler));
 }

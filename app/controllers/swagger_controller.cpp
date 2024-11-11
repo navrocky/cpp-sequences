@@ -40,15 +40,19 @@ SwaggerController::SwaggerController(const HTTP::RequestHandlerPtr& requestHandl
 
 HttpPromise SwaggerController::handleOpenApi(HttpDataPtr data)
 {
-    auto sslEnabled = opts.sslEnabled;
     auto basePath = getBasePath(data);
-    return handleWithConf(opts.openIdConfService, [data, sslEnabled, basePath](const OpenId::ConfigurationPtr& conf) {
+    auto optsCopy = opts;
+    return handleWithConf(opts.openIdConfService, [data, optsCopy, basePath](const OpenId::ConfigurationPtr& conf) {
         auto authEnpoint = conf ? conf->authorizationEndpoint : QString();
         auto tokenEnpoint = conf ? conf->tokenEndpoint : QString();
 
         auto vars = QVariantMap {
             { "version", QCoreApplication::applicationVersion() },
-            { "baseUrl", Core::joinPath(HTTP::getRequestHost(*data->request, sslEnabled), basePath) },
+            { "baseUrl", Core::joinPath(HTTP::getRequestHost(*data->request, optsCopy.sslEnabled), basePath) },
+            { "appName", optsCopy.appName },
+            { "productInfoUrl", optsCopy.productInfoUrl },
+            { "hideApiV1", optsCopy.hideApiV1 },
+            { "hideApiV2", optsCopy.hideApiV2 },
             {
                 "oAuth2",
                 QVariantMap {

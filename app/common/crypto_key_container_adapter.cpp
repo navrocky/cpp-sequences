@@ -1,5 +1,7 @@
 #include "crypto_key_container_adapter.h"
 
+#include <lib/audit/action_descriptor.h>
+#include <lib/audit/common_attrs.h>
 #include <lib/core/exception.h>
 #include <lib/core/logger.h>
 #include <lib/crypto/provider.h>
@@ -9,6 +11,11 @@
 using namespace std;
 
 CLASS_LOGGER(CryptoKeyContainerAdapter)
+
+namespace {
+AUDIT_DEFINE_ACTION(KEY_CONTAINER_INSERTED, "Вставлен ключевой носитель")
+AUDIT_DEFINE_ACTION(KEY_CONTAINER_REMOVED, "Извлечён ключевой носитель")
+}
 
 CryptoKeyContainerAdapter::CryptoKeyContainerAdapter(Opts&& opts)
     : opts(std::move(opts))
@@ -135,10 +142,29 @@ void CryptoKeyContainerAdapter::removableContainersChanged(
 
         for (const auto& name : added) {
             auto kc = kcs->findAll(ctx, { .name = name }, { .limit = 1 }) >> firstOrNull();
-            if (kc)
-                continue;
-            kcs->addRemovable(ctx, { .name = name });
+            Id id;
+            if (!kc) {
+                id = kcs->addRemovable(ctx, { .name = name });
+            } else {
+                id = kc->id;
+            }
+            opts.auditLog->logAction(ctx, KEY_CONTAINER_INSERTED_DESCR,
+                {
+                    AUDIT_ATTR(Audit::CommonAttrs::CERT_NAME_ATTR, name),
+                    AUDIT_ATTR(Audit::CommonAttrs::CERT_ID_ATTR, id),
+                });
         }
+
+        for (const auto& name : removed) {
+            auto kc = kcs->findAll(ctx, { .name = name }, { .limit = 1 }) >> firstOrNull();
+            auto id = kc ? kc->id : Id();
+            opts.auditLog->logAction(ctx, KEY_CONTAINER_REMOVED_DESCR,
+                {
+                    AUDIT_ATTR(Audit::CommonAttrs::CERT_NAME_ATTR, name),
+                    AUDIT_ATTR(Audit::CommonAttrs::CERT_ID_ATTR, id),
+                });
+        }
+
     } catch (const std::exception& e) {
         qCCritical(log).noquote() << ctx << "<c85ae988>" << e.what();
     }
