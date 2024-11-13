@@ -12,6 +12,7 @@
 #include <lib/core/wrapper.h>
 
 #include "../../definitions.h"
+#include "../../key_containers.h"
 #include "definitions.h"
 
 namespace Crypto {
@@ -36,12 +37,15 @@ struct ProviderInfo {
     QString certName;
 };
 
-Wrapper<ProviderInfo> createProvider(QString pin, QString keyName, QString keyStore, bool removable, Id certId, const QString& certName);
+Wrapper<ProviderInfo> createProvider(QString pin, QString keyName, QString keyStore, bool removable, Id certId, const QString& certName, const RemovableKeyContainersPtr& removableKeyContainers);
 Wrapper<PCCERT_CONTEXT> loadCertFromStore(const ConfigPtr& config, const QString& certAlias);
+
+Wrapper<PCCERT_CONTEXT> getCertCtxFromProv(const ContextPtr& ctx, HCRYPTPROV hProv, DWORD keySpec);
 
 QString getContainerFullName(const QString& group, const QString& name);
 
-class CryptoContextProvider {
+class CryptoContextProvider : public QObject {
+    Q_OBJECT
 public:
     using ProviderInfoWrapper = Wrapper<ProviderInfo>;
 
@@ -49,6 +53,7 @@ public:
         ConfigPtr config;
         KeyContainerProviderNNPtr keyContainerProvider;
         KeyContainersFileStoreNNPtr store;
+        RemovableKeyContainersPtr removableKeyContainers;
     };
 
     CryptoContextProvider(const Opts& opts);
@@ -56,10 +61,13 @@ public:
     ProviderInfoWrapper createByName(const ContextPtr& ctx, const QString& certAlias);
     ProviderInfoWrapper createEmpty();
 
+
     void resetCachedContext(const QString& certAlias);
 
 private:
+    void removableKClistChanged(std::vector<Crypto::RemovableKeyContainer> added, std::vector<RemovableKeyContainer> removed);
     ProviderInfoWrapper createByNameImpl(const ContextPtr& ctx, const QString& certAlias);
+    bool isUseCache();
 
     Opts opts;
     Core::ThreadCache<QString, ProviderInfoWrapper> providerInfoCache;

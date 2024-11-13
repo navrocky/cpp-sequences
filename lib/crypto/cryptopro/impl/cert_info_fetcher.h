@@ -29,7 +29,6 @@ private:
 };
 
 std::vector<std::pair<QString, QString>> parseX500Name(const QString& name);
-
 }
 }
 }

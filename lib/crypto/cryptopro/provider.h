@@ -18,6 +18,10 @@ public:
     CMSSignerNNPtr getCMSSigner() const override { return cpp::check_not_null(cmsSigner); }
     CertInfoFetcherNNPtr getCertInfoFetcher() const override { return cpp::assume_not_null(certInfoFetcher); }
     KeyContainersNNPtr getKeyContainers() const override { return cpp::check_not_null(keyContainers); }
+    RemovableKeyContainersNNPtr getRemovableKeyContainers() const override
+    {
+        return cpp::check_not_null(removableKeyContainers);
+    };
 
     void start() override;
 
@@ -27,7 +31,7 @@ private:
     CMSSignerPtr cmsSigner;
     CertInfoFetcherPtr certInfoFetcher;
     KeyContainersPtr keyContainers;
+    RemovableKeyContainersPtr removableKeyContainers;
 };
-
 }
 }

@@ -32,6 +32,9 @@ public:
     /// @brief Получение класса, отвечающего за работу с ключевыми контейнерами
     virtual KeyContainersNNPtr getKeyContainers() const = 0;
 
+    /// @brief Получение класса, отвечающего за работу с извлекаемыми ключевыми контейнерами
+    virtual RemovableKeyContainersNNPtr getRemovableKeyContainers() const = 0;
+
     // Запустить все внутренние процессы в провайдере
     virtual void start() = 0;
 };

@@ -39,8 +39,8 @@ public:
     virtual std::optional<KeyContainer> provide(const ContextPtr& ctx, const QString& nameOrAliasOrId) const = 0;
 };
 
-class KeyContainers : public QObject {
-    Q_OBJECT
+class KeyContainers /*: public QObject*/ {
+    // Q_OBJECT
 public:
     virtual ~KeyContainers() { }
 
@@ -57,12 +57,22 @@ public:
     /// локальных хранилищах, если пользователь удаляет контейнер через API надо подчистить его ещё во внутреннем
     /// хранилище.
     virtual void remove(const ContextPtr& ctx, const KeyContainer& keyContainer) const = 0;
+};
 
-    /// Получение списка full qualified имен извлекаемых контейнеров, которые в данный момент подключены
-    virtual std::vector<QString> getRemovableFQCNs() = 0;
+struct RemovableKeyContainer {
+    QString name;
+};
+
+/// Список извлекаемых контейнеров
+class RemovableKeyContainers : public QObject {
+    Q_OBJECT
+public:
+    /// Получение списка извлекаемых контейнеров, которые в данный момент подключены
+    virtual std::vector<RemovableKeyContainer> getList() = 0;
 
 signals:
-    void removableContainersChanged(std::vector<QString> fqcnsAdded, std::vector<QString> fqcnsRemoved);
+    /// Сигнал передающий информацию, какие контейнеры появились, какие исчезли
+    void listChanged(std::vector<RemovableKeyContainer> added, std::vector<RemovableKeyContainer> removed);
 };
 
 }

@@ -10,6 +10,7 @@ public:
     Crypto::CMSSignerNNPtr getCMSSigner() const override;
     Crypto::CertInfoFetcherNNPtr getCertInfoFetcher() const override;
     Crypto::KeyContainersNNPtr getKeyContainers() const override;
+    Crypto::RemovableKeyContainersNNPtr getRemovableKeyContainers() const override;
     void start() override;
 };
 

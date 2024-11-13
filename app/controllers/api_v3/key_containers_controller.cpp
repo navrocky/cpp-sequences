@@ -2,6 +2,8 @@
 
 #include "key_containers_controller.h"
 
+#include <algorithm>
+
 #include <QLoggingCategory>
 
 #include <lib/audit/common_attrs.h>
@@ -133,12 +135,12 @@ HttpPromise KeyContainersController::list(HttpDataPtr data)
 
         auto response = opts.keyContainersService->findAllAndCount(ctx, filter, HTTP::pagingFromGetRequest(data));
 
-        auto kc = opts.cryptoProvider->getKeyContainers();
-        auto removableNames = kc->getRemovableFQCNs() >> toSet();
+        auto kc = opts.cryptoProvider->getRemovableKeyContainers();
+        auto removableContainers = kc->getList() >> mapToSet([](const auto& kc) { return kc.name; });
 
         auto responseEx = PaginatedResult<KeyContainerEx> {
             .total = response.total,
-            .items = response.items >> mapToVector([&](const auto& kc) { return kcToKcEx(kc, removableNames); }),
+            .items = response.items >> mapToVector([&](const auto& kc) { return kcToKcEx(kc, removableContainers); }),
         };
 
         data->response->setStatus(HttpStatus::Ok, toJsonDocument(responseEx));
@@ -159,10 +161,10 @@ HttpPromise KeyContainersController::getById(HttpDataPtr data)
         if (!kc)
             throw Core::NotFoundException(QString("<30dfe307> Key container not found by id: %1").arg(id));
 
-        auto cryptoKc = opts.cryptoProvider->getKeyContainers();
-        auto removableNames = cryptoKc->getRemovableFQCNs() >> toSet();
+        auto cryptoKc = opts.cryptoProvider->getRemovableKeyContainers();
+        auto removableContainers = cryptoKc->getList() >> mapToSet([](const auto& kc) { return kc.name; });
 
-        data->response->setStatus(HttpStatus::Ok, toJsonDocument(kcToKcEx(*kc, removableNames)));
+        data->response->setStatus(HttpStatus::Ok, toJsonDocument(kcToKcEx(*kc, removableContainers)));
         return data;
     });
 }

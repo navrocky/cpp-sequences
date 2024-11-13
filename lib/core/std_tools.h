@@ -210,6 +210,31 @@ inline std::vector<V> operator>>(const Iterable& iterable, const IterableMapToVe
 }
 
 ///////////////////////////////////////////////////////////////////////////////
+// iterable >> mapToVector([](const auto& v) { return v+1; })
+
+template <typename Func>
+struct IterableMapToSetMarker {
+    Func transformFunction;
+};
+
+template <typename Func>
+inline IterableMapToSetMarker<Func> mapToSet(const Func& transformFunction)
+{
+    return { transformFunction };
+}
+
+template <typename Iterable, typename Func,
+    typename V = typename std::invoke_result<Func, typename Iterable::value_type>::type>
+inline std::set<V> operator>>(const Iterable& iterable, const IterableMapToSetMarker<Func>& marker)
+{
+    std::set<V> result;
+    for (const auto& v : std::as_const(iterable)) {
+        result.insert(marker.transformFunction(v));
+    }
+    return result;
+}
+
+///////////////////////////////////////////////////////////////////////////////
 // iterable >> filterToVector<ItemType>([](const auto& v) { return v+1; })
 
 template <typename T>
