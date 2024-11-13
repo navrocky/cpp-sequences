@@ -23,6 +23,17 @@ public:
     {
         auto threadCache = getCacheForThread();
 
+        auto id = std::this_thread::get_id();
+        auto it = keysToReset.find(id);
+        if (it != keysToReset.end()) {
+            std::list<Key>& v = it->second;
+            while (!v.empty()) {
+                auto key = v.front();
+                v.pop_front();
+                threadCache->reset(key);
+            }
+        }
+
         // working with thread bounded cache without any locks
         return threadCache->get(key, valueFactory);
     }
@@ -30,7 +41,15 @@ public:
     void reset(const Key& key)
     {
         auto threadCache = getCacheForThread();
-        return threadCache->reset(key);
+        threadCache->reset(key);
+    }
+
+    void resetAll(const Key& key)
+    {
+        const std::lock_guard lock(threadCachesMutex);
+        for (const auto& id : threadCaches.getKeys()) {
+            keysToReset[id].push_back(key);
+        }
     }
 
     int currentSize() const { return threadCaches.currentSize(); };
@@ -55,6 +74,7 @@ private:
     Core::SizeLimitedCache<ThreadId, CachePtr> threadCaches;
     int sizePerThread;
     std::mutex threadCachesMutex;
+    std::map<ThreadId, std::list<Key>> keysToReset;
 };
 
 }

@@ -33,7 +33,8 @@ public:
     void setKcService(const KeyContainers::KeyContainersServicePtr& newKcService);
 
 private slots:
-    void removableContainersChanged(const std::vector<QString>& added, const std::vector<QString>& removed);
+    void removableContainersChanged(const std::vector<Crypto::RemovableKeyContainer>& added,
+        const std::vector<Crypto::RemovableKeyContainer>& removed);
 
 private:
     Opts opts;

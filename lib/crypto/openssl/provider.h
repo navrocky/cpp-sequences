@@ -27,6 +27,7 @@ public:
     CMSSignerNNPtr getCMSSigner() const override;
     CertInfoFetcherNNPtr getCertInfoFetcher() const override;
     KeyContainersNNPtr getKeyContainers() const override;
+    RemovableKeyContainersNNPtr getRemovableKeyContainers() const override;
 
     void start() override;
 
@@ -38,6 +39,7 @@ private:
     std::shared_ptr<CMSSigner> cmsSigner;
     CertInfoFetcherPtr certInfoFetcher;
     std::shared_ptr<KeyContainers> keyContainers;
+    std::shared_ptr<RemovableKeyContainers> removableKeyContainers;
 };
 }
 }

@@ -33,31 +33,8 @@ GetCertCtxResult getCertCtx(const ContextPtr& ctx, const CertInfoFetcher::Opts& 
 
     auto prov = opts.cryptoContextProvider->createByName(ctx, certAlias);
 
-    HCRYPTKEY hKey;
-    if (!CryptGetUserKey((*prov).hProv, (*prov).keySpec, &hKey))
-        throw CPCSPException("<93d2f709>");
-    finalize { CryptDestroyKey(hKey); };
-
-    DWORD certSize;
-
-    if (!CryptGetKeyParam(hKey, KP_CERTIFICATE, nullptr, &certSize, 0))
-        throw CPCSPException("<08a68c9c>");
-
-    std::vector<BYTE> body(certSize, 0);
-
-    if (!CryptGetKeyParam(hKey, KP_CERTIFICATE, body.data(), &certSize, 0))
-        throw CPCSPException("<91e001a9>");
-
-    auto certCtx = CertCreateCertificateContext(Encoding, body.data(), body.size());
-    if (!certCtx)
-        throw CPCSPException("<20bb7552> Cannot create cert context");
-
     return {
-        .certCtx = wrap(certCtx,
-            [](PCCERT_CONTEXT ctx) {
-                if (!CertFreeCertificateContext(ctx))
-                    throw CPCSPException("<432e9082>");
-            }),
+        .certCtx = getCertCtxFromProv(ctx, (*prov).hProv, (*prov).keySpec),
         .provider = prov,
     };
 }
@@ -144,8 +121,7 @@ QString parseValue(Core::ParserStream& s)
     auto v = parseQuotedValue(s);
     if (v)
         return *v;
-    return s.readString(
-        [](auto ch) { return ch != ","; }).trimmed();
+    return s.readString([](auto ch) { return ch != ","; }).trimmed();
 }
 
 optional<pair<QString, QString>> parseNamePair(Core::ParserStream& s)

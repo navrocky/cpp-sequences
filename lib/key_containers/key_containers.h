@@ -61,6 +61,7 @@ struct KeyContainersFilter {
     std::set<Id> ids;
     QString idOrNameOrAlias;
     QString name;
+    QString serial;
     QString alias;
     std::set<QString> groups;
     QString ownerExternalId;
@@ -104,6 +105,7 @@ struct NewKeyContainer {
 struct NewRemovableContainer {
     // full qualified имя контейнера
     QString name;
+    QString serial;
     QString alias;
     QString group;
     QString pin;

@@ -51,6 +51,15 @@ public:
     }
 
     int currentSize() const { return values.size(); }
+    std::vector<Key> getKeys() const
+    {
+        std::vector<Key> res;
+        res.reserve(values.size());
+        for (const auto& p : values) {
+            res.push_back(p.first);
+        }
+        return res;
+    }
 
 private:
     void touchKey(const Key& key)

@@ -8,33 +8,35 @@ set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -DUNIX -DHAVE_LIMITS_H -D_COMPACT -DHAVE
 include_directories(${CAPILite_INCLUDE_DIR})
 
 set(SOURCES
-    provider.h
-    provider.cpp
-    impl/digest.h
-    impl/digest.cpp
-    impl/signer.h
-    impl/signer.cpp
-    impl/cms_signer.h
-    impl/cms_signer.cpp
-    impl/cert_info_fetcher.h
     impl/cert_info_fetcher.cpp
-    impl/tools.h
-    impl/tools.cpp
-    impl/config.h
+    impl/cert_info_fetcher.h
+    impl/cms_signer.cpp
+    impl/cms_signer.h
     impl/config.cpp
-    impl/key_containers.h
-    impl/key_containers.cpp
-    impl/key_containers_file_store.h
-    impl/key_containers_file_store.cpp
-    impl/name_file.h
-    impl/name_file.cpp
-    impl/pin_blocker.h
-    impl/pin_blocker.cpp
-    impl/mutex.h
-    impl/mutex.cpp
+    impl/config.h
     impl/definitions.h
-    impl/key_containers_enumerator.h
+    impl/digest.cpp
+    impl/digest.h
+    impl/key_containers.cpp
+    impl/key_containers.h
     impl/key_containers_enumerator.cpp
+    impl/key_containers_enumerator.h
+    impl/key_containers_file_store.cpp
+    impl/key_containers_file_store.h
+    impl/mutex.cpp
+    impl/mutex.h
+    impl/name_file.cpp
+    impl/name_file.h
+    impl/pin_blocker.cpp
+    impl/pin_blocker.h
+    impl/removable_key_containers.cpp
+    impl/removable_key_containers.h
+    impl/signer.cpp
+    impl/signer.h
+    impl/tools.cpp
+    impl/tools.h
+    provider.cpp
+    provider.h
 )
 
 add_library(${TARGET} ${SOURCES})

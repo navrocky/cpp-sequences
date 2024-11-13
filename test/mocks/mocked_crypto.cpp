@@ -13,7 +13,7 @@ public:
     {
         // nothing to do
     }
-    std::vector<QString> getRemovableFQCNs() override { return std::vector<QString>(); }
+    // std::vector<QString> getRemovableFQCNs() override { return std::vector<QString>(); }
 
     void validatePin(const ContextPtr& ctx, const QString& name, const QString& pin) const override
     {
@@ -32,9 +32,11 @@ Crypto::CertInfoFetcherNNPtr MockedCryptoProvider::getCertInfoFetcher() const
     throw Core::TODOException("<f0cd80eb>");
 }
 
-Crypto::KeyContainersNNPtr MockedCryptoProvider::getKeyContainers() const
+Crypto::KeyContainersNNPtr MockedCryptoProvider::getKeyContainers() const { return makeShared<MockedKeyContainers>(); }
+
+Crypto::RemovableKeyContainersNNPtr MockedCryptoProvider::getRemovableKeyContainers() const
 {
-    return makeShared<MockedKeyContainers>();
+    throw Core::TODOException("<890520b4>");
 }
 
 void MockedCryptoProvider::start() { }

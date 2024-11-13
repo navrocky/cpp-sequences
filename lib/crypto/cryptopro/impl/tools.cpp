@@ -3,6 +3,7 @@
 #include <vector>
 
 #include <QDebug>
+#include <QLoggingCategory>
 #include <QTextCodec>
 
 #include <cpcsp/CSP_WinDef.h>
@@ -12,10 +13,15 @@
 #include "config.h"
 #include "key_containers_file_store.h"
 #include "pin_blocker.h"
+#include "removable_key_containers.h"
 
 namespace Crypto {
 namespace CryptoPro {
 namespace Impl {
+
+namespace {
+Q_LOGGING_CATEGORY(log, "Crypto::CryptoPro::Impl::Tools")
+}
 
 QString getLastErrorMsg()
 {
@@ -110,6 +116,33 @@ Wrapper<PCCERT_CONTEXT> loadCertFromStore(const ConfigPtr& config, const QString
     });
 }
 
+Wrapper<PCCERT_CONTEXT> getCertCtxFromProv(const ContextPtr& ctx, HCRYPTPROV hProv, DWORD keySpec)
+{
+    HCRYPTKEY hKey;
+    if (!CryptGetUserKey(hProv, keySpec, &hKey))
+        throw CPCSPException("<93d2f709>");
+    finalize { CryptDestroyKey(hKey); };
+
+    DWORD certSize;
+
+    if (!CryptGetKeyParam(hKey, KP_CERTIFICATE, nullptr, &certSize, 0))
+        throw CPCSPException("<08a68c9c>");
+
+    std::vector<BYTE> body(certSize, 0);
+
+    if (!CryptGetKeyParam(hKey, KP_CERTIFICATE, body.data(), &certSize, 0))
+        throw CPCSPException("<91e001a9>");
+
+    auto certCtx = CertCreateCertificateContext(Encoding, body.data(), body.size());
+    if (!certCtx)
+        throw CPCSPException("<20bb7552> Cannot create cert context");
+
+    return wrap(certCtx, [](PCCERT_CONTEXT ctx) {
+        if (!CertFreeCertificateContext(ctx))
+            throw CPCSPException("<432e9082>");
+    });
+}
+
 DWORD keyTypeToSpec(const QString& certAlias, const QString& type)
 {
     if (type.isEmpty()) {
@@ -127,12 +160,23 @@ DWORD keyTypeToSpec(const QString& certAlias, const QString& type)
 
 Q_GLOBAL_STATIC(PinBlocker, pinChecker)
 
-Wrapper<ProviderInfo> createProvider(
-    QString pin, QString keyName, QString keyStore, bool removable, Id certId, const QString& certName)
+Wrapper<ProviderInfo> createProvider(QString pin, QString keyName, QString keyStore, bool removable, Id certId,
+    const QString& certName, const RemovableKeyContainersPtr& removableKeyContainers)
 {
     ProviderInfo provInfo;
 
-    auto name = removable ? keyName.toStdU32String() : getContainerPath(keyStore, keyName).toStdU32String();
+    std::u32string name;
+    if (removable) {
+        QString originalName;
+        if (removableKeyContainers) {
+            auto rkc = std::static_pointer_cast<Impl::RemovableKeyContainers>(removableKeyContainers);
+            originalName = rkc->findOriginalNameByNormalized(keyName);
+        }
+        name = (originalName.isEmpty() ? keyName : originalName).toStdU32String();
+    } else {
+        name = getContainerPath(keyStore, keyName).toStdU32String();
+    }
+
     static_assert(sizeof(name.c_str()[0]) == sizeof(wchar_t), "<0606bf17> wchar_t must be 4 byte size");
 
     if (!CryptAcquireContextW(
@@ -203,14 +247,28 @@ CryptoContextProvider::CryptoContextProvider(const Opts& opts)
     : opts(opts)
     , providerInfoCache(100)
 {
+    if (opts.removableKeyContainers) {
+        connect(opts.removableKeyContainers.get(), &RemovableKeyContainers::listChanged, this,
+            &CryptoContextProvider::removableKClistChanged);
+    }
 }
 
 CryptoContextProvider::ProviderInfoWrapper CryptoContextProvider::createByName(
     const ContextPtr& ctx, const QString& certAlias)
 {
-    auto useCache = opts.config ? opts.config->useContextCache : false;
-    if (useCache) {
-        return providerInfoCache.get(certAlias, [this, ctx](auto alias) { return createByNameImpl(ctx, alias); });
+    if (isUseCache()) {
+        auto getFromCache = [&] {
+            return providerInfoCache.get(certAlias, [this, ctx](auto alias) { return createByNameImpl(ctx, alias); });
+        };
+        try {
+            return getFromCache();
+        } catch (const std::exception& e) {
+            // в закешированном контексте могут быть ошибки, например, ключ вынули вставили. Поэтому сбрасываем кэш и
+            // пробуем ещё раз
+            qCWarning(log) << "<61a2ac90> Cached context open error. Reset cache and try again. Error is:" << e.what();
+            providerInfoCache.reset(certAlias);
+            return getFromCache();
+        }
     } else {
         return createByNameImpl(ctx, certAlias);
     }
@@ -255,8 +313,10 @@ CryptoContextProvider::ProviderInfoWrapper CryptoContextProvider::createByNameIm
         }
     }
 
-    return createProvider(pin, keyName, keyStore, kc->removable, certId, certName);
+    return createProvider(pin, keyName, keyStore, kc->removable, certId, certName, opts.removableKeyContainers);
 }
+
+bool CryptoContextProvider::isUseCache() { return opts.config ? opts.config->useContextCache : false; }
 
 CryptoContextProvider::ProviderInfoWrapper CryptoContextProvider::createEmpty()
 {
@@ -271,7 +331,17 @@ CryptoContextProvider::ProviderInfoWrapper CryptoContextProvider::createEmpty()
     });
 }
 
-void CryptoContextProvider::resetCachedContext(const QString& certAlias) { providerInfoCache.reset(certAlias); }
+void CryptoContextProvider::resetCachedContext(const QString& certAlias) { providerInfoCache.resetAll(certAlias); }
+
+void CryptoContextProvider::removableKClistChanged(
+    std::vector<RemovableKeyContainer> added, std::vector<RemovableKeyContainer> removed)
+{
+    if (!isUseCache())
+        return;
+    for (const auto& c : removed) {
+        providerInfoCache.resetAll(c.name);
+    }
+}
 
 QString getContainerFullName(const QString& group, const QString& name)
 {

@@ -116,8 +116,8 @@ void CryptoKeyContainerAdapter::setCryptoProvider(const Crypto::ProviderPtr& new
     cryptoProvider = newCryptoProvider;
 
     if (newCryptoProvider) {
-        connect(newCryptoProvider->getKeyContainers().get(), &Crypto::KeyContainers::removableContainersChanged, this,
-            &CryptoKeyContainerAdapter::removableContainersChanged);
+        connect(newCryptoProvider->getRemovableKeyContainers().get(), &Crypto::RemovableKeyContainers::listChanged,
+            this, &CryptoKeyContainerAdapter::removableContainersChanged);
     }
 }
 
@@ -129,7 +129,7 @@ void CryptoKeyContainerAdapter::setKcService(const KeyContainers::KeyContainersS
 }
 
 void CryptoKeyContainerAdapter::removableContainersChanged(
-    const std::vector<QString>& added, const std::vector<QString>& removed)
+    const std::vector<Crypto::RemovableKeyContainer>& added, const std::vector<Crypto::RemovableKeyContainer>& removed)
 {
     auto ctx = make_shared<Context>();
     try {
@@ -140,32 +140,37 @@ void CryptoKeyContainerAdapter::removableContainersChanged(
         ctx->requestId = opts.idGenerator->generate();
         ctx->internalCall = true;
 
-        for (const auto& name : added) {
-            auto kc = kcs->findAll(ctx, { .name = name }, { .limit = 1 }) >> firstOrNull();
+        for (const auto& rkc : added) {
+            auto kc = kcs->findAll(ctx, { .name = rkc.name }, { .limit = 1 }) >> firstOrNull();
             Id id;
             if (!kc) {
-                id = kcs->addRemovable(ctx, { .name = name });
+                id = kcs->addRemovable(ctx,
+                    {
+                        .name = rkc.name,
+                    });
             } else {
+                // TODO: Необходимо обновить имя контейнера, если оно изменилось
                 id = kc->id;
             }
             opts.auditLog->logAction(ctx, KEY_CONTAINER_INSERTED_DESCR,
                 {
-                    AUDIT_ATTR(Audit::CommonAttrs::CERT_NAME_ATTR, name),
+                    AUDIT_ATTR(Audit::CommonAttrs::CERT_NAME_ATTR, rkc.name),
                     AUDIT_ATTR(Audit::CommonAttrs::CERT_ID_ATTR, id),
                 });
         }
 
-        for (const auto& name : removed) {
-            auto kc = kcs->findAll(ctx, { .name = name }, { .limit = 1 }) >> firstOrNull();
+        for (const auto& rkc : removed) {
+            auto kc = kcs->findAll(ctx, { .name = rkc.name }, { .limit = 1 }) >> firstOrNull();
             auto id = kc ? kc->id : Id();
             opts.auditLog->logAction(ctx, KEY_CONTAINER_REMOVED_DESCR,
                 {
-                    AUDIT_ATTR(Audit::CommonAttrs::CERT_NAME_ATTR, name),
+                    AUDIT_ATTR(Audit::CommonAttrs::CERT_NAME_ATTR, rkc.name),
                     AUDIT_ATTR(Audit::CommonAttrs::CERT_ID_ATTR, id),
                 });
         }
 
     } catch (const std::exception& e) {
-        qCCritical(log).noquote() << ctx << "<c85ae988>" << e.what();
+        qCCritical(log).noquote() << ctx << "<c85ae988> Error during processing removable key containers list change"
+                                  << e.what();
     }
 }

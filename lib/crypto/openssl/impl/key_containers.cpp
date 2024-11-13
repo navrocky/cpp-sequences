@@ -125,8 +125,6 @@ void KeyContainers::remove(const ContextPtr& ctx, const KeyContainer& keyContain
     // контейнеры не хранятся на файловой системе, ничего не делаем
 }
 
-std::vector<QString> KeyContainers::getRemovableFQCNs() { return std::vector<QString>(); }
-
 void KeyContainers::validatePin(const ContextPtr& ctx, const QString& name, const QString& pin) const
 {
     // TODO: Необходимо проверить PIN код

@@ -285,7 +285,6 @@ TEST_CASE("CPCSP: Key containers", "[cryptopro]")
         .mutex = std::make_shared<Crypto::CryptoPro::Impl::Mutex>(false),
         .store = store,
         .cryptoContextProvider = cryptoContextProvider,
-        .keyContainersEnumerator = makeShared<Crypto::CryptoPro::Impl::KeyContainersEnumerator>(),
     });
 
     SECTION("Validate empty key container")
