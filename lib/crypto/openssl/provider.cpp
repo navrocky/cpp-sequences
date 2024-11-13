@@ -18,6 +18,7 @@
 #include "impl/config.h"
 #include "impl/digest.h"
 #include "impl/key_containers.h"
+#include "impl/removable_key_containers.h"
 #include "impl/signer.h"
 #include "impl/tools.h"
 #include "impl/x509_cert_repository.h"
@@ -47,6 +48,7 @@ Provider::Provider(const ProviderOpts& opts)
     certInfoFetcher
         = std::make_shared<Impl::CertInfoFetcher>(Impl::CertInfoFetcher::Opts { .certKeyRepo = certKeyRepo });
     keyContainers = std::make_shared<Impl::KeyContainers>();
+    removableKeyContainers = std::make_shared<Impl::RemovableKeyContainers>();
 }
 
 Provider::~Provider() { }
@@ -62,6 +64,11 @@ CMSSignerNNPtr Provider::getCMSSigner() const { return cpp::check_not_null(cmsSi
 CertInfoFetcherNNPtr Provider::getCertInfoFetcher() const { return cpp::assume_not_null(certInfoFetcher); }
 
 KeyContainersNNPtr Provider::getKeyContainers() const { return cpp::check_not_null(keyContainers); }
+
+RemovableKeyContainersNNPtr Provider::getRemovableKeyContainers() const
+{
+    return cpp::check_not_null(removableKeyContainers);
+}
 
 void Provider::start() { }
 
