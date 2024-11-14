@@ -22,7 +22,9 @@ public:
 private:
     HttpPromise calcDigest(HttpDataPtr data);
     HttpPromise rawSign(HttpDataPtr data);
+    HttpPromise rawSignHash(HttpDataPtr data);
     HttpPromise rawSignVerify(HttpDataPtr data);
+    HttpPromise rawSignHashVerify(HttpDataPtr data);
     HttpPromise cmsSign(HttpDataPtr data);
     HttpPromise cmsSignVerify(HttpDataPtr data);
     HttpPromise getCertInfo(HttpDataPtr data);
@@ -34,6 +36,8 @@ private:
     Telemetry::Metrics::CounterPtr<uint64_t> calcDigestRequests;
     Telemetry::Metrics::CounterPtr<uint64_t> rawSignRequests;
     Telemetry::Metrics::CounterPtr<uint64_t> rawSignVerifyRequests;
+    Telemetry::Metrics::CounterPtr<uint64_t> rawSignHashRequests;
+    Telemetry::Metrics::CounterPtr<uint64_t> rawSignHashVerifyRequests;
     Telemetry::Metrics::CounterPtr<uint64_t> cmsSignRequests;
     Telemetry::Metrics::CounterPtr<uint64_t> cmsSignVerifyRequests;
     Telemetry::Metrics::CounterPtr<uint64_t> xmlSignRequests;

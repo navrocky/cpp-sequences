@@ -137,6 +137,23 @@ TEST_CASE("CPCSP: Sign RAW", "[cryptopro]")
     test("RSA-4096", 512, KEY_ALIAS_RSA_4096);
 }
 
+TEST_CASE("CPCSP: Sign hash", "[cryptopro]")
+{
+    auto config = createProviderOpts();
+    auto digest = Crypto::CryptoPro::Provider(config).getDigest();
+    auto signer = Crypto::CryptoPro::Provider(config).getSigner();
+
+    auto data = readResource("smev3_data.xml");
+    auto hash = digest->calc(ctx, Crypto::Digest::Algorithm::GOST_3411_2012_256, data);
+
+    auto signatureFromHash = signer->signHash(ctx, hash, KEY_ALIAS_GOST_256);
+    auto signatureFromData = signer->sign(ctx, data, KEY_ALIAS_GOST_256);
+
+    REQUIRE(signer->verifyHash(ctx, hash, signatureFromHash, KEY_ALIAS_GOST_256));
+    REQUIRE(signer->verify(ctx, data, signatureFromHash, KEY_ALIAS_GOST_256));
+    REQUIRE(signer->verifyHash(ctx, hash, signatureFromData, KEY_ALIAS_GOST_256));
+}
+
 TEST_CASE("CPCSP: Sign CMS", "[cryptopro]")
 {
     auto config = createProviderOpts();

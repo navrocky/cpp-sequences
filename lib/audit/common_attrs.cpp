@@ -12,6 +12,7 @@ AUDIT_DEFINE_ATTR(DIGEST_ALGORITHM, "ХЭШ алгоритм", AttrType::STRING)
 AUDIT_DEFINE_ATTR(SIGN_ALGORITHM, "Алгоритм подписи", AttrType::STRING)
 AUDIT_DEFINE_ATTR(REFERENCES, "Ссылки", AttrType::STRING)
 AUDIT_DEFINE_ATTR(TARGET, "Целевой блок", AttrType::STRING)
+AUDIT_DEFINE_ATTR(HASH_VALUE, "ХЕШ значение", AttrType::STRING)
 
 }
 }

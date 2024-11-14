@@ -26,8 +26,8 @@ public:
     /// @param data данные для подписи
     /// @param certAlias имя сертификата
     /// @return данные подписи
-    virtual Data sign(const ContextPtr& ctx, const Data& data, const QString& certAlias,
-        const SignOpts& signOpts = SignOpts()) const
+    virtual Data sign(
+        const ContextPtr& ctx, const Data& data, const QString& certAlias, const SignOpts& signOpts = SignOpts()) const
         = 0;
 
     /// @brief Подписать хэш
@@ -54,6 +54,15 @@ public:
     /// @return true, если подпись верная
     virtual bool verify(const ContextPtr& ctx, const Data& data, const Data& signature, const Data& cert,
         const VerifyOpts& opts = {}) const
+        = 0;
+
+    /// @brief Проверить подпись ХЭШ
+    /// @param data данные
+    /// @param signature подпись
+    /// @param certAlias имя сертификата
+    /// @return true, если подпись верная
+    virtual bool verifyHash(const ContextPtr& ctx, const Data& hash, const Data& signature, const QString& certAlias,
+        const VerifyOpts& verifyOpts = {}) const
         = 0;
 };
 

@@ -9,6 +9,7 @@
 
 #include <lib/audit/common_attrs.h>
 #include <lib/audit/log.h>
+#include <lib/core/base64_tools.h>
 #include <lib/core/exception.h>
 #include <lib/core/logger.h>
 #include <lib/crypto/cert_info_fetcher.h>
@@ -25,11 +26,13 @@ using namespace Audit;
 namespace ApiV3 {
 
 namespace {
-Q_LOGGING_CATEGORY(log, "ApiV2Controller")
+Q_LOGGING_CATEGORY(log, "ApiV3Controller")
 
 AUDIT_DEFINE_ACTION(V3_CALC_DIGEST, "Вычисление ХЭШ")
 AUDIT_DEFINE_ACTION(V3_RAW_SIGN, "RAW подпись")
 AUDIT_DEFINE_ACTION(V3_RAW_SIGN_VERIFY, "Проверка RAW подписи")
+AUDIT_DEFINE_ACTION(V3_RAW_SIGN_HASH, "RAW подпись ХЭШ")
+AUDIT_DEFINE_ACTION(V3_RAW_SIGN_HASH_VERIFY, "Проверка RAW подписи ХЭШ")
 AUDIT_DEFINE_ACTION(V3_CMS_SIGN, "CMS подпись")
 AUDIT_DEFINE_ACTION(V3_CMS_SIGN_VERIFY, "Проверка RAW подписи")
 AUDIT_DEFINE_ACTION(V3_XML_SIGN, "Подпись XML документа")
@@ -66,6 +69,10 @@ CryptoController::CryptoController(const HTTP::RequestHandlerPtr& requestHandler
           "api_v3_raw_sign_requests", tr("API V3: Number of raw sign requests")))
     , rawSignVerifyRequests(Telemetry::Metrics::Provider::instance()->createUIntCounter(
           "api_v3_raw_sign_verify_requests", tr("API V3: Number of raw sign verify requests")))
+    , rawSignHashRequests(Telemetry::Metrics::Provider::instance()->createUIntCounter(
+          "api_v3_raw_sign_hash_requests", tr("API V3: Number of raw sign hash requests")))
+    , rawSignHashVerifyRequests(Telemetry::Metrics::Provider::instance()->createUIntCounter(
+          "api_v3_raw_sign_hash_verify_requests", tr("API V3: Number of raw sign hash verify requests")))
     , cmsSignRequests(Telemetry::Metrics::Provider::instance()->createUIntCounter(
           "api_v3_cms_sign_requests", tr("API V3: Number of CMS sign requests")))
     , cmsSignVerifyRequests(Telemetry::Metrics::Provider::instance()->createUIntCounter(
@@ -82,6 +89,8 @@ CryptoController::CryptoController(const HTTP::RequestHandlerPtr& requestHandler
     addRoute(Method::Post, "/digest/calc", routeOpts, this, &CryptoController::calcDigest);
     addRoute(Method::Post, "/raw_sign/sign", routeOpts, this, &CryptoController::rawSign);
     addRoute(Method::Post, "/raw_sign/verify", routeOpts, this, &CryptoController::rawSignVerify);
+    addRoute(Method::Post, "/raw_sign_hash/sign", routeOpts, this, &CryptoController::rawSignHash);
+    addRoute(Method::Post, "/raw_sign_hash/verify", routeOpts, this, &CryptoController::rawSignHashVerify);
     addRoute(Method::Post, "/cms_sign/sign", routeOpts, this, &CryptoController::cmsSign);
     addRoute(Method::Post, "/cms_sign/verify", routeOpts, this, &CryptoController::cmsSignVerify);
     addRoute(Method::Post, "/xml_sign/sign", routeOpts, this, &CryptoController::xmlSign);
@@ -159,7 +168,7 @@ HttpPromise verify(CryptoController* handler, const ContextPtr& ctx, const Crypt
 {
     return handler->handleAsync([handler, ctx, data, signer, type, counter, opts, auditAction]() {
         auto cert = handler->requireParameter(data, "cert").asString();
-        auto signature = QByteArray::fromBase64(handler->requireParameter(data, "signature").asString().toUtf8());
+        auto signature = handler->requireParameter(data, "signature").asString().toUtf8() >> Core::Base64::decode();
 
         counter->inc({
             { "cert", cert },
@@ -168,10 +177,9 @@ HttpPromise verify(CryptoController* handler, const ContextPtr& ctx, const Crypt
         auto dataToProcess = data->request->body();
 
         if (log().isDebugEnabled()) {
-            qCDebug(log).noquote().nospace()
-                << data->requestId << " <fe08e507> Verify " << type << " sign: cert=" << cert
-                << ", signature=" << dataToProcess.size() << " bytes"
-                << ", data=" << dataToProcess.size() << " bytes";
+            qCDebug(log).noquote().nospace() << data->requestId << " <fe08e507> Verify " << type
+                                             << " sign: cert=" << cert << ", signature=" << signature.size() << " bytes"
+                                             << ", data=" << dataToProcess.size() << " bytes";
         }
 
         auto valid = signer->verify(ctx, dataToProcess, signature, cert);
@@ -194,11 +202,78 @@ HttpPromise CryptoController::rawSign(HttpDataPtr data)
     return sign(this, ctx, opts, opts.provider->getSigner(), data, "RAW", rawSignRequests, V3_RAW_SIGN_DESCR);
 }
 
+HttpPromise ApiV3::CryptoController::rawSignHash(HttpDataPtr data)
+{
+    return handleAsync([this, data]() {
+        auto ctx = getCtx(data);
+        auto cert = requireParameter(data, "cert").asString();
+        auto hashBase64 = requireParameter(data, "hash").asString();
+
+        rawSignHashRequests->inc({
+            { "cert", cert },
+        });
+
+        if (log().isDebugEnabled()) {
+            qCDebug(log).noquote().nospace()
+                << data->requestId << " <4ca7ccce> Raw sign hash: cert=" << cert << ", hash=" << hashBase64;
+        }
+
+        auto hash = hashBase64.toUtf8() >> Core::Base64::decode();
+
+        auto signatureValue = opts.provider->getSigner()->signHash(ctx, hash, cert);
+
+        opts.auditLog->logAction(ctx, V3_RAW_SIGN_HASH_DESCR,
+            {
+                AUDIT_ATTR(CommonAttrs::CERT_NAME_ALIAS_ID_ATTR, cert),
+                AUDIT_ATTR(CommonAttrs::HASH_VALUE_ATTR, hashBase64),
+            });
+
+        QJsonObject o;
+        o["signature"] = QString(signatureValue.toBase64());
+        data->response->setStatus(HttpStatus::Ok, QJsonDocument(o));
+        return data;
+    });
+}
+
 HttpPromise CryptoController::rawSignVerify(HttpDataPtr data)
 {
     auto ctx = getCtx(data);
     return verify(
         this, ctx, opts, opts.provider->getSigner(), data, "RAW", rawSignVerifyRequests, V3_RAW_SIGN_VERIFY_DESCR);
+}
+
+HttpPromise ApiV3::CryptoController::rawSignHashVerify(HttpDataPtr data)
+{
+    return handleAsync([this, data]() {
+        auto ctx = getCtx(data);
+        auto cert = requireParameter(data, "cert").asString();
+        auto hashBase64 = requireParameter(data, "hash").asString();
+        auto signature = requireParameter(data, "signature").asString().toUtf8() >> Core::Base64::decode();
+
+        rawSignHashVerifyRequests->inc({
+            { "cert", cert },
+        });
+
+        if (log().isDebugEnabled()) {
+            qCDebug(log).noquote().nospace() << data->requestId << " <00e51f1e> Verify raw sign hash: cert=" << cert
+                                             << ", signature=" << signature.size() << " bytes"
+                                             << ", hash=" << hashBase64;
+        }
+
+        auto hash = hashBase64.toUtf8() >> Core::Base64::decode();
+        auto valid = opts.provider->getSigner()->verifyHash(ctx, hash, signature, cert);
+
+        opts.auditLog->logAction(ctx, V3_RAW_SIGN_HASH_VERIFY_DESCR,
+            {
+                AUDIT_ATTR(CommonAttrs::CERT_NAME_ALIAS_ID_ATTR, cert),
+                AUDIT_ATTR(CommonAttrs::HASH_VALUE_ATTR, hashBase64),
+            });
+
+        QJsonObject o;
+        o["valid"] = valid;
+        data->response->setStatus(HttpStatus::Ok, QJsonDocument(o));
+        return data;
+    });
 }
 
 HttpPromise CryptoController::cmsSign(HttpDataPtr data)
