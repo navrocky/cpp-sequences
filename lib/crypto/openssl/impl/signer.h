@@ -25,11 +25,12 @@ public:
         const VerifyOpts& verifyOpts) const override;
     bool verify(const ContextPtr& ctx, const Data& data, const Data& signature, const Data& cert,
         const VerifyOpts& verifyOpts) const override;
+    bool verifyHash(const ContextPtr& ctx2, const Data& hash, const Data& signature, const QString& certAlias,
+        const VerifyOpts& opts) const override;
 
 private:
     Opts opts;
 };
-
 }
 }
 }

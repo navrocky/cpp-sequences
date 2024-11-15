@@ -171,7 +171,7 @@ HttpPromise verify(ApiV2Controller* handler, const ContextPtr& ctx, const ApiV2C
         if (log().isDebugEnabled()) {
             qCDebug(log).noquote().nospace()
                 << data->requestId << " <fe08e507> Verify " << type << " sign: cert=" << cert
-                << ", signature=" << dataToProcess.size() << " bytes"
+                << ", signature=" << signature.size() << " bytes"
                 << ", data=" << dataToProcess.size() << " bytes";
         }
 
