@@ -203,7 +203,7 @@ void verifyDigestOfReference(const ContextPtr& ctx, const Crypto::ProviderNNPtr&
 
     auto elem = findNodeByReference(doc, referenceURI);
     if (elem.isNull())
-        throw Core::NotFoundException(QString("<1d5cb7c1 Element not found by reference: %1").arg(referenceURI));
+        throw Core::NotFoundException(QString("<1d5cb7c1> Element not found by reference: %1").arg(referenceURI));
 
     xpath.setContextNode(refNode);
 
