@@ -12,12 +12,13 @@ namespace Crypto {
 namespace CryptoPro {
 namespace Impl {
 
+/// Получение информация о сертификате с использованием КриптоПРО CSP
 class CertInfoFetcher : public Crypto::CertInfoFetcher {
 public:
     struct Opts {
-        RequiredPtr<Config> config;
-        RequiredPtr<Mutex> m;
-        RequiredPtr<CryptoContextProvider> cryptoContextProvider;
+        ConfigNNPtr config;
+        MutexNNPtr mutex;
+        CryptoContextProviderNNPtr cryptoContextProvider;
     };
 
     CertInfoFetcher(const Opts& opts);
@@ -28,7 +29,6 @@ private:
     Opts opts;
 };
 
-std::vector<std::pair<QString, QString>> parseX500Name(const QString& name);
 }
 }
 }

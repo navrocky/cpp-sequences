@@ -7,7 +7,7 @@ namespace OpenId {
 ConfigurationNNPtr Configuration::fromVariant(const QVariant& v)
 {
     QVariantWalker w(v);
-    auto res = makeShared<Configuration>();
+    auto res = makeNNShared<Configuration>();
     res->issuer = w["issuer"].required<QString>();
     res->authorizationEndpoint = w["authorization_endpoint"].required<QString>();
     res->tokenEndpoint = w["token_endpoint"].required<QString>();
@@ -19,7 +19,7 @@ ConfigurationNNPtr Configuration::fromVariant(const QVariant& v)
 
 KeyNNPtr Key::fromWalker(const Core::QVariantWalker& w)
 {
-    auto res = makeShared<Key>();
+    auto res = makeNNShared<Key>();
     res->kid = w["kid"].required<QString>();
     res->kty = w["kty"].required<QString>();
     res->alg = w["alg"].required<QString>();

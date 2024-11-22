@@ -1,7 +1,5 @@
 #pragma once
 
-#include <mutex>
-
 #include <lib/core/required_ptr.h>
 
 #include "../../key_containers.h"
@@ -11,12 +9,13 @@ namespace Crypto {
 namespace CryptoPro {
 namespace Impl {
 
+/// Специфичные для КриптоПРО операции производимые с хранимыми ключевыми контейнерами
 class KeyContainers : public Crypto::KeyContainers {
 public:
     struct Opts {
-        RequiredPtr<Mutex> mutex;
+        MutexNNPtr mutex;
         KeyContainersFileStoreNNPtr store;
-        RequiredPtr<CryptoContextProvider> cryptoContextProvider;
+        CryptoContextProviderNNPtr cryptoContextProvider;
     };
 
     KeyContainers(const Opts& opts);

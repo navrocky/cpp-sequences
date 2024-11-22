@@ -13,10 +13,9 @@ namespace Crypto {
 namespace CryptoPro {
 namespace Impl {
 
-KeyContainersEnumerator::KeyContainersEnumerator() { }
-
-std::vector<QString> KeyContainersEnumerator::enumContainerNames(const EnumContainerOpts& opts) const
+std::vector<QString> KeyContainersEnumerator::enumNames(const EnumNamesOpts& opts)
 {
+    // Открытие крипто-контекста для перечисления
     HCRYPTPROV hProv = 0;
     if (!CryptAcquireContext(&hProv, nullptr, nullptr, DefaultProvType,
             CRYPT_VERIFYCONTEXT | (opts.enumHardwareKeys ? CRYPT_MACHINE_KEYSET : 0) | CRYPT_SILENT))
@@ -29,6 +28,7 @@ std::vector<QString> KeyContainersEnumerator::enumContainerNames(const EnumConta
 
     std::vector<QString> res;
 
+    // Итерирование по списку крипто-контейнеров
     DWORD maxBufSize = 0;
     if (!CryptGetProvParam(hProv, PP_ENUMCONTAINERS, 0, &maxBufSize, CRYPT_FQCN | CRYPT_FIRST)) {
         auto error = GetLastError();

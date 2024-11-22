@@ -6,8 +6,10 @@ namespace Crypto {
 namespace CryptoPro {
 namespace Impl {
 
+/// Управляемый мьютекс, используется для включения блокировки параллельного исполнения запросов
 class Mutex {
 public:
+    /// RAII блокировка мьютекса
     class Lock {
     public:
         Lock(QMutex* m);
@@ -21,6 +23,7 @@ public:
 
     Mutex(bool enabled);
 
+    /// Взятие блокировки на мьютекс
     Lock getLock();
 
 private:

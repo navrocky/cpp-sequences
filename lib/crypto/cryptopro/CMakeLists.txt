@@ -39,7 +39,8 @@ set(SOURCES
     provider.h
 )
 
-add_library(${TARGET} ${SOURCES})
+add_library(${TARGET} ${SOURCES}
+  impl/crypto_context_provider.h impl/crypto_context_provider.cpp)
 
 target_link_libraries(${TARGET}
     Qt5::Core

@@ -52,7 +52,7 @@ Crypto::ProviderOpts createProviderOpts()
 {
     return Crypto::ProviderOpts {
         .config = createConfig(),
-        .keyContainerProvider = makeShared<MockedKeyContainerProvider>(),
+        .keyContainerProvider = makeNNShared<MockedKeyContainerProvider>(),
     };
 }
 
@@ -126,17 +126,17 @@ TEST_CASE("JWT validator", "[openid]")
     configureOpenIdMocks(m);
     m.listen();
 
-    auto client = makeShared<OpenId::HttpClient>();
+    auto client = makeNNShared<OpenId::HttpClient>();
 
-    auto confService = makeShared<ConfigurationServiceImpl>(ConfigurationServiceImpl::Opts {
+    auto confService = makeNNShared<ConfigurationServiceImpl>(ConfigurationServiceImpl::Opts {
         .configurationUrl = getConfUrl(port),
         .client = client,
     });
 
 #ifdef USE_OPENSSL
-    auto provider = makeShared<Crypto::OpenSSL::Provider>(createProviderOpts());
+    auto provider = makeNNShared<Crypto::OpenSSL::Provider>(createProviderOpts());
 #else
-    auto provider = makeShared<Crypto::CryptoPro::Provider>(createProviderOpts());
+    auto provider = makeNNShared<Crypto::CryptoPro::Provider>(createProviderOpts());
 #endif
 
     OpenId::JwtTokenValidator validator(JwtTokenValidator::Opts {

@@ -19,75 +19,39 @@ namespace Crypto {
 namespace CryptoPro {
 namespace Impl {
 
-// By now provType seems to be ignored by CryptoPro, so for example we can open a container with GOST_2012_256 keys
-// by PROV_RSA_AES provider
+/// Тип крипто-провайдера по умолчанию
+/// На данный момент provType похоже игнорируется библиотекой КриптоПРО, таким образом например мы можем открыть
+/// контейне с ключом типа GOST_2012_256 провайдером PROV_RSA_AES
 static const auto DefaultProvType = PROV_GOST_2012_256;
+
+/// Кодировка по умолчанию для всех вызовов функций CSP
 static const auto Encoding = PKCS_7_ASN_ENCODING | X509_ASN_ENCODING;
 
+/// Исключение работы с CSP, содержит в себе детализацию ошибки из CSP
 class CPCSPException : public Core::Exception {
 public:
     CPCSPException(const QString& type, const QString& msg);
     CPCSPException(const QString& msg);
 };
 
-struct ProviderInfo {
-    HCRYPTPROV hProv = 0;
-    DWORD keySpec = AT_KEYEXCHANGE;
-    Id certId;
-    QString certName;
-};
+/// Загрузка сертификата из хранилища сертификатов по имени
+/// @return контекст сертификата
+Wrapper<PCCERT_CONTEXT> loadCertFromStore(const ConfigNNPtr& config, const QString& certAlias);
 
-Wrapper<ProviderInfo> createProvider(QString pin, QString keyName, QString keyStore, bool removable, Id certId, const QString& certName, const RemovableKeyContainersPtr& removableKeyContainers);
-Wrapper<PCCERT_CONTEXT> loadCertFromStore(const ConfigPtr& config, const QString& certAlias);
+/// Загрузка сертификата из открытого крипто-контекста
+Wrapper<PCCERT_CONTEXT> getCertCtxFromProv(const Wrapper<HCRYPTPROV>& hProv, DWORD keySpec);
 
-Wrapper<PCCERT_CONTEXT> getCertCtxFromProv(const ContextPtr& ctx, HCRYPTPROV hProv, DWORD keySpec);
-
+/// Формирование полного имени крипто-контейнера, которое включает его группу
 QString getContainerFullName(const QString& group, const QString& name);
 
-class CryptoContextProvider : public QObject {
-    Q_OBJECT
-public:
-    using ProviderInfoWrapper = Wrapper<ProviderInfo>;
+/// Получение информации о PIN коде из открытого крипто-контейнера
+CRYPT_PIN_INFO getPinInfo(HCRYPTPROV prov);
 
-    struct Opts {
-        ConfigPtr config;
-        KeyContainerProviderNNPtr keyContainerProvider;
-        KeyContainersFileStoreNNPtr store;
-        RemovableKeyContainersPtr removableKeyContainers;
-    };
-
-    CryptoContextProvider(const Opts& opts);
-
-    ProviderInfoWrapper createByName(const ContextPtr& ctx, const QString& certAlias);
-    ProviderInfoWrapper createEmpty();
-
-
-    void resetCachedContext(const QString& certAlias);
-
-private:
-    void removableKClistChanged(std::vector<Crypto::RemovableKeyContainer> added, std::vector<RemovableKeyContainer> removed);
-    ProviderInfoWrapper createByNameImpl(const ContextPtr& ctx, const QString& certAlias);
-    bool isUseCache();
-
-    Opts opts;
-    Core::ThreadCache<QString, ProviderInfoWrapper> providerInfoCache;
-};
-
-template <typename Block, typename Result = typename std::invoke_result<Block>::type>
-Result handleCSPErrorAndResetCache(
-    const CryptoContextProviderPtr& cryptoContextProvider, const QString& certAlias, Block&& block)
-{
-    try {
-        return block();
-    } catch (const CPCSPException& e) {
-        cryptoContextProvider->resetCachedContext(certAlias);
-        throw e;
-    }
-}
-
+/// Получение результата массива данных возвращаемого функцией КриптоПро
 Data getCryptFuncResultData(
     const std::function<bool(BYTE* pbData, DWORD* pdwDataLen)>& func, const QString& errorMessage);
 
+/// Получение числа возвращаемого функцией КриптоПро
 template <typename T>
 T getCryptFuncNumericResult(
     const std::function<bool(BYTE* pbData, DWORD* pdwDataLen)>& func, const QString& errorMessage)
@@ -103,6 +67,8 @@ T getCryptFuncNumericResult(
     return res;
 }
 
+// Парсинг строки субъекта или издателя на составные части
+std::vector<std::pair<QString, QString>> parseX500Name(const QString& name);
 }
 }
 }

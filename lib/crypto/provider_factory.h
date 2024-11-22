@@ -6,15 +6,17 @@
 
 namespace Crypto {
 
+/// Фабрика крипто-провайдеров
 class ProviderFactory {
 public:
     template <typename T>
     void reg()
     {
         std::string name = T::name().toStdString();
-        providers[name] = [](const ProviderOpts& opts) { return makeShared<T>(opts); };
+        providers[name] = [](const ProviderOpts& opts) { return makeNNShared<T>(opts); };
     }
 
+    /// Создание крипто-провайдера по имени
     ProviderNNPtr build(const QString& name, const ProviderOpts& opts) const;
 
 private:

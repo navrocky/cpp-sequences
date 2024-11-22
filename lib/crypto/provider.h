@@ -17,25 +17,25 @@ struct ProviderOpts {
 class Provider {
 public:
     virtual ~Provider() { }
-    /// @brief Получение класса, отвечающего за вычисление хэш-суммы
+    /// Получение класса, отвечающего за вычисление хэш-суммы
     virtual DigestNNPtr getDigest() const = 0;
 
-    /// @brief Получение класса, отвечающего за вычисление RAW подписи
+    /// Получение класса, отвечающего за вычисление RAW подписи
     virtual SignerNNPtr getSigner() const = 0;
 
-    /// @brief Получение класса, отвечающего за вычисление CMS подписи
+    /// Получение класса, отвечающего за вычисление CMS подписи
     virtual CMSSignerNNPtr getCMSSigner() const = 0;
 
-    /// @brief Получение класса, отвечающего за получение информации о сертификате
+    /// Получение класса, отвечающего за получение информации о сертификате
     virtual CertInfoFetcherNNPtr getCertInfoFetcher() const = 0;
 
-    /// @brief Получение класса, отвечающего за работу с ключевыми контейнерами
+    /// Получение класса, отвечающего за работу с ключевыми контейнерами
     virtual KeyContainersNNPtr getKeyContainers() const = 0;
 
-    /// @brief Получение класса, отвечающего за работу с извлекаемыми ключевыми контейнерами
+    /// Получение класса, отвечающего за работу с извлекаемыми ключевыми контейнерами
     virtual RemovableKeyContainersNNPtr getRemovableKeyContainers() const = 0;
 
-    // Запустить все внутренние процессы в провайдере
+    /// Запустить все внутренние процессы в провайдере
     virtual void start() = 0;
 };
 

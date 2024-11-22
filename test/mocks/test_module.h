@@ -41,40 +41,40 @@ Factory<T> lazy(const Factory<T>& f)
 
 class TestModule {
 public:
-    LAZY_FACTORY(Core::IdGeneratorNNPtr, idGenerator)([]() { return makeShared<Core::UuidIdGenerator>(); });
+    LAZY_FACTORY(Core::IdGeneratorNNPtr, idGenerator)([]() { return makeNNShared<Core::UuidIdGenerator>(); });
 
-    LAZY_FACTORY(DB::ConnectionNNPtr, dbConnection)([]() { return makeShared<DB::Mem::Connection>(); });
+    LAZY_FACTORY(DB::ConnectionNNPtr, dbConnection)([]() { return makeNNShared<DB::Mem::Connection>(); });
 
     LAZY_FACTORY(Auth::RolesRepositoryNNPtr, rolesRepository)
-    ([]() { return makeShared<MockedRolesRepository>(std::vector<Auth::Role> {}); });
+    ([]() { return makeNNShared<MockedRolesRepository>(std::vector<Auth::Role> {}); });
 
     LAZY_FACTORY(Auth::PermissionsServiceNNPtr, permissionsService)
     ([this]() {
-        return makeShared<Auth::PermissionsService>(
+        return makeNNShared<Auth::PermissionsService>(
             Auth::PermissionsService::Opts { .rolesRepository = rolesRepository() });
     });
 
     LAZY_FACTORY(KeyContainers::KeyContainersRepositoryNNPtr, keyContainersRepository)
     ([&]() {
-        return makeShared<KeyContainers::Mem::KeyContainersRepository>(
+        return makeNNShared<KeyContainers::Mem::KeyContainersRepository>(
             usersInfoRepository().as_nullable(), keyContainerFilesRepository().as_nullable());
     });
 
     LAZY_FACTORY(KeyContainers::KeyContainerFilesRepositoryNNPtr, keyContainerFilesRepository)
-    ([]() { return makeShared<KeyContainers::Mem::KeyContainerFilesRepository>(); });
+    ([]() { return makeNNShared<KeyContainers::Mem::KeyContainerFilesRepository>(); });
 
     LAZY_FACTORY(KeyContainers::UsersInfoRepositoryNNPtr, usersInfoRepository)
-    ([]() { return makeShared<KeyContainers::Mem::UsersInfoRepository>(); });
+    ([]() { return makeNNShared<KeyContainers::Mem::UsersInfoRepository>(); });
 
     LAZY_FACTORY(Crypto::ProviderPtr, cryptoProvider)
     ([]() { return Crypto::ProviderPtr(std::make_shared<MockedCryptoProvider>()); });
 
     LAZY_FACTORY(KeyContainers::CryptoProviderNNPtr, keyContainerFilesValidator)
-    ([]() { return KeyContainers::CryptoProviderNNPtr(makeShared<MockedKeyContainersCryptoProvider>()); });
+    ([]() { return KeyContainers::CryptoProviderNNPtr(makeNNShared<MockedKeyContainersCryptoProvider>()); });
 
     LAZY_FACTORY(Audit::LogNNPtr, auditLog)
     ([this]() {
-        return makeShared<Audit::Log>(Audit::Log::Opts {
+        return makeNNShared<Audit::Log>(Audit::Log::Opts {
             .idGenerator = idGenerator(),
             .backends = {},
         });
@@ -82,7 +82,7 @@ public:
 
     LAZY_FACTORY(KeyContainers::KeyContainersServiceNNPtr, keyContainersService)
     ([this]() {
-        return makeShared<KeyContainers::KeyContainersService>(KeyContainers::KeyContainersService::Opts {
+        return makeNNShared<KeyContainers::KeyContainersService>(KeyContainers::KeyContainersService::Opts {
             .dbConnection = dbConnection(),
             .idGenerator = idGenerator(),
             .repository = keyContainersRepository(),
@@ -94,5 +94,5 @@ public:
     });
 
     LAZY_FACTORY(CpDss::CertMetaRepositoryNNPtr, certMetaRepository)
-    ([]() { return makeShared<CpDss::Mem::CertMetaRepository>(); });
+    ([]() { return makeNNShared<CpDss::Mem::CertMetaRepository>(); });
 };

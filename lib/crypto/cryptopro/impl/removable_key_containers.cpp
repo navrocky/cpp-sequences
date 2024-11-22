@@ -20,6 +20,7 @@ namespace Impl {
 namespace {
 Q_GLOBAL_STATIC_WITH_ARGS(QRegularExpression, NORMALIZE_REMOVABLE_KC_NAME_RX, ("\\s+[0-9]{2}\\s[0-9]{2}\\s*"))
 
+/// Функция нормализации имени ключевого контейнера
 QString normalizeRemovableKCName(const QString& name)
 {
     QString res = name;
@@ -36,12 +37,14 @@ RemovableKeyContainers::RemovableKeyContainers(const Opts& opts)
 
 RemovableKeyContainers::~RemovableKeyContainers()
 {
+    // остановка потока
     checkRemovableWorker->stop();
     checkRemovableWorker->wait();
 }
 
 void RemovableKeyContainers::start()
 {
+    // запуск потока, если указан интервал проверки
     if (checkRemovableWorker->opts.checkRemovableIntervalMsec > 0)
         checkRemovableWorker->start();
 }
@@ -82,25 +85,27 @@ CheckRemovableWorker::CheckRemovableWorker(const RemovableKeyContainers::Opts& o
 
 void CheckRemovableWorker::run()
 {
+    // основной цикл потока
     while (!stopped) {
-        auto names = opts.keyContainersEnumerator->enumContainerNames({ .enumHardwareKeys = true }) >> toSet();
+        // получаем текущий список имен ключевых контейнеров
+        auto names = KeyContainersEnumerator::enumNames({ .enumHardwareKeys = true }) >> toSet();
 
-        std::set<QString> oldNames;
+        std::set<QString> lastNamesSet;
         {
-            unique_lock<mutex> l(m);
-            oldNames = fqcns;
-            fqcns = names;
+            unique_lock l(m);
+            lastNamesSet = lastNames;
+            lastNames = names;
         }
 
         // определяем какие ключи появились
         std::vector<QString> added;
         for (const auto& n : names) {
-            if (oldNames.find(n) == oldNames.end())
+            if (lastNamesSet.find(n) == lastNamesSet.end())
                 added.push_back(n);
         }
         // определяем какие ключи пропали
         std::vector<QString> removed;
-        for (const auto& n : oldNames) {
+        for (const auto& n : lastNamesSet) {
             if (names.find(n) == names.end())
                 removed.push_back(n);
         }

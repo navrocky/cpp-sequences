@@ -32,7 +32,7 @@ Crypto::CertInfoFetcherNNPtr MockedCryptoProvider::getCertInfoFetcher() const
     throw Core::TODOException("<f0cd80eb>");
 }
 
-Crypto::KeyContainersNNPtr MockedCryptoProvider::getKeyContainers() const { return makeShared<MockedKeyContainers>(); }
+Crypto::KeyContainersNNPtr MockedCryptoProvider::getKeyContainers() const { return makeNNShared<MockedKeyContainers>(); }
 
 Crypto::RemovableKeyContainersNNPtr MockedCryptoProvider::getRemovableKeyContainers() const
 {

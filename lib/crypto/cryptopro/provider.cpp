@@ -8,6 +8,7 @@
 #include "impl/cert_info_fetcher.h"
 #include "impl/cms_signer.h"
 #include "impl/config.h"
+#include "impl/crypto_context_provider.h"
 #include "impl/digest.h"
 #include "impl/key_containers.h"
 #include "impl/key_containers_enumerator.h"
@@ -15,7 +16,6 @@
 #include "impl/mutex.h"
 #include "impl/removable_key_containers.h"
 #include "impl/signer.h"
-#include "impl/tools.h"
 
 using namespace std;
 
@@ -27,7 +27,7 @@ Q_LOGGING_CATEGORY(log, "Crypto::CryptoPro::Provider")
 
 Provider::Provider(const ProviderOpts& opts)
 {
-    auto parsedConf = make_shared<Impl::Config>(opts.config);
+    auto parsedConf = makeNNShared<Impl::Config>(opts.config);
 
     Core::logInit(log, "<7be2c6b3>",
         {
@@ -37,41 +37,41 @@ Provider::Provider(const ProviderOpts& opts)
             LOG_VAR(parsedConf->useContextCache),
         });
 
-    auto m = make_shared<Impl::Mutex>(parsedConf->disableParallelQueries);
+    auto mutex = makeNNShared<Impl::Mutex>(parsedConf->disableParallelQueries);
 
-    auto store = makeShared<Impl::KeyContainersFileStore>(parsedConf->keyStoreDir);
+    auto store = makeNNShared<Impl::KeyContainersFileStore>(parsedConf->keyStoreDir);
 
     removableKeyContainers = make_shared<Impl::RemovableKeyContainers>(Impl::RemovableKeyContainers::Opts {
-        .keyContainersEnumerator = makeShared<Impl::KeyContainersEnumerator>(),
         .checkRemovableIntervalMsec = parsedConf->checkRemovableIntervalMsec,
     });
 
-    auto cryptoContextProvider = make_shared<Impl::CryptoContextProvider>(Impl::CryptoContextProvider::Opts {
-        .config = parsedConf,
+    auto cryptoContextProvider = makeNNShared<Impl::CryptoContextProvider>(Impl::CryptoContextProvider::Opts {
+        .config = parsedConf.as_nullable(),
         .keyContainerProvider = opts.keyContainerProvider,
         .store = store,
         .removableKeyContainers = removableKeyContainers,
     });
 
-    digest = make_shared<Impl::Digest>(m);
+    digest = make_shared<Impl::Digest>(Impl::Digest::Opts {
+        .mutex = mutex,
+    });
     signer = make_shared<Impl::Signer>(Impl::Signer::Opts {
-        .config = parsedConf,
-        .m = m,
+        .config = parsedConf.as_nullable(),
+        .mutex = mutex,
         .cryptoContextProvider = cryptoContextProvider,
     });
     cmsSigner = make_shared<Impl::CMSSigner>(Impl::CMSSigner::Opts {
-        .config = parsedConf,
-        .m = m,
+        .mutex = mutex,
         .cryptoContextProvider = cryptoContextProvider,
     });
     certInfoFetcher = make_shared<Impl::CertInfoFetcher>(Impl::CertInfoFetcher::Opts {
         .config = parsedConf,
-        .m = m,
+        .mutex = mutex,
         .cryptoContextProvider = cryptoContextProvider,
     });
 
     keyContainers = make_shared<Impl::KeyContainers>(Impl::KeyContainers::Opts {
-        .mutex = m,
+        .mutex = mutex,
         .store = store,
         .cryptoContextProvider = cryptoContextProvider,
     });

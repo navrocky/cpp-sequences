@@ -26,7 +26,7 @@ static auto ctx = std::make_shared<Context>();
 
 Crypto::ProviderNNPtr createProvider()
 {
-    auto keyContainerProvider = makeShared<MockedKeyContainerProvider>();
+    auto keyContainerProvider = makeNNShared<MockedKeyContainerProvider>();
 
 #if defined(USE_OPENSSL)
 
@@ -37,7 +37,7 @@ Crypto::ProviderNNPtr createProvider()
         .keyContainerProvider = keyContainerProvider,
     };
 
-    return makeShared<Crypto::OpenSSL::Provider>(providerOpts);
+    return makeNNShared<Crypto::OpenSSL::Provider>(providerOpts);
 
 #elif defined(USE_CRYPTOPRO)
 
@@ -62,7 +62,7 @@ Crypto::ProviderNNPtr createProvider()
         .keyContainerProvider = keyContainerProvider,
     };
 
-    return makeShared<Crypto::CryptoPro::Provider>(providerOpts);
+    return makeNNShared<Crypto::CryptoPro::Provider>(providerOpts);
 
 #endif
     throw Core::InternalErrorException("<d2e19d3a> All supported cryptoproviders turned off");

@@ -7,6 +7,7 @@
 namespace Crypto {
 namespace CryptoPro {
 
+/// Крипто-провайдер, использующий библиотеку КриптоПРО CSP 5
 class Provider : public Crypto::Provider {
 public:
     Provider(const ProviderOpts& opts);

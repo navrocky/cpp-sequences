@@ -4,6 +4,7 @@
 
 namespace Crypto {
 
+/// Определение формата файла по его содержимому
 class BlobFormatDetector {
 public:
     enum class Format {

@@ -9,19 +9,19 @@ namespace Crypto {
 namespace CryptoPro {
 namespace Impl {
 
+/// CMS подпись с использованием КриптоПРО CSP
 class CMSSigner : public Crypto::CMSSigner {
 public:
     struct Opts {
-        RequiredPtr<Config> config;
-        RequiredPtr<Mutex> m;
-        RequiredPtr<CryptoContextProvider> cryptoContextProvider;
+        MutexNNPtr mutex;
+        CryptoContextProviderNNPtr cryptoContextProvider;
     };
 
     CMSSigner(const Opts& opts);
 
-    Data sign(const ContextPtr& ctx, const Data& data, const QString& certAlias) const override;
+    Data sign(const ContextPtr& ctx, const Data& data, const QString& keyName) const override;
     bool verify(
-        const ContextPtr& ctx, const Data& data, const Data& signature, const QString& certAlias) const override;
+        const ContextPtr& ctx, const Data& data, const Data& signature, const QString& keyName) const override;
 
 private:
     Opts opts;

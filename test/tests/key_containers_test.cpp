@@ -66,7 +66,7 @@ Configuration createConfiguration()
                 }
             },
         };
-        return makeShared<MockedRolesRepository>(roles);
+        return makeNNShared<MockedRolesRepository>(roles);
     };
 
     auto keyContainersService = m.keyContainersService();

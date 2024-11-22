@@ -17,11 +17,17 @@ struct KeyContainer {
         QByteArray body;
     };
 
+    /// Идентификатор контейнера
     QString id;
+    /// Признак извлекаемости контейнера
     bool removable;
+    /// Имя контейнера
     QString name;
+    /// Группа к которой относится контейнер
     QString group;
+    /// PIN для открытия контейнера
     QString pin;
+    /// Файлы контейнера
     std::vector<File> files;
 };
 
@@ -39,8 +45,8 @@ public:
     virtual std::optional<KeyContainer> provide(const ContextPtr& ctx, const QString& nameOrAliasOrId) const = 0;
 };
 
-class KeyContainers /*: public QObject*/ {
-    // Q_OBJECT
+/// Провайдеро специфичные операции производимые с хранимыми ключевыми контейнерами
+class KeyContainers {
 public:
     virtual ~KeyContainers() { }
 
@@ -59,6 +65,7 @@ public:
     virtual void remove(const ContextPtr& ctx, const KeyContainer& keyContainer) const = 0;
 };
 
+// Описатель извлекаемого ключевого контейнера
 struct RemovableKeyContainer {
     QString name;
 };

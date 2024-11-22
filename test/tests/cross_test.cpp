@@ -59,12 +59,12 @@ TEST_CASE("OpenSSL vs CryptoPro", "[sslvscsp]")
 
     Crypto::ProviderOpts sslOpts = {
         .config = sslConfig,
-        .keyContainerProvider = makeShared<MockedKeyContainerProvider>(),
+        .keyContainerProvider = makeNNShared<MockedKeyContainerProvider>(),
     };
 
     Crypto::ProviderOpts cpOpts = {
         .config = cpConfig,
-        .keyContainerProvider = makeShared<MockedKeyContainerProvider>(),
+        .keyContainerProvider = makeNNShared<MockedKeyContainerProvider>(),
     };
 
     SECTION("Info")
