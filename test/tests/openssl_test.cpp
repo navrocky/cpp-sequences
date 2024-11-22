@@ -31,7 +31,7 @@ Crypto::ProviderOpts createProviderOpts()
 
     Crypto::ProviderOpts opts = {
         .config = Core::ConfigNode(config, QStringList() << "openssl"),
-        .keyContainerProvider = makeShared<MockedKeyContainerProvider>(),
+        .keyContainerProvider = makeNNShared<MockedKeyContainerProvider>(),
     };
 
     return opts;

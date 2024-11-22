@@ -11,6 +11,7 @@
 #include <lib/core/finalize.h>
 #include <lib/core/wrapper.h>
 
+#include "crypto_context_provider.h"
 #include "mutex.h"
 #include "tools.h"
 
@@ -20,27 +21,32 @@ namespace Impl {
 
 namespace {
 
+/// Вычисление хэш для переданных данных и возврат хэш-объекта
 Wrapper<HCRYPTHASH> calcHash(HCRYPTPROV hProv, ALG_ID algId, const Data& data)
 {
+    // создание хэш-объекта
     HCRYPTHASH hHash;
     if (!CryptCreateHash(hProv, algId, 0, 0, &hHash))
         throw CPCSPException("<9763137a> Error during CryptCreateHash");
-
     auto wrapped = wrap(hHash, [](const auto& h) { CryptDestroyHash(h); });
 
+    // загрузка данных в хэш-объект для вычисления хэш
     if (!CryptHashData(hHash, (const BYTE*)(data.data()), data.size(), 0))
         throw CPCSPException("<d14294e9> Error during CryptHashData");
 
     return wrapped;
 }
 
+/// Загрузка в хэш-объект данных вычисленного хэш и возврат объекта
 Wrapper<HCRYPTHASH> loadHash(HCRYPTPROV hProv, ALG_ID algId, const Data& hashData)
 {
+    // создание хэш-объекта
     HCRYPTHASH hHash;
     if (!CryptCreateHash(hProv, algId, 0, 0, &hHash))
         throw CPCSPException("<9763137a> Error during CryptCreateHash");
     auto wrapped = wrap(hHash, [](const auto& h) { CryptDestroyHash(h); });
 
+    // проверка на размер данных, они должны соответствовать размеру хэш для указанного алгоритма
     auto hashSizeData = getCryptFuncNumericResult<uint32_t>(
         [&](auto data, auto dataLen) { return CryptGetHashParam(hHash, HP_HASHSIZE, data, dataLen, 0); },
         "<6da6cf0b> CryptGetHashParam");
@@ -48,32 +54,24 @@ Wrapper<HCRYPTHASH> loadHash(HCRYPTPROV hProv, ALG_ID algId, const Data& hashDat
         throw Core::IllegalArgumentException(
             QString("<22c9af40> Invalid hash size. Expected %1 bytes").arg(hashSizeData));
 
+    // загрузка вычисленного хэш в хэш-объект
     if (!CryptSetHashParam(hHash, HP_HASHVAL, (BYTE*)hashData.data(), 0))
         throw CPCSPException("<71e5896c> CryptSetHashParam");
 
     return wrapped;
 }
 
-QString getSignatureAlgorithm(HCRYPTPROV prov, DWORD keySpec)
+/// Получение строки идентификатора алгоритма из открытого крипто-контекста
+QString getSignatureAlgorithm(const Wrapper<HCRYPTPROV>& prov, DWORD keySpec)
 {
-    HCRYPTKEY hKey;
-    if (!CryptGetUserKey(prov, keySpec, &hKey))
-        throw CPCSPException("<a4be2cc5>");
-    finalize { CryptDestroyKey(hKey); };
+    // получаем контекст сертификата из крипто-контекста
+    auto certCtx = getCertCtxFromProv(prov, keySpec);
 
-    auto certBody = getCryptFuncResultData(
-        [&](auto data, auto dataLen) { return CryptGetKeyParam(hKey, KP_CERTIFICATE, data, dataLen, 0); },
-        "<08a68c9c>");
-
-    PCCERT_CONTEXT certCtx = CertCreateCertificateContext(Encoding, (BYTE*)certBody.data(), certBody.size());
-    finalize
-    {
-        if (!CertFreeCertificateContext(certCtx))
-            throw CPCSPException("<93f3a170>");
-    };
-    return certCtx->pCertInfo->SignatureAlgorithm.pszObjId;
+    // получение идентификатора алгоритма подписи из сертификата
+    return (*certCtx)->pCertInfo->SignatureAlgorithm.pszObjId;
 }
 
+/// сопоставление алгоритма подписи с алгоритмом хэширования
 ALG_ID getHashAlgForSignAlg(const QString& alg)
 {
     if (alg == szOID_CP_GOST_R3411_12_256_R3410)
@@ -90,6 +88,7 @@ ALG_ID getHashAlgForSignAlg(const QString& alg)
         Core::StdError::IllegalArgument, QString("<547be1c4> Unsupported signature algorithm: %1").arg(alg));
 }
 
+/// Импортирование публичного ключа в открытый крипто-контекст
 Wrapper<HCRYPTKEY> importPublicKey(HCRYPTPROV hProv, PCCERT_CONTEXT cert)
 {
     HCRYPTKEY hKey;
@@ -101,43 +100,46 @@ Wrapper<HCRYPTKEY> importPublicKey(HCRYPTPROV hProv, PCCERT_CONTEXT cert)
     });
 }
 
-void addAuditAttrsFromProv(const ContextPtr& ctx, const CryptoContextProvider::ProviderInfoWrapper& prov)
+void addAuditAttrsFromProv(const ContextPtr& ctx, const CryptoContext& cryptoCtx)
 {
-    if (!prov->certId.isEmpty())
-        Audit::addAttrsToContext(ctx, { AUDIT_ATTR(Audit::CommonAttrs::CERT_ID_ATTR, prov->certId) });
-    if (!prov->certName.isEmpty())
-        Audit::addAttrsToContext(ctx, { AUDIT_ATTR(Audit::CommonAttrs::CERT_NAME_ATTR, prov->certName) });
+    if (!cryptoCtx.certId.isEmpty())
+        Audit::addAttrsToContext(ctx, { AUDIT_ATTR(Audit::CommonAttrs::CERT_ID_ATTR, cryptoCtx.certId) });
+    if (!cryptoCtx.certName.isEmpty())
+        Audit::addAttrsToContext(ctx, { AUDIT_ATTR(Audit::CommonAttrs::CERT_NAME_ATTR, cryptoCtx.certName) });
 }
 
 struct ProviderAndKey {
-    Wrapper<ProviderInfo> prov;
+    CryptoContext prov;
     Wrapper<HCRYPTKEY> pubKey;
     QString pubKeyAlg;
 };
 
-ProviderAndKey getProviderAndKey(const ContextPtr& ctx, const Signer::Opts& opts, const QString& certAlias)
+/// Открытие крипто-контекста по имени ключевого контейнера, возврат контекста, публичного ключа и алгоритма подписи
+/// публичного ключа
+ProviderAndKey getProviderAndKey(const ContextPtr& ctx, const Signer::Opts& opts, const QString& keyName)
 {
     ProviderAndKey res;
-    auto cert = loadCertFromStore(opts.config, certAlias);
+    auto cert = opts.config ? loadCertFromStore(cpp::assume_not_null(opts.config), keyName) : Wrapper<PCCERT_CONTEXT>();
     if (cert.isNotEmpty()) {
-        res.prov = opts.cryptoContextProvider->createEmpty();
-        res.pubKey = importPublicKey(res.prov->hProv, *cert);
+        res.prov = opts.cryptoContextProvider->openEmpty();
+        res.pubKey = importPublicKey(*res.prov.hProv, *cert);
         res.pubKeyAlg = (*cert)->pCertInfo->SignatureAlgorithm.pszObjId;
     } else {
-        res.prov = opts.cryptoContextProvider->createByName(ctx, certAlias);
+        res.prov = opts.cryptoContextProvider->openByName(ctx, keyName);
         addAuditAttrsFromProv(ctx, res.prov);
         HCRYPTKEY hKey;
-        if (!CryptGetUserKey(res.prov->hProv, res.prov->keySpec, &hKey))
+        if (!CryptGetUserKey(*res.prov.hProv, res.prov.keySpec, &hKey))
             throw CPCSPException("<0eb19c9e> Cannot get public key");
         res.pubKey = wrap(hKey, [](auto h) {
             if (!CryptDestroyKey(h))
                 throw CPCSPException("<3a771a7e>");
         });
-        res.pubKeyAlg = getSignatureAlgorithm(res.prov->hProv, res.prov->keySpec);
+        res.pubKeyAlg = getSignatureAlgorithm(res.prov.hProv, res.prov.keySpec);
     }
     return res;
 }
 
+/// Нормализация подписи. В разных сценариях используется прямое либо развернутое представление подписи
 Data normalizeSignature(const Data& signature, bool reverse)
 {
     if (!reverse)
@@ -154,42 +156,53 @@ Signer::Signer(const Opts& opts)
 {
 }
 
-Data Signer::sign(const ContextPtr& ctx, const Data& data, const QString& certAlias, const SignOpts& signOpts) const
+Data Signer::sign(const ContextPtr& ctx, const Data& data, const QString& keyName, const SignOpts& signOpts) const
 {
-    return handleCSPErrorAndResetCache(opts.cryptoContextProvider, certAlias, [&]() {
-        auto lock = opts.m->getLock();
-        auto prov = opts.cryptoContextProvider->createByName(ctx, certAlias);
+    return handleCSPErrorAndResetCache(opts.cryptoContextProvider, keyName, [&]() {
+        auto lock = opts.mutex->getLock();
+        // открытие крипто-контекста
+        auto prov = opts.cryptoContextProvider->openByName(ctx, keyName);
 
+        // добавление информации о крипто-контексте в журнал аудита
         addAuditAttrsFromProv(ctx, prov);
 
-        auto hashAlgId = getHashAlgForSignAlg(getSignatureAlgorithm((*prov).hProv, (*prov).keySpec));
-        auto hash = calcHash(prov->hProv, hashAlgId, data);
+        // вычисляем хэш от переданных данных используя алгоритм, основанный на алгоритме подписи сертификата
+        auto hashAlgId = getHashAlgForSignAlg(getSignatureAlgorithm(prov.hProv, prov.keySpec));
+        auto hash = calcHash(*prov.hProv, hashAlgId, data);
 
+        // вычисление подписи от ранее полученного хэш данных
         auto signature = getCryptFuncResultData(
-            [&](auto data, auto dataLen) { return CryptSignHash(*hash, prov->keySpec, nullptr, 0, data, dataLen); },
+            [&](auto data, auto dataLen) { return CryptSignHash(*hash, prov.keySpec, nullptr, 0, data, dataLen); },
             "<b0ec6c5b> CryptSignHash");
 
+        // нормализуем подпись
         return normalizeSignature(signature, signOpts.reverseSignature);
     });
 }
 
 Data Signer::signHash(
-    const ContextPtr& ctx, const Data& hashData, const QString& certAlias, const SignHashOpts& signHashOpts) const
+    const ContextPtr& ctx, const Data& hashData, const QString& keyName, const SignHashOpts& signHashOpts) const
 {
-    return handleCSPErrorAndResetCache(opts.cryptoContextProvider, certAlias, [&]() {
-        auto lock = opts.m->getLock();
-        auto prov = opts.cryptoContextProvider->createByName(ctx, certAlias);
+    return handleCSPErrorAndResetCache(opts.cryptoContextProvider, keyName, [&]() {
+        auto lock = opts.mutex->getLock();
+        // открытие крипто-контекста
+        auto prov = opts.cryptoContextProvider->openByName(ctx, keyName);
 
+        // добавление информации о крипто-контексте в журнал аудита
         addAuditAttrsFromProv(ctx, prov);
 
-        auto hashAlgId = getHashAlgForSignAlg(getSignatureAlgorithm(prov->hProv, prov->keySpec));
+        // определяем алгоритм хэширования, основанный на алгоритме подписи сертификата
+        auto hashAlgId = getHashAlgForSignAlg(getSignatureAlgorithm(prov.hProv, prov.keySpec));
 
-        auto hash = loadHash(prov->hProv, hashAlgId, hashData);
+        // загружаем данные вычисленного хэш в хэш-объект
+        auto hash = loadHash(*prov.hProv, hashAlgId, hashData);
 
+        // производим подись хэш-объекта
         auto signature = getCryptFuncResultData(
-            [&](auto data, auto dataLen) { return CryptSignHash(*hash, prov->keySpec, nullptr, 0, data, dataLen); },
+            [&](auto data, auto dataLen) { return CryptSignHash(*hash, prov.keySpec, nullptr, 0, data, dataLen); },
             "<b0ec6c5b> CryptSignHash");
 
+        // нормализуем подпись
         return normalizeSignature(signature, signHashOpts.reverseSignature);
     });
 }
@@ -197,10 +210,15 @@ Data Signer::signHash(
 bool verifyImpl(const Data& data, const Data& signature, HCRYPTPROV prov, HCRYPTKEY pubKey, const QString& pubKeyAlg,
     const VerifyOpts& verifyOpts)
 {
+    // определяем алгоритм хэширования, основанный на алгоритме подписи сертификата
     auto hashAlgId = getHashAlgForSignAlg(pubKeyAlg);
+    // вычисляем хэш
     auto hash = calcHash(prov, hashAlgId, data);
 
+    // нормализуем подпись
     auto normalizedSignature = normalizeSignature(signature, verifyOpts.reverseSignature);
+
+    // проверяем подпись
     if (!CryptVerifySignature(
             *hash, (const BYTE*)normalizedSignature.data(), normalizedSignature.size(), pubKey, nullptr, 0)) {
         if (GetLastError() == (DWORD)NTE_BAD_SIGNATURE)
@@ -210,23 +228,27 @@ bool verifyImpl(const Data& data, const Data& signature, HCRYPTPROV prov, HCRYPT
     return true;
 }
 
-bool Signer::verify(const ContextPtr& ctx, const Data& data, const Data& signature, const QString& certAlias,
+bool Signer::verify(const ContextPtr& ctx, const Data& data, const Data& signature, const QString& keyName,
     const VerifyOpts& verifyOpts) const
 {
-    return handleCSPErrorAndResetCache(opts.cryptoContextProvider, certAlias, [&]() {
-        auto lock = opts.m->getLock();
-        auto provAndKey = getProviderAndKey(ctx, opts, certAlias);
+    return handleCSPErrorAndResetCache(opts.cryptoContextProvider, keyName, [&]() {
+        auto lock = opts.mutex->getLock();
+        // открываем крипто-контекст по имени ключевого контейнера
+        auto provAndKey = getProviderAndKey(ctx, opts, keyName);
+        // проверяем подпись
         return verifyImpl(
-            data, signature, provAndKey.prov->hProv, *provAndKey.pubKey, provAndKey.pubKeyAlg, verifyOpts);
+            data, signature, *provAndKey.prov.hProv, *provAndKey.pubKey, provAndKey.pubKeyAlg, verifyOpts);
     });
 }
 
 bool Signer::verify(const ContextPtr& ctx, const Data& data, const Data& signature, const Data& cert,
     const VerifyOpts& verifyOpts) const
 {
-    auto lock = opts.m->getLock();
-    auto prov = opts.cryptoContextProvider->createEmpty();
+    auto lock = opts.mutex->getLock();
+    // открываем пустой крипто-контекст
+    auto prov = opts.cryptoContextProvider->openEmpty();
 
+    // открываем контекст сертификата по данным сертификата
     auto certCtx = CertCreateCertificateContext(Encoding, (const BYTE*)cert.data(), cert.size());
     finalize
     {
@@ -234,24 +256,32 @@ bool Signer::verify(const ContextPtr& ctx, const Data& data, const Data& signatu
             throw CPCSPException("<3b75902e>");
     };
 
-    auto pubKey = importPublicKey((*prov).hProv, certCtx);
+    // импортируем публичный ключ
+    auto pubKey = importPublicKey(*prov.hProv, certCtx);
+    // получаем алгоритм подписи сертификата
     auto pubKeyAlg = certCtx->pCertInfo->SignatureAlgorithm.pszObjId;
 
-    return verifyImpl(data, signature, (*prov).hProv, *pubKey, pubKeyAlg, verifyOpts);
+    // проверяем подпись
+    return verifyImpl(data, signature, *prov.hProv, *pubKey, pubKeyAlg, verifyOpts);
 }
 
-bool Signer::verifyHash(const ContextPtr& ctx, const Data& hashData, const Data& signature, const QString& certAlias,
+bool Signer::verifyHash(const ContextPtr& ctx, const Data& hashData, const Data& signature, const QString& keyName,
     const VerifyOpts& verifyOpts) const
 {
-    return handleCSPErrorAndResetCache(this->opts.cryptoContextProvider, certAlias, [&]() {
-        auto lock = opts.m->getLock();
-        auto provAndKey = getProviderAndKey(ctx, opts, certAlias);
+    return handleCSPErrorAndResetCache(this->opts.cryptoContextProvider, keyName, [&]() {
+        auto lock = opts.mutex->getLock();
+        // открываем крипто-контекст по имени ключевого контейнера
+        auto provAndKey = getProviderAndKey(ctx, opts, keyName);
 
+        // определяем алгоритм хэширования, основанный на алгоритме подписи сертификата
         auto hashAlgId = getHashAlgForSignAlg(provAndKey.pubKeyAlg);
-        auto hash = loadHash(provAndKey.prov->hProv, hashAlgId, hashData);
+        // вычисляем хэш
+        auto hash = loadHash(*provAndKey.prov.hProv, hashAlgId, hashData);
 
+        // нормализуем подпись
         auto normalizedSignature = normalizeSignature(signature, verifyOpts.reverseSignature);
 
+        // проверяем подпись
         if (!CryptVerifySignature(*hash, (const BYTE*)normalizedSignature.data(), normalizedSignature.size(),
                 *provAndKey.pubKey, nullptr, 0)) {
             if (GetLastError() == (DWORD)NTE_BAD_SIGNATURE)

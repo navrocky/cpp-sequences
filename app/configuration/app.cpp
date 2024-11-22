@@ -87,7 +87,7 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
     providers.reg<Crypto::CryptoPro::Provider>();
 #endif
 
-    auto idGenerator = makeShared<Core::UuidIdGenerator>();
+    auto idGenerator = makeNNShared<Core::UuidIdGenerator>();
 
     auto auditConfig = opts.getGroup("audit");
     std::vector<Audit::LogBackendPtr> auditLogBackends;
@@ -99,7 +99,7 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
     auto auditSqlConfig = auditConfig.getGroup("sql");
     if (auditSqlConfig.getOrDefault("enabled", false)) {
 
-        auto dbConnection = makeShared<DB::Sql::Connection>(DB::Sql::Connection::Opts {
+        auto dbConnection = makeNNShared<DB::Sql::Connection>(DB::Sql::Connection::Opts {
             .driver = auditSqlConfig.getOrDefault<QString>("driver", "QPSQL").toUpper(),
             .hostName = auditSqlConfig.getOrDefault<QString>("host", ""),
             .port = auditSqlConfig.getOrDefault<int>("port", 0),
@@ -115,12 +115,12 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
     }
 
 #endif
-    auto auditLog = makeShared<Audit::Log>(Audit::Log::Opts {
+    auto auditLog = makeNNShared<Audit::Log>(Audit::Log::Opts {
         .idGenerator = idGenerator,
         .backends = auditLogBackends,
     });
 
-    auto cryptoKeyContainerAdapter = makeShared<CryptoKeyContainerAdapter>(CryptoKeyContainerAdapter::Opts {
+    auto cryptoKeyContainerAdapter = makeNNShared<CryptoKeyContainerAdapter>(CryptoKeyContainerAdapter::Opts {
         .dbConnection = storages.getDbConnection(),
         .kcFilesRepo = storages.getKeyContainerFilesRepo(),
         .idGenerator = idGenerator,
@@ -139,9 +139,9 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
 
     telemetryConf = make_shared<Configuration::Telemetry>();
 
-    auto smev3XmlSigner = makeShared<XML::Smev3Signer>(provider);
+    auto smev3XmlSigner = makeNNShared<XML::Smev3Signer>(provider);
     auto watchDogConfig = opts.getGroup("watchDog");
-    auto requestsWatchDog = makeShared<HTTP::RequestsWatchDog>(HTTP::RequestsWatchDog::Opts {
+    auto requestsWatchDog = makeNNShared<HTTP::RequestsWatchDog>(HTTP::RequestsWatchDog::Opts {
         .checkIntervalInMsecs = watchDogConfig.getOrDefault("checkIntervalInMsecs", 1000),
         .timeLimitInMsecs = watchDogConfig.getOrDefault("timeLimitInMsecs", 20000),
         .onHung =
@@ -153,12 +153,12 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
             },
     });
 
-    auto rolesRepository = makeShared<Auth::ConfigRolesRepository>(config);
+    auto rolesRepository = makeNNShared<Auth::ConfigRolesRepository>(config);
     auto usersRepository = make_shared<Auth::ConfigUsersRepository>(Auth::ConfigUsersRepository::Opts {
         .configNode = config,
         .rolesRepository = rolesRepository,
     });
-    auto permissionService = makeShared<Auth::PermissionsService>(Auth::PermissionsService::Opts {
+    auto permissionService = makeNNShared<Auth::PermissionsService>(Auth::PermissionsService::Opts {
         .rolesRepository = rolesRepository,
     });
 
@@ -169,13 +169,13 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
     OpenId::JwtTokenValidatorPtr jwtValidator;
     if (openIdEnabled) {
         openIdClientId = openIdConfig.require<QString>("clientId");
-        auto openIdClient = makeShared<OpenId::HttpClient>();
-        auto confService = makeShared<OpenId::ConfigurationServiceImpl>(OpenId::ConfigurationServiceImpl::Opts {
+        auto openIdClient = makeNNShared<OpenId::HttpClient>();
+        auto confService = makeNNShared<OpenId::ConfigurationServiceImpl>(OpenId::ConfigurationServiceImpl::Opts {
             .configurationUrl = openIdConfig.require<QString>("configurationUrl"),
             .client = openIdClient,
         });
         openIdConfService = confService.as_nullable();
-        jwtValidator = makeShared<OpenId::JwtTokenValidator>(OpenId::JwtTokenValidator::Opts {
+        jwtValidator = makeNNShared<OpenId::JwtTokenValidator>(OpenId::JwtTokenValidator::Opts {
                                                                  .configurationService = confService,
                                                                  .cryptoProvider = provider,
                                                              })
@@ -187,17 +187,17 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
         .maxRequestsInFlight = opts.getOrDefault("maxRequestsInFlight", 100),
         .watchDog = requestsWatchDog,
     });
-    requestHandler->addMiddleware(makeShared<BasicAuthMiddleware>(usersRepository));
+    requestHandler->addMiddleware(makeNNShared<BasicAuthMiddleware>(usersRepository));
     if (jwtValidator) {
-        requestHandler->addMiddleware(makeShared<OAuth2Middleware>(OAuth2Middleware::Opts {
+        requestHandler->addMiddleware(makeNNShared<OAuth2Middleware>(OAuth2Middleware::Opts {
             .jwtValidator = cpp::check_not_null(jwtValidator),
             .clientId = openIdClientId,
         }));
     }
-    requestHandler->addMiddleware(makeShared<CheckProtectedMiddleware>());
+    requestHandler->addMiddleware(makeNNShared<CheckProtectedMiddleware>());
 
     auto keyContainersService
-        = makeShared<KeyContainers::KeyContainersService>(KeyContainers::KeyContainersService::Opts {
+        = makeNNShared<KeyContainers::KeyContainersService>(KeyContainers::KeyContainersService::Opts {
             .dbConnection = storages.getDbConnection(),
             .idGenerator = idGenerator,
             .repository = storages.getKeyContainersRepo(),
@@ -210,7 +210,7 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
     cryptoKeyContainerAdapter->setCryptoProvider(provider.as_nullable());
     cryptoKeyContainerAdapter->setKcService(keyContainersService.as_nullable());
 
-    auto dssCertificatesService = makeShared<CpDss::CertificatesService>(CpDss::CertificatesService::Opts {
+    auto dssCertificatesService = makeNNShared<CpDss::CertificatesService>(CpDss::CertificatesService::Opts {
         .keyContainersService = keyContainersService,
         .usersInfoRepo = storages.getUsersInfoRepo(),
         .cryptoProvider = provider,
@@ -218,13 +218,13 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
         .dbConnection = storages.getDbConnection(),
     });
 
-    auto dssDocumentsService = makeShared<CpDss::DocumentsService>(CpDss::DocumentsService::Opts {
+    auto dssDocumentsService = makeNNShared<CpDss::DocumentsService>(CpDss::DocumentsService::Opts {
         .cryptoProvider = provider,
         .certMetaRepo = storages.getDssCertMetaRepo(),
         .dbConnection = storages.getDbConnection(),
     });
 
-    auto dssPolicyService = makeShared<CpDss::PolicyService>(CpDss::PolicyService::Opts {});
+    auto dssPolicyService = makeNNShared<CpDss::PolicyService>(CpDss::PolicyService::Opts {});
 
     controllers.push_back(make_shared<HealthcheckController>(requestHandler));
     controllers.push_back(make_shared<MainPageController>(requestHandler));

@@ -7,14 +7,19 @@ namespace Crypto {
 namespace CryptoPro {
 namespace Impl {
 
+/// Вычисление хэш-функции с использованием КриптоПРО CSP
 class Digest : public Crypto::Digest {
 public:
-    Digest(MutexPtr m);
+    struct Opts {
+        MutexNNPtr mutex;
+    };
+
+    Digest(Opts&& opts);
 
     Data calc(const ContextPtr& ctx, Crypto::Digest::Algorithm algorithm, const Data& data) const override;
 
 private:
-    MutexPtr m;
+    Opts opts;
 };
 
 }

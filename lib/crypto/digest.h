@@ -8,7 +8,7 @@
 
 namespace Crypto {
 
-/// @brief Вычисление хэш от данных
+/// Вычисление хэш-функции
 class Digest {
 public:
     virtual ~Digest() { }

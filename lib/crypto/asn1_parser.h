@@ -7,7 +7,7 @@
 
 #include <lib/core/exception.h>
 
-// Introduction to ASN1: https://letsencrypt.org/docs/a-warm-welcome-to-asn1-and-der/
+// Описание структуры ASN1: https://letsencrypt.org/docs/a-warm-welcome-to-asn1-and-der/
 
 namespace Crypto {
 namespace Asn1 {
@@ -17,11 +17,13 @@ struct DecoderCtx {
     qint64 startPos;
 };
 
+/// Исключение, возникающее при декодировании ASN.1
 class DecoderException : public Core::IllegalArgumentException {
 public:
     DecoderException(const QString& message, const DecoderCtx& ctx);
 };
 
+/// Класс типа элемента
 enum class TypeClass {
     UNIVERSAL = 0b00,
     APPLICATION = 0b01,
@@ -29,6 +31,7 @@ enum class TypeClass {
     PRIVATE = 0b11
 };
 
+/// Тэг типа элемента
 enum class TypeStandardTags {
     CONTAINER = 0x00,
     BOOLEAN = 0x01,
@@ -45,6 +48,7 @@ enum class TypeStandardTags {
     SET = 0x11,
 };
 
+/// Элемент иерархической структуры ASN.1
 struct Node {
     struct Type {
         TypeStandardTags tag = TypeStandardTags::BOOLEAN;
@@ -52,18 +56,33 @@ struct Node {
         bool constructed = false;
     };
 
+    /// Тип элемента
     Type type;
+
+    /// Данные элемента
     QByteArray value;
+
+    /// Список дочерних элементов
     std::vector<Node> children;
 
+    /// Приведение элемента к строке
     QString toString() const;
+
+    /// Установить строку
     void setIA5String(const QString& s);
+
+    /// Формирование элемента из строки
     static Node asIA5String(const QString& s);
+
+    // TODO: добавить больше функций для работы с другими типами данных ASN.1
 };
 
+/// Кодировщик формата DER ASN.1
 class DerCoder {
 public:
+    /// Декодирование бинарных данных из формата DER в иерархическую структуру ASN.1
     static Node decode(const QByteArray& data);
+    /// Кодирование иерархической структуры ASN.1 в бинарные данные в формате DER
     static QByteArray encode(const Node& node);
 
 private:

@@ -55,7 +55,7 @@ JwtTokenNNPtr JwtToken::fromString(const QString& token)
     if (signature.isEmpty())
         throw Core::IllegalArgumentException("<d892104f> Invalid signature encoding");
 
-    auto result = makeShared<JwtToken>();
+    auto result = makeNNShared<JwtToken>();
 
     result->headerMap = parseJsonObject(header);
     result->headerBase64Url = headerBase64;

@@ -15,6 +15,7 @@ public:
     ConfigNodeException(const QString& type, const QString& message, const QStringList& path);
 };
 
+/// Провайдер значений переменных для подстановки
 class ConfigValueProvider {
 public:
     virtual ~ConfigValueProvider() { }
@@ -23,6 +24,7 @@ public:
 };
 using ConfigValueProviderPtr = std::shared_ptr<ConfigValueProvider>;
 
+/// Список провайдеров значений переменных для подстановки
 class ConfigValueProviders {
 public:
     void add(const ConfigValueProviderPtr& provider);
@@ -41,8 +43,11 @@ private:
 };
 using ConfigValueProvidersPtr = std::shared_ptr<ConfigValueProviders>;
 
+/// Осуществляет подстановку в строку значений переменных, состав которых определяется переданным список провайдеров
 QVariant substitude(const ConfigValueProvidersPtr& providers, const QVariant& data);
 
+/// Обощённое древовидное хранилище конфигурационных параметров
+/// Позволяет обратиться к определённому значению по пути вида "ветка1.ветка2.лист3"
 class ConfigNode {
 public:
     ConfigNode();

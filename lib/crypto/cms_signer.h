@@ -12,16 +12,16 @@ public:
     virtual ~CMSSigner() { }
     /// @brief Подписать данные
     /// @param data данные для подписи
-    /// @param certAlias имя сертификата
+    /// @param keyName имя, псевдоним или ID ключевого контейнера
     /// @return данные подписи
-    virtual Data sign(const ContextPtr& ctx, const Data& data, const QString& certAlias) const = 0;
+    virtual Data sign(const ContextPtr& ctx, const Data& data, const QString& keyName) const = 0;
 
     /// @brief Проверить подпись данных
     /// @param data данные
     /// @param signature подпись
-    /// @param certAlias имя сертификата
+    /// @param keyName имя, псевдоним или ID ключевого контейнера
     /// @return true, если подпись верная
-    virtual bool verify(const ContextPtr& ctx, const Data& data, const Data& signature, const QString& certAlias) const
+    virtual bool verify(const ContextPtr& ctx, const Data& data, const Data& signature, const QString& keyName) const
         = 0;
 };
 

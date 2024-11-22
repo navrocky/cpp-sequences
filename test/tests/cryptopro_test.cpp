@@ -13,6 +13,7 @@
 #include <lib/crypto/cms_signer.h>
 #include <lib/crypto/cryptopro/impl/cert_info_fetcher.h>
 #include <lib/crypto/cryptopro/impl/config.h>
+#include <lib/crypto/cryptopro/impl/crypto_context_provider.h>
 #include <lib/crypto/cryptopro/impl/key_containers.h>
 #include <lib/crypto/cryptopro/impl/key_containers_enumerator.h>
 #include <lib/crypto/cryptopro/impl/key_containers_file_store.h>
@@ -82,7 +83,7 @@ Crypto::ProviderOpts createProviderOpts()
 {
     return Crypto::ProviderOpts {
         .config = createConfig(),
-        .keyContainerProvider = makeShared<MockedKeyContainerProvider>(),
+        .keyContainerProvider = makeNNShared<MockedKeyContainerProvider>(),
     };
 }
 
@@ -279,7 +280,7 @@ TEST_CASE("CPCSP: Key containers", "[cryptopro]")
 {
     auto opts = createProviderOpts();
     auto conf = std::make_shared<Crypto::CryptoPro::Impl::Config>(opts.config);
-    auto store = makeShared<Crypto::CryptoPro::Impl::KeyContainersFileStore>(conf->keyStoreDir);
+    auto store = makeNNShared<Crypto::CryptoPro::Impl::KeyContainersFileStore>(conf->keyStoreDir);
     Id containerId = "123";
     Crypto::KeyContainer cont = {
         .id = containerId,
@@ -291,7 +292,7 @@ TEST_CASE("CPCSP: Key containers", "[cryptopro]")
     std::static_pointer_cast<MockedKeyContainerProvider>(opts.keyContainerProvider.as_nullable())->onProvide =
         [&](const QString& id) { return id == containerId ? std::optional<Crypto::KeyContainer>(cont) : std::nullopt; };
 
-    auto cryptoContextProvider = std::make_shared<Crypto::CryptoPro::Impl::CryptoContextProvider>(
+    auto cryptoContextProvider = makeNNShared<Crypto::CryptoPro::Impl::CryptoContextProvider>(
         Crypto::CryptoPro::Impl::CryptoContextProvider::Opts {
             .config = conf,
             .keyContainerProvider = opts.keyContainerProvider,
@@ -299,7 +300,7 @@ TEST_CASE("CPCSP: Key containers", "[cryptopro]")
         });
 
     Crypto::CryptoPro::Impl::KeyContainers keyContainers(Crypto::CryptoPro::Impl::KeyContainers::Opts {
-        .mutex = std::make_shared<Crypto::CryptoPro::Impl::Mutex>(false),
+        .mutex = makeNNShared<Crypto::CryptoPro::Impl::Mutex>(false),
         .store = store,
         .cryptoContextProvider = cryptoContextProvider,
     });
@@ -371,8 +372,7 @@ TEST_CASE("Parse X500 name", "[cryptopro]")
 
 TEST_CASE("Enum containers", "[cryptopro]")
 {
-    Crypto::CryptoPro::Impl::KeyContainersEnumerator enumerator;
-    auto containers = enumerator.enumContainerNames({
+    auto containers = Crypto::CryptoPro::Impl::KeyContainersEnumerator::enumNames({
         .enumSoftwareKeys = true,
         .enumHardwareKeys = false,
     });

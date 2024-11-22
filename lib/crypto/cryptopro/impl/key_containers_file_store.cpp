@@ -123,12 +123,12 @@ KeyContainerFiles KeyContainersFileStore::getFiles(const QString& dirPath)
     KeyContainerFiles result;
     QDir dir(dirPath);
     auto files = dir.entryList(QDir::Files);
-    for (const auto& fn : qAsConst(files)) {
-        QFile f(dirPath + QDir::separator() + fn);
+    for (const auto& filePath : qAsConst(files)) {
+        QFile f(dir.filePath(filePath));
         if (!f.open(QFile::ReadOnly))
             throw Core::InternalErrorException(QString("<8319f531> Cannot read file: %1").arg(f.fileName()));
         result.push_back({
-            .name = fn,
+            .name = filePath,
             .body = f.readAll(),
         });
     }

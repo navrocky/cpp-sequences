@@ -6,7 +6,7 @@
 
 namespace Crypto {
 
-/// @brief Данные (массив байт)
+/// Данные (массив байт)
 using Data = QByteArray;
 
 DEFINE_CLASS_POINTER(Provider)

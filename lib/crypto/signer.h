@@ -24,26 +24,26 @@ public:
     virtual ~Signer() { }
     /// @brief Подписать данные
     /// @param data данные для подписи
-    /// @param certAlias имя сертификата
+    /// @param keyName имя, псевдоним или ID ключевого контейнера
     /// @return данные подписи
     virtual Data sign(
-        const ContextPtr& ctx, const Data& data, const QString& certAlias, const SignOpts& signOpts = SignOpts()) const
+        const ContextPtr& ctx, const Data& data, const QString& keyName, const SignOpts& signOpts = SignOpts()) const
         = 0;
 
     /// @brief Подписать хэш
     /// @param hashData хэш для подписи
-    /// @param certAlias имя сертификата
+    /// @param keyName имя, псевдоним или ID ключевого контейнера
     /// @return данные подписи
-    virtual Data signHash(const ContextPtr& ctx, const Data& hashData, const QString& certAlias,
+    virtual Data signHash(const ContextPtr& ctx, const Data& hashData, const QString& keyName,
         const SignHashOpts& opts = SignHashOpts()) const
         = 0;
 
     /// @brief Проверить подпись данных
     /// @param data данные
     /// @param signature подпись
-    /// @param certAlias имя сертификата
+    /// @param keyName имя, псевдоним или ID ключевого контейнера
     /// @return true, если подпись верная
-    virtual bool verify(const ContextPtr& ctx, const Data& data, const Data& signature, const QString& certAlias,
+    virtual bool verify(const ContextPtr& ctx, const Data& data, const Data& signature, const QString& keyName,
         const VerifyOpts& opts = {}) const
         = 0;
 
@@ -59,9 +59,9 @@ public:
     /// @brief Проверить подпись ХЭШ
     /// @param data данные
     /// @param signature подпись
-    /// @param certAlias имя сертификата
+    /// @param keyName имя, псевдоним или ID ключевого контейнера
     /// @return true, если подпись верная
-    virtual bool verifyHash(const ContextPtr& ctx, const Data& hash, const Data& signature, const QString& certAlias,
+    virtual bool verifyHash(const ContextPtr& ctx, const Data& hash, const Data& signature, const QString& keyName,
         const VerifyOpts& verifyOpts = {}) const
         = 0;
 };

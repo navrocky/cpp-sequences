@@ -7,12 +7,6 @@
 
 #include "definitions.h"
 
-template <typename T>
-class Require : public T {
-public:
-    Require(const T& v) { *this = v; }
-};
-
 namespace OpenId {
 
 class JwtTokenValidator {

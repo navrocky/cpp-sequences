@@ -12,6 +12,7 @@
 #include <lib/core/id_generator.h>
 #include <lib/core/std_tools.h>
 
+#include "crypto_context_provider.h"
 #include "key_containers_enumerator.h"
 #include "key_containers_file_store.h"
 #include "name_file.h"
@@ -68,10 +69,9 @@ KeyContainers::KeyContainers(const Opts& opts)
 {
 }
 
+// проверяем имена файлов и убираем название папки из имени файла
 void KeyContainers::checkAndFixFileNames(KeyContainerFiles& files) const
 {
-    // проверяем имена файлов и убираем название папки из имени файла
-
     // считаем количество файлов
     std::map<QString, int> counts;
     for (auto& f : files) {
@@ -96,7 +96,7 @@ void KeyContainers::checkAndFixFileNames(KeyContainerFiles& files) const
 
 void KeyContainers::validateContainer(const ContextPtr& ctx, const KeyContainer& kc) const
 {
-    // пытаемся разместить контейнер со случайным именем и открыть контекст
+    // пытаемся разместить контейнер со случайным именем и открыть контекст, подписав пустое сообщение
     auto containerName = Core::UuidIdGenerator().generate();
     finalize
     {
@@ -111,20 +111,19 @@ void KeyContainers::validateContainer(const ContextPtr& ctx, const KeyContainer&
     kcCopy.group = QString();
     kcCopy.name = containerName;
 
-    auto keyContainerProvider = makeShared<ValidationKeyContainerProvider>(kcCopy);
+    auto keyContainerProvider = makeNNShared<ValidationKeyContainerProvider>(kcCopy);
 
     ConfigPtr config;
 
-    auto cryptoContextProvider = std::make_shared<Crypto::CryptoPro::Impl::CryptoContextProvider>(
-        Crypto::CryptoPro::Impl::CryptoContextProvider::Opts {
-            .config = config,
-            .keyContainerProvider = keyContainerProvider,
-            .store = opts.store,
-        });
+    auto cryptoContextProvider = makeNNShared<CryptoContextProvider>(CryptoContextProvider::Opts {
+        .config = config,
+        .keyContainerProvider = keyContainerProvider,
+        .store = opts.store,
+    });
 
     Signer signer(Signer::Opts {
         .config = config,
-        .m = opts.mutex,
+        .mutex = opts.mutex,
         .cryptoContextProvider = cryptoContextProvider,
     });
     signer.sign(ctx, QByteArray(), containerName, { .reverseSignature = true });
@@ -157,6 +156,7 @@ void KeyContainers::validatePin(const ContextPtr& ctx, const QString& name, cons
 
 void KeyContainers::remove(const ContextPtr& ctx, const KeyContainer& keyContainer) const
 {
+    // получаем полное имя контейнера и удаляем его файлы с файловой системы
     auto fullName = getContainerFullName(keyContainer.group, keyContainer.name);
     opts.store->deleteContainerFiles(fullName);
 }

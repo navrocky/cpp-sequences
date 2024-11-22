@@ -4,6 +4,7 @@
 
 #include "not_null.h"
 
+/// Предобъявляет класс или структуру с указанным именем, также определяет набор умных указателей для этого типа
 #define DEFINE_POINTER(type, name)        \
     type name;                            \
     using name##Ptr = NullablePtr<name>;  \
