@@ -143,3 +143,20 @@ add_executable(${TARGET}
 target_link_libraries(${TARGET} Qt5::Core Qt5::Concurrent ${DEPS})
 
 qt5_create_translation(QM_FILES ${CMAKE_SOURCE_DIR} ${TS_FILES})
+
+install(TARGETS ${TARGET} RUNTIME DESTINATION bin)
+install(FILES package/signer.service DESTINATION /usr/lib/systemd/system/)
+install(FILES ../config_example.yml DESTINATION /etc/signer/)
+
+set(CPACK_PACKAGE_NAME "signer")
+set(CPACK_PACKAGE_VENDOR "RNDSOFT LLC")
+set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "The service providing cryptographic functions via HTTP REST protocol implemented with the help of certified cryptographic encryption systems.")
+set(CPACK_PACKAGE_CONTACT "Vladislav Navrocky <vnavrotskiy@rnds.pro>")
+set(CPACK_DEBIAN_PACKAGE_DEPENDS "libxml2,libqt5core5a,libqt5concurrent5,libqt5network5,\
+libqt5sql5,libqt5sql5-psql,libqt5sql5-sqlite,libgost-astra,pcscd,libhiredis0.14")
+set(CPACK_DEBIAN_PACKAGE_SECTION "utils")
+set(CPACK_DEBIAN_PACKAGE_HOMEPAGE "https://esia.pro/klyuchnik")
+set(CPACK_DEBIAN_PACKAGE_PROVIDES "signer")
+set(CPACK_GENERATOR "DEB")
+
+include(CPack)

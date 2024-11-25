@@ -43,6 +43,7 @@ case ${COMMAND} in
 
         # build image
         docker cp signer-build:/build/app/signer .
+        docker exec signer-build /bin/sh -c 'tar -cf - /build/signer-*-Linux.deb' | tar -xvf -
         docker build \
             --tag ${REGISTRY}${APP_NAME}:smolensk-csp \
             --tag ${REGISTRY}${APP_NAME}:${COMMIT_ID}-smolensk-csp \
@@ -50,7 +51,7 @@ case ${COMMAND} in
             -f ci/smolensk-csp.Dockerfile .
 
         # stop build container
-        docker stop -t 0 signer-build || true
+#        docker stop -t 0 signer-build || true
     ;;
 
     "compile")
@@ -65,6 +66,7 @@ case ${COMMAND} in
             -DUSE_REDIS_STORAGE=yes \
             /sources
         ninja signer
+        cpack --config CPackConfig.cmake -G DEB
     ;;
 
     *)

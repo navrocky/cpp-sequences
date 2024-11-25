@@ -2,10 +2,10 @@ cmake_minimum_required(VERSION 3.7)
 
 cmake_policy(SET CMP0048 NEW)
 
-project(signer LANGUAGES CXX)
-
 include(cmake/git.cmake)
-get_git_info("GIT_REVISION" "GIT_COMMIT_NUMBER" "APP_VERSION")
+get_git_info("GIT_REVISION" "GIT_COMMIT_NUMBER" "APP_VERSION" "VERSION")
+
+project(signer LANGUAGES CXX VERSION ${VERSION})
 
 # read version
 message(STATUS "Signer version: " ${APP_VERSION})

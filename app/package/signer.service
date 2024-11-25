@@ -1,0 +1,12 @@
+[Unit]
+Description=The service providing cryptographic functions via HTTP REST protocol implemented with the help of certified cryptographic encryption systems
+After=network.target
+
+[Service]
+ExecStart=/usr/bin/signer -c /etc/signer/config.yml
+KillMode=process
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
