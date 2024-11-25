@@ -43,7 +43,7 @@ case ${COMMAND} in
 
         # build image
         docker cp signer-build:/build/app/signer .
-        docker exec signer-build /bin/sh -c 'tar -cf - /build/signer-*-Linux.deb' | tar -xvf -
+        docker exec signer-build /bin/sh -c 'tar -cf - /build/signer-*.deb' | tar -xvf -
         docker build \
             --tag ${REGISTRY}${APP_NAME}:smolensk-csp \
             --tag ${REGISTRY}${APP_NAME}:${COMMIT_ID}-smolensk-csp \
