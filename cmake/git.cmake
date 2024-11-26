@@ -23,31 +23,39 @@ function(git_write_changelog CHANGELOG_FILE_NAME)
 
 endfunction()
 
-macro(get_git_info REVISION_VAR_NAME COMMIT_NUMBER_VAR_NAME REV_VERSION_VAR_NAME)
+macro(get_git_info REVISION_VAR_NAME COMMIT_NUMBER_VAR_NAME REV_VERSION_VAR_NAME VERSION_VAR_NAME)
     set(${REVISION_VAR_NAME} "0")
     set(${COMMIT_NUMBER_VAR_NAME} "0")
     set(${REV_VERSION_VAR_NAME} "0")
+    set(${VERSION_VAR_NAME} "0")
     if(GIT_FOUND)
         execute_process(
             COMMAND ${GIT_EXECUTABLE} rev-parse --short HEAD
-            WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+            WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
             OUTPUT_VARIABLE ${REVISION_VAR_NAME}
             ERROR_QUIET
             OUTPUT_STRIP_TRAILING_WHITESPACE)
         execute_process(
             COMMAND ${GIT_EXECUTABLE} rev-list --count HEAD
-            WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+            WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
             OUTPUT_VARIABLE ${COMMIT_NUMBER_VAR_NAME}
             ERROR_QUIET
             OUTPUT_STRIP_TRAILING_WHITESPACE)
         execute_process(
             COMMAND ${GIT_EXECUTABLE} describe --tags
-            WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+            WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
             OUTPUT_VARIABLE ${REV_VERSION_VAR_NAME}
+            ERROR_QUIET
+            OUTPUT_STRIP_TRAILING_WHITESPACE)
+        execute_process(
+            COMMAND ${GIT_EXECUTABLE} describe --abbrev=0
+            WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+            OUTPUT_VARIABLE ${VERSION_VAR_NAME}
             ERROR_QUIET
             OUTPUT_STRIP_TRAILING_WHITESPACE)
         message(STATUS "Git revision: ${${REVISION_VAR_NAME}}" )
         message(STATUS "Git commit number: ${${COMMIT_NUMBER_VAR_NAME}}" )
         message(STATUS "Git rev version: ${${REV_VERSION_VAR_NAME}}" )
+        message(STATUS "Version: ${${VERSION_VAR_NAME}}" )
     endif()
 endmacro()

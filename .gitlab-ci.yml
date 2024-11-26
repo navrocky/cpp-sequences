@@ -113,8 +113,10 @@ prepare:smolensk:
       -DUSE_SQL_STORAGE=yes
       ${ADDITIONAL_DEFINITIONS} ..
     - ninja signer
+    - cpack
     - cd ..
     - cp build/app/signer .
+    - mv build/packages packages
     - git describe --tags > app_version
   only:
     - master
@@ -124,6 +126,7 @@ prepare:smolensk:
     paths:
       - "signer"
       - "app_version"
+      - "packages"
 
 compile:smolensk:
   extends: .compile
