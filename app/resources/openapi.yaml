@@ -29,6 +29,7 @@ tags:
   - name: v2
     description: Устаревшее API (не рекомендуется к использованию в новых проектах)
 #{{/hideApiV2}}
+#{{^hideApiV3}}
   - name: v3/key_containers
     description: Работа с ключевыми контейнерами
   - name: v3/audit
@@ -45,10 +46,15 @@ tags:
     description: CMS (SMIME) подпись данных
   - name: v3/xml_sign
     description: Подпись XML документа
+#{{/hideApiV3}}
+#{{^hideApiOther}}
   - name: other
     description: Разное
+#{{/hideApiOther}}
+#{{^hideApiDss}}
   - name: dss
     description: API совместимости с КриптоПро DSS
+#{{/hideApiDss}}
 paths:
 
 #{{^hideApiV1}}
@@ -664,6 +670,7 @@ paths:
         - OAuth2: []
         #{{/oAuth2.enabled}}
 #{{/hideApiV2}}
+#{{^hideApiV3}}
   /v3/key_containers:
     get:
       tags:
@@ -1376,7 +1383,8 @@ paths:
         #{{#oAuth2.enabled}}
         - OAuth2: []
         #{{/oAuth2.enabled}}
-
+#{{/hideApiV3}}
+#{{^hideApiDss}}
   /cp-dss/rest/api/certificates:
     get:
       tags:
@@ -1431,7 +1439,8 @@ paths:
             application/json:
               schema:
                 type: object
-
+#{{/hideApiDss}}
+#{{^hideApiOther}}
   /healthcheck:
     get:
       tags:
@@ -1457,9 +1466,10 @@ paths:
             text/plain:
               schema:
                 type: string
-
+#{{/hideApiOther}}
 components:
   schemas:
+#{{^hideApiV1}}
     V1RawAndSmimeRequest:
       type: object
       properties:
@@ -1545,6 +1555,8 @@ components:
         signed_content:
           type: string
           description: Подписанный СМЭВ3 конверт
+#{{/hideApiV1}}
+#{{^hideApiV2AndV3}}
     HashResult:
       type: object
       properties:
@@ -1666,6 +1678,32 @@ components:
             type: object
             description: Список записей
             properties: {}
+    AuditActionDescriptor:
+      type: object
+      required: [name, title]
+      properties:
+        name:
+          type: string
+          description: Внутреннее имя действия
+        title:
+          type: string
+          description: Человекочитаемое имя действия
+    AuditActionAttrDescriptor:
+      type: object
+      required: [name, title, type]
+      properties:
+        type:
+          type: string
+          description: Тип значения атрибута
+          enum: [BOOL, INT, FLOAT, STRING, OBJECT]
+        name:
+          type: string
+          description: Внутреннее имя атрибута
+        title:
+          type: string
+          description: Человекочитаемое имя атрибута
+#{{/hideApiV2AndV3}}
+#{{^hideApiDss}}
     CpDssDocumentsRequest:
       type: object
       required:
@@ -1704,42 +1742,19 @@ components:
         DocumentType:
           type: string
           description: Тип документа. Параметр используется для визуализации документа
-    AuditActionDescriptor:
-      type: object
-      required: [name, title]
-      properties:
-        name:
-          type: string
-          description: Внутреннее имя действия
-        title:
-          type: string
-          description: Человекочитаемое имя действия
-    AuditActionAttrDescriptor:
-      type: object
-      required: [name, title, type]
-      properties:
-        type:
-          type: string
-          description: Тип значения атрибута
-          enum: [BOOL, INT, FLOAT, STRING, OBJECT]
-        name:
-          type: string
-          description: Внутреннее имя атрибута
-        title:
-          type: string
-          description: Человекочитаемое имя атрибута
+#{{/hideApiDss}}
 
   securitySchemes:
     BasicAuth:
       type: http
       scheme: basic
-    #{{# oAuth2.enabled }}
+#{{# oAuth2.enabled }}
     OAuth2:
       type: oauth2
       description: Это API использует OAuth 2 с implicit grant flow.
       flows:
-        implicit:   # <---- OAuth flow(authorizationCode, implicit, password or clientCredentials)
+        implicit:
           authorizationUrl: "{{ oAuth2.authUrl }}"
           scopes:
             dss: Доступ к функционалу DSS сервиса
-    #{{/ oAuth2.enabled }}
+#{{/ oAuth2.enabled }}

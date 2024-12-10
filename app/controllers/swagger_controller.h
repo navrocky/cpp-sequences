@@ -13,6 +13,9 @@ public:
         QString productInfoUrl;
         bool hideApiV1;
         bool hideApiV2;
+        bool hideApiV3;
+        bool hideApiDss;
+        bool hideApiOther;
     };
 
     SwaggerController(const HTTP::RequestHandlerPtr& requestHandler, const Opts& opts);

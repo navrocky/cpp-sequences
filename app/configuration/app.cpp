@@ -176,9 +176,9 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
         });
         openIdConfService = confService.as_nullable();
         jwtValidator = makeNNShared<OpenId::JwtTokenValidator>(OpenId::JwtTokenValidator::Opts {
-                                                                 .configurationService = confService,
-                                                                 .cryptoProvider = provider,
-                                                             })
+                                                                   .configurationService = confService,
+                                                                   .cryptoProvider = provider,
+                                                               })
                            .as_nullable();
     }
 
@@ -323,6 +323,9 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
             .productInfoUrl = opts.getOrDefault("productInfoUrl", QString("https://rnds.pro")),
             .hideApiV1 = opts.getOrDefault("hideApiV1", false),
             .hideApiV2 = opts.getOrDefault("hideApiV2", false),
+            .hideApiV3 = opts.getOrDefault("hideApiV3", false),
+            .hideApiDss = opts.getOrDefault("hideApiDss", false),
+            .hideApiOther = opts.getOrDefault("hideApiOther", false),
         }));
     controllers.push_back(make_shared<StaticController>(requestHandler));
 }

@@ -53,6 +53,10 @@ HttpPromise SwaggerController::handleOpenApi(HttpDataPtr data)
             { "productInfoUrl", optsCopy.productInfoUrl },
             { "hideApiV1", optsCopy.hideApiV1 },
             { "hideApiV2", optsCopy.hideApiV2 },
+            { "hideApiV3", optsCopy.hideApiV3 },
+            { "hideApiV2AndV3", optsCopy.hideApiV2 && optsCopy.hideApiV3 },
+            { "hideApiDss", optsCopy.hideApiDss },
+            { "hideApiOther", optsCopy.hideApiOther },
             {
                 "oAuth2",
                 QVariantMap {

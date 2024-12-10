@@ -51,7 +51,7 @@ case ${COMMAND} in
             -f ci/smolensk-csp.Dockerfile .
 
         # stop build container
-#        docker stop -t 0 signer-build || true
+        docker stop -t 0 signer-build || true
     ;;
 
     "compile")

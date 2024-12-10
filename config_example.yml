@@ -23,6 +23,15 @@ port: 8505
 # Скрыть в Swagger информацию о API V2
 # hideApiV2: false
 
+# Скрыть в Swagger информацию о API V3
+# hideApiV3: false
+
+# Скрыть в Swagger информацию о API Другое
+# hideApiOther: false
+
+# Скрыть в Swagger информацию о API DSS
+# hideApiDss: false
+
 ssl:
   # Путь к сертификату SSL
   # certPath: ""
