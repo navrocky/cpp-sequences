@@ -63,3 +63,7 @@ RUN set -ex && cd /tmp && \
 # install gost cert in cert storage
 COPY integration_test/resources/test_gost12_256.der /tmp/test_gost12_256.der
 RUN /opt/cprocsp/bin/amd64/certmgr -install -store uMy -file /tmp/test_gost12_256.der
+
+COPY ci/primary_key_2018.gpg ci/partners_rbt_root_key_2018.gpg /etc/digsig/keys/
+RUN gpg --batch --pinentry-mode=loopback --import /etc/digsig/keys/primary_key_2018.gpg && \
+    gpg --batch --pinentry-mode=loopback --import /etc/digsig/keys/partners_rbt_root_key_2018.gpg

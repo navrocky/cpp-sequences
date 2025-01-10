@@ -69,8 +69,6 @@ case ${COMMAND} in
         mkdir -p /build && cd /build
         if [ ! -z "${GPG_SIGNING_PRIVKEY_PASSWORD}" ] && [ ! -z "${GPG_SIGNING_PRIVKEY}" ]; then
           echo "Use signing"
-          gpg --batch --pinentry-mode=loopback --import /sources/ci/primary_key_2018.gpg
-          gpg --batch --pinentry-mode=loopback --import /sources/ci/partners_rbt_root_key_2018.gpg
           echo -n "${GPG_SIGNING_PRIVKEY}" | base64 -d > privkey.gpg
           echo "${GPG_SIGNING_PRIVKEY_PASSWORD}" > privkey_password.txt
           gpg --batch --pinentry-mode=loopback --passphrase-file=privkey_password.txt --import privkey.gpg 2>&1 | tee gpg_out.txt
@@ -90,8 +88,7 @@ case ${COMMAND} in
             ${BSIGN_OPTION} \
             /sources
         ninja signer
-
-        cpack --config CPackConfig.cmake -G DEB -D "BSIGN_KEY_ID=${KEY_ID}" -D "BSIGN_KEY_PASSWORD=${GPG_SIGNING_PRIVKEY_PASSWORD}"
+        cpack -D "BSIGN_KEY_ID=${KEY_ID}" -D "BSIGN_KEY_PASSWORD=${GPG_SIGNING_PRIVKEY_PASSWORD}"
         VERSION=$(cd /sources; git describe --tags)
         cd packages
         gost12sum signer-${VERSION}.deb > signer-${VERSION}.gost12sum

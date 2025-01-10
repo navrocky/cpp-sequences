@@ -105,18 +105,30 @@ prepare:smolensk:
   script:
     - mkdir -p build
     - cd build
+    - |
+      if [ ! -z "${USE_BSIGN}" ]; then
+        echo -n "${GPG_SIGNING_PRIVKEY}" | base64 -d > privkey.gpg
+        echo "${GPG_SIGNING_PRIVKEY_PASSWORD}" > privkey_password.txt
+        gpg --batch --pinentry-mode=loopback --passphrase-file=privkey_password.txt --import privkey.gpg 2>&1 | tee gpg_out.txt
+        KEY_SHORT_ID=$(grep -Po -m 1 "[0-9A-F]{16}" gpg_out.txt)
+        KEY_ID=$(gpg --list-secret-keys | grep "${KEY_SHORT_ID}" | xargs)
+        USE_SIGNING=true
+        BSIGN_OPTION="-DUSE_BSIGN=yes"
+      fi
     - >
       cmake -G Ninja
       -DBUILD_VARIANT=${BUILD_VARIANT}
       -DUSE_OPENTELEMETRY=yes
       -DUSE_OPENSSL=yes
       -DUSE_SQL_STORAGE=yes
+      ${BSIGN_OPTION}
       ${ADDITIONAL_DEFINITIONS} ..
     - ninja signer
-    - cpack
+    - cpack -D "BSIGN_KEY_ID=${KEY_ID}" -D "BSIGN_KEY_PASSWORD=${GPG_SIGNING_PRIVKEY_PASSWORD}"
     - cd ..
     - cp build/app/signer .
     - mv build/packages packages
+    - rm -rf packages/_CPack_Packages
     - git describe --tags > app_version
   only:
     - master
@@ -143,6 +155,7 @@ compile:smolensk-csp:
     BUILD_VARIANT: smolensk-csp
     ADDITIONAL_DEFINITIONS: -DUSE_CRYPTOPRO=yes -DUSE_REDIS_STORAGE=yes -DCMAKE_BUILD_TYPE=Release
     BUILD_IMAGE_WITH_TAG: ${BUILD_IMAGE}:${BASE_TAG}-smolensk
+    USE_BSIGN: yes
 
 compile:smolensk-csp-debug:
   extends: .compile
@@ -151,6 +164,7 @@ compile:smolensk-csp-debug:
     BUILD_VARIANT: smolensk-csp-debug
     ADDITIONAL_DEFINITIONS: -DUSE_CRYPTOPRO=yes -DUSE_REDIS_STORAGE=yes -DCMAKE_BUILD_TYPE=Debug -DUSE_DEBUG_TOOLS=yes
     BUILD_IMAGE_WITH_TAG: ${BUILD_IMAGE}:${BASE_TAG}-smolensk
+    USE_BSIGN: yes
 
 compile:smolensk-csp-no-redis:
   extends: .compile
@@ -159,6 +173,7 @@ compile:smolensk-csp-no-redis:
     BUILD_VARIANT: smolensk-csp-no-redis
     ADDITIONAL_DEFINITIONS: -DUSE_CRYPTOPRO=yes -DCMAKE_BUILD_TYPE=Release
     BUILD_IMAGE_WITH_TAG: ${BUILD_IMAGE}:${BASE_TAG}-smolensk
+    USE_BSIGN: yes
 
 compile:smolensk-csp-no-redis-debug:
   extends: .compile
@@ -167,6 +182,7 @@ compile:smolensk-csp-no-redis-debug:
     BUILD_VARIANT: smolensk-csp-no-redis
     ADDITIONAL_DEFINITIONS: -DUSE_CRYPTOPRO=yes -DCMAKE_BUILD_TYPE=Debug -DUSE_DEBUG_TOOLS=yes
     BUILD_IMAGE_WITH_TAG: ${BUILD_IMAGE}:${BASE_TAG}-smolensk
+    USE_BSIGN: yes
 
 # TESTS STAGE
 
