@@ -14,7 +14,7 @@ case ${COMMAND} in
         export SOURCES_ROOT="${SOURCES_ROOT:-$(cd $(dirname $0)/../ && pwd)}"
         export BUILD_NUMBER="${BUILD_NUMBER:-0}"
 
-        export COMMIT_ID=$(git rev-parse --short=8 HEAD)
+        export COMMIT_ID=$(git describe --tags)
         export COMMIT_DATE=$(git show -s --format=%cI ${COMMIT_ID})
         export COMMIT_NUMBER=$(git rev-list --all --count)
 
@@ -24,6 +24,9 @@ case ${COMMAND} in
         echo "Commit ID: ${COMMIT_ID}"
         echo "Commit date: ${COMMIT_DATE}"
         echo "Commit number: ${COMMIT_NUMBER}"
+        if [ ! -z "${GPG_SIGNING_PRIVKEY_PASSWORD}" ] && [ ! -z "${GPG_SIGNING_PRIVKEY}" ]; then
+          echo "Use signing"
+        fi
         echo
 
         cd ..
@@ -36,26 +39,46 @@ case ${COMMAND} in
         sleep 1
 
         # run build container
-        docker run --rm -d --name signer-build -v $PWD:/sources ${BUILD_IMAGE} tail -f /dev/null
+        docker run --rm -d --name signer-build \
+          -e GPG_SIGNING_PRIVKEY="$GPG_SIGNING_PRIVKEY" \
+          -e GPG_SIGNING_PRIVKEY_PASSWORD="$GPG_SIGNING_PRIVKEY_PASSWORD" \
+          -v $PWD:/sources ${BUILD_IMAGE} tail -f /dev/null
 
         # compile signer
         docker exec signer-build /sources/ci/build.sh compile
 
         # build image
         docker cp signer-build:/build/app/signer .
-        docker exec signer-build /bin/sh -c 'tar -cf - /build/signer-*.deb' | tar -xvf -
         docker build \
             --tag ${REGISTRY}${APP_NAME}:smolensk-csp \
             --tag ${REGISTRY}${APP_NAME}:${COMMIT_ID}-smolensk-csp \
             --build-arg IMAGE=${BUILD_IMAGE} \
             -f ci/smolensk-csp.Dockerfile .
 
+        mkdir -p build/
+
+        docker cp signer-build:/build/packages/signer-${COMMIT_ID}.deb build/
+        docker cp signer-build:/build/packages/signer-${COMMIT_ID}.gost12sum build/
+
         # stop build container
         docker stop -t 0 signer-build || true
     ;;
 
     "compile")
+        git config --global --add safe.directory /sources
         mkdir -p /build && cd /build
+        if [ ! -z "${GPG_SIGNING_PRIVKEY_PASSWORD}" ] && [ ! -z "${GPG_SIGNING_PRIVKEY}" ]; then
+          echo "Use signing"
+          gpg --batch --pinentry-mode=loopback --import /sources/ci/primary_key_2018.gpg
+          gpg --batch --pinentry-mode=loopback --import /sources/ci/partners_rbt_root_key_2018.gpg
+          echo -n "${GPG_SIGNING_PRIVKEY}" | base64 -d > privkey.gpg
+          echo "${GPG_SIGNING_PRIVKEY_PASSWORD}" > privkey_password.txt
+          gpg --batch --pinentry-mode=loopback --passphrase-file=privkey_password.txt --import privkey.gpg 2>&1 | tee gpg_out.txt
+          KEY_SHORT_ID=$(grep -Po -m 1 "[0-9A-F]{16}" gpg_out.txt)
+          KEY_ID=$(gpg --list-secret-keys | grep "${KEY_SHORT_ID}" | xargs)
+          USE_SIGNING=true
+          BSIGN_OPTION="-DUSE_BSIGN=yes"
+        fi
         cmake -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
             -DBUILD_VARIANT=${BUILD_VARIANT} \
@@ -64,9 +87,14 @@ case ${COMMAND} in
             -DUSE_CRYPTOPRO=yes \
             -DUSE_SQL_STORAGE=yes \
             -DUSE_REDIS_STORAGE=yes \
+            ${BSIGN_OPTION} \
             /sources
         ninja signer
-        cpack --config CPackConfig.cmake -G DEB
+
+        cpack --config CPackConfig.cmake -G DEB -D "BSIGN_KEY_ID=${KEY_ID}" -D "BSIGN_KEY_PASSWORD=${GPG_SIGNING_PRIVKEY_PASSWORD}"
+        VERSION=$(cd /sources; git describe --tags)
+        cd packages
+        gost12sum signer-${VERSION}.deb > signer-${VERSION}.gost12sum
     ;;
 
     *)

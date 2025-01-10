@@ -161,10 +161,15 @@ set(CPACK_PACKAGE_VENDOR "RNDSOFT LLC")
 set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "The service providing cryptographic functions via HTTP REST protocol implemented with the help of certified cryptographic encryption systems.")
 set(CPACK_PACKAGE_CONTACT "Vladislav Navrocky <vnavrotskiy@rnds.pro>")
 set(CPACK_DEBIAN_PACKAGE_DEPENDS "libxml2,libqt5core5a,libqt5concurrent5,libqt5network5,\
-libqt5sql5,libqt5sql5-psql,libqt5sql5-sqlite,libgost-astra,pcscd,libhiredis0.14")
+libqt5sql5,libqt5sql5-psql,libqt5sql5-sqlite,libgost-astra,pcscd,libhiredis0.14,\
+lsb-cprocsp-rdr-64,lsb-cprocsp-capilite-64")
 set(CPACK_DEBIAN_PACKAGE_SECTION "utils")
 set(CPACK_DEBIAN_PACKAGE_HOMEPAGE "https://esia.pro/klyuchnik")
 set(CPACK_DEBIAN_PACKAGE_PROVIDES "signer")
 set(CPACK_GENERATOR "DEB")
+
+if(USE_BSIGN)
+    set(CPACK_PRE_BUILD_SCRIPTS ${CMAKE_SOURCE_DIR}/cmake/cpackBSign.cmake)
+endif()
 
 include(CPack)
