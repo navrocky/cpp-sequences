@@ -2,7 +2,7 @@ FROM rnds.harbor.rnds.pro/rnds/astra_linux_se_smolensk:1.7.5-slim
 
 RUN apt-get update && apt-get install --no-install-recommends -y git clang-16 ninja-build libxml2-dev \
     qtbase5-dev qttools5-dev libqt5sql5 libqt5sql5-psql libqt5sql5-sqlite zlib1g-dev curl libhiredis-dev \
-    libcurl4-openssl-dev libssl-dev libgost-astra pcscd
+    libcurl4-openssl-dev libssl-dev libgost-astra pcscd bsign
 
 RUN update-alternatives --install /usr/bin/cc cc /usr/bin/clang-16 100 && \
     update-alternatives --install /usr/bin/c++ c++ /usr/bin/clang++-16 100
@@ -63,3 +63,7 @@ RUN set -ex && cd /tmp && \
 # install gost cert in cert storage
 COPY integration_test/resources/test_gost12_256.der /tmp/test_gost12_256.der
 RUN /opt/cprocsp/bin/amd64/certmgr -install -store uMy -file /tmp/test_gost12_256.der
+
+COPY ci/primary_key_2018.gpg ci/partners_rbt_root_key_2018.gpg /etc/digsig/keys/
+RUN gpg --batch --pinentry-mode=loopback --import /etc/digsig/keys/primary_key_2018.gpg && \
+    gpg --batch --pinentry-mode=loopback --import /etc/digsig/keys/partners_rbt_root_key_2018.gpg

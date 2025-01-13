@@ -16,7 +16,7 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wall -Werror=return-type")
 
-set(CMAKE_MODULE_PATH ${CMAKE_MODULE_PATH} "${CMAKE_SOURCE_DIR}/cmake")
+list(APPEND CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/cmake")
 
 include_directories(${CMAKE_CURRENT_SOURCE_DIR})
 
@@ -27,6 +27,7 @@ option(USE_CURSES "Compile with Ncurses support" FALSE)
 option(USE_DEBUG_TOOLS "Compile with debug tools for integration testing" FALSE)
 option(USE_SQL_STORAGE "Compile with SQL storages support" FALSE)
 option(USE_REDIS_STORAGE "Compile with Redis like storages support" FALSE)
+option(USE_BSIGN "Sign packaged binary with bsign" FALSE)
 option(ENABLE_COVERAGE "Enable coverage" FALSE)
 
 if(USE_OPENTELEMETRY)
