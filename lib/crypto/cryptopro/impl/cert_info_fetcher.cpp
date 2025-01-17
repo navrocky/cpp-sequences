@@ -61,15 +61,6 @@ CertInfoFetcher::CertInfoFetcher(const Opts& opts)
 
 QByteArray blobToBytes(const CRYPT_INTEGER_BLOB& b) { return QByteArray((const char*)b.pbData, b.cbData); }
 
-QDateTime fileTimeToDateTime(const FILETIME& t)
-{
-    SYSTEMTIME st;
-    if (!FileTimeToSystemTime(&t, &st))
-        throw CPCSPException("<80ed4383>");
-    return QDateTime(
-        QDate(st.wYear, st.wMonth, st.wDay), QTime(st.wHour, st.wMinute, st.wSecond, st.wMilliseconds), Qt::UTC);
-}
-
 QString getName(PCCERT_CONTEXT ctx, DWORD flags)
 {
     const auto type = CERT_NAME_RDN_TYPE;

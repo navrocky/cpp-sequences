@@ -23,6 +23,9 @@ CMSSigner::CMSSigner(const Opts& opts)
 Data CMSSigner::sign(const ContextPtr& ctx, const Data& data, const QString& certAlias) const
 {
     auto cert = opts.certKeyRepo->getCertByName(ctx, certAlias);
+    // проверяем валидность сертификата
+    checkCertificateValidityPeriod(cert);
+
     auto pKey = opts.certKeyRepo->getKeyByName(ctx, certAlias);
     auto bio = bioFromData(data);
 

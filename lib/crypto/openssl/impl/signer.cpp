@@ -58,6 +58,9 @@ Data Signer::sign(const ContextPtr& ctx, const Data& data, const QString& certAl
     auto cert = opts.certKeyRepo->getCertByName(ctx, certAlias);
     auto pkey = opts.certKeyRepo->getKeyByName(ctx, certAlias);
 
+    // проверяем валидность сертификата
+    checkCertificateValidityPeriod(cert);
+
     auto evpCtx = EVP_MD_CTX_new();
     if (!evpCtx)
         throw OpenSSLException("<79224170> Context create failed");

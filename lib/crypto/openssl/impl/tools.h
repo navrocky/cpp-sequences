@@ -6,6 +6,8 @@
 
 #include <lib/core/wrapper.h>
 
+#include "definitions.h"
+
 namespace Crypto {
 namespace OpenSSL {
 namespace Impl {
@@ -21,6 +23,9 @@ QStringList validOpenSSLNames(int type);
 void check(int result, const QString& operation);
 
 Wrapper<BIO*> bioFromData(const QByteArray& data);
+
+/// Проверка валидности сертификата по текущей дате
+void checkCertificateValidityPeriod(const X509CertificatePtr& cert);
 
 }
 }

@@ -163,6 +163,10 @@ Data Signer::sign(const ContextPtr& ctx, const Data& data, const QString& keyNam
         // открытие крипто-контекста
         auto prov = opts.cryptoContextProvider->openByName(ctx, keyName);
 
+        // проверяем валидность сертификата
+        auto certCtx = getCertCtxFromProv(prov.hProv, prov.keySpec);
+        checkCertificateValidityPeriod(*certCtx);
+
         // добавление информации о крипто-контексте в журнал аудита
         addAuditAttrsFromProv(ctx, prov);
 
@@ -187,6 +191,10 @@ Data Signer::signHash(
         auto lock = opts.mutex->getLock();
         // открытие крипто-контекста
         auto prov = opts.cryptoContextProvider->openByName(ctx, keyName);
+
+        // проверяем валидность сертификата
+        auto certCtx = getCertCtxFromProv(prov.hProv, prov.keySpec);
+        checkCertificateValidityPeriod(*certCtx);
 
         // добавление информации о крипто-контексте в журнал аудита
         addAuditAttrsFromProv(ctx, prov);
@@ -235,6 +243,7 @@ bool Signer::verify(const ContextPtr& ctx, const Data& data, const Data& signatu
         auto lock = opts.mutex->getLock();
         // открываем крипто-контекст по имени ключевого контейнера
         auto provAndKey = getProviderAndKey(ctx, opts, keyName);
+
         // проверяем подпись
         return verifyImpl(
             data, signature, *provAndKey.prov.hProv, *provAndKey.pubKey, provAndKey.pubKeyAlg, verifyOpts);
