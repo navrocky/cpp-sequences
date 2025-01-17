@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QDateTime>
 #include <QString>
 
 #include <cpcsp/CSP_WinCrypt.h>
@@ -69,6 +70,13 @@ T getCryptFuncNumericResult(
 
 // Парсинг строки субъекта или издателя на составные части
 std::vector<std::pair<QString, QString>> parseX500Name(const QString& name);
+
+/// Конвертация даты
+QDateTime fileTimeToDateTime(const FILETIME& t);
+
+/// Проверка валидности сертификата по текущей дате
+void checkCertificateValidityPeriod(PCCERT_CONTEXT ctx);
+
 }
 }
 }

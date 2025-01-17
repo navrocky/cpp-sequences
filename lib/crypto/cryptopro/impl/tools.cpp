@@ -102,7 +102,7 @@ Wrapper<PCCERT_CONTEXT> loadCertFromStore(const ConfigNNPtr& config, const QStri
     // ищем сертификат по серийному номеру, указанному в конфиге
     auto certCtx = findCertBySerial(hCertStore, certConfig->serial);
     if (!certCtx)
-        throw Core::NotFoundException(QString("<d102f4a5> Not found cert by serial with name: %1").arg(certAlias));
+        throw Core::NotFoundException(QObject::tr("<d102f4a5> Not found cert by serial with name: %1").arg(certAlias));
     return wrap(certCtx, [certStore](PCCERT_CONTEXT ctx) {
         if (!CertFreeCertificateContext(ctx))
             throw CPCSPException("<e5142f7b>");
@@ -129,7 +129,7 @@ Wrapper<PCCERT_CONTEXT> getCertCtxFromProv(const Wrapper<HCRYPTPROV>& hProv, DWO
 
     auto certCtx = CertCreateCertificateContext(Encoding, (BYTE*)body.data(), body.size());
     if (!certCtx)
-        throw CPCSPException("<20bb7552> Cannot create cert context");
+        throw CPCSPException(QObject::tr("<20bb7552> Cannot create cert context"));
 
     return wrap(certCtx, [hProv](auto ctx) {
         if (!CertFreeCertificateContext(ctx))
@@ -147,7 +147,7 @@ DWORD keyTypeToSpec(const QString& certAlias, const QString& type)
         return AT_SIGNATURE;
     } else {
         throw Core::InternalErrorException(
-            QString("<91cb937a> Unknown key type=%1 for alias=%2. Valid types: exchange, signature")
+            QObject::tr("<91cb937a> Unknown key type=%1 for alias=%2. Valid types: exchange, signature")
                 .arg(type, certAlias));
     }
 }
@@ -249,6 +249,29 @@ CRYPT_PIN_INFO getPinInfo(HCRYPTPROV prov)
     if (!CryptGetProvParam(prov, PP_PIN_INFO, (BYTE*)&pinInfo, &pinInfoSize, 0))
         throw CPCSPException(Core::StdError::InternalError, QString("<f7801367>"));
     return pinInfo;
+}
+
+void checkCertificateValidityPeriod(PCCERT_CONTEXT ctx)
+{
+    auto ci = ctx->pCertInfo;
+    auto now = QDateTime::currentDateTime();
+    auto notBefore = fileTimeToDateTime(ci->NotBefore);
+    auto notAfter = fileTimeToDateTime(ci->NotAfter);
+    if (now < notBefore)
+        throw Core::InternalErrorException(
+            QObject::tr("<6e549b94> Certificate is not valid yet (not before %1)").arg(notBefore.toString()));
+    if (now > notAfter)
+        throw Core::InternalErrorException(
+            QObject::tr("<7443a2d3> Certificate already invalid (not after %1)").arg(notAfter.toString()));
+}
+
+QDateTime fileTimeToDateTime(const FILETIME& t)
+{
+    SYSTEMTIME st;
+    if (!FileTimeToSystemTime(&t, &st))
+        throw CPCSPException("<80ed4383>");
+    return QDateTime(
+        QDate(st.wYear, st.wMonth, st.wDay), QTime(st.wHour, st.wMinute, st.wSecond, st.wMilliseconds), Qt::UTC);
 }
 }
 }

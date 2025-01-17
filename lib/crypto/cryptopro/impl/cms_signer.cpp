@@ -68,6 +68,9 @@ Data CMSSigner::sign(const ContextPtr& ctx, const Data& data, const QString& key
         // создаем контекст сертификата
         auto certCtx = createCertContext(ctx, opts.cryptoContextProvider, keyName);
 
+        // проверяем валидность сертификата
+        checkCertificateValidityPeriod(*certCtx);
+
         PCCERT_CONTEXT pCertCtx = *certCtx;
 
         // заполняем необходимые поля структуры для вычисления CMS подписи
