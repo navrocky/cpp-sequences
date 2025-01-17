@@ -129,7 +129,7 @@ Command::~Command()
     if (command)
 #if HIREDIS_MAJOR >= 1
         hi_free(command);
-#else 
+#else
         free(command);
 #endif
 }
@@ -192,74 +192,126 @@ Reply Executor::execCommand(const CommandPtr& cmd, const ExecOpts& opts)
 
 void Executor::execCommandsWithoutTransaction(const std::vector<CommandPtr>& cmds, const ExecOpts& opts)
 {
-    appendCommands(cmds);
-    for (const auto& cmd : cmds) {
-        void* reply;
-        auto res = redisGetReply(ctx->ctx, &reply);
-        if (res != REDIS_OK)
-            throw Core::InternalErrorException(
-                QString("<0618183c> Get reply error: %1, command: %2").arg(ctx->ctx->errstr, cmd->getCommandString()));
-        cmd->reply = Reply(reply);
+    auto exec = [this](const std::vector<CommandPtr>& cmds) {
+        std::vector<CommandPtr> cmdsToReexec;
+        appendCommands(cmds);
+
+        CommandPtr errCmd;
+        int err = 0;
+        QString errMsg;
+
+        for (const auto& cmd : cmds) {
+            void* reply;
+            auto res = redisGetReply(ctx->ctx, &reply);
+            if (res != REDIS_OK) {
+                // код ошибки обрыва соединения
+                if (ctx->ctx->err == 3) {
+                    cmdsToReexec.push_back(cmd);
+                } else {
+                    errCmd = cmd;
+                    err = ctx->ctx->err;
+                    errMsg = QString::fromUtf8(ctx->ctx->errstr);
+                }
+            } else {
+                cmd->reply = Reply(reply);
+            }
+        }
+
+        if (errCmd) {
+            throw Core::InternalErrorException(QString("<0618183c> Get reply error: %1 (%2), command: %3")
+                    .arg(errMsg)
+                    .arg(err)
+                    .arg(errCmd->getCommandString()));
+        }
+
+        return cmdsToReexec;
+    };
+
+    auto cmdsToReexec = exec(cmds);
+
+    if (!cmdsToReexec.empty()) {
+        ctx->reconnect();
+        auto cmdsToReexec = exec(cmds);
+        if (!cmdsToReexec.empty()) {
+            throw Core::InternalErrorException(QString("<07ae4281> Cannot execute commands after reconnection"));
+        }
     }
 }
 
 void Executor::checkRedisResult(int res, const QString& message)
 {
     if (res != REDIS_OK)
-        throw Core::InternalErrorException(QString("%1: %2").arg(message, ctx->ctx->errstr));
+        throw Core::InternalErrorException(
+            QString("%1: %2 (%3)").arg(message).arg(ctx->ctx->errstr).arg(ctx->ctx->err));
 }
 
 void Executor::execCommandsWithTransaction(const std::vector<CommandPtr>& cmds, const ExecOpts& opts)
 {
-    auto setErrorToReplies = [&](const Reply& r) {
-        for (const auto& cmd : cmds) {
-            cmd->reply = Reply(r);
-        }
-    };
+    auto exec = [this, cmds] {
+        auto setErrorToReplies = [&](const Reply& r) {
+            for (const auto& cmd : cmds) {
+                cmd->reply = Reply(r);
+            }
+        };
 
-    auto res = redisAppendCommand(ctx->ctx, "MULTI");
-    checkRedisResult(res, "<2d09c38b> Cannot append MULTI");
+        auto res = redisAppendCommand(ctx->ctx, "MULTI");
+        checkRedisResult(res, "<2d09c38b> Cannot append MULTI");
 
-    appendCommands(cmds);
+        appendCommands(cmds);
 
-    res = redisAppendCommand(ctx->ctx, "EXEC");
-    checkRedisResult(res, "<9feefe8c> Cannot append EXEC");
+        res = redisAppendCommand(ctx->ctx, "EXEC");
+        checkRedisResult(res, "<9feefe8c> Cannot append EXEC");
 
-    // process MULTI reply
-    void* reply;
-    res = redisGetReply(ctx->ctx, &reply);
-    checkRedisResult(res, "<0618183c> Get MULTI reply error");
-    Reply multiReply(reply);
-    if (multiReply.hasError()) {
-        setErrorToReplies(multiReply);
-        return;
-    }
-
-    // skip commands reply
-    for (unsigned int i = 0; i < cmds.size(); i++) {
+        // process MULTI reply
         void* reply;
         res = redisGetReply(ctx->ctx, &reply);
-        checkRedisResult(res, "<9590e02e> Get command reply error");
-        Reply cmdReply(reply);
-        if (cmdReply.hasError()) {
-            setErrorToReplies(multiReply);
-            return;
+        if (res != REDIS_OK) {
+            // Сигнализируем о получилении ошибки соединения
+            if (ctx->ctx->err == 3)
+                return false;
         }
-    }
+        checkRedisResult(res, "<d22e7870> Get MULTI reply error");
+        Reply multiReply(reply);
+        if (multiReply.hasError()) {
+            setErrorToReplies(multiReply);
+            return true;
+        }
 
-    // get EXEC reply
-    res = redisGetReply(ctx->ctx, &reply);
-    checkRedisResult(res, "<b5a66b56> Get EXEC reply error");
-    auto execReply = Reply(reply);
-    if (execReply.hasError()) {
-        setErrorToReplies(multiReply);
-        return;
-    }
+        // skip commands reply
+        for (unsigned int i = 0; i < cmds.size(); i++) {
+            void* reply;
+            res = redisGetReply(ctx->ctx, &reply);
+            checkRedisResult(res, "<9590e02e> Get command reply error");
+            Reply cmdReply(reply);
+            if (cmdReply.hasError()) {
+                setErrorToReplies(multiReply);
+                return true;
+            }
+        }
 
-    auto replies = execReply.getValue() >> as<QVariantList>();
+        // get EXEC reply
+        res = redisGetReply(ctx->ctx, &reply);
+        checkRedisResult(res, "<b5a66b56> Get EXEC reply error");
+        auto execReply = Reply(reply);
+        if (execReply.hasError()) {
+            setErrorToReplies(multiReply);
+            return true;
+        }
 
-    for (int i = 0; i < replies.size(); i++) {
-        cmds[i]->reply = Reply(Reply::Status::VALUE, replies[i]);
+        auto replies = execReply.getValue() >> as<QVariantList>();
+
+        for (int i = 0; i < replies.size(); i++) {
+            cmds[i]->reply = Reply(Reply::Status::VALUE, replies[i]);
+        }
+        return true;
+    };
+
+    if (!exec()) {
+        // при получении ошибки соединения пытаемся переподключиться и выполнить команды ещё раз
+        ctx->reconnect();
+        if (!exec()) {
+            throw Core::InternalErrorException(QString("<8a3010db> Cannot execute commands after reconnection"));
+        }
     }
 }
 
@@ -270,7 +322,7 @@ void Executor::appendCommands(const std::vector<CommandPtr>& cmds)
         auto res = redisAppendFormattedCommand(ctx->ctx, cmd->command, cmd->size);
         if (res != REDIS_OK)
             throw Core::InternalErrorException(QString("<bbab149b> Append command error: %1, command: %2")
-                                                   .arg(ctx->ctx->errstr, cmd->getCommandString()));
+                    .arg(ctx->ctx->errstr, cmd->getCommandString()));
     }
 }
 }

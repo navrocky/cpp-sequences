@@ -1,5 +1,6 @@
 #pragma once
 
+#include <functional>
 #include <hiredis/hiredis.h>
 
 namespace DB {
@@ -11,6 +12,7 @@ public:
     Context(redisContext* ctx);
     ~Context();
     redisContext* ctx;
+    std::function<void()> reconnect;
 };
 
 }
