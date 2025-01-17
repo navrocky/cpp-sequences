@@ -88,6 +88,13 @@ Impl::ContextPtr Connection::createRedisConnection()
 
     authorizeConnection(ctx);
 
+    // функция переподключения, используется для переподключения при исполнении команды
+    ctx->reconnect = [this, ctx] {
+        auto newCtx = createRedisConnection();
+        redisFree(ctx->ctx);
+        ctx->ctx = newCtx->ctx;
+    };
+
     return ctx;
 }
 
