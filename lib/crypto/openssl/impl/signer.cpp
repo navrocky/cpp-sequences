@@ -89,9 +89,6 @@ Data Signer::signHash(
 
 bool verifyImpl(const Data& data, const Data& signature, const X509CertificatePtr& cert)
 {
-    // проверяем валидность сертификата
-    checkCertificateValidityPeriod(cert);
-
     auto pubKey = cert->getPublicKey();
 
     auto ctx = EVP_MD_CTX_new();

@@ -50,9 +50,6 @@ bool CMSSigner::verify(const ContextPtr& ctx, const Data& data, const Data& sign
 {
     auto cert = opts.certKeyRepo->getCertByName(ctx, certAlias);
 
-    // проверяем валидность сертификата
-    checkCertificateValidityPeriod(cert);
-
     auto dataBio = bioFromData(data);
 
     auto signPtr = (const unsigned char*)signature.data();
