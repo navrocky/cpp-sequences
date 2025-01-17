@@ -267,7 +267,6 @@ tests:integration:smolensk-csp:
     - TAG=${CI_COMMIT_SHORT_SHA}-${BUILD_VARIANT}
     - BRANCH_TAG=${BASE_BRANCH_TAG}-${BUILD_VARIANT}
     - LATEST_TAG=${BUILD_VARIANT}
-    - VERSION_TAG=${CI_COMMIT_SHORT_SHA}-${BUILD_VARIANT}
     - ADDITIONAL_ARGS=""
     - APP_VERSION=$(cat app_version)
     - VERSION_TAG=${APP_VERSION}-${BUILD_VARIANT}
@@ -315,6 +314,7 @@ tests:integration:smolensk-csp:
       if [ "${CI_COMMIT_REF_NAME}" == "${CI_DEFAULT_BRANCH}" ]; then
         # master branch
         docker push ${IMAGE}:${LATEST_TAG}
+        docker push ${IMAGE}:${VERSION_TAG}
       else
         if [ -z "${CI_COMMIT_TAG}" ]; then
           # other branches
