@@ -41,7 +41,8 @@ RUN set -ex && \
     tar xf linux-amd64_deb-${CRYPTOPRO_CSP_VERSION}.tgz -C . && \
     rm *.tgz && \
     cd linux-amd64_deb && \
-    ./install.sh cprocsp-rdr-pcsc cprocsp-rdr-rutoken cprocsp-rdr-cryptoki cprocsp-rdr-jacarta && \
+    ./install.sh cprocsp-rdr-pcsc cprocsp-rdr-rutoken cprocsp-rdr-cryptoki cprocsp-rdr-jacarta cprocsp-rdr-mskey \
+      cprocsp-rdr-esmart && \
     dpkg -i lsb-cprocsp-devel_*.deb && \
     rm -rf /tmp/*
 
