@@ -64,20 +64,38 @@ Wrapper<HCRYPTHASH> loadHash(HCRYPTPROV hProv, ALG_ID algId, const Data& hashDat
 /// Получение строки идентификатора алгоритма из открытого крипто-контекста
 QString getSignatureAlgorithm(const Wrapper<HCRYPTPROV>& prov, DWORD keySpec)
 {
-    // получаем контекст сертификата из крипто-контекста
-    auto certCtx = getCertCtxFromProv(prov, keySpec);
+    // Получаем информацию об открытом ключе
+    DWORD keyInfoSize = 0;
+    if (!CryptExportPublicKeyInfo(*prov, keySpec, Encoding, nullptr, &keyInfoSize))
+        throw CPCSPException("<10de94fd> CryptExportPublicKeyInfo");
 
-    // получение идентификатора алгоритма подписи из сертификата
-    return (*certCtx)->pCertInfo->SignatureAlgorithm.pszObjId;
+    auto keyInfo = static_cast<PCERT_PUBLIC_KEY_INFO>(malloc(keyInfoSize));
+    finalize { free(keyInfo); };
+
+    if (!CryptExportPublicKeyInfo(*prov, keySpec, Encoding, keyInfo, &keyInfoSize))
+        throw CPCSPException("<f476a203> CryptExportPublicKeyInfo");
+
+    // Получаем алгоритм открытого ключа
+    auto keyAlgId = keyInfo->Algorithm.pszObjId;
+
+    // FIXME: Удалить после проверки работоспособности варианта получения алгоритма подписи из алгоритма ключа
+    // // получаем контекст сертификата из крипто-контекста
+    // auto certCtx = getCertCtxFromProv(prov, keySpec);
+
+    // // получение идентификатора алгоритма подписи из сертификата
+    // auto certAlgId = (*certCtx)->pCertInfo->SignatureAlgorithm.pszObjId;
+    return keyAlgId;
 }
 
 /// сопоставление алгоритма подписи с алгоритмом хэширования
 ALG_ID getHashAlgForSignAlg(const QString& alg)
 {
-    if (alg == szOID_CP_GOST_R3411_12_256_R3410)
+    if (alg == szOID_CP_GOST_R3411_12_256_R3410 || alg == szOID_CP_GOST_R3410_12_256)
         return CALG_GR3411_2012_256;
-    if (alg == szOID_CP_GOST_R3411_12_512_R3410)
+    if (alg == szOID_CP_GOST_R3411_12_512_R3410 || alg == szOID_CP_GOST_R3410_12_512)
         return CALG_GR3411_2012_512;
+    if (alg == szOID_RSA_RSA)
+        return CALG_SHA_256;
     if (alg == szOID_RSA_SHA256RSA)
         return CALG_SHA_256;
     if (alg == szOID_RSA_SHA384RSA)
@@ -208,7 +226,7 @@ Data Signer::signHash(
         // производим подись хэш-объекта
         auto signature = getCryptFuncResultData(
             [&](auto data, auto dataLen) { return CryptSignHash(*hash, prov.keySpec, nullptr, 0, data, dataLen); },
-            "<b0ec6c5b> CryptSignHash");
+            "<e406c9bb> CryptSignHash");
 
         // нормализуем подпись
         return normalizeSignature(signature, signHashOpts.reverseSignature);
