@@ -119,12 +119,12 @@ Id KeyContainersService::upload(const ContextPtr& ctx, const NewKeyContainer& co
 
     // use first group of user if group is not specified
     auto group = container.group;
-    if (group.isEmpty() && !ctx->userInfo->groups.empty()) {
+    if (!group.has_value() && !ctx->userInfo->groups.empty()) {
         group = *ctx->userInfo->groups.begin();
     }
 
     // disallow upload to someone else's group
-    if (!group.isEmpty()) {
+    if (group.has_value()) {
         switch (permGroups) {
 
             case Auth::Permission::GroupSpecifier::ALL:
@@ -132,9 +132,9 @@ Id KeyContainersService::upload(const ContextPtr& ctx, const NewKeyContainer& co
                 break;
             case Auth::Permission::GroupSpecifier::ONLY_OWN:
             case Auth::Permission::GroupSpecifier::OWN_GROUP:
-                if (!(ctx->userInfo->groups >> contains(group)))
+                if (!(ctx->userInfo->groups >> contains(group.value_or(QString()))))
                     throw Core::Exception(Core::StdError::Forbidden,
-                        QString("<47afbcdf> Uploading to the group \"%1\" is not allowed").arg(group));
+                        QString("<47afbcdf> Uploading to the group \"%1\" is not allowed").arg(group.value()));
                 break;
         }
     }
@@ -148,12 +148,12 @@ Id KeyContainersService::upload(const ContextPtr& ctx, const NewKeyContainer& co
 
     DB::runWithRWTransaction(opts.dbConnection, [&](auto tx) {
         // check for existing by name
-        if (!validatedContainer.name.isEmpty())
-            checkExistingName(tx, validatedContainer.name, group, Id());
+        if (validatedContainer.name.has_value())
+            checkExistingName(tx, validatedContainer.name.value(), group.value_or(QString()), Id());
 
         // check for existing by alias
-        if (!validatedContainer.alias.isEmpty())
-            checkExistingAlias(tx, validatedContainer.alias, group, Id());
+        if (validatedContainer.alias.has_value())
+            checkExistingAlias(tx, validatedContainer.alias.value(), group.value_or(QString()), Id());
 
         auto now = QDateTime::currentDateTime();
 
@@ -162,13 +162,13 @@ Id KeyContainersService::upload(const ContextPtr& ctx, const NewKeyContainer& co
         KeyContainer c = {
             .id = containerId,
             .type = KeyContainers::KeyType::PERSISTENT,
-            .name = validatedContainer.name,
-            .alias = validatedContainer.alias,
-            .pin = validatedContainer.pin,
+            .name = validatedContainer.name.value_or(QString()),
+            .alias = validatedContainer.alias.value_or(QString()),
+            .pin = validatedContainer.pin.value_or(QString()),
             .userInfoId = userInfo.id,
             .createdAt = now,
             .updatedAt = now,
-            .group = group,
+            .group = group.value_or(QString()),
             .metadata = validatedContainer.metadata,
         };
 
@@ -202,7 +202,7 @@ Id KeyContainersService::addRemovable(const ContextPtr& ctx, const NewRemovableC
         checkExistingName(tx, container.name, QString(), Id());
 
         // check for existing by alias
-        checkExistingAlias(tx, container.alias, QString(), Id());
+        checkExistingAlias(tx, container.alias.value_or(QString()), QString(), Id());
 
         auto now = QDateTime::currentDateTime();
 
@@ -212,8 +212,8 @@ Id KeyContainersService::addRemovable(const ContextPtr& ctx, const NewRemovableC
             .id = containerId,
             .type = KeyContainers::KeyType::REMOVABLE,
             .name = container.name,
-            .alias = container.alias,
-            .pin = container.pin,
+            .alias = container.alias.value_or(QString()),
+            .pin = container.pin.value_or(QString()),
             // .userInfoId = userInfo.id,
             .createdAt = now,
             .updatedAt = now,
@@ -225,6 +225,28 @@ Id KeyContainersService::addRemovable(const ContextPtr& ctx, const NewRemovableC
 
     return containerId;
 }
+
+template <typename T>
+inline bool fieldHasValue(const std::optional<T>& opt)
+{
+    return opt.has_value();
+}
+
+inline bool fieldHasValue(const QVariant& opt) { return !opt.isNull(); }
+
+template <typename T>
+bool fieldHasValue(const T& opt);
+
+template <typename T>
+inline T fieldGetValue(const std::optional<T>& opt)
+{
+    return opt.value();
+}
+
+inline QVariant fieldGetValue(const QVariant& opt) { return opt; }
+
+template <typename T>
+bool fieldGetValue(const T& opt);
 
 template <typename Dst, typename Src>
 class OptionalFieldUpdater {
@@ -238,8 +260,8 @@ public:
     template <typename DstFieldPtr, typename SrcFieldPtr>
     const OptionalFieldUpdater& update(DstFieldPtr dstField, SrcFieldPtr srcField) const
     {
-        if ((src.*srcField).has_value())
-            dst.*dstField = (src.*srcField).value();
+        if (fieldHasValue(src.*srcField))
+            dst.*dstField = fieldGetValue(src.*srcField);
         return *this;
     }
 

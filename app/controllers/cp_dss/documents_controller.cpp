@@ -28,8 +28,8 @@ Document::Signature operator>>(const QVariant& v, const ToModelMarker<Document::
     return Document::Signature {
         .type = signatureTypeFromInt(w.walk("Type").required<int>()),
         .certificateId = w.walk("CertificateId").required<IntID>(),
-        .pinCode = w.walk("PinCode").optional<QString>(),
-        .parameters = w.walk("Parameters").optional<QVariantMap>(),
+        .pinCode = w.walk("PinCode").optional(QString()),
+        .parameters = w.walk("Parameters").optional(QVariantMap()),
     };
 }
 
@@ -38,8 +38,8 @@ Document operator>>(const QVariant& v, const ToModelMarker<Document>&)
     Core::QVariantWalker w(v);
     return Document {
         .content = w.walk("Content").required<QString>().toUtf8() >> Core::Base64::decode(),
-        .name = w.walk("Name").optional<QString>(),
-        .signature = w.walk("Signature").optional() >> toOptModel<Document::Signature>(),
+        .name = w.walk("Name").optional(QString()),
+        .signature = w.walk("Signature").optional(QVariant()) >> toOptModel<Document::Signature>(),
     };
 }
 

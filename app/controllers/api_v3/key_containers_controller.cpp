@@ -87,8 +87,8 @@ HttpPromise KeyContainersController::upload(HttpDataPtr data)
         auto pin = optParameter(data, "pin").asString();
         auto metaJson = optParameter(data, "metadata").asString();
         QVariant metadata;
-        if (!metaJson.isEmpty())
-            metadata = Core::Json::parseDocument(metaJson.toUtf8()).toVariant();
+        if (metaJson.has_value())
+            metadata = Core::Json::parseDocument(metaJson->toUtf8()).toVariant();
 
         auto files = data->request->formFiles() >> mapToVector([](const FormFile& f) {
             return KeyContainers::NewKeyContainerFile {
@@ -101,10 +101,10 @@ HttpPromise KeyContainersController::upload(HttpDataPtr data)
 
         auto id = opts.keyContainersService->upload(ctx,
             {
-                .name = name,
-                .alias = alias,
-                .group = group,
-                .pin = pin,
+                .name = name.value_or(QString()),
+                .alias = alias.value_or(QString()),
+                .group = group.value_or(QString()),
+                .pin = pin.value_or(QString()),
                 .metadata = metadata,
                 .files = files,
             });
@@ -178,10 +178,10 @@ HttpPromise KeyContainersController::update(HttpDataPtr data)
         auto ctx = getCtx(data);
 
         QString id = requireParameter(data, "id").asString();
-        QString name;
-        QString alias;
-        QString group;
-        QString pin;
+        OptQString name;
+        OptQString alias;
+        OptQString group;
+        OptQString pin;
         QVariant metadata;
         if (Core::ContentType(mime) == Core::ContentType::MULTIPART_FORM_DATA) {
             // TODO: реализовать поддержку optional в параметрах
@@ -189,9 +189,9 @@ HttpPromise KeyContainersController::update(HttpDataPtr data)
             alias = optParameter(data, "alias").asString();
             group = optParameter(data, "group").asString();
             pin = optParameter(data, "pin").asString();
-            QString metaJson = optParameter(data, "metadata").asString();
-            if (!metaJson.isEmpty())
-                metadata = Core::Json::parseDocument(metaJson.toUtf8()).toVariant();
+            auto metaJson = optParameter(data, "metadata").asString();
+            if (metaJson.has_value())
+                metadata = Core::Json::parseDocument(metaJson->toUtf8()).toVariant();
         } else if (Core::ContentType(mime) == Core::ContentType::APPLICATION_JSON) {
             auto json = HTTP::parseJsonBody(data->request);
             Core::QVariantWalker w(json.toVariant());
@@ -199,18 +199,18 @@ HttpPromise KeyContainersController::update(HttpDataPtr data)
             alias = w["alias"].optional<QString>();
             group = w["group"].optional<QString>();
             pin = w["pin"].optional<QString>();
-            metadata = w["metadata"].optional<QVariant>();
+            metadata = w["metadata"].optional<QVariant>(QVariant());
         } else {
             throw Core::IllegalArgumentException(QString("<28c6863c> Unsupported content type: %1").arg(mime));
         }
 
         opts.keyContainersService->update(ctx, id,
             {
-                .name = strToOpt(name),
-                .alias = strToOpt(alias),
-                .group = strToOpt(group),
-                .pin = strToOpt(pin),
-                .metadata = metadata.isNull() ? nullopt : optional(metadata),
+                .name = name,
+                .alias = alias,
+                .group = group,
+                .pin = pin,
+                .metadata = metadata,
             });
 
         opts.auditLog->logAction(ctx, V3_KEY_CONTAINERS_UPDATE_DESCR,

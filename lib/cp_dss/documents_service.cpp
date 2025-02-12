@@ -50,7 +50,7 @@ QByteArray DocumentsService::signDocument(const ContextPtr& ctx, const Document&
 
     Core::QVariantWalker w(signParams.parameters);
 
-    auto signHash = w["Hash"].optional<QString>().toLower() == "true";
+    auto signHash = w["Hash"].optional<QString>(QString()).toLower() == "true";
 
     Audit::addAttrsToContext(ctx,
         {

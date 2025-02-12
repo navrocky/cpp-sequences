@@ -62,6 +62,16 @@ OptionalParameter::OptionalParameter(const HttpDataPtr& data, const QString& nam
 {
 }
 
+std::optional<QString> OptionalParameter::asString() { return as<QString>(); }
+
+QString OptionalParameter::asString(const QString& defaultValue) { return as<QString>(defaultValue); }
+
+std::optional<int> OptionalParameter::asInt() { return as<int>(); }
+
+int OptionalParameter::asInt(int defaultValue) { return as<int>(defaultValue); }
+
+std::optional<QByteArray> OptionalParameter::asByteArray() { return as<QByteArray>(); }
+
 RequiredParameter::RequiredParameter(const HttpDataPtr& data, const QString& name)
     : BaseParameter(data, name)
 {

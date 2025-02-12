@@ -23,7 +23,7 @@ KC::UserInfo mockUserInfo(const KC::UserInfo& ui)
 KC::NewKeyContainer mockNewKeyContainer(const KC::NewKeyContainer& kc)
 {
     auto res = kc;
-    if (res.name.isEmpty())
+    if (!res.name.has_value())
         res.name = "test";
     return res;
 }
