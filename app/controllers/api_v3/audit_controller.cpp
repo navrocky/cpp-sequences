@@ -3,6 +3,7 @@
 #include <lib/3rdparty/http-server/httpData.h>
 #include <lib/audit/action_descriptor.h>
 #include <lib/core/json_tools.h>
+#include <lib/core/unreacheable.h>
 
 namespace ApiV3 {
 
@@ -41,6 +42,7 @@ QJsonValue operator>>(Audit::AttrType t, const ToJsonMarker&)
         case Audit::AttrType::STRING:
             return "STRING";
     }
+    std::unreachable();
 }
 
 QJsonValue operator>>(const Audit::ActionAttrDescriptor& d, const ToJsonMarker&)

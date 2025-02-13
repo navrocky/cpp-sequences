@@ -1,5 +1,6 @@
 #include "policy_controller.h"
 
+#include <lib/core/unreacheable.h>
 #include <lib/cp_dss/policy_service.h>
 
 #include <http/tools.h>
@@ -60,6 +61,7 @@ QJsonValue operator>>(const Policy::ActionPolicy::Action& p, const ToJsonMarker&
         case Policy::ActionPolicy::Action::PrivateKeyAccess:
             return "PrivateKeyAccess";
     }
+    std::unreachable();
 }
 
 QJsonValue operator>>(const Policy::DSSCAType& p, const ToJsonMarker&)
@@ -72,6 +74,7 @@ QJsonValue operator>>(const Policy::DSSCAType& p, const ToJsonMarker&)
         case Policy::DSSCAType::DSSOutOfBandEnroll:
             return "DSSOutOfBandEnroll";
     };
+    std::unreachable();
 }
 
 QJsonValue operator>>(const Policy::X509RevocationFlag& p, const ToJsonMarker&)
@@ -80,6 +83,7 @@ QJsonValue operator>>(const Policy::X509RevocationFlag& p, const ToJsonMarker&)
         case Policy::X509RevocationFlag::ExcludeRoot:
             return "ExcludeRoot";
     };
+    std::unreachable();
 }
 
 QJsonValue operator>>(const Policy::CertificateValidationMode& p, const ToJsonMarker&)
@@ -96,6 +100,7 @@ QJsonValue operator>>(const Policy::CertificateValidationMode& p, const ToJsonMa
         case Policy::CertificateValidationMode::OCSP:
             return "OCSP";
     }
+    std::unreachable();
 }
 
 QJsonValue operator>>(const Policy::CaPolicy& p, const ToJsonMarker&)
@@ -137,6 +142,7 @@ QJsonValue operator>>(const Policy::PinCodeMode& p, const ToJsonMarker&)
         case Policy::PinCodeMode::Forbid:
             return "Forbid";
     }
+    std::unreachable();
 }
 
 QJsonValue operator>>(const Policy::TransactionConfirmation& p, const ToJsonMarker&)
@@ -145,6 +151,7 @@ QJsonValue operator>>(const Policy::TransactionConfirmation& p, const ToJsonMark
         case Policy::TransactionConfirmation::NotSet:
             return "NotSet";
     };
+    std::unreachable();
 }
 
 QJsonValue operator>>(const Policy::CertExtensionData& p, const ToJsonMarker&)

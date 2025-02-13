@@ -31,14 +31,14 @@ QString qNetworkOperationToString(QNetworkAccessManager::Operation op)
         case QNetworkAccessManager::Operation::UnknownOperation:
             return "UNKNOWN";
     }
+    throw Core::InternalErrorException("<13a2a178>");
 }
 
 Promise<ReplyPtr> promisify(QNetworkReply* reply)
 {
     return QtPromise::connect(reply, &QNetworkReply::finished).then([reply]() {
         if (reply->error() != QNetworkReply::NetworkError::NoError) {
-            throw Core::InternalErrorException(
-                QString("<944bca94> Network error: %1, request: %2 %3")
+            throw Core::InternalErrorException(QString("<944bca94> Network error: %1, request: %2 %3")
                     .arg(reply->errorString(), qNetworkOperationToString(reply->operation()),
                         reply->request().url().toString()));
         }

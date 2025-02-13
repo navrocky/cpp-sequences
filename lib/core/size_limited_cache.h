@@ -83,7 +83,7 @@ private:
         }
     }
 
-    int size;
+    size_t size;
     std::vector<Key> accesses;
     std::map<Key, Value> values;
     ValueFactory factory;
