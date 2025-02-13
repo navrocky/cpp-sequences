@@ -47,7 +47,7 @@ public:
     using Logger = const QLoggingCategory& (*)();
 
     struct Opts {
-        int size = 10;
+        size_t size = 10;
         bool canGrow = true;
         std::function<Connection()> allocate;
         std::function<void(const Connection&)> close;

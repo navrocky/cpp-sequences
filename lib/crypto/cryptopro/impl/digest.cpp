@@ -4,6 +4,7 @@
 
 #include <lib/core/exception.h>
 #include <lib/core/finalize.h>
+#include <lib/core/unreacheable.h>
 
 #include "mutex.h"
 #include "tools.h"
@@ -71,6 +72,7 @@ Data Digest::calc(const ContextPtr& ctx, Crypto::Digest::Algorithm algorithm, co
         case Crypto::Digest::Algorithm::SHA1:
             return calcDigestImpl(PROV_GOST_2012_512, CALG_SHA1, data);
     }
+    std::unreachable();
 }
 
 }

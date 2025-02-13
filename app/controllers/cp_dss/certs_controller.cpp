@@ -7,6 +7,7 @@
 #include <lib/core/exception.h>
 #include <lib/core/logger.h>
 #include <lib/core/qvariant_walker.h>
+#include <lib/core/unreacheable.h>
 #include <lib/cp_dss/certificates_service.h>
 #include <lib/cp_dss/documents_service.h>
 
@@ -87,6 +88,7 @@ QJsonValue operator>>(const Certificate::Status::StatusEnum& v, const ToJsonMark
         case Certificate::Status::StatusEnum::Revoked:
             return "REVOKED";
     }
+    std::unreachable();
 }
 
 QJsonValue operator>>(const Certificate::Status::RevokationInfo& v, const ToJsonMarker& m)
@@ -114,6 +116,7 @@ QJsonValue operator>>(const Certificate::Type& v, const ToJsonMarker& m)
         case Certificate::Type::ClientSide:
             return "ClientSide";
     }
+    std::unreachable();
 }
 
 QJsonValue operator>>(const Certificate::KeyStorageType& v, const ToJsonMarker& m)
@@ -126,6 +129,7 @@ QJsonValue operator>>(const Certificate::KeyStorageType& v, const ToJsonMarker& 
         case Certificate::KeyStorageType::UserKeyCarrier:
             return "UserKeyCarrier";
     }
+    std::unreachable();
 }
 
 QJsonValue operator>>(const Certificate::ServerKeyStorageInfo& info, const ToJsonMarker& m)

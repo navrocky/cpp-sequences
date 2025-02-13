@@ -160,7 +160,7 @@ std::vector<Id> loadEntitiesIds(const ExecutorPtr& executor, const QString& coll
             if (id.isEmpty())
                 throw Core::InternalErrorException("<c80bd6c3>");
             ids.push_back(id);
-            if (paging.limit >= 0 && ids.size() >= paging.limit)
+            if (paging.limit >= 0 && ids.size() >= (size_t)paging.limit)
                 return false;
         }
         return true;

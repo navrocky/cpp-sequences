@@ -18,9 +18,9 @@ struct PaginatedResult {
 template <typename T>
 std::vector<T> getPage(const std::vector<T>& v, const Paging& paging)
 {
-    int from = paging.from;
+    size_t from = paging.from;
     int limit = paging.limit != -1 ? paging.limit : v.size();
-    int to = from + limit;
+    size_t to = from + limit;
     if (to > v.size())
         to = v.size();
     if (from >= to)

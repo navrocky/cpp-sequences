@@ -1,7 +1,5 @@
 #include "signer.h"
 
-#include <vector>
-
 #include <cpcsp/CSP_WinCrypt.h>
 #include <cpcsp/CSP_WinDef.h>
 #include <cpcsp/WinCryptEx.h>
@@ -50,7 +48,7 @@ Wrapper<HCRYPTHASH> loadHash(HCRYPTPROV hProv, ALG_ID algId, const Data& hashDat
     auto hashSizeData = getCryptFuncNumericResult<uint32_t>(
         [&](auto data, auto dataLen) { return CryptGetHashParam(hHash, HP_HASHSIZE, data, dataLen, 0); },
         "<6da6cf0b> CryptGetHashParam");
-    if (hashData.size() != hashSizeData)
+    if (static_cast<size_t>(hashData.size()) != hashSizeData)
         throw Core::IllegalArgumentException(
             QString("<22c9af40> Invalid hash size. Expected %1 bytes").arg(hashSizeData));
 

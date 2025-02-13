@@ -12,6 +12,7 @@
 #include <lib/core/exception.h>
 #include <lib/core/std_tools.h>
 #include <lib/core/types.h>
+#include <lib/core/unreacheable.h>
 #include <lib/crypto/blob_format_detector.h>
 #include <lib/crypto/key_containers.h>
 #include <lib/crypto/provider.h>
@@ -446,5 +447,6 @@ QString keyTypeToStr(KeyType t)
         case KeyType::REMOVABLE:
             return "REMOVABLE";
     }
+    std::unreachable();
 }
 }

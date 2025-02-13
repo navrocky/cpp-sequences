@@ -101,7 +101,7 @@ void Storages::initRedis(const Core::Options& opts, bool enableMigrations)
         .username = opts.getOrDefault<QString>("user", ""),
         .password = opts.getOrDefault<QString>("password", ""),
         .port = opts.getOrDefault<int>("port", 6379),
-        .poolSize = opts.getOrDefault<int>("poolSize", 5),
+        .poolSize = opts.getOrDefault<size_t>("poolSize", 5),
         .connectionTimeoutMs = opts.getOrDefault<int>("connectionTimeoutMs", 10000),
     });
     dbConnection = conn;

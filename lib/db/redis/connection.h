@@ -15,7 +15,7 @@ public:
         QString username;
         QString password;
         int port = 6379;
-        int poolSize = 5;
+        size_t poolSize = 5;
         int connectionTimeoutMs = 10000;
     };
 

@@ -28,14 +28,14 @@ using namespace OpenId;
 namespace {
 static auto ctx = std::make_shared<Context>();
 
-#ifdef USE_OPENSSL
+#if defined(USE_OPENSSL)
 Core::ConfigNode createConfig()
 {
     QMap<QString, QVariant> config;
     config["keysDir"] = getResourceFilePath("keys");
     return Core::ConfigNode(config, QStringList() << "openssl");
 }
-#else
+#elif defined(USE_CRYPTOPRO)
 Core::ConfigNode createConfig()
 {
     QMap<QString, QVariant> config;
@@ -48,6 +48,7 @@ Core::ConfigNode createConfig()
 }
 #endif
 
+#if defined(USE_OPENSSL) || defined(USE_CRYPTOPRO)
 Crypto::ProviderOpts createProviderOpts()
 {
     return Crypto::ProviderOpts {
@@ -55,6 +56,7 @@ Crypto::ProviderOpts createProviderOpts()
         .keyContainerProvider = makeNNShared<MockedKeyContainerProvider>(),
     };
 }
+#endif
 
 void configureOpenIdMocks(MockedHttpServer& mockServer)
 {
