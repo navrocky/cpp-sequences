@@ -1,5 +1,7 @@
 #pragma once
 
+#include <optional>
+
 #include <QVariant>
 
 #include <lib/core/exception.h>
@@ -22,10 +24,13 @@ public:
     inline QVariantWalker operator[](const QString& path) const { return walk(path); }
 
     template <typename T = QVariant>
-    T optional(const T& defValue = T()) const;
+    std::optional<T> optional() const;
+
+    template <typename T = QVariant>
+    T optional(const T& defValue) const;
 
     template <typename T, typename P>
-    T optional(const P& defValueProvider) const;
+    T optionalOrProvide(const P& defValueProvider) const;
 
     template <typename T>
     T required() const;
@@ -58,8 +63,20 @@ private:
     QString basePath;
 };
 
+template <typename T>
+inline std::optional<T> QVariantWalker::optional() const
+{
+    if (v.isNull() || !v.isValid())
+        return std::nullopt;
+    try {
+        return qVariantAs<T>(v);
+    } catch (const std::exception& e) {
+        throw WalkError(e.what(), basePath);
+    }
+}
+
 template <typename T, typename P>
-inline T QVariantWalker::optional(const P& defValueProvider) const
+inline T QVariantWalker::optionalOrProvide(const P& defValueProvider) const
 {
     if (v.isNull() || !v.isValid())
         return defValueProvider();
@@ -73,13 +90,13 @@ inline T QVariantWalker::optional(const P& defValueProvider) const
 template <typename T>
 inline T QVariantWalker::optional(const T& defValue) const
 {
-    return optional<T>([&]() { return defValue; });
+    return optionalOrProvide<T>([&]() { return defValue; });
 }
 
 template <typename T>
 inline T QVariantWalker::required() const
 {
-    return optional<T>([&]() -> T { throw WalkError("<ffa3464e> Value expected", basePath); });
+    return optionalOrProvide<T>([&]() -> T { throw WalkError("<ffa3464e> Value expected", basePath); });
 }
 
 }

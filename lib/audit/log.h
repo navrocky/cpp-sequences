@@ -1,5 +1,6 @@
 #pragma once
 
+#include <optional>
 #include <vector>
 
 #include <QDateTime>
@@ -30,7 +31,19 @@ public:
     virtual void logAction(const ContextPtr& ctx, const Action& action) = 0;
 };
 
-#define AUDIT_ATTR(ATTR_DESCR, VALUE) { ATTR_DESCR.name, VALUE }
+template <typename T>
+inline QVariant valueToQVariant(const std::optional<T>& v)
+{
+    return v.has_value() ? v.value() : QVariant();
+}
+
+template <typename T>
+QVariant valueToQVariant(const T& v)
+{
+    return v;
+}
+
+#define AUDIT_ATTR(ATTR_DESCR, VALUE) { ATTR_DESCR.name, Audit::valueToQVariant(VALUE) }
 
 class Log {
 public:

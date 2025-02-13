@@ -15,6 +15,7 @@
 #include <lib/core/id_generator.h>
 #include <lib/core/paging.h>
 #include <lib/core/required_ptr.h>
+#include <lib/core/types.h>
 #include <lib/crypto/definitions.h>
 #include <lib/db/connection.h>
 
@@ -39,7 +40,7 @@ struct KeyContainer {
     QString name;
     QString alias;
     QString pin;
-    std::optional<Id> userInfoId;
+    OptId userInfoId;
     QDateTime createdAt;
     QDateTime updatedAt;
     QString group;
@@ -94,10 +95,10 @@ struct NewKeyContainerFile {
 using NewKeyContainerFiles = std::vector<NewKeyContainerFile>;
 
 struct NewKeyContainer {
-    QString name;
-    QString alias;
-    QString group;
-    QString pin;
+    OptQString name;
+    OptQString alias;
+    OptQString group;
+    OptQString pin;
     QVariant metadata;
     NewKeyContainerFiles files;
 };
@@ -106,18 +107,18 @@ struct NewRemovableContainer {
     // full qualified имя контейнера
     QString name;
     QString serial;
-    QString alias;
-    QString group;
-    QString pin;
+    OptQString alias;
+    OptQString group;
+    OptQString pin;
     QVariant metadata;
 };
 
 struct UpdateContainer {
-    std::optional<QString> name;
-    std::optional<QString> alias;
-    std::optional<QString> group;
-    std::optional<QString> pin;
-    std::optional<QVariant> metadata;
+    OptQString name;
+    OptQString alias;
+    OptQString group;
+    OptQString pin;
+    QVariant metadata;
 };
 
 class CryptoProvider {

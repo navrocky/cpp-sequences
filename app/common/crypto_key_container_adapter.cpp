@@ -63,9 +63,9 @@ void CryptoKeyContainerAdapter::validate(
 {
     Crypto::KeyContainer validatedContainer = {
         .id = id,
-        .name = keyContainer.name,
-        .group = keyContainer.group,
-        .pin = keyContainer.pin,
+        .name = keyContainer.name.value_or(QString()),
+        .group = keyContainer.group.value_or(QString()),
+        .pin = keyContainer.pin.value_or(QString()),
         .files = keyContainer.files >> mapToVector([](const auto& f) {
             return Crypto::KeyContainer::File {
                 .name = f.name,

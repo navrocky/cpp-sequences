@@ -83,11 +83,11 @@ JwtTokenPayload JwtTokenPayload::fromVariant(const QVariant& v)
     QVariantWalker w(v);
     return JwtTokenPayload {
         .subject = w["sub"].required<QString>(),
-        .email = w["email"].optional<QString>(),
-        .name = w["name"].optional<QString>(),
-        .givenName = w["given_name"].optional<QString>(),
-        .familyName = w["family_name"].optional<QString>(),
-        .preferredUsername = w["preferred_username"].optional<QString>(),
+        .email = w["email"].optional(QString()),
+        .name = w["name"].optional(QString()),
+        .givenName = w["given_name"].optional(QString()),
+        .familyName = w["family_name"].optional(QString()),
+        .preferredUsername = w["preferred_username"].optional(QString()),
         .expiredAt = dateTimeFromTS(w["exp"].required<uint32_t>()),
         .issuedAt = dateTimeFromTS(w["iat"].required<uint32_t>()),
         .resourceAccess = w["resource_access"].mapObj([](const QVariantWalker& w) {
