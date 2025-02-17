@@ -45,7 +45,7 @@ std::vector<QString> KeyContainersEnumerator::enumNames(const EnumNamesOpts& opt
             auto error = GetLastError();
             if (error == ERROR_NO_MORE_ITEMS)
                 break;
-            throw CPCSPException("<17158232> Cannot enum containers");
+            throw CPCSPException("<8ddfb9fe> Cannot enum containers");
         }
         first = false;
         res.push_back(QString::fromUtf8(reinterpret_cast<char*>(buf.data())));

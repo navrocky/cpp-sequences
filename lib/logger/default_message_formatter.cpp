@@ -38,7 +38,7 @@ Qt::GlobalColor getLevelColor(QtMsgType level)
         case QtFatalMsg:
             return Qt::red;
         default:
-            throw Core::Exception(Core::StdError::InternalError, "<6603acd0>");
+            throw Core::Exception(Core::StdError::InternalError, "<7cf8d499>");
     }
 }
 

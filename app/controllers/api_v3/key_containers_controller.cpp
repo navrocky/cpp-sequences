@@ -201,7 +201,7 @@ HttpPromise KeyContainersController::update(HttpDataPtr data)
             pin = w["pin"].optional<QString>();
             metadata = w["metadata"].optional<QVariant>(QVariant());
         } else {
-            throw Core::IllegalArgumentException(QString("<28c6863c> Unsupported content type: %1").arg(mime));
+            throw Core::IllegalArgumentException(QString("<40186f9f> Unsupported content type: %1").arg(mime));
         }
 
         opts.keyContainersService->update(ctx, id,

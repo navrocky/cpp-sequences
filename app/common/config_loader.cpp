@@ -17,6 +17,6 @@ Core::ConfigNode loadConfig(const Core::ConfigValueProvidersPtr& providers, cons
         return Core::ConfigNode(Core::substitude(providers, result.toMap()));
     } catch (const std::exception& e) {
         throw Core::InternalErrorException(
-            QString("<717669a5> Cannot read config file \"%1\". Error: %2").arg(fileName, e.what()));
+            QString("<cc012d57> Cannot read config file \"%1\". Error: %2").arg(fileName, e.what()));
     }
 }

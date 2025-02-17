@@ -148,7 +148,7 @@ std::optional<int> convertVariant(const QVariant& v, const QStringList& path)
         case QVariant::Int:
             return v.toInt();
         default:
-            throw ConfigNodeException(StdError::IllegalArgument, "<04126252> Integer value expected", path);
+            throw ConfigNodeException(StdError::IllegalArgument, "<3fe88c00> Integer value expected", path);
     }
     return std::nullopt;
 }

@@ -37,7 +37,7 @@ Result<> validateImpl(
 
     auto key = *it;
     if (key->x5c.empty())
-        return Core::InternalErrorException(QString("<b9091aca> Key not contains certificate (kid=%1)").arg(kid));
+        return Core::InternalErrorException(QString("<424316ac> Key not contains certificate (kid=%1)").arg(kid));
     auto cert = QByteArray::fromBase64(key->x5c[0].toUtf8(), QByteArray::AbortOnBase64DecodingErrors);
     if (cert.isEmpty())
         return Core::InternalErrorException(QString("<9ca74725> Invalid certificate encoding (kid=%1)").arg(kid));
@@ -47,7 +47,7 @@ Result<> validateImpl(
     auto data = token->getHeaderBase64Url() + "." + token->getPayloadBase64Url();
     auto isOk = signer->verify(ctx, data, token->getSignature(), cert);
 
-    return isOk ? Result<>(Success()) : Core::InternalErrorException("<9ca74725> Invalid signature");
+    return isOk ? Result<>(Success()) : Core::InternalErrorException("<366e0191> Invalid signature");
 }
 
 }

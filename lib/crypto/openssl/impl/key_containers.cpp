@@ -38,7 +38,7 @@ void validateKeyCertCounts(const std::vector<KeyContainer::File>& files)
     if (certCount == 0)
         throw Core::IllegalArgumentException("<287e9cb7> Certificate file not found");
     if (certCount > 1)
-        throw Core::IllegalArgumentException("<287e9cb7> Container cannot contain more than one certificate");
+        throw Core::IllegalArgumentException("<63ea0102> Container cannot contain more than one certificate");
     if (keyCount > 1)
         throw Core::IllegalArgumentException("<9d336b9d> Container cannot contain more than one private key");
 }

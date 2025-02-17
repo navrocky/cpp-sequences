@@ -270,7 +270,7 @@ TEST_CASE("CPCSP: Key containers file store", "[cryptopro]")
     {
         std::vector<Crypto::KeyContainer::File> files;
         auto entriesBefore = QDir(keysDir).entryList(QDir::NoDotAndDotDot | QDir::Dirs);
-        REQUIRE_THROWS_WITH(store.saveContainerFiles("test_gost_2048", files), Contains("<63024216>"));
+        REQUIRE_THROWS_WITH(store.saveContainerFiles("test_gost_2048", files), Contains("<927c2e3f>"));
         auto entriesAfter = QDir(keysDir).entryList(QDir::NoDotAndDotDot | QDir::Dirs);
         REQUIRE(entriesBefore == entriesAfter);
     }
@@ -308,7 +308,7 @@ TEST_CASE("CPCSP: Key containers", "[cryptopro]")
     SECTION("Validate empty key container")
     {
         Crypto::KeyContainer cont;
-        REQUIRE_THROWS_WITH(keyContainers.validate(ctx, cont), Contains("<a4426879>"));
+        REQUIRE_THROWS_WITH(keyContainers.validate(ctx, cont), Contains("<185c67a4>"));
     }
 
     SECTION("Validate key container without name")

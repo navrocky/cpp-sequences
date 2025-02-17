@@ -22,7 +22,7 @@ void AppReloader::reload(const ConfigNode& config)
     if (reloading)
         return;
     reloading = true;
-    qCDebug(log) << "<175ee037> Reload application";
+    qCDebug(log) << "<6028691c> Reload application";
     newConfig = config;
     if (currentApp)
         currentApp->shutdown();
