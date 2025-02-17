@@ -157,7 +157,7 @@ int toInt(const QString& s, int min, int max)
     if (i < min)
         throw Core::IllegalArgumentException("<5d91f528> Value less than allowed minimum");
     if (i > max)
-        throw Core::IllegalArgumentException("<5d91f528> Value greater than allowed maximum");
+        throw Core::IllegalArgumentException("<206bd6bd> Value greater than allowed maximum");
     return i;
 }
 
@@ -194,7 +194,7 @@ QDateTime asn1TimeToDateTime(const ASN1_TIME* asn1Time)
         else if (!gmtStr.isEmpty())
             offset = 0;
         else
-            throw Core::IllegalArgumentException("<d47ccc3d>");
+            throw Core::IllegalArgumentException("<c7c7435d>");
 
         auto date = QDate(year, month, day);
         auto time = QTime(hour, minute, second);

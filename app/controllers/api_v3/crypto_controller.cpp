@@ -44,7 +44,7 @@ XML::Signer::Algorithm algorithmFromStr(const QString& s)
         return XML::Signer::Algorithm::XMLDSig;
     if (lowered == "xml_dsig_smev")
         return XML::Signer::Algorithm::XMLDSigSmev;
-    throw Core::IllegalArgumentException(QString("<33bc21a5> XML signing mode is not supported: $1").arg(s));
+    throw Core::IllegalArgumentException(QString("<07a1305c> XML signing mode is not supported: $1").arg(s));
 }
 
 Q_GLOBAL_STATIC_WITH_ARGS(QStringList, xmlContentTypes, ({ "application/xml", "text/xml" }))
@@ -54,7 +54,7 @@ QString validateContentType(HttpDataPtr data, const QStringList& validContentTyp
     QString contentType = validContentTypes.first();
     if (data->request->header("Content-Type", &contentType)) {
         if (!validContentTypes.contains(contentType))
-            throw Core::IllegalArgumentException("<3dffd5cb> Invalid content type");
+            throw Core::IllegalArgumentException("<e55e093a> Invalid content type");
     }
     return contentType;
 }
@@ -111,7 +111,7 @@ HttpPromise CryptoController::calcDigest(HttpDataPtr data)
         });
 
         if (log().isDebugEnabled()) {
-            qCDebug(log).noquote().nospace() << data->requestId << " <be87ef63> Calc digest: algorithm=" << algorithm
+            qCDebug(log).noquote().nospace() << data->requestId << " <605e86d4> Calc digest: algorithm=" << algorithm
                                              << ", data=" << dataToProcess.size() << " bytes";
         }
 
@@ -143,7 +143,7 @@ HttpPromise sign(CryptoController* handler, const ContextPtr& ctx, const CryptoC
         });
 
         if (log().isDebugEnabled()) {
-            qCDebug(log).noquote().nospace() << data->requestId << " <76e305bd> " << type << " sign: cert=" << cert
+            qCDebug(log).noquote().nospace() << data->requestId << " <177ce1e9> " << type << " sign: cert=" << cert
                                              << ", data=" << dataToProcess.size() << " bytes";
         }
 
@@ -177,7 +177,7 @@ HttpPromise verify(CryptoController* handler, const ContextPtr& ctx, const Crypt
         auto dataToProcess = data->request->body();
 
         if (log().isDebugEnabled()) {
-            qCDebug(log).noquote().nospace() << data->requestId << " <fe08e507> Verify " << type
+            qCDebug(log).noquote().nospace() << data->requestId << " <903f1fee> Verify " << type
                                              << " sign: cert=" << cert << ", signature=" << signature.size() << " bytes"
                                              << ", data=" << dataToProcess.size() << " bytes";
         }
@@ -339,7 +339,7 @@ HttpPromise CryptoController::xmlSign(HttpDataPtr data)
 
         if (log().isDebugEnabled()) {
             qCDebug(log).noquote().nospace()
-                << data->requestId << " <77d628b9> XML sign: cert=" << cert << ", references=" << references
+                << data->requestId << " <af01077b> XML sign: cert=" << cert << ", references=" << references
                 << ", target=" << target << ", algorithm=" << algorithm << ", data=" << dataToProcess.size()
                 << " bytes";
         }

@@ -41,7 +41,7 @@ const EVP_MD* getDigestByName(const char* algName)
 {
     auto alg = EVP_get_digestbyname(algName);
     if (!alg)
-        throw OpenSSLException(QString("<7a58911f> Cannot get digest by name: %1, valid names: %2")
+        throw OpenSSLException(QString("<7f47f35c> Cannot get digest by name: %1, valid names: %2")
                                    .arg(algName, validOpenSSLNames(OBJ_NAME_TYPE_MD_METH).join(", ")));
     return alg;
 }

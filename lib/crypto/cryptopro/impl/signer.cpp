@@ -41,7 +41,7 @@ Wrapper<HCRYPTHASH> loadHash(HCRYPTPROV hProv, ALG_ID algId, const Data& hashDat
     // создание хэш-объекта
     HCRYPTHASH hHash;
     if (!CryptCreateHash(hProv, algId, 0, 0, &hHash))
-        throw CPCSPException("<9763137a> Error during CryptCreateHash");
+        throw CPCSPException("<cce69420> Error during CryptCreateHash");
     auto wrapped = wrap(hHash, [](const auto& h) { CryptDestroyHash(h); });
 
     // проверка на размер данных, они должны соответствовать размеру хэш для указанного алгоритма
@@ -311,7 +311,7 @@ bool Signer::verifyHash(const ContextPtr& ctx, const Data& hashData, const Data&
                 *provAndKey.pubKey, nullptr, 0)) {
             if (GetLastError() == (DWORD)NTE_BAD_SIGNATURE)
                 return false;
-            throw CPCSPException("<a3880c27> Cannot verify signature");
+            throw CPCSPException("<ffca1ac5> Cannot verify signature");
         }
 
         return true;
