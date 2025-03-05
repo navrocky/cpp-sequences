@@ -14,9 +14,9 @@ RUN set -ex && \
         libqt5sql5 libqt5sql5-psql libqt5sql5-sqlite curl psmisc libgost-astra pcscd opensc libhiredis0.14 && \
     sed -i 's/^# *\(ru_RU.UTF-8\)/\1/' /etc/locale.gen && locale-gen && \
     rm -rf /var/cache/apt /var/lib/apt/lists/* && \
-    curl -O https://library.rnds.pro/repository/public-blob/rutoken/librtpkcs11ecp_2.14.1.0-1_amd64.deb && \
-    dpkg -i librtpkcs11ecp_2.14.1.0-1_amd64.deb && \
-    rm librtpkcs11ecp_2.14.1.0-1_amd64.deb
+    curl -O https://library.rnds.pro/repository/public-blob/rutoken/librtpkcs11ecp_2.17.2.0-1_amd64.deb && \
+    dpkg -i librtpkcs11ecp_2.17.2.0-1_amd64.deb && \
+    rm librtpkcs11ecp_2.17.2.0-1_amd64.deb
 
 ENV LC_ALL=ru_RU.UTF-8
 ENV LANG=ru_RU.UTF-8

@@ -4,7 +4,7 @@ variables:
   BASE_TAG: $CI_COMMIT_SHORT_SHA
   BASE_BRANCH_TAG: $CI_COMMIT_REF_SLUG
   DOCKER_IMAGE: harbor.rnds.pro/dockerhub/library/docker:24.0.2-alpine3.18
-  ANSIBLE_IMAGE: rnds.harbor.rnds.pro/rnds/ansible:133-05dfbb01
+  ANSIBLE_IMAGE: rnds.harbor.rnds.pro/rnds/ansible:68-15cf6b34
   DISABLE_BUILD_CACHE:
     description: >
       Отключение сборочного кэша.
