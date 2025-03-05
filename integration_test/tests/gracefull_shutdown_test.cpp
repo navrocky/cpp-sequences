@@ -29,10 +29,10 @@ TEST_CASE("Gracefull shutdown when idle", "[shutdown]")
 
             REQUIRE(result.exitStatus == QProcess::NormalExit);
             REQUIRE(result.exitCode == 0);
-            REQUIRE(result.stdout.contains(QString("<0a37722e> Signal handled: %1").arg(sigName)));
-            REQUIRE(result.stdout.contains("<99366c67> Close HTTP server"));
-            REQUIRE(result.stdout.contains("<983db788> Close application"));
-            REQUIRE(result.stdout.contains("<168f3542> Application exited"));
+            REQUIRE(result.stdout.contains(QString("Signal handled: %1").arg(sigName)));
+            REQUIRE(result.stdout.contains("Close HTTP server"));
+            REQUIRE(result.stdout.contains("Close application"));
+            REQUIRE(result.stdout.contains("Application exited"));
         });
     };
 
@@ -61,12 +61,12 @@ TEST_CASE("Gracefull shutdown when handle requests", "[shutdown]")
 
         REQUIRE(result.exitStatus == QProcess::NormalExit);
         REQUIRE(result.exitCode == 0);
-        REQUIRE(result.stdout.contains("<c5c5f2d4> Signal handled: SIGTERM"));
-        REQUIRE(result.stdout.contains("<b1f50ecd> Close HTTP server"));
-        REQUIRE(result.stdout.contains("<d97dd027> Shutdown started"));
-        REQUIRE(result.stdout.contains("<2d92b472> All requests finished"));
-        REQUIRE(result.stdout.contains("<bd790108> Close application"));
-        REQUIRE(result.stdout.contains("<deba5a1f> Application exited"));
+        REQUIRE(result.stdout.contains("Signal handled: SIGTERM"));
+        REQUIRE(result.stdout.contains("Close HTTP server"));
+        REQUIRE(result.stdout.contains("Shutdown started"));
+        REQUIRE(result.stdout.contains("All requests finished"));
+        REQUIRE(result.stdout.contains("Close application"));
+        REQUIRE(result.stdout.contains("Application exited"));
     });
 }
 
@@ -88,9 +88,9 @@ TEST_CASE("Gracefull shutdown with timeout when handle requests", "[shutdown]")
         REQUIRE(result.exitCode == 1);
         auto stdout = result.stdout.toStdString();
         auto stderr = result.stderr.toStdString();
-        REQUIRE_THAT(stdout, Contains("<e79ce1a7> Signal handled: SIGTERM"));
-        REQUIRE_THAT(stdout, Contains("<8898a515> Close HTTP server"));
-        REQUIRE_THAT(stdout, Contains("<fe0f42ae> Shutdown started"));
-        REQUIRE_THAT(stderr, Contains("<bfe30513> Timeout reached"));
+        REQUIRE_THAT(stdout, Contains("Signal handled: SIGTERM"));
+        REQUIRE_THAT(stdout, Contains("Close HTTP server"));
+        REQUIRE_THAT(stdout, Contains("Shutdown started"));
+        REQUIRE_THAT(stderr, Contains("Timeout reached"));
     });
 }
