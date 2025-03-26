@@ -25,7 +25,7 @@ Q_LOGGING_CATEGORY(log, "ApiV1Controller")
 AUDIT_DEFINE_ACTION(V1_RAW_SIGN, "RAW подпись (API v1)")
 AUDIT_DEFINE_ACTION(V1_RAW_SIGN_VERIFY, "Проверка RAW подписи (API v1)")
 AUDIT_DEFINE_ACTION(V1_SMIME_SIGN, "SMIME подпись (API v1)")
-AUDIT_DEFINE_ACTION(V1_CALC_CERT_DIGEST, "Вычисление ХЭШ сертификата (API v1)")
+AUDIT_DEFINE_ACTION(V1_CALC_CERT_DIGEST, "Вычисление хэш сертификата (API v1)")
 AUDIT_DEFINE_ACTION(V1_XML_DIGITAL_SIGN, "Цифровая подпись XML документа (API v1)")
 
 }

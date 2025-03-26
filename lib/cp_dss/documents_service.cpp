@@ -14,7 +14,7 @@
 
 namespace CpDss {
 
-AUDIT_DEFINE_ATTR(SIGN_HASH, "Подпись ХЕШ значения", Audit::AttrType::BOOL)
+AUDIT_DEFINE_ATTR(SIGN_HASH, "Подпись хэш", Audit::AttrType::BOOL)
 
 DocumentsService::DocumentsService(Opts&& opts)
     : opts(std::move(opts))

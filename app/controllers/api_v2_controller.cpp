@@ -26,7 +26,7 @@ using namespace Audit;
 namespace {
 Q_LOGGING_CATEGORY(log, "ApiV2Controller")
 
-AUDIT_DEFINE_ACTION(V2_CALC_DIGEST, "Вычисление ХЭШ (API v2)")
+AUDIT_DEFINE_ACTION(V2_CALC_DIGEST, "Вычисление хэш (API v2)")
 AUDIT_DEFINE_ACTION(V2_RAW_SIGN, "RAW подпись (API v2)")
 AUDIT_DEFINE_ACTION(V2_RAW_SIGN_VERIFY, "Проверка RAW подписи (API v2)")
 AUDIT_DEFINE_ACTION(V2_CMS_SIGN, "CMS подпись (API v2)")

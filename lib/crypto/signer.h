@@ -56,7 +56,7 @@ public:
         const VerifyOpts& opts = {}) const
         = 0;
 
-    /// @brief Проверить подпись ХЭШ
+    /// @brief Проверить подпись хэш
     /// @param data данные
     /// @param signature подпись
     /// @param keyName имя, псевдоним или ID ключевого контейнера
