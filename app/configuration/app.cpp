@@ -51,10 +51,11 @@
 #include <lib/audit/sql_log_backend.h>
 #endif
 
-#include "../auth/basic_auth_middleware.h"
-#include "../auth/check_protected_middleware.h"
-#include "../auth/oauth2_middleware.h"
 #include "../common/crypto_key_container_adapter.h"
+#include "../middlewares/audit_middleware.h"
+#include "../middlewares/basic_auth_middleware.h"
+#include "../middlewares/check_protected_middleware.h"
+#include "../middlewares/oauth2_middleware.h"
 #include "storages.h"
 
 using namespace std;
@@ -195,6 +196,9 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
         }));
     }
     requestHandler->addMiddleware(makeNNShared<CheckProtectedMiddleware>());
+    requestHandler->addMiddleware(makeNNShared<AuditMiddleware>(AuditMiddleware::Opts {
+        .permissionsService = permissionService,
+    }));
 
     auto keyContainersService
         = makeNNShared<KeyContainers::KeyContainersService>(KeyContainers::KeyContainersService::Opts {

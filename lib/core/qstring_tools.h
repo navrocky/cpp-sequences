@@ -30,3 +30,7 @@ QString operator>>(const QList<T>& v, const ToQStringMarker&)
     }
     return res + sl.join(",") + "]";
 }
+
+struct ToBoolMarker { };
+inline ToBoolMarker toBool() { return {}; }
+bool operator>>(const QString& s, const ToBoolMarker&);

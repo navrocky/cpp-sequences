@@ -28,6 +28,8 @@ void mergeMap(QVariantMap& dst, const QVariantMap& src)
 
 void Log::logAction(const ContextPtr& ctx, const ActionDescriptor& descr, const QVariantMap& data)
 {
+    if (ctx->skipAuditLog)
+        return;
     QVariantMap m;
     mergeMap(m, data);
 

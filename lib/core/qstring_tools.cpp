@@ -17,3 +17,14 @@ QString operator>>(const QVariant& v, const ToQStringMarker& m)
             throw Core::InternalErrorException(QString("<a85c6b95> Unsupported variant type: %1").arg(v.type()));
     }
 }
+
+bool operator>>(const QString& v, const ToBoolMarker&)
+{
+    auto s = v.toLower().trimmed();
+    if (s == "true" || s == "yes" || s == "on" || s == "1")
+        return true;
+    else if (s == "false" || s == "no" || s == "off" || s == "0")
+        return false;
+    else
+        throw Core::IllegalArgumentException(QString("<a865714a> Invalid boolean value: %1").arg(s));
+}

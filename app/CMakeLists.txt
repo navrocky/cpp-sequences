@@ -19,12 +19,6 @@ set(TS_FILES )
 include_directories(${CMAKE_CURRENT_SOURCE_DIR})
 
 set(SOURCES
-    auth/basic_auth_middleware.cpp
-    auth/basic_auth_middleware.h
-    auth/check_protected_middleware.cpp
-    auth/check_protected_middleware.h
-    auth/oauth2_middleware.cpp
-    auth/oauth2_middleware.h
     common/banner.cpp
     common/banner.h
     common/config_loader.cpp
@@ -91,6 +85,14 @@ set(SOURCES
     http/tools.cpp
     http/tools.h
     main.cpp
+    middlewares/audit_middleware.cpp
+    middlewares/audit_middleware.h
+    middlewares/basic_auth_middleware.cpp
+    middlewares/basic_auth_middleware.h
+    middlewares/check_protected_middleware.cpp
+    middlewares/check_protected_middleware.h
+    middlewares/oauth2_middleware.cpp
+    middlewares/oauth2_middleware.h
 )
 
 set(DEPS

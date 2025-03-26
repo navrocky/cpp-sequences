@@ -1,5 +1,6 @@
 #include "sql_log_backend.h"
 
+#include <lib/core/logger.h>
 #include <lib/db/connection.h>
 #include <lib/db/sql/builder.h>
 #include <lib/db/sql/connection.h>
@@ -8,11 +9,17 @@
 using namespace Core;
 using namespace DB::Sql;
 
+CLASS_LOGGER(Audit::SqlLogBackend)
+
 namespace Audit {
 
 SqlLogBackend::SqlLogBackend(Opts&& opts)
     : opts(std::move(opts))
 {
+    Core::logInit(log, "<390f91ee>",
+        {
+            LOG_VAR(opts.tableName),
+        });
 }
 
 void SqlLogBackend::logAction(const ContextPtr& ctx, const Action& action)
