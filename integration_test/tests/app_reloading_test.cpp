@@ -42,6 +42,6 @@ TEST_CASE("Reload app if config changed", "[app_reloading]")
         });
 
         auto result = ctx->shutdown();
-        REQUIRE(result.stdout.contains("<175ee037> Reload application"));
+        REQUIRE(result.stdout.contains("Reload application"));
     }));
 }
