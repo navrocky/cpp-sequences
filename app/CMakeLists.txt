@@ -93,6 +93,8 @@ set(SOURCES
     middlewares/basic_auth_middleware.h
     middlewares/check_protected_middleware.cpp
     middlewares/check_protected_middleware.h
+    middlewares/client_info_middleware.cpp
+    middlewares/client_info_middleware.h
     middlewares/oauth2_middleware.cpp
     middlewares/oauth2_middleware.h
 )

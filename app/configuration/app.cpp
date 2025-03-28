@@ -55,6 +55,7 @@
 #include "../middlewares/audit_middleware.h"
 #include "../middlewares/basic_auth_middleware.h"
 #include "../middlewares/check_protected_middleware.h"
+#include "../middlewares/client_info_middleware.h"
 #include "../middlewares/oauth2_middleware.h"
 #include "storages.h"
 
@@ -199,6 +200,7 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
     requestHandler->addMiddleware(makeNNShared<AuditMiddleware>(AuditMiddleware::Opts {
         .permissionsService = permissionService,
     }));
+    requestHandler->addMiddleware(makeNNShared<ClientInfoMiddleware>());
 
     auto keyContainersService
         = makeNNShared<KeyContainers::KeyContainersService>(KeyContainers::KeyContainersService::Opts {
