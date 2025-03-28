@@ -46,6 +46,8 @@ set(SOURCES
     controllers/api_v3/crypto_controller.h
     controllers/api_v3/key_containers_controller.cpp
     controllers/api_v3/key_containers_controller.h
+    controllers/common.cpp
+    controllers/common.h
     controllers/cp_dss/certs_controller.cpp
     controllers/cp_dss/certs_controller.h
     controllers/cp_dss/common.h

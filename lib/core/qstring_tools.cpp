@@ -11,10 +11,17 @@ QString operator>>(const QVariant& v, const ToQStringMarker& m)
             return v.toBool() ? "true" : "false";
         case QVariant::Type::Int:
             return QString::number(v.toInt());
+        case QVariant::Type::UInt:
+            return QString::number(v.toUInt());
+        case QVariant::Type::LongLong:
+            return QString::number(v.toLongLong());
+        case QVariant::Type::ULongLong:
+            return QString::number(v.toULongLong());
         case QVariant::Type::Map:
             return v.toMap() >> toQString();
         default:
-            throw Core::InternalErrorException(QString("<a85c6b95> Unsupported variant type: %1").arg(v.type()));
+            throw Core::InternalErrorException(
+                QString("<a85c6b95> Unsupported variant type: %1(%2)").arg(v.typeToName(v.type())).arg(v.type()));
     }
 }
 

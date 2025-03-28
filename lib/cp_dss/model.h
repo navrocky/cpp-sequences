@@ -402,7 +402,7 @@ struct Document {
         QVariantMap parameters;
     };
 
-    // Документ (в кодировке Base64)
+    // Документ
     QByteArray content;
     // Название документа
     QString name;

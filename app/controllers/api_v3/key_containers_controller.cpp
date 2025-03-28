@@ -101,10 +101,10 @@ HttpPromise KeyContainersController::upload(HttpDataPtr data)
 
         auto id = opts.keyContainersService->upload(ctx,
             {
-                .name = name.value_or(QString()),
-                .alias = alias.value_or(QString()),
-                .group = group.value_or(QString()),
-                .pin = pin.value_or(QString()),
+                .name = name,
+                .alias = alias,
+                .group = group,
+                .pin = pin,
                 .metadata = metadata,
                 .files = files,
             });
@@ -116,7 +116,7 @@ HttpPromise KeyContainersController::upload(HttpDataPtr data)
                 AUDIT_ATTR(ALIAS_ATTR, alias),
                 AUDIT_ATTR(GROUP_ATTR, group),
                 AUDIT_ATTR(METADATA_ATTR, metadata),
-                AUDIT_ATTR(FILES_COUNT_ATTR, QVariant::fromValue(files.size())),
+                AUDIT_ATTR(FILES_COUNT_ATTR, files.size()),
             });
 
         QJsonObject o;

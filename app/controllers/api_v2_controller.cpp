@@ -21,6 +21,8 @@
 #include <lib/telemetry/core/metrics/provider.h>
 #include <lib/xml/signer.h>
 
+#include "common.h"
+
 using namespace Audit;
 
 namespace {
@@ -109,6 +111,8 @@ HttpPromise ApiV2Controller::calcDigest(HttpDataPtr data)
 
         auto digestValue = digest->calc(ctx, Crypto::Digest::stringToAlgorithm(algorithm), dataToProcess);
 
+        addDigestAuditAttrs(ctx, digestValue);
+
         opts.auditLog->logAction(ctx, V2_CALC_DIGEST_DESCR,
             {
                 AUDIT_ATTR(CommonAttrs::DIGEST_ALGORITHM_ATTR, algorithm),
@@ -141,6 +145,10 @@ HttpPromise sign(ApiV2Controller* handler, const ContextPtr& ctx, const ApiV2Con
 
         auto signatureValue = signer->sign(ctx, dataToProcess, cert);
 
+        auto digest
+            = opts.provider->getDigest()->calc(ctx, Crypto::Digest::Algorithm::GOST_3411_2012_256, dataToProcess);
+        addDigestAuditAttrs(ctx, digest);
+
         opts.auditLog->logAction(ctx, auditAction,
             {
                 AUDIT_ATTR(CommonAttrs::CERT_NAME_ALIAS_ID_ATTR, cert),
@@ -169,13 +177,16 @@ HttpPromise verify(ApiV2Controller* handler, const ContextPtr& ctx, const ApiV2C
         auto dataToProcess = data->request->body();
 
         if (log().isDebugEnabled()) {
-            qCDebug(log).noquote().nospace()
-                << data->requestId << " <fe08e507> Verify " << type << " sign: cert=" << cert
-                << ", signature=" << signature.size() << " bytes"
-                << ", data=" << dataToProcess.size() << " bytes";
+            qCDebug(log).noquote().nospace() << data->requestId << " <fe08e507> Verify " << type
+                                             << " sign: cert=" << cert << ", signature=" << signature.size() << " bytes"
+                                             << ", data=" << dataToProcess.size() << " bytes";
         }
 
         auto valid = signer->verify(ctx, dataToProcess, signature, cert);
+
+        auto digest
+            = opts.provider->getDigest()->calc(ctx, Crypto::Digest::Algorithm::GOST_3411_2012_256, dataToProcess);
+        addDigestAuditAttrs(ctx, digest);
 
         opts.auditLog->logAction(ctx, auditAction,
             {

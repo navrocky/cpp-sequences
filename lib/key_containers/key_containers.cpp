@@ -145,7 +145,7 @@ Id KeyContainersService::upload(const ContextPtr& ctx, const NewKeyContainer& co
 
     // validate key container
     auto containerId = opts.idGenerator->generate();
-    opts.containerFilesValidator->validate(ctx, containerId, validatedContainer);
+    opts.containerFilesValidator->validate(createInternalCtx(ctx), containerId, validatedContainer);
 
     DB::runWithRWTransaction(opts.dbConnection, [&](auto tx) {
         // check for existing by name

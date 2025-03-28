@@ -21,6 +21,8 @@
 #include <lib/telemetry/core/metrics/provider.h>
 #include <lib/xml/signer.h>
 
+#include "../common.h"
+
 using namespace Audit;
 
 namespace ApiV3 {
@@ -58,6 +60,7 @@ QString validateContentType(HttpDataPtr data, const QStringList& validContentTyp
     }
     return contentType;
 }
+
 }
 
 CryptoController::CryptoController(const HTTP::RequestHandlerPtr& requestHandler, Opts&& opts)
@@ -116,6 +119,9 @@ HttpPromise CryptoController::calcDigest(HttpDataPtr data)
         }
 
         auto digestValue = digest->calc(ctx, Crypto::Digest::stringToAlgorithm(algorithm), dataToProcess);
+        auto digestValueBase64 = QString(digestValue.toBase64());
+
+        addDigestAuditAttrs(ctx, digestValue);
 
         opts.auditLog->logAction(ctx, V3_CALC_DIGEST_DESCR,
             {
@@ -123,7 +129,7 @@ HttpPromise CryptoController::calcDigest(HttpDataPtr data)
             });
 
         QJsonObject o;
-        o["digest"] = QString(digestValue.toBase64());
+        o["digest"] = digestValueBase64;
         data->response->setStatus(HttpStatus::Ok, QJsonDocument(o));
         return data;
     });
@@ -149,10 +155,15 @@ HttpPromise sign(CryptoController* handler, const ContextPtr& ctx, const CryptoC
 
         auto signatureValue = signer->sign(ctx, dataToProcess, cert);
 
-        opts.auditLog->logAction(ctx, auditAction,
-            {
-                AUDIT_ATTR(CommonAttrs::CERT_NAME_ALIAS_ID_ATTR, cert),
-            });
+        if (!ctx->skipAuditLog) {
+            auto digest
+                = opts.provider->getDigest()->calc(ctx, Crypto::Digest::Algorithm::GOST_3411_2012_256, dataToProcess);
+            addDigestAuditAttrs(ctx, digest);
+            opts.auditLog->logAction(ctx, auditAction,
+                {
+                    AUDIT_ATTR(CommonAttrs::CERT_NAME_ALIAS_ID_ATTR, cert),
+                });
+        }
 
         QJsonObject o;
         o["signature"] = QString(signatureValue.toBase64());
@@ -184,10 +195,15 @@ HttpPromise verify(CryptoController* handler, const ContextPtr& ctx, const Crypt
 
         auto valid = signer->verify(ctx, dataToProcess, signature, cert);
 
-        opts.auditLog->logAction(ctx, auditAction,
-            {
-                AUDIT_ATTR(CommonAttrs::CERT_NAME_ALIAS_ID_ATTR, cert),
-            });
+        if (!ctx->skipAuditLog) {
+            auto digest
+                = opts.provider->getDigest()->calc(ctx, Crypto::Digest::Algorithm::GOST_3411_2012_256, dataToProcess);
+            addDigestAuditAttrs(ctx, digest);
+            opts.auditLog->logAction(ctx, auditAction,
+                {
+                    AUDIT_ATTR(CommonAttrs::CERT_NAME_ALIAS_ID_ATTR, cert),
+                });
+        }
 
         QJsonObject o;
         o["valid"] = valid;
@@ -222,10 +238,10 @@ HttpPromise ApiV3::CryptoController::rawSignHash(HttpDataPtr data)
 
         auto signatureValue = opts.provider->getSigner()->signHash(ctx, hash, cert);
 
+        addDigestAuditAttrs(ctx, hash);
         opts.auditLog->logAction(ctx, V3_RAW_SIGN_HASH_DESCR,
             {
                 AUDIT_ATTR(CommonAttrs::CERT_NAME_ALIAS_ID_ATTR, cert),
-                AUDIT_ATTR(CommonAttrs::HASH_VALUE_ATTR, hashBase64),
             });
 
         QJsonObject o;
@@ -263,10 +279,10 @@ HttpPromise ApiV3::CryptoController::rawSignHashVerify(HttpDataPtr data)
         auto hash = hashBase64.toUtf8() >> Core::Base64::decode();
         auto valid = opts.provider->getSigner()->verifyHash(ctx, hash, signature, cert);
 
+        addDigestAuditAttrs(ctx, hash);
         opts.auditLog->logAction(ctx, V3_RAW_SIGN_HASH_VERIFY_DESCR,
             {
                 AUDIT_ATTR(CommonAttrs::CERT_NAME_ALIAS_ID_ATTR, cert),
-                AUDIT_ATTR(CommonAttrs::HASH_VALUE_ATTR, hashBase64),
             });
 
         QJsonObject o;
