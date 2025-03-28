@@ -58,6 +58,8 @@ std::optional<Crypto::KeyContainer> CryptoKeyContainerAdapter::provide(
     };
 }
 
+inline OptQString strToOpt(const QString& s) { return s.isEmpty() ? nullopt : optional(s); }
+
 void CryptoKeyContainerAdapter::validate(
     const ContextPtr& ctx, const Id& id, KeyContainers::NewKeyContainer& keyContainer)
 {
@@ -77,9 +79,9 @@ void CryptoKeyContainerAdapter::validate(
     auto provider = cryptoProvider.lock();
     provider->getKeyContainers()->validate(ctx, validatedContainer);
 
-    keyContainer.name = validatedContainer.name;
-    keyContainer.group = validatedContainer.group;
-    keyContainer.pin = validatedContainer.pin;
+    keyContainer.name = strToOpt(validatedContainer.name);
+    keyContainer.group = strToOpt(validatedContainer.group);
+    keyContainer.pin = strToOpt(validatedContainer.pin);
     keyContainer.files = validatedContainer.files >> mapToVector([](const auto& f) {
         return KeyContainers::NewKeyContainerFile {
             .name = f.name,

@@ -14,6 +14,7 @@ AUDIT_DEFINE_ATTR(REFERENCES, "Ссылки", AttrType::STRING)
 AUDIT_DEFINE_ATTR(TARGET, "Целевой блок", AttrType::STRING)
 AUDIT_DEFINE_ATTR(DIGEST_HEX, "Хэш-значение (hex)", AttrType::STRING)
 AUDIT_DEFINE_ATTR(DIGEST, "Хэш-значение (base64)", AttrType::STRING)
+AUDIT_DEFINE_ATTR(CERT_SUBJECT, "Субъект (владелец)", AttrType::STRING)
 
 }
 }

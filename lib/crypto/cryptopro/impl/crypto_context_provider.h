@@ -13,24 +13,13 @@
 
 #include "../../definitions.h"
 #include "../../key_containers.h"
+#include "crypto_context.h"
 #include "definitions.h"
 #include "tools.h"
 
 namespace Crypto {
 namespace CryptoPro {
 namespace Impl {
-
-/// Структура содержит информацию об открытом крипто-контексте
-struct CryptoContext {
-    /// Хэндл крипто-контекста
-    Wrapper<HCRYPTPROV> hProv;
-    /// Тип ключа (обмен или подпись)
-    DWORD keySpec = AT_KEYEXCHANGE;
-    /// Идентификатор ключевого контейнера в БД Signer
-    Id certId;
-    /// Имя ключевого контейнера
-    QString certName;
-};
 
 /// Класс отвечающий за открытие крипто-контекста
 class CryptoContextProvider : public QObject {
