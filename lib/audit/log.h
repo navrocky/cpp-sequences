@@ -31,6 +31,8 @@ public:
     virtual void logAction(const ContextPtr& ctx, const Action& action) = 0;
 };
 
+inline QVariant valueToQVariant(size_t v) { return QVariant::fromValue((unsigned int)v); }
+
 template <typename T>
 inline QVariant valueToQVariant(const std::optional<T>& v)
 {
@@ -40,7 +42,7 @@ inline QVariant valueToQVariant(const std::optional<T>& v)
 template <typename T>
 QVariant valueToQVariant(const T& v)
 {
-    return v;
+    return QVariant::fromValue(v);
 }
 
 #define AUDIT_ATTR(ATTR_DESCR, VALUE) { ATTR_DESCR.name, Audit::valueToQVariant(VALUE) }

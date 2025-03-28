@@ -8,6 +8,8 @@
 
 #include <cpcsp/CSP_WinDef.h>
 
+#include <lib/audit/common_attrs.h>
+#include <lib/audit/log.h>
 #include <lib/core/finalize.h>
 #include <lib/core/parser_stream.h>
 
@@ -273,6 +275,29 @@ QDateTime fileTimeToDateTime(const FILETIME& t)
     return QDateTime(
         QDate(st.wYear, st.wMonth, st.wDay), QTime(st.wHour, st.wMinute, st.wSecond, st.wMilliseconds), Qt::UTC);
 }
+
+QString getCertName(DWORD certEncodingType, CERT_NAME_BLOB& name, DWORD strType)
+{
+    auto size = CertNameToStr(certEncodingType, &name, strType, nullptr, 0);
+    QByteArray ba(size, 0);
+    CertNameToStr(certEncodingType, &name, strType, ba.data(), size);
+    return QString::fromUtf8(ba);
+}
+
+void addAuditAttrsFromProv(const ContextPtr& ctx, const CryptoContext& cryptoCtx, PCCERT_CONTEXT certCtx)
+{
+    if (!cryptoCtx.certId.isEmpty()) {
+        Audit::addAttrsToContext(ctx, { AUDIT_ATTR(Audit::CommonAttrs::CERT_ID_ATTR, cryptoCtx.certId) });
+    }
+    if (!cryptoCtx.certName.isEmpty()) {
+        Audit::addAttrsToContext(ctx, { AUDIT_ATTR(Audit::CommonAttrs::CERT_NAME_ATTR, cryptoCtx.certName) });
+    }
+    if (certCtx) {
+        auto subject = getCertName(certCtx->dwCertEncodingType, certCtx->pCertInfo->Subject, CERT_X500_NAME_STR);
+        Audit::addAttrsToContext(ctx, { AUDIT_ATTR(Audit::CommonAttrs::CERT_SUBJECT_ATTR, subject) });
+    }
+}
+
 }
 }
 }

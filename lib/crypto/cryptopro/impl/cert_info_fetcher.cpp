@@ -70,14 +70,6 @@ QString getName(PCCERT_CONTEXT ctx, DWORD flags)
     return QString::fromUtf8(ba);
 }
 
-QString getCertName(DWORD certEncodingType, CERT_NAME_BLOB& name, DWORD strType)
-{
-    auto size = CertNameToStr(certEncodingType, &name, strType, nullptr, 0);
-    QByteArray ba(size, 0);
-    CertNameToStr(certEncodingType, &name, strType, ba.data(), size);
-    return QString::fromUtf8(ba);
-}
-
 // Парсинг бинарной строки блоба в объект X500Name
 X500Name getX500Name(DWORD certEncodingType, CERT_NAME_BLOB& name)
 {

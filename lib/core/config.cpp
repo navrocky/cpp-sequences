@@ -5,6 +5,7 @@
 #include <QRegularExpression>
 
 #include "exception.h"
+#include "qstring_tools.h"
 
 namespace Core {
 
@@ -103,7 +104,7 @@ ConfigNode ConfigNode::follow(const QString& path) const
                 break;
             default:
                 throw IllegalArgumentException(QString("<6c589f28> Cannot follow into \"%1\" by path: %2")
-                                                   .arg(curNode.typeName(), curPath.join(".")));
+                        .arg(curNode.typeName(), curPath.join(".")));
         }
     }
     return ConfigNode(curNode, curPath);
@@ -158,14 +159,11 @@ std::optional<bool> convertVariant(const QVariant& v, const QStringList& path)
 {
     switch (v.type()) {
         case QVariant::String: {
-            auto s = v.toString().toLower().trimmed();
-            if (s == "true" || s == "on" || s == "1")
-                return true;
-            else if (s == "false" || s == "off" || s == "0")
-                return false;
-            else
-                throw ConfigNodeException(
-                    StdError::IllegalArgument, QString("<a865714a> Invalid boolean value: %1").arg(s), path);
+            try {
+                return v.toString() >> toBool();
+            } catch (const Core::Exception& e) {
+                throw ConfigNodeException(StdError::IllegalArgument, e.what(), path);
+            }
         }
         case QVariant::Bool:
             return v.toBool();

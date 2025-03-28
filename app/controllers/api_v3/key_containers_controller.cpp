@@ -13,6 +13,7 @@
 #include <lib/core/logger.h>
 #include <lib/core/qvariant_walker.h>
 #include <lib/core/std_tools.h>
+#include <lib/crypto/cert_info_fetcher.h>
 #include <lib/crypto/key_containers.h>
 #include <lib/crypto/provider.h>
 #include <lib/telemetry/core/metrics/counter.h>
@@ -101,22 +102,25 @@ HttpPromise KeyContainersController::upload(HttpDataPtr data)
 
         auto id = opts.keyContainersService->upload(ctx,
             {
-                .name = name.value_or(QString()),
-                .alias = alias.value_or(QString()),
-                .group = group.value_or(QString()),
-                .pin = pin.value_or(QString()),
+                .name = name,
+                .alias = alias,
+                .group = group,
+                .pin = pin,
                 .metadata = metadata,
                 .files = files,
             });
 
+        auto certInfo = opts.cryptoProvider->getCertInfoFetcher()->get(ctx, id);
+
         opts.auditLog->logAction(ctx, V3_KEY_CONTAINERS_UPLOAD_DESCR,
             {
                 AUDIT_ATTR(CommonAttrs::CERT_ID_ATTR, id),
+                AUDIT_ATTR(CommonAttrs::CERT_SUBJECT_ATTR, certInfo.subject),
                 AUDIT_ATTR(NAME_ATTR, name),
                 AUDIT_ATTR(ALIAS_ATTR, alias),
                 AUDIT_ATTR(GROUP_ATTR, group),
                 AUDIT_ATTR(METADATA_ATTR, metadata),
-                AUDIT_ATTR(FILES_COUNT_ATTR, QVariant::fromValue(files.size())),
+                AUDIT_ATTR(FILES_COUNT_ATTR, files.size()),
             });
 
         QJsonObject o;
@@ -213,9 +217,14 @@ HttpPromise KeyContainersController::update(HttpDataPtr data)
                 .metadata = metadata,
             });
 
+        auto updatedContainer = opts.keyContainersService->findById(ctx, id);
+        auto certInfo = opts.cryptoProvider->getCertInfoFetcher()->get(ctx, id);
+
         opts.auditLog->logAction(ctx, V3_KEY_CONTAINERS_UPDATE_DESCR,
             {
                 AUDIT_ATTR(CommonAttrs::CERT_ID_ATTR, id),
+                AUDIT_ATTR(CommonAttrs::CERT_NAME_ATTR, updatedContainer->name),
+                AUDIT_ATTR(CommonAttrs::CERT_SUBJECT_ATTR, certInfo.subject),
                 AUDIT_ATTR(NAME_ATTR, name),
                 AUDIT_ATTR(ALIAS_ATTR, alias),
                 AUDIT_ATTR(GROUP_ATTR, group),
@@ -232,11 +241,17 @@ HttpPromise KeyContainersController::remove(HttpDataPtr data)
     return handleAsync([this, data]() {
         auto ctx = getCtx(data);
         auto id = requireParameter(data, "id").asString();
+
+        auto container = opts.keyContainersService->findById(ctx, id);
+        auto certInfo = opts.cryptoProvider->getCertInfoFetcher()->get(ctx, id);
+
         opts.keyContainersService->deleteById(ctx, id);
 
         opts.auditLog->logAction(ctx, V3_KEY_CONTAINERS_REMOVE_DESCR,
             {
                 AUDIT_ATTR(CommonAttrs::CERT_ID_ATTR, id),
+                AUDIT_ATTR(CommonAttrs::CERT_NAME_ATTR, container->name),
+                AUDIT_ATTR(CommonAttrs::CERT_SUBJECT_ATTR, certInfo.subject),
             });
 
         data->response->setStatus(HttpStatus::Ok);

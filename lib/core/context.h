@@ -23,6 +23,8 @@ struct Context {
     std::map<QString, QVariant> state;
     /// Признак внутренней инициации запроса. При этом могут не проверяться права доступа.
     bool internalCall = false;
+    /// Пропустить запись в журнал аудита
+    bool skipAuditLog = false;
 };
 
 /// Инициация контекста внутреннего запроса.

@@ -41,6 +41,8 @@ Wrapper<PCCERT_CONTEXT> createCertContext(
     // получаем контекст сертификата из открытого крипто-контекста
     auto certCtx = getCertCtxFromProv(prov.hProv, prov.keySpec);
 
+    addAuditAttrsFromProv(ctx, prov, *certCtx);
+
     // добавляем в контекст сертификата информацию о приватном ключе
     CERT_KEY_CONTEXT privateKeyInfo;
     memset(&privateKeyInfo, 0, sizeof(CERT_KEY_CONTEXT));

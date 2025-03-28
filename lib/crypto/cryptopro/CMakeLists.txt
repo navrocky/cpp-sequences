@@ -14,6 +14,9 @@ set(SOURCES
     impl/cms_signer.h
     impl/config.cpp
     impl/config.h
+    impl/crypto_context.h
+    impl/crypto_context_provider.cpp
+    impl/crypto_context_provider.h
     impl/definitions.h
     impl/digest.cpp
     impl/digest.h
@@ -39,8 +42,7 @@ set(SOURCES
     provider.h
 )
 
-add_library(${TARGET} ${SOURCES}
-  impl/crypto_context_provider.h impl/crypto_context_provider.cpp)
+add_library(${TARGET} ${SOURCES})
 
 target_link_libraries(${TARGET}
     Qt5::Core

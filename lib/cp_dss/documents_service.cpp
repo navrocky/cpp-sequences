@@ -3,9 +3,11 @@
 #include <lib/audit/common_attrs.h>
 #include <lib/audit/log.h>
 #include <lib/core/exception.h>
+#include <lib/core/qstring_tools.h>
 #include <lib/core/qvariant_walker.h>
 #include <lib/core/std_tools.h>
 #include <lib/core/variant_tools.h>
+#include <lib/crypto/digest.h>
 #include <lib/crypto/provider.h>
 #include <lib/crypto/signer.h>
 #include <lib/db/connection.h>
@@ -14,7 +16,7 @@
 
 namespace CpDss {
 
-AUDIT_DEFINE_ATTR(SIGN_HASH, "Подпись ХЕШ значения", Audit::AttrType::BOOL)
+AUDIT_DEFINE_ATTR(SIGN_HASH, "Подпись хэш", Audit::AttrType::BOOL)
 
 DocumentsService::DocumentsService(Opts&& opts)
     : opts(std::move(opts))
@@ -50,12 +52,18 @@ QByteArray DocumentsService::signDocument(const ContextPtr& ctx, const Document&
 
     Core::QVariantWalker w(signParams.parameters);
 
-    auto signHash = w["Hash"].optional<QString>(QString()).toLower() == "true";
+    auto signHash = w["Hash"].optional<QString>(QString()) >> toBool();
+
+    QByteArray hash = signHash
+        ? document.content
+        : opts.cryptoProvider->getDigest()->calc(ctx, Crypto::Digest::Algorithm::GOST_3411_2012_256, document.content);
 
     Audit::addAttrsToContext(ctx,
         {
             AUDIT_ATTR(Audit::CommonAttrs::CERT_ID_ATTR, containerId),
             AUDIT_ATTR(SIGN_HASH_ATTR, signHash),
+            AUDIT_ATTR(Audit::CommonAttrs::DIGEST_ATTR, QString(hash.toBase64())),
+            AUDIT_ATTR(Audit::CommonAttrs::DIGEST_HEX_ATTR, QString(hash.toHex())),
         });
 
     if (signHash) {

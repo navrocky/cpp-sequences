@@ -17,6 +17,8 @@
 #include <lib/telemetry/core/metrics/provider.h>
 #include <lib/xml/signer.h>
 
+#include "common.h"
+
 using namespace Audit;
 
 namespace {
@@ -25,7 +27,7 @@ Q_LOGGING_CATEGORY(log, "ApiV1Controller")
 AUDIT_DEFINE_ACTION(V1_RAW_SIGN, "RAW подпись (API v1)")
 AUDIT_DEFINE_ACTION(V1_RAW_SIGN_VERIFY, "Проверка RAW подписи (API v1)")
 AUDIT_DEFINE_ACTION(V1_SMIME_SIGN, "SMIME подпись (API v1)")
-AUDIT_DEFINE_ACTION(V1_CALC_CERT_DIGEST, "Вычисление ХЭШ сертификата (API v1)")
+AUDIT_DEFINE_ACTION(V1_CALC_CERT_DIGEST, "Вычисление хэш сертификата (API v1)")
 AUDIT_DEFINE_ACTION(V1_XML_DIGITAL_SIGN, "Цифровая подпись XML документа (API v1)")
 
 }
@@ -74,6 +76,8 @@ HttpPromise sign(ApiV1Controller* handler, const ContextPtr& ctx, const ApiV1Con
         auto signatureValue = signer->sign(ctx, content, certAlias);
 
         auto certInfo = opts.provider->getCertInfoFetcher()->get(ctx, certAlias);
+        auto digest = opts.provider->getDigest()->calc(ctx, Crypto::Digest::Algorithm::GOST_3411_2012_256, content);
+        addDigestAuditAttrs(ctx, digest);
 
         opts.auditLog->logAction(ctx, auditAction,
             {
@@ -121,6 +125,9 @@ HttpPromise ApiV1Controller::rawSignVerify(HttpDataPtr data)
         }
 
         auto valid = opts.provider->getSigner()->verify(ctx, content, signature, certAlias);
+
+        auto digest = opts.provider->getDigest()->calc(ctx, Crypto::Digest::Algorithm::GOST_3411_2012_256, content);
+        addDigestAuditAttrs(ctx, digest);
 
         opts.auditLog->logAction(ctx, V1_RAW_SIGN_VERIFY_DESCR,
             {
