@@ -26,10 +26,7 @@ struct Logger::Impl {
 Logger::Logger()
     : d(new Impl)
 {
-    d->formatter = std::make_shared<Log::DefaultMessageFormatter>();
-    d->handler = std::make_shared<Log::Handler>();
-    d->consoleAppender = std::make_shared<Log::ConsoleAppender>(d->formatter);
-    d->handler->addAppender(d->consoleAppender);
+    init();
 }
 
 Log::ConsoleAppender::ColorMode stringToColorMode(const QString& v)
@@ -46,6 +43,7 @@ Log::ConsoleAppender::ColorMode stringToColorMode(const QString& v)
 
 void Logger::applyConfig(const Core::Options& opts)
 {
+    init();
     auto group = opts.getGroup("log");
 
     QString colorMode;
@@ -74,4 +72,12 @@ void Logger::applyConfig(const Core::Options& opts)
     }
 }
 
+void Logger::init()
+{
+    d->handler.reset();
+    d->formatter = std::make_shared<Log::DefaultMessageFormatter>();
+    d->handler = std::make_shared<Log::Handler>();
+    d->consoleAppender = std::make_shared<Log::ConsoleAppender>(d->formatter);
+    d->handler->addAppender(d->consoleAppender);
+}
 }

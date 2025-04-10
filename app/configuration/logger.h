@@ -2,8 +2,8 @@
 
 #include <memory>
 
-#include <lib/core/options.h>
 #include <lib/core/config.h>
+#include <lib/core/options.h>
 
 namespace Configuration {
 
@@ -14,6 +14,8 @@ public:
     void applyConfig(const Core::Options& opts);
 
 private:
+    void init();
+
     struct Impl;
     std::shared_ptr<Impl> d;
 };
