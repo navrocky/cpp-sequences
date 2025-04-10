@@ -43,7 +43,7 @@ XML::Signer::Algorithm algorithmFromStr(const QString& s)
         return XML::Signer::Algorithm::XMLDSig;
     if (lowered == "xml_dsig_smev")
         return XML::Signer::Algorithm::XMLDSigSmev;
-    throw Core::IllegalArgumentException(QString("<33bc21a5> XML signing mode is not supported: $1").arg(s));
+    throw Core::IllegalArgumentException(QString("<33bc21a5> XML signing mode is not supported: %1").arg(s));
 }
 
 Q_GLOBAL_STATIC_WITH_ARGS(QStringList, xmlContentTypes, ({ "application/xml", "text/xml" }))
