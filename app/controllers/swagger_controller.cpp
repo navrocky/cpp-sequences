@@ -42,6 +42,9 @@ HttpPromise SwaggerController::handleOpenApi(HttpDataPtr data)
 {
     auto basePath = getBasePath(data);
     auto optsCopy = opts;
+#ifndef USE_CRYPTOPRO_DSS
+    optsCopy.hideApiDss = true;
+#endif
     return handleWithConf(opts.openIdConfService, [data, optsCopy, basePath](const OpenId::ConfigurationPtr& conf) {
         auto authEnpoint = conf ? conf->authorizationEndpoint : QString();
         auto tokenEnpoint = conf ? conf->tokenEndpoint : QString();

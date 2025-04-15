@@ -7,10 +7,6 @@
 #include <controllers/api_v3/audit_controller.h>
 #include <controllers/api_v3/crypto_controller.h>
 #include <controllers/api_v3/key_containers_controller.h>
-#include <controllers/cp_dss/certs_controller.h>
-#include <controllers/cp_dss/documents_controller.h>
-#include <controllers/cp_dss/keys_controller.h>
-#include <controllers/cp_dss/policy_controller.h>
 #include <controllers/healthcheck_controller.h>
 #include <controllers/main_page_controller.h>
 #include <controllers/static_controller.h>
@@ -23,9 +19,6 @@
 #include <lib/auth/permissions_service.h>
 #include <lib/core/id_generator.h>
 #include <lib/core/std_tools.h>
-#include <lib/cp_dss/certificates_service.h>
-#include <lib/cp_dss/documents_service.h>
-#include <lib/cp_dss/policy_service.h>
 #include <lib/crypto/key_containers.h>
 #include <lib/crypto/provider_factory.h>
 #include <lib/db/sql/connection.h>
@@ -37,6 +30,15 @@
 #include <lib/openid/configuration_service.h>
 #include <lib/openid/jwt_token_validator.h>
 #include <lib/xml/smev3_signer.h>
+#ifdef USE_CRYPTOPRO_DSS
+#include <controllers/cp_dss/certs_controller.h>
+#include <controllers/cp_dss/documents_controller.h>
+#include <controllers/cp_dss/keys_controller.h>
+#include <controllers/cp_dss/policy_controller.h>
+#include <lib/cp_dss/certificates_service.h>
+#include <lib/cp_dss/documents_service.h>
+#include <lib/cp_dss/policy_service.h>
+#endif
 #ifdef USE_OPENSSL
 #include <lib/crypto/openssl/provider.h>
 #endif
@@ -216,6 +218,7 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
     cryptoKeyContainerAdapter->setCryptoProvider(provider.as_nullable());
     cryptoKeyContainerAdapter->setKcService(keyContainersService.as_nullable());
 
+#ifdef USE_CRYPTOPRO_DSS
     auto dssCertificatesService = makeNNShared<CpDss::CertificatesService>(CpDss::CertificatesService::Opts {
         .keyContainersService = keyContainersService,
         .usersInfoRepo = storages.getUsersInfoRepo(),
@@ -231,6 +234,7 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
     });
 
     auto dssPolicyService = makeNNShared<CpDss::PolicyService>(CpDss::PolicyService::Opts {});
+#endif
 
     controllers.push_back(make_shared<HealthcheckController>(requestHandler));
     controllers.push_back(make_shared<MainPageController>(requestHandler));
@@ -258,6 +262,8 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
             .cryptoProvider = provider,
             .auditLog = auditLog,
         }));
+    controllers.push_back(make_shared<ApiV3::AuditController>(requestHandler));
+#ifdef USE_CRYPTOPRO_DSS
     controllers.push_back(make_shared<CpDss::CertsController>(requestHandler,
         CpDss::CertsController::Opts {
             .certificatesService = dssCertificatesService,
@@ -268,7 +274,13 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
             .documentsService = dssDocumentsService,
             .auditLog = auditLog,
         }));
-    controllers.push_back(make_shared<ApiV3::AuditController>(requestHandler));
+    controllers.push_back(make_shared<CpDss::PolicyController>(requestHandler,
+                                                               CpDss::PolicyController::Opts {
+                                                                   .policyService = dssPolicyService,
+                                                                   .sslEnabled = httpServer ? httpServer->isSslEnabled() : false,
+                                                               }));
+    controllers.push_back(make_shared<CpDss::KeysController>(requestHandler, CpDss::KeysController::Opts {}));
+#endif
 
 #ifdef USE_DEBUG_TOOLS
     controllers.push_back(make_shared<DebugController>(requestHandler));
@@ -311,13 +323,6 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
         // start crypto provider
         provider->start();
     }
-
-    controllers.push_back(make_shared<CpDss::PolicyController>(requestHandler,
-        CpDss::PolicyController::Opts {
-            .policyService = dssPolicyService,
-            .sslEnabled = httpServer ? httpServer->isSslEnabled() : false,
-        }));
-    controllers.push_back(make_shared<CpDss::KeysController>(requestHandler, CpDss::KeysController::Opts {}));
 
     // static controllers must be latest in initialization sequence
     controllers.push_back(make_shared<SwaggerController>(requestHandler,

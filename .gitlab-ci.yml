@@ -157,6 +157,15 @@ compile:smolensk-csp:
     BUILD_IMAGE_WITH_TAG: ${BUILD_IMAGE}:${BASE_TAG}-smolensk
     USE_BSIGN: yes
 
+compile:smolensk-csp-dss:
+  extends: .compile
+  needs: ["prepare:smolensk"]
+  variables:
+    BUILD_VARIANT: smolensk-csp
+    ADDITIONAL_DEFINITIONS: -DUSE_CRYPTOPRO=yes -DUSE_CRYPTOPRO_DSS=yes -DUSE_REDIS_STORAGE=yes -DCMAKE_BUILD_TYPE=Release
+    BUILD_IMAGE_WITH_TAG: ${BUILD_IMAGE}:${BASE_TAG}-smolensk
+    USE_BSIGN: yes
+
 compile:smolensk-csp-debug:
   extends: .compile
   needs: ["prepare:smolensk"]
@@ -246,14 +255,14 @@ tests:units:smolensk-csp:
   extends: .test-unit
   needs: ["prepare:smolensk"]
   variables:
-    ADDITIONAL_DEFINITIONS: -DUSE_CRYPTOPRO=yes
+    ADDITIONAL_DEFINITIONS: -DUSE_CRYPTOPRO=yes -DUSE_CRYPTOPRO_DSS=yes
     BUILD_IMAGE_WITH_TAG: ${BUILD_IMAGE}:${BASE_TAG}-smolensk
 
 tests:integration:smolensk-csp:
  extends: .test-integration
  needs: ["prepare:smolensk"]
  variables:
-   ADDITIONAL_DEFINITIONS: -DUSE_CRYPTOPRO=yes -DUSE_DEBUG_TOOLS=yes
+   ADDITIONAL_DEFINITIONS: -DUSE_CRYPTOPRO=yes -DUSE_CRYPTOPRO_DSS=yes -DUSE_DEBUG_TOOLS=yes
    BUILD_IMAGE_WITH_TAG: ${BUILD_IMAGE}:${BASE_TAG}-smolensk
 
 # BUILD STAGE
@@ -343,6 +352,14 @@ build:smolensk-csp:
   variables:
     BUILD_IMAGE_WITH_TAG: ${BUILD_IMAGE}:${BASE_TAG}-smolensk
     BUILD_VARIANT: smolensk-csp
+    DOCKER_FILE: ./ci/smolensk-csp.Dockerfile
+
+build:smolensk-csp-dss:
+  extends: .build
+  needs: ["compile:smolensk-csp-dss", "tests:units:smolensk-csp", "tests:integration:smolensk-csp"]
+  variables:
+    BUILD_IMAGE_WITH_TAG: ${BUILD_IMAGE}:${BASE_TAG}-smolensk
+    BUILD_VARIANT: smolensk-csp-dss
     DOCKER_FILE: ./ci/smolensk-csp.Dockerfile
 
 build:smolensk-csp-debug:

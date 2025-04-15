@@ -29,6 +29,11 @@ option(USE_SQL_STORAGE "Compile with SQL storages support" FALSE)
 option(USE_REDIS_STORAGE "Compile with Redis like storages support" FALSE)
 option(USE_BSIGN "Sign packaged binary with bsign" FALSE)
 option(ENABLE_COVERAGE "Enable coverage" FALSE)
+option(USE_CRYPTOPRO_DSS "Compile with CryptoPro DSS emulation" FALSE)
+
+if(USE_CRYPTOPRO_DSS)
+    add_definitions(-DUSE_CRYPTOPRO_DSS)
+endif()
 
 if(USE_OPENTELEMETRY)
     add_definitions(-DUSE_OPENTELEMETRY)

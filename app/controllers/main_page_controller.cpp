@@ -24,8 +24,11 @@ HttpPromise MainPageController::mainPage(HttpDataPtr data)
 #ifdef USE_CRYPTOPRO
        << "<li>" << tr("CSP provider (CryproPro)") << "</li>"
 #endif
+#ifdef USE_CRYPTOPRO_DSS
+       << "<li>" << tr("CryproPro DSS") << "</li>"
+#endif
 #ifdef USE_OPENTELEMETRY
-       << "<li>" << tr("metrics (OpenTelemetry)") << "</li>"
+       << "<li>" << tr("Metrics (OpenTelemetry)") << "</li>"
 #endif
 #ifdef USE_SQL_STORAGE
        << "<li>" << tr("SQL storage support") << "</li>"

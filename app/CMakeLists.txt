@@ -48,17 +48,6 @@ set(SOURCES
     controllers/api_v3/key_containers_controller.h
     controllers/common.cpp
     controllers/common.h
-    controllers/cp_dss/certs_controller.cpp
-    controllers/cp_dss/certs_controller.h
-    controllers/cp_dss/common.h
-    controllers/cp_dss/documents_controller.cpp
-    controllers/cp_dss/documents_controller.h
-    controllers/cp_dss/keys_controller.cpp
-    controllers/cp_dss/keys_controller.h
-    controllers/cp_dss/policy_controller.cpp
-    controllers/cp_dss/policy_controller.h
-    controllers/cp_dss/serialization.cpp
-    controllers/cp_dss/serialization.h
     controllers/healthcheck_controller.cpp
     controllers/healthcheck_controller.h
     controllers/main_page_controller.cpp
@@ -110,8 +99,26 @@ set(DEPS
     signer-key-containers
     signer-openid
     signer-templates
-    signer-cp-dss
 )
+
+if(USE_CRYPTOPRO_DSS)
+  set(DEPS ${DEPS}
+    signer-cp-dss
+  )
+  set(SOURCES ${SOURCES}
+    controllers/cp_dss/certs_controller.cpp
+    controllers/cp_dss/certs_controller.h
+    controllers/cp_dss/common.h
+    controllers/cp_dss/documents_controller.cpp
+    controllers/cp_dss/documents_controller.h
+    controllers/cp_dss/keys_controller.cpp
+    controllers/cp_dss/keys_controller.h
+    controllers/cp_dss/policy_controller.cpp
+    controllers/cp_dss/policy_controller.h
+    controllers/cp_dss/serialization.cpp
+    controllers/cp_dss/serialization.h
+  )
+endif()
 
 if(USE_OPENSSL)
     set(DEPS ${DEPS} signer-crypto-openssl)

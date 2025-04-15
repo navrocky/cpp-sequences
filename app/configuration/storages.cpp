@@ -3,13 +3,17 @@
 #include <QLoggingCategory>
 
 #include <lib/core/exception.h>
+#ifdef USE_CRYPTOPRO_DSS
 #include <lib/cp_dss/mem/cert_meta_repository.h>
+#endif
 #include <lib/db/mem/connection.h>
 #include <lib/key_containers/mem/key_container_files_repository.h>
 #include <lib/key_containers/mem/key_containers_repository.h>
 #include <lib/key_containers/mem/users_info_repository.h>
 #ifdef USE_SQL_STORAGE
+#ifdef USE_CRYPTOPRO_DSS
 #include <lib/cp_dss/sql/cert_meta_repository.h>
+#endif
 #include <lib/db/sql/connection.h>
 #include <lib/db/sql/migration_executor.h>
 #include <lib/db/sql/migrations.h>
@@ -18,7 +22,9 @@
 #include <lib/key_containers/sql/users_info_repository.h>
 #endif
 #ifdef USE_REDIS_STORAGE
+#ifdef USE_CRYPTOPRO_DSS
 #include <lib/cp_dss/redis/cert_meta_repository.h>
+#endif
 #include <lib/db/redis/connection.h>
 #include <lib/db/redis/migration_executor.h>
 #include <lib/db/redis/migrations.h>
@@ -72,7 +78,9 @@ void Storages::initSql(const Core::Options& opts, const QString& driver, bool en
     keyContainersRepo = make_shared<KeyContainers::Sql::KeyContainersRepository>();
     keyContainerFilesRepo = make_shared<KeyContainers::Sql::KeyContainerFilesRepository>();
     usersInfoRepo = make_shared<KeyContainers::Sql::UsersInfoRepository>();
+#ifdef USE_CRYPTOPRO_DSS
     dssCertMetaRepo = make_shared<CpDss::Sql::CertMetaRepository>();
+#endif
 
     if (enableMigrations) {
         DB::Sql::MigrationExecutor executor(dbConnection);
@@ -90,7 +98,9 @@ void Storages::initMemory(const Core::Options& opts)
     keyContainerFilesRepo = std::make_shared<KeyContainers::Mem::KeyContainerFilesRepository>();
     keyContainersRepo
         = std::make_shared<KeyContainers::Mem::KeyContainersRepository>(usersInfoRepo, keyContainerFilesRepo);
+#ifdef USE_CRYPTOPRO_DSS
     dssCertMetaRepo = make_shared<CpDss::Mem::CertMetaRepository>();
+#endif
 }
 
 void Storages::initRedis(const Core::Options& opts, bool enableMigrations)
@@ -112,7 +122,9 @@ void Storages::initRedis(const Core::Options& opts, bool enableMigrations)
     usersInfoRepo = std::make_shared<KeyContainers::Redis::UsersInfoRepository>();
     keyContainersRepo
         = std::make_shared<KeyContainers::Redis::KeyContainersRepository>(usersInfoRepo, keyContainerFilesRepo);
+#ifdef USE_CRYPTOPRO_DSS
     dssCertMetaRepo = make_shared<CpDss::Redis::CertMetaRepository>();
+#endif
 
     if (enableMigrations) {
         DB::Redis::MigrationExecutor executor(dbConnection);
