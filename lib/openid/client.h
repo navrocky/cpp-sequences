@@ -16,16 +16,18 @@ public:
     virtual Promise<Keys> getKeys(const QString& url) = 0;
 };
 
-class HttpClient : public QObject, public Client {
-    Q_OBJECT
+class HttpClient : public Client {
 public:
-    HttpClient();
+    struct Opts {
+        NotNullPtr<QNetworkAccessManager> networkAccessManager;
+    };
+    HttpClient(Opts&& opts);
 
     Promise<ConfigurationNNPtr> getConfiguration(const QString& url) override;
     Promise<Keys> getKeys(const QString& url) override;
 
 private:
-    QNetworkAccessManager* httpClient;
+    Opts opts;
 };
 
 }

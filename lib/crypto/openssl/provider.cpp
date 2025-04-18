@@ -70,6 +70,8 @@ RemovableKeyContainersNNPtr Provider::getRemovableKeyContainers() const
     return cpp::check_not_null(removableKeyContainers);
 }
 
+CpDssNNPtr Provider::getCpDss() const { throw Core::TODOException("<b9a86b47>"); }
+
 void Provider::start() { }
 
 void Provider::init(const Impl::ConfigPtr& config)

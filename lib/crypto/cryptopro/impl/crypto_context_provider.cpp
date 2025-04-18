@@ -27,12 +27,6 @@ Q_LOGGING_CATEGORY(log, "Crypto::CryptoPro::Impl::CryptoContextProvider")
 
 Q_GLOBAL_STATIC(PinBlocker, pinChecker)
 
-/// Формирование полного имени (FQCN) крипто-контейнера по имени хранилища и имени контейнера
-QString getContainerPath(const QString& keyStore, const QString& certAlias)
-{
-    return QString("\\\\.\\%1\\%2").arg(keyStore, certAlias);
-}
-
 /// Определение типа ключа (обмен, подпись) под открытому крипто-контейнеру
 DWORD detectKeySpec(HCRYPTPROV prov)
 {
@@ -114,6 +108,7 @@ CryptoContext openCryptoContext(QString pin, QString keyName, QString keyStore, 
     cryptoCtx.keySpec = detectKeySpec(hProv);
     cryptoCtx.certId = certId;
     cryptoCtx.certName = certName;
+    cryptoCtx.pin = pin;
 
     if (!pin.isEmpty()) {
         // Если при открытии контейнера получаем ошибку pin кода, то сайнер приостанавливает дальнейшую работу
@@ -178,12 +173,14 @@ CryptoContext CryptoContextProvider::openByNameImpl(const ContextPtr& ctx, const
     QString keyStore = opts.config ? opts.config->keyStore : "HDImage";
     Id certId;
     QString certName;
+    QString fqcnName;
 
     // пытаемся получить информацию о крипто-контейнере из хранилища
     auto kc = opts.keyContainerProvider->provide(ctx, correctedKeyName);
     if (kc.has_value()) {
         if (kc->removable) {
             correctedKeyName = kc->name;
+            fqcnName = kc->name;
         } else {
             // TODO: Сохранить с временным именем, после открытия контекста можно удалить, чтобы не замусоривалась папка
             //       с криптоконтейнерами и не было случайных пересечений
@@ -195,6 +192,7 @@ CryptoContext CryptoContextProvider::openByNameImpl(const ContextPtr& ctx, const
                 opts.store->saveContainerFiles(fullName, kc->files);
             }
             correctedKeyName = fullName;
+            fqcnName = getContainerPath(keyStore, correctedKeyName);
         }
         pin = kc->pin;
         certId = kc->id;
@@ -208,11 +206,14 @@ CryptoContext CryptoContextProvider::openByNameImpl(const ContextPtr& ctx, const
                 keyStore = key->store;
             pin = key->pin;
         }
+        fqcnName = getContainerPath(keyStore, correctedKeyName);
     }
 
     // открываем крипто-контейнер
-    return openCryptoContext(
+    auto cryptoCtx = openCryptoContext(
         pin, correctedKeyName, keyStore, kc->removable, certId, certName, opts.removableKeyContainers);
+    cryptoCtx.fqcnName = fqcnName;
+    return cryptoCtx;
 }
 
 bool CryptoContextProvider::isCacheUsed() const { return opts.config ? opts.config->useContextCache : false; }

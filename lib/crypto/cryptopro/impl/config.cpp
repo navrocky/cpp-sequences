@@ -46,6 +46,7 @@ Config::Config(const ConfigNode& config)
     disableParallelQueries = config["disableParallelQueries"].optBool(false);
     useContextCache = config["useContextCache"].optBool(false);
     checkRemovableIntervalMsec = config["checkRemovableIntervalMsec"].optInt(0);
+    dssSlaveBaseUrl = config["dssSlaveBaseUrl"].optStr();
 }
 
 const Key* Config::findKeyByName(const QString& name) const

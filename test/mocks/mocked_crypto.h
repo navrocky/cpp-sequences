@@ -11,6 +11,7 @@ public:
     Crypto::CertInfoFetcherNNPtr getCertInfoFetcher() const override;
     Crypto::KeyContainersNNPtr getKeyContainers() const override;
     Crypto::RemovableKeyContainersNNPtr getRemovableKeyContainers() const override;
+    Crypto::CpDssNNPtr getCpDss() const override;
     void start() override;
 };
 

@@ -1,6 +1,6 @@
 set(TARGET signer-core)
 
-set(QT5_COMPONENTS Core)
+set(QT5_COMPONENTS Core Network)
 
 find_package(Qt5 REQUIRED COMPONENTS ${QT5_COMPONENTS})
 
@@ -31,6 +31,8 @@ set(SOURCES
     exception.cpp
     exception.h
     finalize.h
+    http_client_tools.cpp
+    http_client_tools.h
     http_tools.cpp
     http_tools.h
     id_generator.cpp
@@ -49,6 +51,8 @@ set(SOURCES
     parser_stream.h
     pointers.h
     promise.h
+    qstring_tools.cpp
+    qstring_tools.h
     qvariant_walker.cpp
     qvariant_walker.h
     required_ptr.h
@@ -67,9 +71,9 @@ set(SOURCES
 
 set(DEPS
     Qt5::Core
+    Qt5::Network
     yaml-cpp
 )
 
-add_library(${TARGET} ${SOURCES}
-  qstring_tools.h qstring_tools.cpp)
+add_library(${TARGET} ${SOURCES})
 target_link_libraries(${TARGET} ${DEPS})

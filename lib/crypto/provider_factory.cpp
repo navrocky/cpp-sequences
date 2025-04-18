@@ -6,11 +6,11 @@ namespace Crypto {
 
 ProviderNNPtr ProviderFactory::build(const QString& name, const ProviderOpts& opts) const
 {
-    auto it = providers.find(name.toStdString());
+    auto it = providers.find(name);
     if (it == providers.end()) {
         QStringList sl;
         for (const auto& p : providers) {
-            sl << QString::fromStdString(p.first);
+            sl << p.first;
         }
         throw Core::Exception(Core::StdError::IllegalArgument,
             QString("<3ee36783> Unknown provider: %1, supported providers: %2").arg(name, sl.join(", ")));

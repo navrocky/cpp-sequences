@@ -10,11 +10,13 @@ set(SOURCES
     definitions.h
     documents_service.cpp
     documents_service.h
+    keys_service.cpp
+    keys_service.h
     mem/cert_meta_repository.cpp
     mem/cert_meta_repository.h
+    model.h
     policy_service.cpp
     policy_service.h
-    model.h
 )
 
 set(DEPS

@@ -11,15 +11,8 @@ namespace Impl {
 /// Перечислитель имен ключевых контейнеров
 class KeyContainersEnumerator {
 public:
-    struct EnumNamesOpts {
-        /// Перечислять программные ключи
-        bool enumSoftwareKeys = true;
-        /// Перечислять аппаратные ключи
-        bool enumHardwareKeys = true;
-    };
-
     /// Перечисление имен ключевых контейнеров
-    static std::vector<QString> enumNames(const EnumNamesOpts& opts);
+    static std::vector<QString> enumNames(bool enumHardwareKeys);
 };
 
 }

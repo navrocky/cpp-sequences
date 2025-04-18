@@ -4,13 +4,19 @@
 
 #include "../provider.h"
 
+class QNetworkAccessManager;
+
 namespace Crypto {
 namespace CryptoPro {
 
 /// Крипто-провайдер, использующий библиотеку КриптоПРО CSP 5
 class Provider : public Crypto::Provider {
 public:
-    Provider(const ProviderOpts& opts);
+    struct Opts {
+        NotNullPtr<QNetworkAccessManager> networkAccessManager;
+    };
+
+    Provider(const ProviderOpts& opts, const Opts& cpOpts);
 
     static QString name() { return "csp"; }
 
@@ -24,6 +30,10 @@ public:
         return cpp::check_not_null(removableKeyContainers);
     };
 
+#ifdef USE_CRYPTOPRO_DSS
+    CpDssNNPtr getCpDss() const override { return cpp::assume_not_null(cpDss); }
+#endif
+
     void start() override;
 
 private:
@@ -33,6 +43,9 @@ private:
     CertInfoFetcherPtr certInfoFetcher;
     KeyContainersPtr keyContainers;
     RemovableKeyContainersPtr removableKeyContainers;
+#ifdef USE_CRYPTOPRO_DSS
+    CpDssPtr cpDss;
+#endif
 };
 }
 }

@@ -15,13 +15,16 @@ public:
     KeyContainers::KeyContainersRepositoryPtr keyContainersRepo;
     KeyContainers::KeyContainerFilesRepositoryPtr keyContainerFilesRepo;
     KeyContainers::UsersInfoRepositoryPtr usersInfoRepo;
-    CpDss::CertMetaRepositoryPtr dssCertMetaRepo;
 
     DB::ConnectionNNPtr getDbConnection() { return cpp::check_not_null(dbConnection); };
-    CpDss::CertMetaRepositoryNNPtr getDssCertMetaRepo() { return cpp::check_not_null(dssCertMetaRepo); };
     KeyContainers::UsersInfoRepositoryNNPtr getUsersInfoRepo() { return cpp::check_not_null(usersInfoRepo); };
     KeyContainers::KeyContainersRepositoryNNPtr getKeyContainersRepo() { return cpp::check_not_null(keyContainersRepo); };
     KeyContainers::KeyContainerFilesRepositoryNNPtr getKeyContainerFilesRepo() { return cpp::check_not_null(keyContainerFilesRepo); };
+
+#ifdef USE_CRYPTOPRO_DSS
+    CpDss::CertMetaRepositoryPtr dssCertMetaRepo;
+    CpDss::CertMetaRepositoryNNPtr getDssCertMetaRepo() { return cpp::check_not_null(dssCertMetaRepo); };
+#endif
 
 private:
     void initSql(const Core::Options& opts, const QString& driver, bool enableMigrations);

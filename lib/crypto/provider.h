@@ -6,6 +6,8 @@
 #include <lib/core/config.h>
 #include <lib/core/required_ptr.h>
 
+class QNetworkAccessManager;
+
 namespace Crypto {
 
 struct ProviderOpts {
@@ -34,6 +36,11 @@ public:
 
     /// Получение класса, отвечающего за работу с извлекаемыми ключевыми контейнерами
     virtual RemovableKeyContainersNNPtr getRemovableKeyContainers() const = 0;
+
+#ifdef USE_CRYPTOPRO_DSS
+    /// Получение класса, предоставляющего функции эмуляции КриптоПро DSS
+    virtual CpDssNNPtr getCpDss() const = 0;
+#endif
 
     /// Запустить все внутренние процессы в провайдере
     virtual void start() = 0;

@@ -310,7 +310,7 @@ QString dateToStr(const QDateTime& dt) { return dt.toString(Qt::ISODate); }
 HttpPromise CryptoController::getCertInfo(HttpDataPtr data)
 {
     auto fetcher = opts.provider->getCertInfoFetcher();
-    return handleAsync([this, data, fetcher]() {
+    return handleAsync([this, data, fetcher] {
         auto ctx = getCtx(data);
         auto cert = requireParameter(data, "cert").asString();
 
@@ -337,7 +337,7 @@ HttpPromise CryptoController::getCertInfo(HttpDataPtr data)
 
 HttpPromise CryptoController::xmlSign(HttpDataPtr data)
 {
-    return handleAsync([this, data]() {
+    return handleAsync([this, data] {
         auto ctx = getCtx(data);
         validateContentType(data, *xmlContentTypes);
 
@@ -379,7 +379,7 @@ HttpPromise CryptoController::xmlSign(HttpDataPtr data)
 
 HttpPromise CryptoController::xmlSignVerify(HttpDataPtr data)
 {
-    return handleAsync([this, data]() {
+    return handleAsync([this, data] {
         auto ctx = getCtx(data);
         validateContentType(data, *xmlContentTypes);
 

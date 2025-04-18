@@ -37,6 +37,7 @@
 #include <controllers/cp_dss/policy_controller.h>
 #include <lib/cp_dss/certificates_service.h>
 #include <lib/cp_dss/documents_service.h>
+#include <lib/cp_dss/keys_service.h>
 #include <lib/cp_dss/policy_service.h>
 #endif
 #ifdef USE_OPENSSL
@@ -77,18 +78,26 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
 
     bool exitAfterStart = opts.getOrDefault("exitAfterStart", false);
 
+    auto networkAccessManager = makeNNShared<QNetworkAccessManager>();
+
     Storages storages(opts);
 
     Crypto::ProviderFactory providers;
 
 #ifdef USE_OPENSSL
     qCDebug(log) << "<8ed8f220> Init OpenSSL";
-    providers.reg<Crypto::OpenSSL::Provider>();
+    providers.reg(Crypto::OpenSSL::Provider::name(),
+        [](const auto& opts) { return makeNNShared<Crypto::OpenSSL::Provider>(opts); });
 #endif
 
 #ifdef USE_CRYPTOPRO
     qCDebug(log) << "<aa888be7> Init CryptoPro CSP";
-    providers.reg<Crypto::CryptoPro::Provider>();
+    providers.reg(Crypto::CryptoPro::Provider::name(), [&](const auto& opts) {
+        return makeNNShared<Crypto::CryptoPro::Provider>(opts,
+            Crypto::CryptoPro::Provider::Opts {
+                .networkAccessManager = networkAccessManager,
+            });
+    });
 #endif
 
     auto idGenerator = makeNNShared<Core::UuidIdGenerator>();
@@ -171,9 +180,12 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
     QString openIdClientId;
     OpenId::ConfigurationServicePtr openIdConfService;
     OpenId::JwtTokenValidatorPtr jwtValidator;
+
     if (openIdEnabled) {
         openIdClientId = openIdConfig.require<QString>("clientId");
-        auto openIdClient = makeNNShared<OpenId::HttpClient>();
+        auto openIdClient = makeNNShared<OpenId::HttpClient>(OpenId::HttpClient::Opts {
+            .networkAccessManager = networkAccessManager,
+        });
         auto confService = makeNNShared<OpenId::ConfigurationServiceImpl>(OpenId::ConfigurationServiceImpl::Opts {
             .configurationUrl = openIdConfig.require<QString>("configurationUrl"),
             .client = openIdClient,
@@ -234,6 +246,11 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
     });
 
     auto dssPolicyService = makeNNShared<CpDss::PolicyService>(CpDss::PolicyService::Opts {});
+    auto dssKeysService = makeNNShared<CpDss::KeysService>(CpDss::KeysService::Opts {
+        .cryptoProvider = provider,
+        .certMetaRepo = storages.getDssCertMetaRepo(),
+        .dbConnection = storages.getDbConnection(),
+    });
 #endif
 
     controllers.push_back(make_shared<HealthcheckController>(requestHandler));
@@ -275,11 +292,14 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
             .auditLog = auditLog,
         }));
     controllers.push_back(make_shared<CpDss::PolicyController>(requestHandler,
-                                                               CpDss::PolicyController::Opts {
-                                                                   .policyService = dssPolicyService,
-                                                                   .sslEnabled = httpServer ? httpServer->isSslEnabled() : false,
-                                                               }));
-    controllers.push_back(make_shared<CpDss::KeysController>(requestHandler, CpDss::KeysController::Opts {}));
+        CpDss::PolicyController::Opts {
+            .policyService = dssPolicyService,
+            .sslEnabled = httpServer ? httpServer->isSslEnabled() : false,
+        }));
+    controllers.push_back(make_shared<CpDss::KeysController>(requestHandler,
+        CpDss::KeysController::Opts {
+            .keysService = dssKeysService,
+        }));
 #endif
 
 #ifdef USE_DEBUG_TOOLS

@@ -21,6 +21,10 @@ struct CryptoContext {
     Id certId;
     /// Имя ключевого контейнера
     QString certName;
+    /// Полное имя контейнера (\\.\HDStore\key)
+    QString fqcnName;
+    /// ПИН код
+    QString pin;
 };
 
 }

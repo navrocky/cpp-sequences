@@ -42,6 +42,15 @@ set(SOURCES
     provider.h
 )
 
+if(USE_CRYPTOPRO_DSS)
+  set(SOURCES ${SOURCES}
+      impl/cp_dss.cpp
+      impl/cp_dss.h
+      impl/dss_slave_client.cpp
+      impl/dss_slave_client.h
+  )
+endif()
+
 add_library(${TARGET} ${SOURCES})
 
 target_link_libraries(${TARGET}

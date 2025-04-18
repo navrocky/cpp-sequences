@@ -100,7 +100,8 @@ TEST_CASE("Get configuration", "[openid]")
 {
     int argc = 0;
     QCoreApplication app(argc, nullptr);
-    OpenId::HttpClient client;
+    OpenId::HttpClient client(
+        OpenId::HttpClient::Opts { .networkAccessManager = makeNNShared<QNetworkAccessManager>() });
 
     int port = 8123;
     auto confUrl = getConfUrl(port);
@@ -128,7 +129,8 @@ TEST_CASE("JWT validator", "[openid]")
     configureOpenIdMocks(m);
     m.listen();
 
-    auto client = makeNNShared<OpenId::HttpClient>();
+    auto client = makeNNShared<OpenId::HttpClient>(
+        OpenId::HttpClient::Opts { .networkAccessManager = makeNNShared<QNetworkAccessManager>() });
 
     auto confService = makeNNShared<ConfigurationServiceImpl>(ConfigurationServiceImpl::Opts {
         .configurationUrl = getConfUrl(port),

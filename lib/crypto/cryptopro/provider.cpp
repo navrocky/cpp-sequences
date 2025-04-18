@@ -10,12 +10,17 @@
 #include "impl/config.h"
 #include "impl/crypto_context_provider.h"
 #include "impl/digest.h"
+#include "impl/dss_slave_client.h"
 #include "impl/key_containers.h"
 #include "impl/key_containers_enumerator.h"
 #include "impl/key_containers_file_store.h"
 #include "impl/mutex.h"
 #include "impl/removable_key_containers.h"
 #include "impl/signer.h"
+
+#ifdef USE_CRYPTOPRO_DSS
+#include "impl/cp_dss.h"
+#endif
 
 using namespace std;
 
@@ -25,7 +30,7 @@ namespace {
 Q_LOGGING_CATEGORY(log, "Crypto::CryptoPro::Provider")
 }
 
-Provider::Provider(const ProviderOpts& opts)
+Provider::Provider(const ProviderOpts& opts, const Opts& cpOpts)
 {
     auto parsedConf = makeNNShared<Impl::Config>(opts.config);
 
@@ -75,6 +80,16 @@ Provider::Provider(const ProviderOpts& opts)
         .store = store,
         .cryptoContextProvider = cryptoContextProvider,
     });
+
+#ifdef USE_CRYPTOPRO_DSS
+    cpDss = make_shared<Impl::CpDss>(Impl::CpDss::Opts {
+        .cryptoContextProvider = cryptoContextProvider,
+        .dssSlaveClient = makeNNShared<Impl::DssSlaveClient>(Impl::DssSlaveClient::Opts {
+            .baseUrl = parsedConf->dssSlaveBaseUrl,
+            .networkAccessManager = cpOpts.networkAccessManager,
+        }),
+    });
+#endif
 }
 
 void Provider::start() { static_pointer_cast<Impl::RemovableKeyContainers>(removableKeyContainers)->start(); }

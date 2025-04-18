@@ -1439,6 +1439,47 @@ paths:
             application/json:
               schema:
                 type: object
+  
+  /cp-dss/rest/api/keys/agree:
+    post:
+      tags:
+        - dss
+      security:
+        - BasicAuth: []
+        #{{#oAuth2.enabled}}
+        - OAuth2: [dss]
+        #{{/oAuth2.enabled}}
+      summary: Получение ключа согласования
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - CertificateId
+                - Mask
+                - Ukm
+                - PublicKeyInfo
+              properties:
+                CertificateId:
+                  type: number
+                  description: Идентификатор сертификата
+                Mask:
+                  type: string
+                  description: Аддитивная маска для экспорта ключа (Base64)
+                Ukm:
+                  type: string
+                  description: Ключевой материал пользователя (user key material) (Base64)
+                PublicKeyInfo:
+                  type: string
+                  description: Байты внешнего открытого ключа (Base64)
+      responses:
+        '200':
+          description: Ключ согласования
+          content:
+            application/json:
+              schema:
+                type: string
 #{{/hideApiDss}}
 #{{^hideApiOther}}
   /healthcheck:

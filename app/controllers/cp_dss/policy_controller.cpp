@@ -6,11 +6,12 @@
 #include <http/tools.h>
 
 #include "serialization.h"
+#include "common.h"
 
 namespace CpDss {
 
 PolicyController::PolicyController(const HTTP::RequestHandlerPtr& requestHandler, Opts&& opts)
-    : ApiController(requestHandler, { .basePath = "/cp-dss/rest/api" })
+    : ApiController(requestHandler, { .basePath = DSS_API_BASE_PATH })
     , opts(opts)
 {
     addRoute(Method::Get, "policy", { .protectedMethod = true, .heavy = true }, this, &PolicyController::getPolicy);

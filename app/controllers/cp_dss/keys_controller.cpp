@@ -1,5 +1,9 @@
 #include "keys_controller.h"
 
+#include <lib/core/base64_tools.h>
+#include <lib/core/qvariant_walker.h>
+#include <lib/cp_dss/keys_service.h>
+
 #include <http/tools.h>
 
 #include "common.h"
@@ -39,9 +43,22 @@ HttpPromise KeysController::getKeyParams(HttpDataPtr data)
 
 HttpPromise KeysController::keyAgree(HttpDataPtr data)
 {
-    // TODO: не понятно что за строка и как она формируется
-    data->response->setStatus(HttpStatus::Ok, QByteArray("\"9DqXywypf5DO4loXeseR+X08NjJYWUVIK9y9A2szgyM=\""),
-        Core::ContentType::APPLICATION_JSON_UTF8);
-    return QtPromise::resolve(data);
+    const auto& mime = data->request->mimeType();
+    if (Core::ContentType(mime) != Core::ContentType::APPLICATION_JSON)
+        throw Core::IllegalArgumentException(QString("<baaeac92> Unsupported content type: %1").arg(mime));
+    auto ctx = getCtx(data);
+    auto json = HTTP::parseJsonBody(data->request);
+    Core::QVariantWalker w(json.toVariant());
+    auto certId = w["CertificateId"].required<IntID>();
+    auto mask = w["Mask"].required<QString>().toUtf8() >> Core::Base64::decode();
+    auto publicKeyInfo = w["PublicKeyInfo"].required<QString>().toUtf8() >> Core::Base64::decode();
+    auto ukm = w["Ukm"].required<QString>().toUtf8() >> Core::Base64::decode();
+    return opts.keysService->getAgreeKey(ctx, certId, mask, publicKeyInfo, ukm)
+        .then([data](const QByteArray& agreeKey) {
+            data->response->setStatus(HttpStatus::Ok,
+                QString("\"%1\"").arg(agreeKey >> Core::Base64::encodeToString()).toUtf8(),
+                Core::ContentType::APPLICATION_JSON_UTF8);
+            return data;
+        });
 }
 }

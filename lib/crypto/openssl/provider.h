@@ -29,6 +29,10 @@ public:
     KeyContainersNNPtr getKeyContainers() const override;
     RemovableKeyContainersNNPtr getRemovableKeyContainers() const override;
 
+#ifdef USE_CRYPTOPRO_DSS
+    CpDssNNPtr getCpDss() const override;
+#endif
+
     void start() override;
 
 private:
