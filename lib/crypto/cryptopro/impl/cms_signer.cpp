@@ -6,6 +6,7 @@
 #include <lib/core/finalize.h>
 #include <lib/core/wrapper.h>
 
+#include "certificate_validator.h"
 #include "crypto_context_provider.h"
 #include "mutex.h"
 #include "tools.h"
@@ -71,7 +72,8 @@ Data CMSSigner::sign(const ContextPtr& ctx, const Data& data, const QString& key
         auto certCtx = createCertContext(ctx, opts.cryptoContextProvider, keyName);
 
         // проверяем валидность сертификата
-        checkCertificateValidityPeriod(*certCtx);
+        if (opts.certificateValidator)
+            opts.certificateValidator->validate(*certCtx);
 
         PCCERT_CONTEXT pCertCtx = *certCtx;
 

@@ -10,6 +10,8 @@ include_directories(${CAPILite_INCLUDE_DIR})
 set(SOURCES
     impl/cert_info_fetcher.cpp
     impl/cert_info_fetcher.h
+    impl/certificate_validator.cpp
+    impl/certificate_validator.h
     impl/cms_signer.cpp
     impl/cms_signer.h
     impl/config.cpp

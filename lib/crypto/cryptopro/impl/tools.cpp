@@ -267,6 +267,73 @@ void checkCertificateValidityPeriod(PCCERT_CONTEXT ctx)
             QObject::tr("<7443a2d3> Certificate already invalid (not after %1)").arg(notAfter.toString()));
 }
 
+QString chainValidationErrorToString(HRESULT dwError)
+{
+    switch (dwError) {
+        case TRUST_E_CERT_SIGNATURE:
+            return "The signature of the certificate cannot be verified";
+        case CRYPT_E_REVOKED:
+            return "The certificate or signature has been revoked";
+        case CERT_E_UNTRUSTEDROOT:
+            return "A certification chain processed correctly but terminated in a root certificate that is not trusted "
+                   "by the trust provider";
+        case CERT_E_UNTRUSTEDTESTROOT:
+            return "The root certificate is a testing certificate, and policy settings disallow test certificates";
+        case CERT_E_CHAINING:
+            return "A chain of certificates was not correctly created";
+        case CERT_E_WRONG_USAGE:
+            return "The certificate is not valid for the requested usage";
+        case CERT_E_EXPIRED:
+            return "A required certificate is not within its validity period";
+        case TRUST_E_BASIC_CONSTRAINTS:
+            return "The basic constraints of the certificate are not valid, or they are missing";
+        case CERT_E_CRITICAL:
+            return "The certificate is being used for a purpose other than the purpose specified by its CA";
+        case CERT_E_VALIDITYPERIODNESTING:
+            return "The validity periods of the certification chain do not nest correctly";
+        case CRYPT_E_NO_REVOCATION_CHECK:
+            return "The revocation function was unable to check revocation for the certificate";
+        case CRYPT_E_REVOCATION_OFFLINE:
+            return "The revocation function was unable to check revocation because the revocation server was offline";
+        default:
+            return "Unknown error";
+    }
+}
+
+void verifyCertificateChain(PCCERT_CONTEXT certCtx)
+{
+    CERT_CHAIN_PARA chainPara;
+    PCCERT_CHAIN_CONTEXT pChainContext = NULL;
+    ZeroMemory(&chainPara, sizeof(chainPara));
+    chainPara.cbSize = sizeof(chainPara);
+
+    // Получаем цепочку сертификатов
+    if (!CertGetCertificateChain(0, certCtx, nullptr, 0, &chainPara,
+            CERT_CHAIN_CACHE_END_CERT | CERT_CHAIN_REVOCATION_CHECK_CHAIN, nullptr, &pChainContext))
+        throw CPCSPException("<28347127> Cannot get certificate chain");
+    finalize { CertFreeCertificateChain(pChainContext); };
+
+    // Проверяем цепочку сертификатов
+    CERT_CHAIN_POLICY_PARA policyPara;
+    ZeroMemory(&policyPara, sizeof(policyPara));
+    policyPara.cbSize = sizeof(policyPara);
+
+    CERT_CHAIN_POLICY_STATUS policyStatus;
+    ZeroMemory(&policyStatus, sizeof(policyStatus));
+    policyStatus.cbSize = sizeof(policyStatus);
+
+    if (!CertVerifyCertificateChainPolicy(CERT_CHAIN_POLICY_BASE, pChainContext, &policyPara, &policyStatus))
+        throw CPCSPException("<e6db26a5> Certificates chain verification error");
+
+    if (policyStatus.dwError) {
+        throw CPCSPException(
+            QString("<8e92ce0d> Certificates chain verification error (chainIndex=%1, elementIndex=%2): %3")
+                .arg(policyStatus.lChainIndex)
+                .arg(policyStatus.lElementIndex)
+                .arg(chainValidationErrorToString(policyStatus.dwError)));
+    }
+}
+
 QDateTime fileTimeToDateTime(const FILETIME& t)
 {
     SYSTEMTIME st;

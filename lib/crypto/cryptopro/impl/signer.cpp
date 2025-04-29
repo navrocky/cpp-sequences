@@ -9,6 +9,7 @@
 #include <lib/core/finalize.h>
 #include <lib/core/wrapper.h>
 
+#include "certificate_validator.h"
 #include "crypto_context_provider.h"
 #include "mutex.h"
 #include "tools.h"
@@ -175,7 +176,8 @@ Data Signer::sign(const ContextPtr& ctx, const Data& data, const QString& keyNam
 
         // проверяем валидность сертификата
         auto certCtx = getCertCtxFromProv(prov.hProv, prov.keySpec);
-        checkCertificateValidityPeriod(*certCtx);
+        if (opts.certificateValidator)
+            opts.certificateValidator->validate(*certCtx);
 
         // добавление информации о крипто-контексте в журнал аудита
         addAuditAttrsFromProv(ctx, prov, *certCtx);
@@ -204,7 +206,8 @@ Data Signer::signHash(
 
         // проверяем валидность сертификата
         auto certCtx = getCertCtxFromProv(cryptoCtx.hProv, cryptoCtx.keySpec);
-        checkCertificateValidityPeriod(*certCtx);
+        if (opts.certificateValidator)
+            opts.certificateValidator->validate(*certCtx);
 
         // добавление информации о крипто-контексте в журнал аудита
         addAuditAttrsFromProv(ctx, cryptoCtx, *certCtx);

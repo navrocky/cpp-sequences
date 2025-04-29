@@ -78,6 +78,9 @@ QDateTime fileTimeToDateTime(const FILETIME& t);
 /// Проверка валидности сертификата по текущей дате
 void checkCertificateValidityPeriod(PCCERT_CONTEXT ctx);
 
+/// Проверка цепочки сертификатов
+void verifyCertificateChain(PCCERT_CONTEXT certCtx);
+
 /// Получение имени из блоба
 QString getCertName(DWORD certEncodingType, CERT_NAME_BLOB& name, DWORD strType);
 
