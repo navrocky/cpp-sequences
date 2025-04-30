@@ -6,16 +6,17 @@
 #include <lib/core/logger.h>
 
 #include "impl/cert_info_fetcher.h"
+#include "impl/certificate_validator.h"
 #include "impl/cms_signer.h"
 #include "impl/config.h"
 #include "impl/crypto_context_provider.h"
 #include "impl/digest.h"
 #include "impl/key_containers.h"
-#include "impl/key_containers_enumerator.h"
 #include "impl/key_containers_file_store.h"
 #include "impl/mutex.h"
 #include "impl/removable_key_containers.h"
 #include "impl/signer.h"
+#include "impl/tools.h"
 
 using namespace std;
 
@@ -55,14 +56,25 @@ Provider::Provider(const ProviderOpts& opts)
     digest = make_shared<Impl::Digest>(Impl::Digest::Opts {
         .mutex = mutex,
     });
+
+    Impl::CertificateValidator::Validators validators = { Impl::checkCertificateValidityPeriod };
+    if (parsedConf->validateCertChain) {
+        qCDebug(log) << "<75db2c41> Enable certificate chain validation";
+        validators.push_back(Impl::verifyCertificateChain);
+    }
+
+    auto certValidator = makeNNShared<Impl::CertificateValidator>(std::move(validators));
+
     signer = make_shared<Impl::Signer>(Impl::Signer::Opts {
         .config = parsedConf.as_nullable(),
         .mutex = mutex,
         .cryptoContextProvider = cryptoContextProvider,
+        .certificateValidator = certValidator.as_nullable(),
     });
     cmsSigner = make_shared<Impl::CMSSigner>(Impl::CMSSigner::Opts {
         .mutex = mutex,
         .cryptoContextProvider = cryptoContextProvider,
+        .certificateValidator = certValidator,
     });
     certInfoFetcher = make_shared<Impl::CertInfoFetcher>(Impl::CertInfoFetcher::Opts {
         .config = parsedConf,

@@ -15,6 +15,7 @@ public:
     struct Opts {
         MutexNNPtr mutex;
         CryptoContextProviderNNPtr cryptoContextProvider;
+        CertificateValidatorNNPtr certificateValidator;
     };
 
     CMSSigner(const Opts& opts);

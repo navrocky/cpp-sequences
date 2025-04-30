@@ -16,6 +16,7 @@ public:
         ConfigPtr config;
         MutexNNPtr mutex;
         CryptoContextProviderNNPtr cryptoContextProvider;
+        CertificateValidatorPtr certificateValidator;
     };
 
     Signer(const Opts& opts);
