@@ -48,7 +48,9 @@ std::vector<QString> KeyContainersEnumerator::enumNames(bool enumHardwareKeys)
             throw CPCSPException("<8ddfb9fe> Cannot enum containers");
         }
         first = false;
-        res.push_back(QString::fromUtf8(reinterpret_cast<char*>(buf.data())));
+        auto key = QString::fromUtf8(reinterpret_cast<char*>(buf.data()));
+        if (!enumHardwareKeys || !key.startsWith("\\\\.\\HDIMAGE\\", Qt::CaseInsensitive))
+            res.push_back(key);
     }
     return res;
 }

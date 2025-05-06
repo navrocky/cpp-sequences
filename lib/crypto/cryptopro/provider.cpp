@@ -84,9 +84,8 @@ Provider::Provider(const ProviderOpts& opts, const Opts& cpOpts)
 #ifdef USE_CRYPTOPRO_DSS
     cpDss = make_shared<Impl::CpDss>(Impl::CpDss::Opts {
         .cryptoContextProvider = cryptoContextProvider,
-        .dssSlaveClient = makeNNShared<Impl::DssSlaveClient>(Impl::DssSlaveClient::Opts {
-            .baseUrl = parsedConf->dssSlaveBaseUrl,
-            .networkAccessManager = cpOpts.networkAccessManager,
+        .dssSlaveClient = makeNNShared<Impl::DssSlaveClientImpl>(Impl::DssSlaveClientImpl::Opts {
+            .binaryPath = parsedConf->dssSlaveBinaryPath,
         }),
     });
 #endif

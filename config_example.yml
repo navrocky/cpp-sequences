@@ -171,8 +171,8 @@ csp:
   # Интервал проверки на появление и удаление извлекаемых носителей (0 - не включать)
   # checkRemovableIntervalMsec: 0
 
-  # Базовый URL вспомогательного сервиса КриптоПРО DSS
-  # dssSlaveBaseUrl: http://localhost:8000
+  # Путь к вспомогательному бинарнику сервиса КриптоПРО DSS
+  # dssSlaveBinaryPath: ./dss-slave/bin/dss-slave
 
   # Настройки доступа к контейнерам в хранилище
   keys:

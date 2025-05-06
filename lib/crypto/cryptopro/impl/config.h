@@ -87,8 +87,8 @@ struct Config {
     /// интервал проверки на наличие извлекаемых ключевых контейнеров в миллисекундах
     int checkRemovableIntervalMsec;
 
-    /// Базовый URL DSS Slave сервиса
-    QString dssSlaveBaseUrl;
+    /// путь к бинарнику DSS Slave сервиса
+    QString dssSlaveBinaryPath;
 
     /// поиск ключевого контейнера в конфигурации по имени
     const Key* findKeyByName(const QString& name) const;
