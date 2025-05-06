@@ -10,6 +10,7 @@ namespace StdError {
 const QString InternalError = "INTERNAL_ERROR";
 const QString ArgumentRequired = "ARGUMENT_REQUIRED";
 const QString IllegalArgument = "ILLEGAL_ARGUMENT";
+const QString InvalidOperation = "INVALID_OPERATION";
 const QString NotFound = "OBJECT_NOT_FOUND";
 const QString NotImplemented = "NOT_IMPLEMENTED";
 const QString Unauthorized = "UNAUTHORIZED";
@@ -65,6 +66,11 @@ InternalErrorException::InternalErrorException(const QString& message)
 
 IllegalArgumentException::IllegalArgumentException(const QString& message)
     : Exception(StdError::IllegalArgument, message)
+{
+}
+
+InvalidOperationException::InvalidOperationException(const QString& message)
+    : Exception(StdError::InvalidOperation, message)
 {
 }
 
