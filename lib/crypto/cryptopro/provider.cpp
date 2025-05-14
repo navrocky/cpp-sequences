@@ -6,7 +6,6 @@
 #include <lib/core/logger.h>
 
 #include "impl/cert_info_fetcher.h"
-#include "impl/certificate_validator.h"
 #include "impl/cms_signer.h"
 #include "impl/config.h"
 #include "impl/crypto_context_provider.h"
@@ -57,24 +56,15 @@ Provider::Provider(const ProviderOpts& opts)
         .mutex = mutex,
     });
 
-    Impl::CertificateValidator::Validators validators = { Impl::checkCertificateValidityPeriod };
-    if (parsedConf->validateCertChain) {
-        qCDebug(log) << "<75db2c41> Enable certificate chain validation";
-        validators.push_back(Impl::verifyCertificateChain);
-    }
-
-    auto certValidator = makeNNShared<Impl::CertificateValidator>(std::move(validators));
-
     signer = make_shared<Impl::Signer>(Impl::Signer::Opts {
         .config = parsedConf.as_nullable(),
         .mutex = mutex,
         .cryptoContextProvider = cryptoContextProvider,
-        .certificateValidator = certValidator.as_nullable(),
     });
     cmsSigner = make_shared<Impl::CMSSigner>(Impl::CMSSigner::Opts {
         .mutex = mutex,
         .cryptoContextProvider = cryptoContextProvider,
-        .certificateValidator = certValidator,
+        .config = parsedConf,
     });
     certInfoFetcher = make_shared<Impl::CertInfoFetcher>(Impl::CertInfoFetcher::Opts {
         .config = parsedConf,

@@ -31,13 +31,16 @@ namespace Impl {
 QString getLastErrorMsg()
 {
     auto errorCode = GetLastError();
-    LPVOID lpMsgBuf;
+    LPVOID lpMsgBuf = nullptr;
     FormatMessageA(FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, nullptr,
         errorCode, MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT), (LPTSTR)&lpMsgBuf, 0, nullptr);
+    if (!lpMsgBuf)
+        return QString("");
     finalize { LocalFree(lpMsgBuf); };
 
     QTextCodec* codec = QTextCodec::codecForName("CP1251");
-    return codec->toUnicode((const char*)lpMsgBuf).trimmed();
+    QString res = codec->toUnicode((const char*)lpMsgBuf).trimmed();
+    return res;
 }
 
 CPCSPException::CPCSPException(const QString& type, const QString& msg)
@@ -362,6 +365,68 @@ void addAuditAttrsFromProv(const ContextPtr& ctx, const CryptoContext& cryptoCtx
     if (certCtx) {
         auto subject = getCertName(certCtx->dwCertEncodingType, certCtx->pCertInfo->Subject, CERT_X500_NAME_STR);
         Audit::addAttrsToContext(ctx, { AUDIT_ATTR(Audit::CommonAttrs::CERT_SUBJECT_ATTR, subject) });
+    }
+}
+
+struct KeyUsageInfo {
+    CertKeyUsage keyUsage;
+    const char* name;
+    int flag;
+};
+
+#define KEY_USAGE_INFO(name) { CertKeyUsage::name, #name, CERT_##name##_KEY_USAGE }
+
+std::vector<KeyUsageInfo> getAllKeyUsages()
+{
+    return {
+        KEY_USAGE_INFO(DATA_ENCIPHERMENT),
+        KEY_USAGE_INFO(DIGITAL_SIGNATURE),
+        KEY_USAGE_INFO(KEY_AGREEMENT),
+        KEY_USAGE_INFO(KEY_CERT_SIGN),
+        KEY_USAGE_INFO(KEY_ENCIPHERMENT),
+        KEY_USAGE_INFO(NON_REPUDIATION),
+        KEY_USAGE_INFO(OFFLINE_CRL_SIGN),
+    };
+}
+
+Q_GLOBAL_STATIC_WITH_ARGS(std::vector<KeyUsageInfo>, allKeyUsages, (getAllKeyUsages()))
+
+KeyUsageInfo* getInfoByKeyUsage(CertKeyUsage ku)
+{
+    auto allKU = allKeyUsages;
+    auto it = find_if(allKU->begin(), allKU->end(), [&](const KeyUsageInfo& it) { return it.keyUsage == ku; });
+    return it != allKU->end() ? &(*it) : nullptr;
+}
+
+QString getSupportedKeyUsages(int keyUsage)
+{
+    QStringList sl;
+    for (const auto& ku : *allKeyUsages) {
+        if ((keyUsage & ku.flag) != 0) {
+            sl.append(ku.name);
+        }
+    }
+    return sl.join(",");
+}
+
+void checkCertificateKeyUsage(PCERT_INFO certInfo, const std::set<CertKeyUsage>& flags)
+{
+    int keyUsage = 0;
+    if (!CertGetIntendedKeyUsage(Encoding, certInfo, (BYTE*)&keyUsage, sizeof(keyUsage))) {
+        if (GetLastError() == 0) {
+            // нет расширения KeyUsage, значит ничто не ограничивает ключ
+            return;
+        }
+        throw CPCSPException("<703cd9cb> Cannot get certificate intended key usage");
+    }
+    for (const auto& requiredKU : flags) {
+        auto info = getInfoByKeyUsage(requiredKU);
+        if (!info)
+            continue;
+        if ((keyUsage & info->flag) == 0)
+            throw Core::InvalidOperationException(
+                QString("<5c5f83f1> Certificate does not support the requested key usage: %1. Supported methods: %2")
+                    .arg(info->name, getSupportedKeyUsages(keyUsage)));
     }
 }
 

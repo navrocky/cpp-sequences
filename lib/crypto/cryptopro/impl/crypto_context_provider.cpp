@@ -54,8 +54,8 @@ DWORD detectKeySpec(HCRYPTPROV prov)
 /// @param certId - идентификатор контейнера, если есть
 /// @param certName - имя контейнера
 /// @param removableKeyContainers - менеджер списка извлекаемых контейнеров
-CryptoContext openCryptoContext(QString pin, QString keyName, QString keyStore, bool removable, Id certId,
-    const QString& certName, const RemovableKeyContainersPtr& removableKeyContainers)
+CryptoContext openCryptoContext(const QString& pin, const QString& keyName, const QString& keyStore, bool removable,
+    const Id& certId, const QString& certName, const RemovableKeyContainersPtr& removableKeyContainers)
 {
     // Определение FQCN имени крипто-контейнера
     std::u32string name;

@@ -6,7 +6,7 @@
 #include <lib/core/finalize.h>
 #include <lib/core/wrapper.h>
 
-#include "certificate_validator.h"
+#include "config.h"
 #include "crypto_context_provider.h"
 #include "mutex.h"
 #include "tools.h"
@@ -70,12 +70,14 @@ Data CMSSigner::sign(const ContextPtr& ctx, const Data& data, const QString& key
         auto lock = opts.mutex->getLock();
         // создаем контекст сертификата
         auto certCtx = createCertContext(ctx, opts.cryptoContextProvider, keyName);
+        PCCERT_CONTEXT pCertCtx = *certCtx;
 
         // проверяем валидность сертификата
-        if (opts.certificateValidator)
-            opts.certificateValidator->validate(*certCtx);
-
-        PCCERT_CONTEXT pCertCtx = *certCtx;
+        if (opts.config->validateCertChain)
+            verifyCertificateChain(*certCtx);
+        // проверяем применимость ключа сертификата
+        if (opts.config->checkCertKeyUsage)
+            checkCertificateKeyUsage(pCertCtx->pCertInfo, { CertKeyUsage::DIGITAL_SIGNATURE });
 
         // заполняем необходимые поля структуры для вычисления CMS подписи
         CRYPT_SIGN_MESSAGE_PARA stSignMessagePara;

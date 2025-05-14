@@ -85,7 +85,10 @@ struct Config {
     bool useContextCache = true;
 
     /// включение валидации цепочки сертификатов
-    bool validateCertChain;
+    bool validateCertChain = false;
+
+    /// включение проверки применимости ключа сертификата
+    bool checkCertKeyUsage = false;
 
     /// интервал проверки на наличие извлекаемых ключевых контейнеров в миллисекундах
     int checkRemovableIntervalMsec;
