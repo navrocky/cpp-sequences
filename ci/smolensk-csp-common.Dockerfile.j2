@@ -36,6 +36,8 @@ COPY ./ci/entrypoint.sh /entrypoint.sh
 
 ## if default(USE_CRYPTOPRO_DSS, null) | toBool
 ADD ./dss-slave-1.0.tar /
+
+ENV SIGNER_CSP_DSS_SLAVE_BINARY_PATH=/dss-slave-1.0/bin/dss-slave
 ## endif
 
 RUN sed -i 's/#AllowWorkWithoutCarrier=0/AllowWorkWithoutCarrier=1/' /etc/opt/cprocsp/config64.ini

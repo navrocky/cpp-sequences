@@ -99,7 +99,7 @@ int main(int argc, char* argv[])
 
         opts.setCmdLineOpts(getCommandLineOpts(parser, optOption));
 
-        ConfigValueProvidersPtr configValueProviders = std::make_shared<Core::ConfigValueProviders>();
+        auto configValueProviders = std::make_shared<Core::ConfigValueProviders>();
         configValueProviders->add<EnvConfigValueProvider>();
 
         auto initialConfig = loadConfig(configValueProviders, configFile);

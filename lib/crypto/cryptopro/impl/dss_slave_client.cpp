@@ -15,13 +15,14 @@
 using namespace std;
 using namespace Core;
 
-CLASS_LOGGER(DssSlaveClientImpl)
+CLASS_LOGGER(Crypto::CryptoPro::Impl::DssSlaveClientImpl)
 
 namespace Crypto {
 namespace CryptoPro {
 namespace Impl {
 
 namespace {
+
 QByteArray calcKeysHash(const QStringList& keys)
 {
     auto sortedKeys = keys;
@@ -38,6 +39,10 @@ QByteArray calcKeysHash(const QStringList& keys)
 DssSlaveClientImpl::DssSlaveClientImpl(Opts&& opts)
     : opts(std::move(opts))
 {
+    Core::logInit(log, "<72e43c1d>",
+        {
+            LOG_VAR(opts.binaryPath),
+        });
 }
 
 DssSlaveClientImpl::~DssSlaveClientImpl()
