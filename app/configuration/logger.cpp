@@ -4,6 +4,7 @@
 #include <QLoggingCategory>
 #include <QRegularExpression>
 
+#include <lib/core/class_logger.h>
 #include <lib/core/exception.h>
 #include <lib/logger/console_appender.h>
 #include <lib/logger/default_message_formatter.h>
@@ -11,11 +12,9 @@
 #include <lib/logger/handler.h>
 #include <lib/logger/log_level.h>
 
-namespace Configuration {
+CLASS_LOGGER(Configuration::Logger)
 
-namespace {
-Q_LOGGING_CATEGORY(log, "Logger")
-}
+namespace Configuration {
 
 struct Logger::Impl {
     Log::HandlerPtr handler;
@@ -41,33 +40,30 @@ Log::ConsoleAppender::ColorMode stringToColorMode(const QString& v)
     throw Core::IllegalArgumentException(QString("<7470e369> Unsupported 'colors' value: %1").arg(v));
 }
 
-void Logger::applyConfig(const Core::Options& opts)
+void Logger::applyConfig(const Config::ConfigNode& rootNode)
 {
     init();
-    auto group = opts.getGroup("log");
+    auto logNode = rootNode["log"];
 
-    QString colorMode;
-    if (group.get("colors", colorMode))
-        d->consoleAppender->setColorMode(stringToColorMode(colorMode));
+    if (auto v = logNode["colors"].getOptional<QString>())
+        d->consoleAppender->setColorMode(stringToColorMode(*v));
 
-    QString level;
-    if (group.get("level", level))
-        d->handler->setLogLevel(Log::logLevelFromString(level));
+    if (auto v = logNode["level"].getOptional<QString>())
+        d->handler->setLogLevel(Log::logLevelFromString(*v));
 
-    QString dir;
-    if (group.get("dir", dir)) {
+    if (auto dir = logNode["dir"].getOptional<QString>()) {
         static const QRegularExpression rx("[- !?\"']");
 
         auto defaultBaseName = QCoreApplication::applicationName().toLower().replace(rx, "-").trimmed();
-        QString baseName = group.getOrDefault("baseName", defaultBaseName);
+        QString baseName = logNode["baseName"].getOrDefault(defaultBaseName);
 
-        auto maxSize = group.getOrDefault("maxSize", (size_t)1024 * 1024);
+        auto maxSize = logNode["maxSize"].getOrDefault((size_t)1024 * 1024);
 
-        auto maxCount = group.getOrDefault("maxCount", 10);
+        auto maxCount = logNode["maxCount"].getOrDefault(10);
 
-        qCDebug(log).nospace() << "<01e226bf> File logging enabled: baseName=" << baseName << ", dir=" << dir
+        qCDebug(log).nospace() << "<01e226bf> File logging enabled: baseName=" << baseName << ", dir=" << *dir
                                << ", maxSize=" << maxSize << ", maxCount=" << maxCount;
-        auto appender = std::make_shared<Log::FileAppender>(d->formatter, baseName, dir, maxSize, maxCount);
+        auto appender = std::make_shared<Log::FileAppender>(d->formatter, baseName, *dir, maxSize, maxCount);
         d->handler->addAppender(appender);
     }
 }

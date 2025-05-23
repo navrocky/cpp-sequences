@@ -19,8 +19,12 @@ set(TS_FILES )
 include_directories(${CMAKE_CURRENT_SOURCE_DIR})
 
 set(SOURCES
+    common/app_reloader.cpp
+    common/app_reloader.h
     common/banner.cpp
     common/banner.h
+    common/config_change_detector.cpp
+    common/config_change_detector.h
     common/config_loader.cpp
     common/config_loader.h
     common/crypto_key_container_adapter.cpp
@@ -93,6 +97,7 @@ set(DEPS
     yaml-cpp
     http-server
     telemetry-core
+    signer-config
     signer-logger
     signer-auth
     signer-db-mem

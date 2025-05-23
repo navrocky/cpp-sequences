@@ -3,7 +3,7 @@
 #include "definitions.h"
 
 #include <lib/audit/definitions.h>
-#include <lib/core/config.h>
+#include <lib/config/config_node.h>
 #include <lib/core/required_ptr.h>
 
 class QNetworkAccessManager;
@@ -11,7 +11,7 @@ class QNetworkAccessManager;
 namespace Crypto {
 
 struct ProviderOpts {
-    Core::ConfigNode config;
+    Config::ConfigNode config;
     KeyContainerProviderNNPtr keyContainerProvider;
 };
 

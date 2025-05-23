@@ -1,5 +1,6 @@
 #pragma once
 
-#include <lib/core/config.h>
+#include <QString>
+#include <QVariant>
 
-Core::ConfigNode loadConfig(const Core::ConfigValueProvidersPtr& providers, const QString& fileName);
+QVariant loadYamlConfig(const QString& fileName);

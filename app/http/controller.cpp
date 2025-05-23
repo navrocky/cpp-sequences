@@ -183,6 +183,8 @@ HttpStatus Controller::codeToStatus(const QString& code)
         return HttpStatus::Forbidden;
     if (code == Core::StdError::AlreadyExists)
         return HttpStatus::Conflict;
+    if (code == Core::StdError::IllegalState)
+        return HttpStatus::NotAcceptable;
     return HttpStatus::InternalServerError;
 }
 

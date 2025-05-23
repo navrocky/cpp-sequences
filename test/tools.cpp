@@ -2,9 +2,10 @@
 
 #include <QFile>
 
+#include <lib/config/env_config_provider.h>
+#include <lib/config/qvariant_config_provider.h>
 #include <lib/core/exception.h>
 #include <lib/core/finalize.h>
-#include <lib/core/options.h>
 
 #ifdef USE_SQL_STORAGE
 #include <lib/db/sql/connection.h>
@@ -44,20 +45,38 @@ void writeFile(const QString& name, const QByteArray& data)
         throw Core::InternalErrorException("<0e693ce0> Cannot write data");
 }
 
+extern char** environ;
+
+Config::ConfigNode createEnvConfigNode(const QString& prefix)
+{
+    return Config::ConfigNode(makeNNShared<Config::Context>(
+        Config::Context { .configProviders = { makeNNShared<Config::EnvConfigProvider>(Config::EnvConfigProvider::Opts {
+                              .prefix = prefix,
+                              .envp = environ,
+                          }) } }));
+}
+
+Config::ConfigNode createConfigNode(const QVariant& v, const Config::Path& path)
+{
+    return Config::ConfigNode(makeNNShared<Config::Context>(Config::Context {
+                                  .configProviders = { makeNNShared<Config::QVariantConfigProvider>(v) },
+                              }),
+        Config::Path(path));
+}
+
 #ifdef USE_SQL_STORAGE
 
 DB::ConnectionPtr createTestSqlConnection()
 {
-    auto opts = Core::Options("SIGNER_");
-    auto dbOpts = opts.getGroup("db");
-
+    Config::ConfigNode opts = createEnvConfigNode();
+    auto dbOpts = opts["db"];
     DB::ConnectionPtr connection = std::make_shared<DB::Sql::Connection>(DB::Sql::Connection::Opts {
         .driver = "QPSQL",
-        .hostName = dbOpts.getOrDefault<QString>("host", "localhost"),
-        .port = dbOpts.getOrDefault<int>("port", 25432),
-        .databaseName = dbOpts.getOrDefault<QString>("database", "signer"),
-        .userName = dbOpts.getOrDefault<QString>("user", "signer"),
-        .password = dbOpts.getOrDefault<QString>("password", "signer"),
+        .hostName = dbOpts["host"].getOrDefault<QString>("localhost"),
+        .port = dbOpts["port"].getOrDefault<int>(25432),
+        .databaseName = dbOpts["database"].getOrDefault<QString>("signer"),
+        .userName = dbOpts["user"].getOrDefault<QString>("signer"),
+        .password = dbOpts["password"].getOrDefault<QString>("signer"),
     });
 
     DB::Sql::MigrationExecutor executor(connection);
@@ -72,11 +91,11 @@ DB::ConnectionPtr createTestSqlConnection()
 
 DB::ConnectionPtr createTestRedisConnection()
 {
-    auto opts = Core::Options("SIGNER_");
-    auto dbOpts = opts.getGroup("redis");
+    auto opts = createEnvConfigNode();
+    auto dbOpts = opts["redis"];
     DB::ConnectionPtr connection = std::make_shared<DB::Redis::Connection>(DB::Redis::Connection::Opts {
-        .hostName = dbOpts.getOrDefault<QString>("host", "localhost"),
-        .port = dbOpts.getOrDefault<int>("port", 26379),
+        .hostName = dbOpts["host"].getOrDefault<QString>("localhost"),
+        .port = dbOpts["port"].getOrDefault<int>(26379),
     });
 
     DB::Redis::MigrationExecutor executor(connection);

@@ -3,21 +3,18 @@
 #include <QCoreApplication>
 #include <QLoggingCategory>
 
-namespace Core {
+#include <lib/core/class_logger.h>
 
-namespace {
-Q_LOGGING_CATEGORY(log, "AppReloader")
-}
+CLASS_LOGGER(AppReloader)
 
-AppReloader::AppReloader(
-    const ConfigNode& initialConfig, const std::function<std::shared_ptr<Application>(const ConfigNode&)>& appBuilder)
+AppReloader::AppReloader(const QVariant& initialConfig, const AppBuilder& appBuilder)
     : reloading(false)
     , appBuilder(appBuilder)
 {
     buildNewApp(initialConfig);
 }
 
-void AppReloader::reload(const ConfigNode& config)
+void AppReloader::reload(const QVariant& config)
 {
     if (reloading)
         return;
@@ -30,10 +27,10 @@ void AppReloader::reload(const ConfigNode& config)
         appShutdowned();
 }
 
-void AppReloader::buildNewApp(const ConfigNode& config)
+void AppReloader::buildNewApp(const QVariant& config)
 {
     currentApp = appBuilder(config);
-    connect(currentApp.get(), &Application::shutdowned, this, &AppReloader::appShutdowned);
+    connect(currentApp.get(), &ReloadedApplication::shutdowned, this, &AppReloader::appShutdowned);
 }
 
 void AppReloader::appShutdowned()
@@ -45,6 +42,4 @@ void AppReloader::appShutdowned()
     } catch (const std::exception& e) {
         qCCritical(log) << "<6eba3a5a> Error during app reloading:" << e.what();
     }
-}
-
 }

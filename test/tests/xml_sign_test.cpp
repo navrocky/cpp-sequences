@@ -2,10 +2,14 @@
 
 #include <QDebug>
 #include <QFile>
+#include <QNetworkAccessManager>
 
 #include <lib/3rdparty/catch/catch.hpp>
+#include <lib/config/qvariant_config_provider.h>
 #include <lib/core/context.h>
 #include <lib/core/exception.h>
+#include <lib/crypto/signer.h>
+#include <lib/xml/smev3_signer.h>
 #include <test/tools.h>
 
 #if defined(USE_OPENSSL)
@@ -13,9 +17,6 @@
 #elif defined(USE_CRYPTOPRO)
 #include <lib/crypto/cryptopro/provider.h>
 #endif
-
-#include <lib/crypto/signer.h>
-#include <lib/xml/smev3_signer.h>
 
 #include "../mocks/mocked_crypto.h"
 
@@ -33,7 +34,9 @@ Crypto::ProviderNNPtr createProvider()
     QMap<QString, QVariant> cfg = { { "keysDir", getResourceFilePath("keys") } };
 
     Crypto::ProviderOpts providerOpts = {
-        .config = Core::ConfigNode(cfg),
+        .config = ::Config::ConfigNode(makeNNShared<Config::Context>(Config::Context {
+            .configProviders = { makeNNShared<Config::QVariantConfigProvider>(cfg) },
+        })),
         .keyContainerProvider = keyContainerProvider,
     };
 
@@ -58,11 +61,14 @@ Crypto::ProviderNNPtr createProvider()
     config["keys"] = keys;
 
     Crypto::ProviderOpts providerOpts = {
-        .config = Core::ConfigNode(config),
+        .config = createConfigNode(config),
         .keyContainerProvider = keyContainerProvider,
     };
 
-    return makeNNShared<Crypto::CryptoPro::Provider>(providerOpts);
+    return makeNNShared<Crypto::CryptoPro::Provider>(providerOpts,
+        Crypto::CryptoPro::Provider::Opts {
+            .networkAccessManager = makeNNShared<QNetworkAccessManager>(),
+        });
 
 #endif
     throw Core::InternalErrorException("<d2e19d3a> All supported cryptoproviders turned off");

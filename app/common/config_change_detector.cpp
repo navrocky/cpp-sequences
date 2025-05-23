@@ -3,14 +3,12 @@
 #include <QLoggingCategory>
 #include <QTimer>
 
-namespace Core {
+#include <lib/core/class_logger.h>
 
-namespace {
-Q_LOGGING_CATEGORY(log, "ConfigChangeDetector")
-}
+CLASS_LOGGER(ConfigChangeDetector)
 
 ConfigChangeDetector::ConfigChangeDetector(
-    int intervalMs, const ConfigNode& initialConfig, const std::function<ConfigNode()>& configLoader)
+    int intervalMs, const QVariant& initialConfig, const ConfigLoader& configLoader)
     : configLoader(configLoader)
     , prevConfig(initialConfig)
 {
@@ -22,7 +20,7 @@ ConfigChangeDetector::ConfigChangeDetector(
 
 void ConfigChangeDetector::detect()
 {
-    ConfigNode newConfig;
+    QVariant newConfig;
     try {
         newConfig = configLoader();
     } catch (const std::exception& e) {
@@ -33,6 +31,4 @@ void ConfigChangeDetector::detect()
         return;
     prevConfig = newConfig;
     emit changed(newConfig);
-}
-
 }

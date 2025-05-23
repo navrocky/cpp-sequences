@@ -4,18 +4,17 @@
 #include <common/system_signal_handler.h>
 #include <http/controller.h>
 #include <http/server.h>
-#include <lib/core/app_reloader.h>
-#include <lib/core/config.h>
 
+#include "common/app_reloader.h"
 #include "logger.h"
 #include "telemetry.h"
 
 namespace Configuration {
 
-class App : public Core::Application {
+class App : public ReloadedApplication {
     Q_OBJECT
 public:
-    App(const Core::ConfigNode& config, Logger& loggerConfiguration, Core::Options& opts);
+    App(const Config::ConfigNode& config, Logger& loggerConfiguration);
 
     void shutdown() override;
 

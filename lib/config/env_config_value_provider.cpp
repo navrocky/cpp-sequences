@@ -1,6 +1,6 @@
 #include "env_config_value_provider.h"
 
-namespace Core {
+namespace Config {
 
 QString EnvConfigValueProvider::name() const { return "env"; }
 

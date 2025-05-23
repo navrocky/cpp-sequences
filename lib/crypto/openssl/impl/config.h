@@ -3,7 +3,7 @@
 #include <QString>
 #include <QStringList>
 
-#include <lib/core/config.h>
+#include <lib/config/config_node.h>
 
 namespace Crypto {
 namespace OpenSSL {
@@ -11,7 +11,7 @@ namespace Impl {
 
 class Config {
 public:
-    Config(const Core::ConfigNode& config);
+    Config(const ::Config::ConfigNode& config);
 
     QString keysDir;
 };

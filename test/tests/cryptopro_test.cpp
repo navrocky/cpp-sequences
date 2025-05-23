@@ -4,7 +4,6 @@
 #include <QNetworkAccessManager>
 
 #include <lib/3rdparty/catch/catch.hpp>
-#include <lib/core/config.h>
 #include <lib/core/context.h>
 #include <lib/core/exception.h>
 #include <lib/core/finalize.h>
@@ -40,7 +39,7 @@ static const QString requestId = "1";
 namespace {
 static auto ctx = std::make_shared<Context>();
 
-Core::ConfigNode createConfig()
+Config::ConfigNode createConfig()
 {
     QMap<QString, QVariant> config;
     config["keyStore"] = STORE;
@@ -76,7 +75,7 @@ Core::ConfigNode createConfig()
 
     config["certStore"] = certStore;
 
-    return Core::ConfigNode(config);
+    return createConfigNode(config);
 }
 
 Crypto::ProviderOpts createProviderOpts()

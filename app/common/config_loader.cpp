@@ -5,7 +5,7 @@
 #include <lib/core/exception.h>
 #include <lib/core/yaml_tools.h>
 
-Core::ConfigNode loadConfig(const Core::ConfigValueProvidersPtr& providers, const QString& fileName)
+QVariant loadYamlConfig(const QString& fileName)
 {
     try {
         if (!QFile(fileName).exists())
@@ -14,7 +14,7 @@ Core::ConfigNode loadConfig(const Core::ConfigValueProvidersPtr& providers, cons
         auto result = Core::convertYamlNodeToQVariant(config);
         if (result.type() != QVariant::Map)
             throw Core::InternalErrorException("<717669a5> Root of config is not an object");
-        return Core::ConfigNode(Core::substitude(providers, result.toMap()));
+        return result;
     } catch (const std::exception& e) {
         throw Core::InternalErrorException(
             QString("<cc012d57> Cannot read config file \"%1\". Error: %2").arg(fileName, e.what()));

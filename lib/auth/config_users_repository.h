@@ -1,6 +1,6 @@
 #pragma once
 
-#include <lib/core/config.h>
+#include <lib/config/config_node.h>
 
 #include "definitions.h"
 #include "users.h"
@@ -10,7 +10,7 @@ namespace Auth {
 class ConfigUsersRepository : public UsersRepository {
 public:
     struct Opts {
-        Core::ConfigNode configNode;
+        Config::ConfigNode configNode;
         RolesRepositoryNNPtr rolesRepository;
     };
 

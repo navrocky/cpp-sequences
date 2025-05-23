@@ -42,6 +42,7 @@ set(DEPS
     Qt5::Core
     http-server
     pthread
+    signer-config
     signer-xml
     signer-db-mem
     signer-key-containers

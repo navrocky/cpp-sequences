@@ -78,6 +78,7 @@ extern const QString Unauthorized;
 extern const QString Forbidden;
 extern const QString AlreadyExists;
 extern const QString AuthorizationNeeded;
+extern const QString IllegalState;
 }
 
 }

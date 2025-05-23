@@ -6,7 +6,6 @@
 
 #include <test/tools.h>
 
-#include <lib/core/config.h>
 #include <lib/core/context.h>
 #include <lib/core/exception.h>
 #include <lib/crypto/cert_info_fetcher.h>
@@ -25,14 +24,14 @@ static const QString STORE = "HDIMAGE";
 static const QString KEY_ALIAS_GOST_256 = "test_gost12_256";
 
 namespace {
-Core::ConfigNode createSSLConfig()
+Config::ConfigNode createSSLConfig()
 {
     QMap<QString, QVariant> config;
     config["keysDir"] = getResourceFilePath("keys");
-    return Core::ConfigNode(config, QStringList() << "openssl");
+    return createConfigNode(config);
 }
 
-Core::ConfigNode createCPConfig()
+Config::ConfigNode createCPConfig()
 {
     QMap<QString, QVariant> config;
     config["keyStore"] = STORE;
@@ -46,8 +45,7 @@ Core::ConfigNode createCPConfig()
     keys.append(key);
 
     config["keys"] = keys;
-
-    return Core::ConfigNode(config);
+    return createConfigNode(config);
 }
 
 static auto ctx = std::make_shared<Context>();

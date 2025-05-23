@@ -9,25 +9,15 @@ find_package(Qt5 REQUIRED COMPONENTS ${QT5_COMPONENTS})
 set(CMAKE_AUTOMOC ON)
 
 set(SOURCES
-    app_reloader.cpp
-    app_reloader.h
     async_lazy.h
     base64_tools.cpp
     base64_tools.h
     class_logger.h
-    command_line_options.cpp
-    command_line_options.h
-    config.cpp
-    config.h
-    config_change_detector.cpp
-    config_change_detector.h
     content_type.cpp
     content_type.h
     context.cpp
     context.h
     definitions.h
-    env_config_value_provider.cpp
-    env_config_value_provider.h
     exception.cpp
     exception.h
     finalize.h
@@ -43,8 +33,6 @@ set(SOURCES
     logger.cpp
     logger.h
     not_null.h
-    options.cpp
-    options.h
     paging.cpp
     paging.h
     parser_stream.cpp

@@ -29,14 +29,14 @@ namespace {
 static auto ctx = std::make_shared<Context>();
 
 #if defined(USE_OPENSSL)
-Core::ConfigNode createConfig()
+Config::ConfigNode createConfig()
 {
     QMap<QString, QVariant> config;
     config["keysDir"] = getResourceFilePath("keys");
-    return Core::ConfigNode(config, QStringList() << "openssl");
+    return createConfigNode(config);
 }
 #elif defined(USE_CRYPTOPRO)
-Core::ConfigNode createConfig()
+Config::ConfigNode createConfig()
 {
     QMap<QString, QVariant> config;
     config["keyStore"] = "";
@@ -44,7 +44,7 @@ Core::ConfigNode createConfig()
     QList<QVariant> keys;
     config["keys"] = keys;
 
-    return Core::ConfigNode(config);
+    return createConfigNode(config);
 }
 #endif
 
@@ -140,7 +140,10 @@ TEST_CASE("JWT validator", "[openid]")
 #ifdef USE_OPENSSL
     auto provider = makeNNShared<Crypto::OpenSSL::Provider>(createProviderOpts());
 #else
-    auto provider = makeNNShared<Crypto::CryptoPro::Provider>(createProviderOpts());
+    auto provider = makeNNShared<Crypto::CryptoPro::Provider>(createProviderOpts(),
+        Crypto::CryptoPro::Provider::Opts {
+            .networkAccessManager = makeNNShared<QNetworkAccessManager>(),
+        });
 #endif
 
     OpenId::JwtTokenValidator validator(JwtTokenValidator::Opts {

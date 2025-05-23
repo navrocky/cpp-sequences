@@ -6,7 +6,7 @@
 
 namespace Auth {
 
-ConfigRolesRepository::ConfigRolesRepository(const Core::ConfigNode& configNode)
+ConfigRolesRepository::ConfigRolesRepository(const Config::ConfigNode& configNode)
 {
     const auto& permissions = Auth::StdPermissions::getAll();
 
@@ -18,9 +18,10 @@ ConfigRolesRepository::ConfigRolesRepository(const Core::ConfigNode& configNode)
 
     for (const auto& n : configNode["roles"].optList()) {
         roles.push_back(Role {
-            .name = n["name"].reqStr(),
-            .permissions = n["permissions"].optList()
-                >> mapToVector([](const auto& n) { return Permission::fromStringDefinition(n.reqStr()); }),
+            .name = n["name"].getRequired<QString>(),
+            .permissions = n["permissions"].optList() >> mapToVector([](const auto& n) {
+                return Permission::fromStringDefinition(n.template getRequired<QString>());
+            }),
         });
     };
 }

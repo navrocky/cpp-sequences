@@ -1,7 +1,5 @@
 #pragma once
 
-#include <lib/core/config.h>
-
 #include "../provider.h"
 
 class QNetworkAccessManager;

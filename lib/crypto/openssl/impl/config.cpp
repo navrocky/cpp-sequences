@@ -6,7 +6,7 @@ namespace Crypto {
 namespace OpenSSL {
 namespace Impl {
 
-Config::Config(const Core::ConfigNode& config) { keysDir = config["keysDir"].reqStr(); }
+Config::Config(const ::Config::ConfigNode& config) { keysDir = config["keysDir"].getRequired<QString>(); }
 
 }
 }

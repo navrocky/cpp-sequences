@@ -12,15 +12,17 @@
 #include <lib/3rdparty/http-server/httpServerConfig.h>
 #pragma GCC diagnostic pop
 
-#include <lib/core/app_reloader.h>
-#include <lib/core/command_line_options.h>
-#include <lib/core/config.h>
-#include <lib/core/config_change_detector.h>
-#include <lib/core/env_config_value_provider.h>
+#include <lib/config/command_line_config_provider.h>
+#include <lib/config/config_node.h>
+#include <lib/config/env_config_provider.h>
+#include <lib/config/env_config_value_provider.h>
+#include <lib/config/qvariant_config_provider.h>
 #include <lib/core/exception.h>
 
 #include "../config.h"
+#include "common/app_reloader.h"
 #include "common/banner.h"
+#include "common/config_change_detector.h"
 #include "common/config_loader.h"
 #include "configuration/app.h"
 #include "configuration/logger.h"
@@ -42,17 +44,7 @@ QString getAppVersion()
     return sl.join("-");
 }
 
-CommandLineOptionsPtr getCommandLineOpts(const QCommandLineParser& parser, const QCommandLineOption& optOption)
-{
-    auto opts = parser.values(optOption);
-    auto result = std::make_shared<CommandLineOptions>();
-    for (const auto& s : qAsConst(opts)) {
-        result->parseAndAdd(s);
-    }
-    return result;
-}
-
-int main(int argc, char* argv[])
+int main(int argc, char* argv[], char* envp[])
 {
     qRegisterMetaType<std::vector<QString>>();
 
@@ -93,29 +85,47 @@ int main(int argc, char* argv[])
 
         printBanner(QCoreApplication::applicationVersion());
 
+        // Инициализируем конфигурацию
         auto configFile = parser.value(configOption);
         qCDebug(log) << "<0837db99> Load config from" << configFile;
-        Options opts("SIGNER_", ConfigNode());
+        auto initialConfig = loadYamlConfig(configFile);
 
-        opts.setCmdLineOpts(getCommandLineOpts(parser, optOption));
-
-        auto configValueProviders = std::make_shared<Core::ConfigValueProviders>();
-        configValueProviders->add<EnvConfigValueProvider>();
-
-        auto initialConfig = loadConfig(configValueProviders, configFile);
-        opts.setConfig(initialConfig);
-        auto configReloadingInterval = opts.getOrDefault("configReloadInterval", 5000);
-        qCDebug(log) << "<46e44574> Check for config changes every" << configReloadingInterval << "ms";
-        Core::ConfigChangeDetector configChangeDetector(
-            configReloadingInterval, initialConfig, [&]() { return loadConfig(configValueProviders, configFile); });
-
-        AppReloader appReloader(initialConfig, [&](const ConfigNode& config) {
-            opts.setConfig(config);
-            return std::make_shared<Configuration::App>(config, loggerConfiguration, opts);
+        auto envConfigProvider = makeNNShared<Config::EnvConfigProvider>(Config::EnvConfigProvider::Opts {
+            .prefix = "SIGNER_",
+            .envp = envp,
         });
-        QObject::connect(&configChangeDetector, &ConfigChangeDetector::changed, &appReloader, &AppReloader::reload);
 
-        bool exitAfterStart = opts.getOrDefault("exitAfterStart", false);
+        auto commandLineConfigProvider = makeNNShared<Config::CommandLineConfigProvider>(parser.values(optOption));
+
+        auto configValueProviders = std::make_shared<Config::ConfigValueProviders>();
+        configValueProviders->add<Config::EnvConfigValueProvider>();
+
+        auto createConfigNode = [&](const QVariant& config) {
+            auto configNodeCtx = makeNNShared<Config::Context>(Config::Context {
+                .configProviders = {
+                    commandLineConfigProvider,
+                    envConfigProvider,
+                    makeNNShared<Config::QVariantConfigProvider>(config),
+                },
+                .configValueProviders = configValueProviders,
+            });
+            return Config::ConfigNode(configNodeCtx);
+        };
+
+        auto rootConfig = createConfigNode(initialConfig);
+
+        auto configReloadingInterval = rootConfig["configReloadInterval"].getOrDefault(5000);
+        qCDebug(log) << "<46e44574> Check for config changes every" << configReloadingInterval << "ms";
+        ConfigChangeDetector configChangeDetector(
+            configReloadingInterval, initialConfig, [&]() { return loadYamlConfig(configFile); });
+
+        AppReloader appReloader(initialConfig, [&](const QVariant& config) {
+            return std::make_shared<Configuration::App>(createConfigNode(config), loggerConfiguration);
+        });
+        QObject::connect(&configChangeDetector, &ConfigChangeDetector::changed, &appReloader,
+            [&appReloader](const QVariant& c) { appReloader.reload(c); });
+
+        bool exitAfterStart = rootConfig["exitAfterStart"].getOrDefault(false);
 
         if (exitAfterStart) {
             qCInfo(log) << "<cbdf794e> Application exited because exitAfterStart flag is enabled";

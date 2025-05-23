@@ -12,7 +12,6 @@
 #include "impl/digest.h"
 #include "impl/dss_slave_client.h"
 #include "impl/key_containers.h"
-#include "impl/key_containers_enumerator.h"
 #include "impl/key_containers_file_store.h"
 #include "impl/mutex.h"
 #include "impl/removable_key_containers.h"
@@ -24,11 +23,10 @@
 
 using namespace std;
 
+CLASS_LOGGER(Crypto::CryptoPro::Provider)
+
 namespace Crypto {
 namespace CryptoPro {
-namespace {
-Q_LOGGING_CATEGORY(log, "Crypto::CryptoPro::Provider")
-}
 
 Provider::Provider(const ProviderOpts& opts, const Opts& cpOpts)
 {
