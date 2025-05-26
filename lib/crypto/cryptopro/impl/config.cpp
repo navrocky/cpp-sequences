@@ -46,7 +46,9 @@ Config::Config(const ::Config::ConfigNode& config)
     disableParallelQueries = config["disableParallelQueries"].getOrDefault(false);
     useContextCache = config["useContextCache"].getOrDefault(false);
     checkRemovableIntervalMsec = config["checkRemovableIntervalMsec"].getOrDefault(0);
+#ifdef USE_CRYPTOPRO_DSS
     dssSlaveBinaryPath = config["dssSlaveBinaryPath"].getOrDefault<QString>();
+#endif
 }
 
 const Key* Config::findKeyByName(const QString& name) const

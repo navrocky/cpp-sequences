@@ -37,4 +37,4 @@ bool operator>>(const QString& s, const ToBoolMarker&);
 
 struct ToIntMarker { };
 inline ToIntMarker toInt() { return {}; }
-bool operator>>(const QString& s, const ToIntMarker&);
+int operator>>(const QString& s, const ToIntMarker&);

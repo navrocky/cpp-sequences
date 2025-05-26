@@ -87,8 +87,10 @@ struct Config {
     /// интервал проверки на наличие извлекаемых ключевых контейнеров в миллисекундах
     int checkRemovableIntervalMsec;
 
+#ifdef USE_CRYPTOPRO_DSS
     /// путь к бинарнику DSS Slave сервиса
     QString dssSlaveBinaryPath;
+#endif
 
     /// поиск ключевого контейнера в конфигурации по имени
     const Key* findKeyByName(const QString& name) const;

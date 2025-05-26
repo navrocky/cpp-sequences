@@ -6,6 +6,7 @@
 
 #include <lib/core/exception.h>
 
+#include "config_node_exception.h"
 #include "definitions.h"
 #include "path.h"
 
@@ -18,6 +19,9 @@ struct Context {
 
 template <typename T>
 T strToValue(const QString&);
+
+template <typename T>
+QString getTypeName();
 
 class ConfigNode {
 public:
@@ -32,7 +36,13 @@ public:
     T getOrDefault(const T& defaultValue = T()) const
     {
         const auto& v = getValue();
-        return v ? strToValue<T>(*v) : defaultValue;
+        try {
+            return v ? strToValue<T>(*v) : defaultValue;
+        } catch (const std::exception& e) {
+            throw ConfigNodeException(Core::StdError::IllegalArgument,
+                QString("<fbfb56c3> Config value format error. value=\"%1\", expectedType=%2").arg(*v, getTypeName<T>()),
+                fullPath);
+        }
     }
 
     template <typename T>

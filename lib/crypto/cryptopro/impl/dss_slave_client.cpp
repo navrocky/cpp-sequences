@@ -41,7 +41,7 @@ DssSlaveClientImpl::DssSlaveClientImpl(Opts&& opts)
 {
     Core::logInit(log, "<72e43c1d>",
         {
-            LOG_VAR(opts.binaryPath),
+            LOG_VAR(this->opts.binaryPath),
         });
 }
 

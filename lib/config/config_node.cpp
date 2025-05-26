@@ -3,7 +3,6 @@
 #include <lib/core/exception.h>
 #include <lib/core/qstring_tools.h>
 
-#include "config_node_exception.h"
 #include "config_provider.h"
 #include "lib/config/config_value_provider.h"
 #include "path.h"
@@ -132,6 +131,36 @@ template <>
 unsigned long strToValue<unsigned long>(const QString& s)
 {
     return s >> toInt();
+}
+
+template <>
+QString getTypeName<int>()
+{
+    return "int";
+}
+
+template <>
+QString getTypeName<unsigned long>()
+{
+    return "uint";
+}
+
+template <>
+QString getTypeName<bool>()
+{
+    return "bool";
+}
+
+template <>
+QString getTypeName<QString>()
+{
+    return "string";
+}
+
+template <>
+QString getTypeName<std::string>()
+{
+    return "string";
 }
 
 }

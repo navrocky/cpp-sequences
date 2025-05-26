@@ -38,6 +38,10 @@ Provider::Provider(const ProviderOpts& opts, const Opts& cpOpts)
             LOG_VAR(parsedConf->keyStoreDir),
             LOG_VAR(parsedConf->disableParallelQueries),
             LOG_VAR(parsedConf->useContextCache),
+            LOG_VAR(parsedConf->checkRemovableIntervalMsec),
+#ifdef USE_CRYPTOPRO_DSS
+            LOG_VAR(parsedConf->dssSlaveBinaryPath),
+#endif
         });
 
     auto mutex = makeNNShared<Impl::Mutex>(parsedConf->disableParallelQueries);
