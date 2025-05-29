@@ -49,6 +49,8 @@ Config::Config(const ::Config::ConfigNode& config)
 #ifdef USE_CRYPTOPRO_DSS
     dssSlaveBinaryPath = config["dssSlaveBinaryPath"].getOrDefault<QString>();
 #endif
+    validateCertChain = config["validateCertChain"].getOrDefault(false);
+    checkCertKeyUsage = config["checkCertKeyUsage"].getOrDefault(false);
 }
 
 const Key* Config::findKeyByName(const QString& name) const

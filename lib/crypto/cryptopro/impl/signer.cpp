@@ -9,6 +9,7 @@
 #include <lib/core/finalize.h>
 #include <lib/core/wrapper.h>
 
+#include "config.h"
 #include "crypto_context_provider.h"
 #include "mutex.h"
 #include "tools.h"
@@ -159,6 +160,18 @@ Data normalizeSignature(const Data& signature, bool reverse)
     return reversed;
 }
 
+void checkCertificate(const ConfigPtr& config, PCCERT_CONTEXT certCtx)
+{
+    if (!config)
+        return;
+    // проверяем валидность сертификата
+    if (config->validateCertChain)
+        verifyCertificateChain(certCtx);
+    // проверяем применимость ключа сертификата
+    if (config->checkCertKeyUsage)
+        checkCertificateKeyUsage(certCtx->pCertInfo, { CertKeyUsage::DIGITAL_SIGNATURE });
+}
+
 }
 
 Signer::Signer(const Opts& opts)
@@ -173,9 +186,10 @@ Data Signer::sign(const ContextPtr& ctx, const Data& data, const QString& keyNam
         // открытие крипто-контекста
         auto prov = opts.cryptoContextProvider->openByName(ctx, keyName);
 
-        // проверяем валидность сертификата
         auto certCtx = getCertCtxFromProv(prov.hProv, prov.keySpec);
-        checkCertificateValidityPeriod(*certCtx);
+
+        // проверяем сертификат
+        checkCertificate(opts.config, *certCtx);
 
         // добавление информации о крипто-контексте в журнал аудита
         addAuditAttrsFromProv(ctx, prov, *certCtx);
@@ -202,9 +216,10 @@ Data Signer::signHash(
         // открытие крипто-контекста
         auto cryptoCtx = opts.cryptoContextProvider->openByName(ctx, keyName);
 
-        // проверяем валидность сертификата
         auto certCtx = getCertCtxFromProv(cryptoCtx.hProv, cryptoCtx.keySpec);
-        checkCertificateValidityPeriod(*certCtx);
+
+        // проверяем сертификат
+        checkCertificate(opts.config, *certCtx);
 
         // добавление информации о крипто-контексте в журнал аудита
         addAuditAttrsFromProv(ctx, cryptoCtx, *certCtx);
@@ -225,9 +240,11 @@ Data Signer::signHash(
     });
 }
 
-bool verifyImpl(const Data& data, const Data& signature, HCRYPTPROV prov, HCRYPTKEY pubKey, const QString& pubKeyAlg,
-    const VerifyOpts& verifyOpts)
+bool verifyImpl(const Data& data, const Data& signature, HCRYPTPROV prov, PCCERT_CONTEXT certCtx, HCRYPTKEY pubKey,
+    const QString& pubKeyAlg, const VerifyOpts& verifyOpts, const ConfigPtr& config)
 {
+    checkCertificate(config, certCtx);
+
     // определяем алгоритм хэширования, основанный на алгоритме подписи сертификата
     auto hashAlgId = getHashAlgForSignAlg(pubKeyAlg);
     // вычисляем хэш
@@ -258,8 +275,8 @@ bool Signer::verify(const ContextPtr& ctx, const Data& data, const Data& signatu
         addAuditAttrsFromProv(ctx, cryptoCtxAndKey.prov, *cryptoCtxAndKey.certCtx);
 
         // проверяем подпись
-        return verifyImpl(data, signature, *cryptoCtxAndKey.prov.hProv, *cryptoCtxAndKey.pubKey,
-            cryptoCtxAndKey.pubKeyAlg, verifyOpts);
+        return verifyImpl(data, signature, *cryptoCtxAndKey.prov.hProv, *cryptoCtxAndKey.certCtx,
+            *cryptoCtxAndKey.pubKey, cryptoCtxAndKey.pubKeyAlg, verifyOpts, opts.config);
     });
 }
 
@@ -287,7 +304,7 @@ bool Signer::verify(const ContextPtr& ctx, const Data& data, const Data& signatu
     addAuditAttrsFromProv(ctx, prov, certCtx);
 
     // проверяем подпись
-    return verifyImpl(data, signature, *prov.hProv, *pubKey, pubKeyAlg, verifyOpts);
+    return verifyImpl(data, signature, *prov.hProv, certCtx, *pubKey, pubKeyAlg, verifyOpts, opts.config);
 }
 
 bool Signer::verifyHash(const ContextPtr& ctx, const Data& hashData, const Data& signature, const QString& keyName,

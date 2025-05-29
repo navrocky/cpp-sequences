@@ -16,6 +16,7 @@
 #include "impl/mutex.h"
 #include "impl/removable_key_containers.h"
 #include "impl/signer.h"
+#include "impl/tools.h"
 
 #ifdef USE_CRYPTOPRO_DSS
 #include "impl/cp_dss.h"
@@ -62,6 +63,7 @@ Provider::Provider(const ProviderOpts& opts, const Opts& cpOpts)
     digest = make_shared<Impl::Digest>(Impl::Digest::Opts {
         .mutex = mutex,
     });
+
     signer = make_shared<Impl::Signer>(Impl::Signer::Opts {
         .config = parsedConf.as_nullable(),
         .mutex = mutex,
@@ -70,6 +72,7 @@ Provider::Provider(const ProviderOpts& opts, const Opts& cpOpts)
     cmsSigner = make_shared<Impl::CMSSigner>(Impl::CMSSigner::Opts {
         .mutex = mutex,
         .cryptoContextProvider = cryptoContextProvider,
+        .config = parsedConf,
     });
     certInfoFetcher = make_shared<Impl::CertInfoFetcher>(Impl::CertInfoFetcher::Opts {
         .config = parsedConf,

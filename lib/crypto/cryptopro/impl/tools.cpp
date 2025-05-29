@@ -31,13 +31,16 @@ namespace Impl {
 QString getLastErrorMsg()
 {
     auto errorCode = GetLastError();
-    LPVOID lpMsgBuf;
+    LPVOID lpMsgBuf = nullptr;
     FormatMessageA(FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, nullptr,
         errorCode, MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT), (LPTSTR)&lpMsgBuf, 0, nullptr);
+    if (!lpMsgBuf)
+        return QString("");
     finalize { LocalFree(lpMsgBuf); };
 
     QTextCodec* codec = QTextCodec::codecForName("CP1251");
-    return codec->toUnicode((const char*)lpMsgBuf).trimmed();
+    QString res = codec->toUnicode((const char*)lpMsgBuf).trimmed();
+    return res;
 }
 
 CPCSPException::CPCSPException(const QString& type, const QString& msg)
@@ -267,6 +270,73 @@ void checkCertificateValidityPeriod(PCCERT_CONTEXT ctx)
             QObject::tr("<7443a2d3> Certificate already invalid (not after %1)").arg(notAfter.toString()));
 }
 
+QString chainValidationErrorToString(HRESULT dwError)
+{
+    switch (dwError) {
+        case TRUST_E_CERT_SIGNATURE:
+            return "The signature of the certificate cannot be verified";
+        case CRYPT_E_REVOKED:
+            return "The certificate or signature has been revoked";
+        case CERT_E_UNTRUSTEDROOT:
+            return "A certification chain processed correctly but terminated in a root certificate that is not trusted "
+                   "by the trust provider";
+        case CERT_E_UNTRUSTEDTESTROOT:
+            return "The root certificate is a testing certificate, and policy settings disallow test certificates";
+        case CERT_E_CHAINING:
+            return "A chain of certificates was not correctly created";
+        case CERT_E_WRONG_USAGE:
+            return "The certificate is not valid for the requested usage";
+        case CERT_E_EXPIRED:
+            return "A required certificate is not within its validity period";
+        case TRUST_E_BASIC_CONSTRAINTS:
+            return "The basic constraints of the certificate are not valid, or they are missing";
+        case CERT_E_CRITICAL:
+            return "The certificate is being used for a purpose other than the purpose specified by its CA";
+        case CERT_E_VALIDITYPERIODNESTING:
+            return "The validity periods of the certification chain do not nest correctly";
+        case CRYPT_E_NO_REVOCATION_CHECK:
+            return "The revocation function was unable to check revocation for the certificate";
+        case CRYPT_E_REVOCATION_OFFLINE:
+            return "The revocation function was unable to check revocation because the revocation server was offline";
+        default:
+            return "Unknown error";
+    }
+}
+
+void verifyCertificateChain(PCCERT_CONTEXT certCtx)
+{
+    CERT_CHAIN_PARA chainPara;
+    PCCERT_CHAIN_CONTEXT pChainContext = NULL;
+    ZeroMemory(&chainPara, sizeof(chainPara));
+    chainPara.cbSize = sizeof(chainPara);
+
+    // Получаем цепочку сертификатов
+    if (!CertGetCertificateChain(0, certCtx, nullptr, 0, &chainPara,
+            CERT_CHAIN_CACHE_END_CERT | CERT_CHAIN_REVOCATION_CHECK_CHAIN, nullptr, &pChainContext))
+        throw CPCSPException("<28347127> Cannot get certificate chain");
+    finalize { CertFreeCertificateChain(pChainContext); };
+
+    // Проверяем цепочку сертификатов
+    CERT_CHAIN_POLICY_PARA policyPara;
+    ZeroMemory(&policyPara, sizeof(policyPara));
+    policyPara.cbSize = sizeof(policyPara);
+
+    CERT_CHAIN_POLICY_STATUS policyStatus;
+    ZeroMemory(&policyStatus, sizeof(policyStatus));
+    policyStatus.cbSize = sizeof(policyStatus);
+
+    if (!CertVerifyCertificateChainPolicy(CERT_CHAIN_POLICY_BASE, pChainContext, &policyPara, &policyStatus))
+        throw CPCSPException("<e6db26a5> Certificates chain verification error");
+
+    if (policyStatus.dwError) {
+        throw CPCSPException(
+            QString("<8e92ce0d> Certificates chain verification error (chainIndex=%1, elementIndex=%2): %3")
+                .arg(policyStatus.lChainIndex)
+                .arg(policyStatus.lElementIndex)
+                .arg(chainValidationErrorToString(policyStatus.dwError)));
+    }
+}
+
 QDateTime fileTimeToDateTime(const FILETIME& t)
 {
     SYSTEMTIME st;
@@ -301,6 +371,68 @@ void addAuditAttrsFromProv(const ContextPtr& ctx, const CryptoContext& cryptoCtx
 QString getContainerPath(const QString& keyStore, const QString& certAlias)
 {
     return QString("\\\\.\\%1\\%2").arg(keyStore, certAlias);
+}
+
+struct KeyUsageInfo {
+    CertKeyUsage keyUsage;
+    const char* name;
+    int flag;
+};
+
+#define KEY_USAGE_INFO(name) { CertKeyUsage::name, #name, CERT_##name##_KEY_USAGE }
+
+std::vector<KeyUsageInfo> getAllKeyUsages()
+{
+    return {
+        KEY_USAGE_INFO(DATA_ENCIPHERMENT),
+        KEY_USAGE_INFO(DIGITAL_SIGNATURE),
+        KEY_USAGE_INFO(KEY_AGREEMENT),
+        KEY_USAGE_INFO(KEY_CERT_SIGN),
+        KEY_USAGE_INFO(KEY_ENCIPHERMENT),
+        KEY_USAGE_INFO(NON_REPUDIATION),
+        KEY_USAGE_INFO(OFFLINE_CRL_SIGN),
+    };
+}
+
+Q_GLOBAL_STATIC_WITH_ARGS(std::vector<KeyUsageInfo>, allKeyUsages, (getAllKeyUsages()))
+
+KeyUsageInfo* getInfoByKeyUsage(CertKeyUsage ku)
+{
+    auto allKU = allKeyUsages;
+    auto it = find_if(allKU->begin(), allKU->end(), [&](const KeyUsageInfo& it) { return it.keyUsage == ku; });
+    return it != allKU->end() ? &(*it) : nullptr;
+}
+
+QString getSupportedKeyUsages(int keyUsage)
+{
+    QStringList sl;
+    for (const auto& ku : *allKeyUsages) {
+        if ((keyUsage & ku.flag) != 0) {
+            sl.append(ku.name);
+        }
+    }
+    return sl.join(",");
+}
+
+void checkCertificateKeyUsage(PCERT_INFO certInfo, const std::set<CertKeyUsage>& flags)
+{
+    int keyUsage = 0;
+    if (!CertGetIntendedKeyUsage(Encoding, certInfo, (BYTE*)&keyUsage, sizeof(keyUsage))) {
+        if (GetLastError() == 0) {
+            // нет расширения KeyUsage, значит ничто не ограничивает ключ
+            return;
+        }
+        throw CPCSPException("<703cd9cb> Cannot get certificate intended key usage");
+    }
+    for (const auto& requiredKU : flags) {
+        auto info = getInfoByKeyUsage(requiredKU);
+        if (!info)
+            continue;
+        if ((keyUsage & info->flag) == 0)
+            throw Core::InvalidOperationException(
+                QString("<5c5f83f1> Certificate does not support the requested key usage: %1. Supported methods: %2")
+                    .arg(info->name, getSupportedKeyUsages(keyUsage)));
+    }
 }
 
 }

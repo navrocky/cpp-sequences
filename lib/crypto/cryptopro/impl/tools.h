@@ -78,6 +78,23 @@ QDateTime fileTimeToDateTime(const FILETIME& t);
 /// Проверка валидности сертификата по текущей дате
 void checkCertificateValidityPeriod(PCCERT_CONTEXT ctx);
 
+/// Проверка цепочки сертификатов
+void verifyCertificateChain(PCCERT_CONTEXT certCtx);
+
+enum class CertKeyUsage {
+    DATA_ENCIPHERMENT,
+    /// Цифровая подпись
+    DIGITAL_SIGNATURE,
+    KEY_AGREEMENT,
+    KEY_CERT_SIGN,
+    KEY_ENCIPHERMENT,
+    NON_REPUDIATION,
+    OFFLINE_CRL_SIGN,
+};
+
+/// Проверка применимости ключа сертификата
+void checkCertificateKeyUsage(PCERT_INFO certInfo, const std::set<CertKeyUsage>& flags);
+
 /// Получение имени из блоба
 QString getCertName(DWORD certEncodingType, CERT_NAME_BLOB& name, DWORD strType);
 

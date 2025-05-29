@@ -38,6 +38,28 @@ AUDIT_DEFINE_ATTR(GROUP, "Группа", AttrType::STRING)
 AUDIT_DEFINE_ATTR(METADATA, "Метаданные", AttrType::OBJECT)
 AUDIT_DEFINE_ATTR(FILES_COUNT, "Количество файлов", AttrType::INT)
 
+optional<Crypto::CertInfoFetcher::Info> getCertInfo(
+    const ContextPtr& ctx, const Crypto::ProviderNNPtr& cryptoProvider, const QString& certAlias)
+{
+    try {
+        return cryptoProvider->getCertInfoFetcher()->get(ctx, certAlias);
+    } catch (const Core::Exception& e) {
+        if (e.getUid() == "84a00695") {
+            // Не удалось получить контейнер, возможно аппаратный ключ изъят
+            return nullopt;
+        }
+        if (e.getUid() == "dd21c537") {
+            // Не удалось открыть контейнер из-за неправильно заданного PIN
+            return nullopt;
+        }
+        if (e.getUid() == "16d3c020") {
+            // Требуется PIN код
+            return nullopt;
+        }
+        throw e;
+    }
+}
+
 struct KeyContainerEx {
     KeyContainers::KeyContainer kc;
     QString onlineStatus;
@@ -110,7 +132,7 @@ HttpPromise KeyContainersController::upload(HttpDataPtr data)
                 .files = files,
             });
 
-        auto certInfo = opts.cryptoProvider->getCertInfoFetcher()->get(ctx, id);
+        auto certInfo = getCertInfo(ctx, opts.cryptoProvider, id).value_or(Crypto::CertInfoFetcher::Info());
 
         opts.auditLog->logAction(ctx, V3_KEY_CONTAINERS_UPLOAD_DESCR,
             {
@@ -218,7 +240,7 @@ HttpPromise KeyContainersController::update(HttpDataPtr data)
             });
 
         auto updatedContainer = opts.keyContainersService->findById(ctx, id);
-        auto certInfo = opts.cryptoProvider->getCertInfoFetcher()->get(ctx, id);
+        auto certInfo = getCertInfo(ctx, opts.cryptoProvider, id).value_or(Crypto::CertInfoFetcher::Info());
 
         opts.auditLog->logAction(ctx, V3_KEY_CONTAINERS_UPDATE_DESCR,
             {
@@ -243,7 +265,7 @@ HttpPromise KeyContainersController::remove(HttpDataPtr data)
         auto id = requireParameter(data, "id").asString();
 
         auto container = opts.keyContainersService->findById(ctx, id);
-        auto certInfo = opts.cryptoProvider->getCertInfoFetcher()->get(ctx, id);
+        auto certInfo = getCertInfo(ctx, opts.cryptoProvider, id).value_or(Crypto::CertInfoFetcher::Info());
 
         opts.keyContainersService->deleteById(ctx, id);
 
