@@ -1,4 +1,5 @@
 /build
+/build_result
 /ci/build
 /CMakeLists.txt.user
 /**/linux-amd64_deb.tgz

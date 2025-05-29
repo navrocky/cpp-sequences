@@ -42,7 +42,9 @@ Crypto::RemovableKeyContainersNNPtr MockedCryptoProvider::getRemovableKeyContain
     throw Core::TODOException("<890520b4>");
 }
 
+#ifdef USE_CRYPTOPRO_DSS
 Crypto::CpDssNNPtr MockedCryptoProvider::getCpDss() const { throw Core::TODOException("<352822f6>"); }
+#endif
 
 void MockedCryptoProvider::start() { }
 
