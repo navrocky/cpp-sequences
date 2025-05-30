@@ -353,14 +353,14 @@ deploy:readme:
    reports:
      dotenv: deploy.env
 
-deploy:mr:smolensk-csp:
+deploy:mr:smolensk-csp-dss:
  extends: .ansible_deploy
  when: manual
- needs: ['build:smolensk-csp']
+ needs: ['build:smolensk-csp-dss']
  variables:
    INSTANCE: MR
    INVENTORY: dev
-   TAG: ${BASE_TAG}-smolensk-csp
+   TAG: ${BASE_TAG}-smolensk-csp-dss
  environment:
    deployment_tier: testing
    name: deploy/${CI_COMMIT_REF_NAME}
@@ -370,13 +370,13 @@ deploy:mr:smolensk-csp:
  rules:
    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
 
-deploy:test:smolensk-csp:
+deploy:test:smolensk-csp-dss:
  extends: .ansible_deploy
- needs: ['build:smolensk-csp']
+ needs: ['build:smolensk-csp-dss']
  variables:
    INSTANCE: test
    INVENTORY: dev
-   TAG: ${BASE_TAG}-smolensk-csp
+   TAG: ${BASE_TAG}-smolensk-csp-dss
  environment:
    deployment_tier: testing
    name: deploy/${CI_COMMIT_REF_NAME}
