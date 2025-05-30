@@ -38,6 +38,7 @@ COPY ./ci/entrypoint.sh /entrypoint.sh
 ADD {{ BUILD_DIR }}/dss-slave-1.0.tar /
 
 ENV SIGNER_CSP_DSS_SLAVE_BINARY_PATH=/dss-slave-1.0/bin/dss-slave
+ENV JAVA_OPTS="-Xmx128m"
 ## endif
 
 RUN sed -i 's/#AllowWorkWithoutCarrier=0/AllowWorkWithoutCarrier=1/' /etc/opt/cprocsp/config64.ini
