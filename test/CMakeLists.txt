@@ -35,7 +35,6 @@ set(SOURCES
     tests/key_container_files_repo_test.cpp
     tests/users_info_repo_test.cpp
     tests/key_containers_repo_test.cpp
-    tests/cp_dss_cert_meta_repo_test.cpp
     tests/audit_log_test.cpp
 )
 
@@ -43,12 +42,21 @@ set(DEPS
     Qt5::Core
     http-server
     pthread
+    signer-config
     signer-xml
     signer-db-mem
     signer-key-containers
     signer-openid
-    signer-cp-dss
 )
+
+if(USE_CRYPTOPRO_DSS)
+    set(DEPS ${DEPS}
+        signer-cp-dss
+    )
+    set(SOURCES ${SOURCES}
+        tests/cp_dss_cert_meta_repo_test.cpp
+    )
+endif()
 
 if(USE_SQL_STORAGE)
     set(SOURCES ${SOURCES}
@@ -62,7 +70,6 @@ endif()
 if(USE_REDIS_STORAGE)
     set(SOURCES ${SOURCES}
         tests/redis_test.cpp
-
     )
     set(DEPS ${DEPS} signer-db-redis)
 endif()

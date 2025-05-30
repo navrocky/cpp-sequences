@@ -3,7 +3,6 @@
 #include <lib/3rdparty/catch/catch.hpp>
 #include <test/tools.h>
 
-#include <lib/core/config.h>
 #include <lib/core/exception.h>
 #include <lib/crypto/asn1_parser.h>
 #include <lib/crypto/blob_format_detector.h>

@@ -36,26 +36,26 @@ QString generateRequestId(HttpRequest* request)
         return QUuid::createUuid().toString().replace('-', "");
 }
 
-Server::Server(const Core::Options& opts, const RequestHandlerPtr& requestHandler)
+Server::Server(const Config::ConfigNode& opts, const RequestHandlerPtr& requestHandler)
     : requestHandler(requestHandler)
 {
-    port = opts.getOrDefault("port", 8505);
+    port = opts["port"].getOrDefault(8505);
 
     HttpServerConfig serverConfig;
     serverConfig.port = port;
-    serverConfig.requestTimeout = opts.getOrDefault("requestTimeout", 20);
+    serverConfig.requestTimeout = opts["requestTimeout"].getOrDefault(20);
     serverConfig.verbosity = HttpServerConfig::Verbose::Info;
     serverConfig.requestIdGenerator = &generateRequestId;
-    serverConfig.maxRequestSize = opts.getOrDefault("maxRequestSize", 1024 * 1024);
-    serverConfig.maxMultipartSize = opts.getOrDefault("maxMultipartSize", 10 * 1024 * 1024);
-    serverConfig.responseTimeout = opts.getOrDefault("responseTimeout", 5 * 60);
-    serverConfig.maxConnections = opts.getOrDefault("maxConnections", 200);
-    auto sslOpts = opts.getGroup("ssl");
-    serverConfig.sslCertPath = sslOpts.getOrDefault("certPath", QString());
+    serverConfig.maxRequestSize = opts["maxRequestSize"].getOrDefault(1024 * 1024);
+    serverConfig.maxMultipartSize = opts["maxMultipartSize"].getOrDefault(10 * 1024 * 1024);
+    serverConfig.responseTimeout = opts["responseTimeout"].getOrDefault(5 * 60);
+    serverConfig.maxConnections = opts["maxConnections"].getOrDefault(200);
+    auto sslOpts = opts["ssl"];
+    serverConfig.sslCertPath = sslOpts["certPath"].getOrDefault(QString());
     checkFileExists("ssl.certPath", serverConfig.sslCertPath);
-    serverConfig.sslKeyPath = sslOpts.getOrDefault("keyPath", QString());
+    serverConfig.sslKeyPath = sslOpts["keyPath"].getOrDefault(QString());
     checkFileExists("ssl.keyPath", serverConfig.sslKeyPath);
-    serverConfig.sslKeyPassPhrase = sslOpts.getOrDefault("keyPassPhrase", QString()).toUtf8();
+    serverConfig.sslKeyPassPhrase = sslOpts["keyPassPhrase"].getOrDefault(QString()).toUtf8();
 
     sslEnabled = !serverConfig.sslCertPath.isEmpty();
 

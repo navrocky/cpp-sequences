@@ -1,11 +1,9 @@
 // clazy:excludeall=non-pod-global-static
 
 #include <QDir>
+#include <QNetworkAccessManager>
 
 #include <lib/3rdparty/catch/catch.hpp>
-#include <test/tools.h>
-
-#include <lib/core/config.h>
 #include <lib/core/context.h>
 #include <lib/core/exception.h>
 #include <lib/core/finalize.h>
@@ -23,6 +21,7 @@
 #include <lib/crypto/cryptopro/provider.h>
 #include <lib/crypto/digest.h>
 #include <lib/crypto/signer.h>
+#include <test/tools.h>
 
 #include "../mocks/mocked_crypto.h"
 
@@ -40,7 +39,7 @@ static const QString requestId = "1";
 namespace {
 static auto ctx = std::make_shared<Context>();
 
-Core::ConfigNode createConfig()
+Config::ConfigNode createConfig()
 {
     QMap<QString, QVariant> config;
     config["keyStore"] = STORE;
@@ -76,7 +75,7 @@ Core::ConfigNode createConfig()
 
     config["certStore"] = certStore;
 
-    return Core::ConfigNode(config);
+    return createConfigNode(config);
 }
 
 Crypto::ProviderOpts createProviderOpts()
@@ -87,13 +86,20 @@ Crypto::ProviderOpts createProviderOpts()
     };
 }
 
+Crypto::CryptoPro::Provider::Opts createCpOpts()
+{
+    return {
+        .networkAccessManager = makeNNShared<QNetworkAccessManager>(),
+    };
+}
+
 }
 
 TEST_CASE("CPCSP: Calc hash", "[cryptopro]")
 {
     auto config = createProviderOpts();
     auto data = readResource("smev3_data.xml");
-    auto digest = Crypto::CryptoPro::Provider(config).getDigest();
+    auto digest = Crypto::CryptoPro::Provider(config, createCpOpts()).getDigest();
 
     SECTION("GOST 3411-2012-256")
     {
@@ -111,7 +117,7 @@ TEST_CASE("CPCSP: Calc hash", "[cryptopro]")
 TEST_CASE("CPCSP: Sign RAW", "[cryptopro]")
 {
     auto config = createProviderOpts();
-    auto signer = Crypto::CryptoPro::Provider(config).getSigner();
+    auto signer = Crypto::CryptoPro::Provider(config, createCpOpts()).getSigner();
     auto data = readResource("smev3_data.xml");
 
     auto test = [&](const char* sectionName, int signatureSize, const QString& keyAlias) {
@@ -141,8 +147,9 @@ TEST_CASE("CPCSP: Sign RAW", "[cryptopro]")
 TEST_CASE("CPCSP: Sign hash", "[cryptopro]")
 {
     auto config = createProviderOpts();
-    auto digest = Crypto::CryptoPro::Provider(config).getDigest();
-    auto signer = Crypto::CryptoPro::Provider(config).getSigner();
+    auto cpOpts = createCpOpts();
+    auto digest = Crypto::CryptoPro::Provider(config, cpOpts).getDigest();
+    auto signer = Crypto::CryptoPro::Provider(config, cpOpts).getSigner();
 
     auto data = readResource("smev3_data.xml");
     auto hash = digest->calc(ctx, Crypto::Digest::Algorithm::GOST_3411_2012_256, data);
@@ -158,7 +165,7 @@ TEST_CASE("CPCSP: Sign hash", "[cryptopro]")
 TEST_CASE("CPCSP: Sign CMS", "[cryptopro]")
 {
     auto config = createProviderOpts();
-    auto signer = Crypto::CryptoPro::Provider(config).getCMSSigner();
+    auto signer = Crypto::CryptoPro::Provider(config, createCpOpts()).getCMSSigner();
     auto data = readResource("smev3_data.xml");
 
     auto test = [&](const char* sectionName, int signatureSize, const QString& keyAlias) {
@@ -188,7 +195,7 @@ TEST_CASE("CPCSP: Sign CMS", "[cryptopro]")
 TEST_CASE("CPCSP: Get certificate body", "[cryptopro]")
 {
     auto config = createProviderOpts();
-    auto infoFetcher = Crypto::CryptoPro::Provider(config).getCertInfoFetcher();
+    auto infoFetcher = Crypto::CryptoPro::Provider(config, createCpOpts()).getCertInfoFetcher();
     auto certInfo = infoFetcher->get(ctx, KEY_ALIAS_GOST_256);
     REQUIRE(certInfo.body.size() == 493);
     REQUIRE(certInfo.subject.toStdString() == "C=AU, S=Some-State, O=Internet Widgits Pty Ltd");
@@ -202,7 +209,7 @@ TEST_CASE("CPCSP: Get certificate body", "[cryptopro]")
 TEST_CASE("CPCSP: Verify signature with cert from cert store", "[cryptopro]")
 {
     auto config = createProviderOpts();
-    auto signer = Crypto::CryptoPro::Provider(config).getSigner();
+    auto signer = Crypto::CryptoPro::Provider(config, createCpOpts()).getSigner();
     auto data = readResource("smev3_data.xml");
     auto signature = signer->sign(ctx, data, KEY_ALIAS_GOST_256);
     REQUIRE(signer->verify(ctx, data, signature, CERT_ALIAS_GOST_256_IN_STORE));
@@ -279,6 +286,7 @@ TEST_CASE("CPCSP: Key containers file store", "[cryptopro]")
 TEST_CASE("CPCSP: Key containers", "[cryptopro]")
 {
     auto opts = createProviderOpts();
+    auto cpOpts = createCpOpts();
     auto conf = std::make_shared<Crypto::CryptoPro::Impl::Config>(opts.config);
     auto store = makeNNShared<Crypto::CryptoPro::Impl::KeyContainersFileStore>(conf->keyStoreDir);
     Id containerId = "123";
@@ -331,7 +339,7 @@ TEST_CASE("CPCSP: Key containers", "[cryptopro]")
 
     SECTION("Access to container by ID")
     {
-        auto signer = Crypto::CryptoPro::Provider(opts).getSigner();
+        auto signer = Crypto::CryptoPro::Provider(opts, cpOpts).getSigner();
         auto dataToSign = QByteArray(10, ' ');
         auto result = signer->sign(ctx, dataToSign, containerId);
         finalize { store->deleteContainerFiles(containerId); };
@@ -372,9 +380,6 @@ TEST_CASE("Parse X500 name", "[cryptopro]")
 
 TEST_CASE("Enum containers", "[cryptopro]")
 {
-    auto containers = Crypto::CryptoPro::Impl::KeyContainersEnumerator::enumNames({
-        .enumSoftwareKeys = true,
-        .enumHardwareKeys = false,
-    });
+    auto containers = Crypto::CryptoPro::Impl::KeyContainersEnumerator::enumNames(false);
     REQUIRE(!containers.empty());
 }

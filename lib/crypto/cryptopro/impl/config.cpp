@@ -22,9 +22,9 @@ QString execShellCmd(const QString& cmd)
     return QString::fromLocal8Bit(output).trimmed();
 }
 
-Config::Config(const ConfigNode& config)
+Config::Config(const ::Config::ConfigNode& config)
 {
-    keyStore = config["keyStore"].reqStr();
+    keyStore = config["keyStore"].getRequired<QString>();
     const auto& keysList = config["keys"].reqList();
     for (const auto& it : keysList) {
         keys.push_back(Key(it));
@@ -32,7 +32,7 @@ Config::Config(const ConfigNode& config)
     auto cs = config["certStore"];
     if (!cs.isNull())
         certStore = std::make_shared<CertStore>(cs);
-    keyStoreDir = config["keyStoreDir"].optStr();
+    keyStoreDir = config["keyStoreDir"].getOrDefault<QString>();
     if (keyStoreDir.isEmpty()) {
         QString name = qgetenv("USER");
         if (name.isEmpty())
@@ -43,11 +43,14 @@ Config::Config(const ConfigNode& config)
             throw Core::InternalErrorException("<da27615e> Cannot detect current username");
         keyStoreDir = QString("/var/opt/cprocsp/keys/%1").arg(name);
     }
-    disableParallelQueries = config["disableParallelQueries"].optBool(false);
-    useContextCache = config["useContextCache"].optBool(false);
-    checkRemovableIntervalMsec = config["checkRemovableIntervalMsec"].optInt(0);
-    validateCertChain = config["validateCertChain"].optBool(false);
-    checkCertKeyUsage = config["checkCertKeyUsage"].optBool(false);
+    disableParallelQueries = config["disableParallelQueries"].getOrDefault(false);
+    useContextCache = config["useContextCache"].getOrDefault(false);
+    checkRemovableIntervalMsec = config["checkRemovableIntervalMsec"].getOrDefault(0);
+#ifdef USE_CRYPTOPRO_DSS
+    dssSlaveBinaryPath = config["dssSlaveBinaryPath"].getOrDefault<QString>();
+#endif
+    validateCertChain = config["validateCertChain"].getOrDefault(false);
+    checkCertKeyUsage = config["checkCertKeyUsage"].getOrDefault(false);
 }
 
 const Key* Config::findKeyByName(const QString& name) const
@@ -57,13 +60,13 @@ const Key* Config::findKeyByName(const QString& name) const
     return it != keys.end() ? &*it : nullptr;
 }
 
-Key::Key(const ConfigNode& config)
+Key::Key(const ::Config::ConfigNode& config)
 {
-    store = config["keyStore"].optStr();
-    name = config["name"].reqStr();
-    alias = config["alias"].optStr();
-    pin = config["pin"].optStr();
-    type = config["type"].optStr();
+    store = config["keyStore"].getOrDefault<QString>();
+    name = config["name"].getRequired<QString>();
+    alias = config["alias"].getOrDefault<QString>();
+    pin = config["pin"].getOrDefault<QString>();
+    type = config["type"].getOrDefault<QString>();
 }
 
 CertStoreType strToType(const QString& s)
@@ -75,11 +78,12 @@ CertStoreType strToType(const QString& s)
     throw Core::IllegalArgumentException(QString("<4af05ab8> Unknown store type: %1").arg(s));
 }
 
-CertStore::CertStore(const ConfigNode& config)
-    : type(strToType(config["type"].reqStr()))
-    , name(config["name"].reqStr())
+CertStore::CertStore(const ::Config::ConfigNode& config)
+    : type(strToType(config["type"].getRequired<QString>()))
+    , name(config["name"].getRequired<QString>())
 {
-    for (const auto& c : config["certs"].reqList()) {
+    const auto& certsConfig = config["certs"].reqList();
+    for (const auto& c : certsConfig) {
         certs.push_back(Cert(c));
     }
 }
@@ -90,9 +94,9 @@ const Cert* CertStore::findCertByName(const QString& name) const
     return it != certs.end() ? &*it : nullptr;
 }
 
-Cert::Cert(const ConfigNode& config)
-    : name(config["name"].reqStr())
-    , serial(QByteArray::fromHex(config["serial"].reqStr().toUtf8()))
+Cert::Cert(const ::Config::ConfigNode& config)
+    : name(config["name"].getRequired<QString>())
+    , serial(QByteArray::fromHex(config["serial"].getRequired<QString>().toUtf8()))
 {
 }
 

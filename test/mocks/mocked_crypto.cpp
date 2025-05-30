@@ -32,12 +32,19 @@ Crypto::CertInfoFetcherNNPtr MockedCryptoProvider::getCertInfoFetcher() const
     throw Core::TODOException("<f0cd80eb>");
 }
 
-Crypto::KeyContainersNNPtr MockedCryptoProvider::getKeyContainers() const { return makeNNShared<MockedKeyContainers>(); }
+Crypto::KeyContainersNNPtr MockedCryptoProvider::getKeyContainers() const
+{
+    return makeNNShared<MockedKeyContainers>();
+}
 
 Crypto::RemovableKeyContainersNNPtr MockedCryptoProvider::getRemovableKeyContainers() const
 {
     throw Core::TODOException("<890520b4>");
 }
+
+#ifdef USE_CRYPTOPRO_DSS
+Crypto::CpDssNNPtr MockedCryptoProvider::getCpDss() const { throw Core::TODOException("<352822f6>"); }
+#endif
 
 void MockedCryptoProvider::start() { }
 

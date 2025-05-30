@@ -368,6 +368,11 @@ void addAuditAttrsFromProv(const ContextPtr& ctx, const CryptoContext& cryptoCtx
     }
 }
 
+QString getContainerPath(const QString& keyStore, const QString& certAlias)
+{
+    return QString("\\\\.\\%1\\%2").arg(keyStore, certAlias);
+}
+
 struct KeyUsageInfo {
     CertKeyUsage keyUsage;
     const char* name;

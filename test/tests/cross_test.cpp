@@ -1,9 +1,11 @@
 // clazy:excludeall=non-pod-global-static
 
 #include <lib/3rdparty/catch/catch.hpp>
+
+#include <QNetworkAccessManager>
+
 #include <test/tools.h>
 
-#include <lib/core/config.h>
 #include <lib/core/context.h>
 #include <lib/core/exception.h>
 #include <lib/crypto/cert_info_fetcher.h>
@@ -22,14 +24,14 @@ static const QString STORE = "HDIMAGE";
 static const QString KEY_ALIAS_GOST_256 = "test_gost12_256";
 
 namespace {
-Core::ConfigNode createSSLConfig()
+Config::ConfigNode createSSLConfig()
 {
     QMap<QString, QVariant> config;
     config["keysDir"] = getResourceFilePath("keys");
-    return Core::ConfigNode(config, QStringList() << "openssl");
+    return createConfigNode(config);
 }
 
-Core::ConfigNode createCPConfig()
+Config::ConfigNode createCPConfig()
 {
     QMap<QString, QVariant> config;
     config["keyStore"] = STORE;
@@ -43,8 +45,7 @@ Core::ConfigNode createCPConfig()
     keys.append(key);
 
     config["keys"] = keys;
-
-    return Core::ConfigNode(config);
+    return createConfigNode(config);
 }
 
 static auto ctx = std::make_shared<Context>();
@@ -66,11 +67,14 @@ TEST_CASE("OpenSSL vs CryptoPro", "[sslvscsp]")
         .config = cpConfig,
         .keyContainerProvider = makeNNShared<MockedKeyContainerProvider>(),
     };
+    Crypto::CryptoPro::Provider::Opts cpOwnOpts = {
+        .networkAccessManager = makeNNShared<QNetworkAccessManager>(),
+    };
 
     SECTION("Info")
     {
         auto sslFetcher = Crypto::OpenSSL::Provider(sslOpts).getCertInfoFetcher();
-        auto cpFetcher = Crypto::CryptoPro::Provider(cpOpts).getCertInfoFetcher();
+        auto cpFetcher = Crypto::CryptoPro::Provider(cpOpts, cpOwnOpts).getCertInfoFetcher();
 
         auto sslInfo = sslFetcher->get(ctx, KEY_ALIAS_GOST_256);
         auto cpInfo = cpFetcher->get(ctx, KEY_ALIAS_GOST_256);
@@ -86,7 +90,7 @@ TEST_CASE("OpenSSL vs CryptoPro", "[sslvscsp]")
     SECTION("Hash")
     {
         auto sslDigest = Crypto::OpenSSL::Provider(sslOpts).getDigest();
-        auto cpDigest = Crypto::CryptoPro::Provider(cpOpts).getDigest();
+        auto cpDigest = Crypto::CryptoPro::Provider(cpOpts, cpOwnOpts).getDigest();
 
         auto sslHash = sslDigest->calc(ctx, Crypto::Digest::Algorithm::GOST_3411_2012_256, data);
         auto cpHash = cpDigest->calc(ctx, Crypto::Digest::Algorithm::GOST_3411_2012_256, data);
@@ -96,7 +100,7 @@ TEST_CASE("OpenSSL vs CryptoPro", "[sslvscsp]")
     SECTION("Raw")
     {
         auto sslSigner = Crypto::OpenSSL::Provider(sslOpts).getSigner();
-        auto cpSigner = Crypto::CryptoPro::Provider(cpOpts).getSigner();
+        auto cpSigner = Crypto::CryptoPro::Provider(cpOpts, cpOwnOpts).getSigner();
 
         auto sslSignature = sslSigner->sign(ctx, data, KEY_ALIAS_GOST_256);
         auto cpSignature = cpSigner->sign(ctx, data, KEY_ALIAS_GOST_256);
@@ -108,7 +112,7 @@ TEST_CASE("OpenSSL vs CryptoPro", "[sslvscsp]")
     SECTION("CMS")
     {
         auto sslSigner = Crypto::OpenSSL::Provider(sslOpts).getCMSSigner();
-        auto cpSigner = Crypto::CryptoPro::Provider(cpOpts).getCMSSigner();
+        auto cpSigner = Crypto::CryptoPro::Provider(cpOpts, cpOwnOpts).getCMSSigner();
 
         auto sslSignature = sslSigner->sign(ctx, data, KEY_ALIAS_GOST_256);
         auto cpSignature = cpSigner->sign(ctx, data, KEY_ALIAS_GOST_256);

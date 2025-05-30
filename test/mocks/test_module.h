@@ -7,12 +7,15 @@
 #include <lib/auth/permissions_service.h>
 #include <lib/core/exception.h>
 #include <lib/core/id_generator.h>
-#include <lib/cp_dss/mem/cert_meta_repository.h>
 #include <lib/db/mem/connection.h>
 #include <lib/key_containers/key_containers.h>
 #include <lib/key_containers/mem/key_container_files_repository.h>
 #include <lib/key_containers/mem/key_containers_repository.h>
 #include <lib/key_containers/mem/users_info_repository.h>
+
+#ifdef USE_CRYPTOPRO_DSS
+#include <lib/cp_dss/mem/cert_meta_repository.h>
+#endif
 
 #include "mocked_crypto.h"
 #include "mocked_key_container_files_validator.h"
@@ -93,6 +96,8 @@ public:
         });
     });
 
+#ifdef USE_CRYPTOPRO_DSS
     LAZY_FACTORY(CpDss::CertMetaRepositoryNNPtr, certMetaRepository)
     ([]() { return makeNNShared<CpDss::Mem::CertMetaRepository>(); });
+#endif
 };

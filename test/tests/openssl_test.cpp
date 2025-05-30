@@ -3,7 +3,8 @@
 #include <lib/3rdparty/catch/catch.hpp>
 #include <test/tools.h>
 
-#include <lib/core/config.h>
+#include <lib/config/config_node.h>
+#include <lib/config/qvariant_config_provider.h>
 #include <lib/core/context.h>
 #include <lib/core/exception.h>
 #include <lib/crypto/cert_info_fetcher.h>
@@ -30,7 +31,7 @@ Crypto::ProviderOpts createProviderOpts()
     config["keysDir"] = getResourceFilePath("keys");
 
     Crypto::ProviderOpts opts = {
-        .config = Core::ConfigNode(config, QStringList() << "openssl"),
+        .config = createConfigNode(config),
         .keyContainerProvider = makeNNShared<MockedKeyContainerProvider>(),
     };
 

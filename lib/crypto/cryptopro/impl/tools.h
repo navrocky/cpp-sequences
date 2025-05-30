@@ -98,6 +98,9 @@ void checkCertificateKeyUsage(PCERT_INFO certInfo, const std::set<CertKeyUsage>&
 /// Получение имени из блоба
 QString getCertName(DWORD certEncodingType, CERT_NAME_BLOB& name, DWORD strType);
 
+/// Формирование полного имени (FQCN) крипто-контейнера по имени хранилища и имени контейнера
+QString getContainerPath(const QString& keyStore, const QString& certAlias);
+
 /// Добавление в аудит идентификаторы сертификата, владельца
 void addAuditAttrsFromProv(const ContextPtr& ctx, const CryptoContext& cryptoCtx, PCCERT_CONTEXT certCtx);
 

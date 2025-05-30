@@ -17,6 +17,7 @@ const QString Unauthorized = "UNAUTHORIZED";
 const QString Forbidden = "FORBIDDEN";
 const QString AlreadyExists = "ALREADY_EXISTS";
 const QString AuthorizationNeeded = "AUTHORIZATION_NEEDED";
+const QString IllegalState = "ILLEGAL_STATE";
 }
 
 namespace {

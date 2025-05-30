@@ -4,7 +4,6 @@
 
 #include <lib/3rdparty/catch/catch.hpp>
 #include <lib/core/finalize.h>
-#include <lib/core/options.h>
 #include <lib/core/variant_tools.h>
 #include <lib/db/redis/connection.h>
 #include <lib/db/redis/executor.h>
@@ -26,10 +25,10 @@ void runWithExecutor(const DB::ConnectionPtr& conn, const std::function<void(Exe
 
 TEST_CASE("Redis: low level connection", "[redis]")
 {
-    auto opts = Core::Options("SIGNER_");
-    auto dbOpts = opts.getGroup("redis");
-    auto hostName = dbOpts.getOrDefault<QString>("host", "localhost").toStdString();
-    auto port = dbOpts.getOrDefault<int>("port", 26379);
+    auto opts = createEnvConfigNode();
+    auto dbOpts = opts["redis"];
+    auto hostName = dbOpts["host"].getOrDefault<QString>("localhost").toStdString();
+    auto port = dbOpts["port"].getOrDefault<int>(26379);
 
     auto ctx = redisConnect(hostName.c_str(), port);
     finalize { redisFree(ctx); };

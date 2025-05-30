@@ -7,7 +7,9 @@ namespace CpDss {
 
 class KeysController : public HTTP::ApiController {
 public:
-    struct Opts { };
+    struct Opts {
+        KeysServiceNNPtr keysService;
+    };
 
     KeysController(const HTTP::RequestHandlerPtr& requestHandler, Opts&& opts);
 

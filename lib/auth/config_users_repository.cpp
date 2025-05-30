@@ -2,16 +2,17 @@
 
 #include <QCryptographicHash>
 
-#include "roles.h"
 #include <lib/core/std_tools.h>
+
+#include "roles.h"
 
 namespace Auth {
 
 ConfigUsersRepository::ConfigUsersRepository(const Opts& opts)
 {
-    auto username = opts.configNode["username"].optStr().trimmed();
+    auto username = opts.configNode["username"].getOrDefault<QString>().trimmed();
     if (!username.isEmpty()) {
-        auto password = opts.configNode["password"].reqStr().trimmed();
+        auto password = opts.configNode["password"].getRequired<QString>().trimmed();
         User u = {
             .id = username,
             .login = username,
@@ -23,13 +24,13 @@ ConfigUsersRepository::ConfigUsersRepository(const Opts& opts)
 
     for (const auto& n : opts.configNode["users"].optList()) {
 
-        QString passwordSha256 = n["passwordSha256"].optStr();
-        QString password = n["password"].optStr();
+        auto passwordSha256 = n["passwordSha256"].getOrDefault<QString>();
+        const auto& password = n["password"].getOrDefault<QString>();
         if (passwordSha256.isEmpty() && !password.isEmpty()) {
             passwordSha256 = calcPasswordSha256(password);
         }
 
-        auto login = n["login"].reqStr();
+        auto login = n["login"].getRequired<QString>();
 
         if (findByLoginImpl(login).has_value())
             throw Core::IllegalArgumentException(
@@ -37,7 +38,8 @@ ConfigUsersRepository::ConfigUsersRepository(const Opts& opts)
 
         // Отдельно обрабатываем группы. Пользователю всегда необходимо указать группы. Пустой список быть не может,
         // необходимо указать явно "*" для доступа ко всем группам.
-        auto groups = n["groups"].reqList() >> mapToVector([](const auto& n) { return n.reqStr(); }) >> toSet();
+        auto groups = n["groups"].reqList()
+            >> mapToVector([](const auto& n) { return n.template getRequired<QString>(); }) >> toSet();
         if (groups.empty())
             throw Core::IllegalArgumentException(
                 QString("<40224352> Groups for user \"%1\" cannot be empty. Use [\"*\"] to allow access to all groups")
@@ -48,11 +50,11 @@ ConfigUsersRepository::ConfigUsersRepository(const Opts& opts)
         User u = {
             .id = login,
             .login = login,
-            .email = n["email"].optStr(),
+            .email = n["email"].getOrDefault<QString>(),
             .passwordSha256 = passwordSha256,
-            .groups = n["groups"].reqList() >> mapToVector([](const auto& n) { return n.reqStr(); }) >> toSet(),
+            .groups = n["groups"].reqList() >> mapToVector([](const auto& n) { return n.template getRequired<QString>(); }) >> toSet(),
             .roles = n["roles"].optList() >> mapToVector([&](const auto& n) {
-                auto roleName = n.reqStr();
+                auto roleName = n.template getRequired<QString>();
                 if (opts.rolesRepository->findAll({ .roleNames = { roleName } }).empty())
                     throw Core::IllegalArgumentException(
                         QString("<dc227e14> Role \"%1\" undefined for user \"%2\"").arg(roleName, login));

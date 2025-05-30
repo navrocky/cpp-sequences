@@ -2,8 +2,7 @@
 
 #include <memory>
 
-#include <lib/core/config.h>
-#include <lib/core/options.h>
+#include <lib/config/config_node.h>
 
 namespace Configuration {
 
@@ -11,7 +10,7 @@ class Logger {
 public:
     Logger();
 
-    void applyConfig(const Core::Options& opts);
+    void applyConfig(const Config::ConfigNode& rootNode);
 
 private:
     void init();

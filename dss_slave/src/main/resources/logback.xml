@@ -1,0 +1,15 @@
+<configuration>
+    <appender name="Console" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>%d{YYYY-MM-dd HH:mm:ss.SSS} [%thread] {%X{call-id}} %-5level %logger{36} - %msg%n</pattern>
+        </encoder>
+        <target>System.err</target>
+    </appender>
+    <root level="TRACE">
+        <appender-ref ref="Console"/>
+    </root>
+    <logger name="org.eclipse.jetty" level="INFO"/>
+    <logger name="io.netty" level="INFO"/>
+    <logger name="ru.CryptoPro.JCP.tools.JCPLogger" level="INFO"/>
+    <logger name="jdk.event.security" level="INFO"/>
+</configuration>

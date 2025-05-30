@@ -1,6 +1,6 @@
 #pragma once
 
-#include <lib/core/config.h>
+#include <lib/config/config_node.h>
 
 #include "roles.h"
 
@@ -8,7 +8,7 @@ namespace Auth {
 
 class ConfigRolesRepository : public RolesRepository {
 public:
-    ConfigRolesRepository(const Core::ConfigNode& configNode);
+    ConfigRolesRepository(const Config::ConfigNode& configNode);
 
     std::vector<Role> findAll(const RolesFilter& filter) override;
 

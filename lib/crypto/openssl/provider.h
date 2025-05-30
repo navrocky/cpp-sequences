@@ -1,7 +1,5 @@
 #pragma once
 
-#include <lib/core/config.h>
-
 #include "../provider.h"
 
 namespace Crypto {
@@ -28,6 +26,10 @@ public:
     CertInfoFetcherNNPtr getCertInfoFetcher() const override;
     KeyContainersNNPtr getKeyContainers() const override;
     RemovableKeyContainersNNPtr getRemovableKeyContainers() const override;
+
+#ifdef USE_CRYPTOPRO_DSS
+    CpDssNNPtr getCpDss() const override;
+#endif
 
     void start() override;
 

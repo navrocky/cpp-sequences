@@ -35,3 +35,12 @@ bool operator>>(const QString& v, const ToBoolMarker&)
     else
         throw Core::IllegalArgumentException(QString("<a865714a> Invalid boolean value: %1").arg(s));
 }
+
+int operator>>(const QString& s, const ToIntMarker&)
+{
+    bool ok;
+    int res = s.toInt(&ok);
+    if (!ok)
+        throw Core::IllegalArgumentException(QObject::tr("<03094b35> Integer expected"));
+    return res;
+}

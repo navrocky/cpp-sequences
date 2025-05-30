@@ -1,4 +1,7 @@
 variables:
+  STOP_ON_FAIL:
+    value: "false"
+    description: "Pause for 1 hour if job is failed"
   IMAGE: rnds.harbor.rnds.pro/rnds/signer-cpp
   BUILD_IMAGE: rnds.harbor.rnds.pro/build-cache/signer-cpp
   BASE_TAG: $CI_COMMIT_SHORT_SHA
@@ -37,6 +40,10 @@ default:
     - TASK_NUM=$(echo ${CI_COMMIT_REF_NAME} | sed -E '/[/-][A-Z]+-[0-9]+/!{s/.+//};s/.+[/-][A-Z]+-([0-9]+).+/\1/')
     - export TASK_NUM_WITH_MR=$([ -z "$TASK_NUM" ] && echo "${CI_COMMIT_REF_SLUG}" || echo "mr${TASK_NUM}")
 
+  after_script:
+    # Pause job on failure
+    - '[ ${CI_JOB_STATUS} == "failed" ] && [ ${STOP_ON_FAIL} == "true" ] && sleep 1h || true'
+
 stages:
   - prepare
   - tests
@@ -57,34 +64,13 @@ include:
   interruptible: true
   script:
     - docker_auth
-    - export TAG=${BASE_TAG}-${BUILD_VARIANT}
-    - export BRANCH_TAG=${BASE_BRANCH_TAG}-${BUILD_VARIANT}
-    - export LATEST_TAG=${BUILD_VARIANT}
-    - |
-      if [ "$DISABLE_BUILD_CACHE" == "NO" ]; then
-        BUILD_ARGS=" \
-          --build-arg BUILDKIT_INLINE_CACHE=1 \
-          --cache-from ${BUILD_IMAGE}:${TAG} \
-          --cache-from ${BUILD_IMAGE}:${BRANCH_TAG} \
-          --cache-from ${BUILD_IMAGE}:${LATEST_TAG}"
-      else
-        BUILD_ARGS=
-      fi
-      docker pull ${BUILD_IMAGE}:${TAG} || \
-      docker pull ${BUILD_IMAGE}:${BRANCH_TAG} || \
-      docker pull ${BUILD_IMAGE}:${LATEST_TAG} || \
-      true
-    - >
-      docker build
-      $BUILD_ARGS
-      --tag ${BUILD_IMAGE}:${TAG}
-      --tag ${BUILD_IMAGE}:${BRANCH_TAG}
-      --tag ${BUILD_IMAGE}:${LATEST_TAG}
-      --label pro.rnds.disposable=true
-      -f ${DOCKER_FILE} .
-    - docker push ${BUILD_IMAGE}:${TAG}
-    - docker push ${BUILD_IMAGE}:${BRANCH_TAG}
-    - '[ "${CI_DEFAULT_BRANCH}" == "${CI_COMMIT_REF_NAME}" ] && docker push ${BUILD_IMAGE}:${LATEST_TAG} || true'
+    - source ./ci/build_lib.sh
+    - export SOURCES_DIR=${PWD}
+    - export TMP_DIR=/tmp/signer
+    - export IMAGE=${BUILD_IMAGE}
+    - export BRANCH_TYPE=$(detect_branch_type)
+    - export PUSH_IMAGE=yes
+    - build_assembly_image
   only:
     - master
     - tags
@@ -94,7 +80,6 @@ prepare:smolensk:
   extends: .prepare
   variables:
     BUILD_VARIANT: smolensk
-    DOCKER_FILE: ./ci/smolensk-build.Dockerfile
 
 # COMPILE STAGE
 
@@ -103,31 +88,17 @@ prepare:smolensk:
   stage: build
   interruptible: true
   script:
-    - mkdir -p build
-    - cd build
+    - source ./ci/build_lib.sh
+    - export SOURCES_DIR=${PWD}
+    - export BUILD_DIR=${SOURCES_DIR}/build
     - |
-      if [ ! -z "${USE_BSIGN}" ]; then
-        echo -n "${GPG_SIGNING_PRIVKEY}" | base64 -d > privkey.gpg
-        echo "${GPG_SIGNING_PRIVKEY_PASSWORD}" > privkey_password.txt
-        gpg --batch --pinentry-mode=loopback --passphrase-file=privkey_password.txt --import privkey.gpg 2>&1 | tee gpg_out.txt
-        KEY_SHORT_ID=$(grep -Po -m 1 "[0-9A-F]{16}" gpg_out.txt)
-        KEY_ID=$(gpg --list-secret-keys | grep "${KEY_SHORT_ID}" | xargs)
-        USE_SIGNING=true
-        BSIGN_OPTION="-DUSE_BSIGN=yes"
+      if [ ! -z "${BUILD_DSS_SLAVE}" ]; then
+        compile_dss_slave
+        cp ${BUILD_DIR}/distributions/dss-slave-1.0.tar .
       fi
-    - >
-      cmake -G Ninja
-      -DBUILD_VARIANT=${BUILD_VARIANT}
-      -DUSE_OPENTELEMETRY=yes
-      -DUSE_OPENSSL=yes
-      -DUSE_SQL_STORAGE=yes
-      ${BSIGN_OPTION}
-      ${ADDITIONAL_DEFINITIONS} ..
-    - ninja signer
-    - cpack -D "BSIGN_KEY_ID=${KEY_ID}" -D "BSIGN_KEY_PASSWORD=${GPG_SIGNING_PRIVKEY_PASSWORD}"
-    - cd ..
-    - cp build/app/signer .
-    - mv build/packages packages
+    - compile_signer
+    - cp ${BUILD_DIR}/app/signer .
+    - mv ${BUILD_DIR}/packages packages
     - rm -rf packages/_CPack_Packages
     - git describe --tags > app_version
   only:
@@ -137,6 +108,7 @@ prepare:smolensk:
   artifacts:
     paths:
       - "signer"
+      - "dss-slave-1.0.tar"
       - "app_version"
       - "packages"
 
@@ -154,6 +126,16 @@ compile:smolensk-csp:
   variables:
     BUILD_VARIANT: smolensk-csp
     ADDITIONAL_DEFINITIONS: -DUSE_CRYPTOPRO=yes -DUSE_REDIS_STORAGE=yes -DCMAKE_BUILD_TYPE=Release
+    BUILD_IMAGE_WITH_TAG: ${BUILD_IMAGE}:${BASE_TAG}-smolensk
+    USE_BSIGN: yes
+
+compile:smolensk-csp-dss:
+  extends: .compile
+  needs: ["prepare:smolensk"]
+  variables:
+    BUILD_VARIANT: smolensk-csp
+    BUILD_DSS_SLAVE: yes
+    ADDITIONAL_DEFINITIONS: -DUSE_CRYPTOPRO=yes -DUSE_CRYPTOPRO_DSS=yes -DUSE_REDIS_STORAGE=yes -DCMAKE_BUILD_TYPE=Release
     BUILD_IMAGE_WITH_TAG: ${BUILD_IMAGE}:${BASE_TAG}-smolensk
     USE_BSIGN: yes
 
@@ -246,14 +228,14 @@ tests:units:smolensk-csp:
   extends: .test-unit
   needs: ["prepare:smolensk"]
   variables:
-    ADDITIONAL_DEFINITIONS: -DUSE_CRYPTOPRO=yes
+    ADDITIONAL_DEFINITIONS: -DUSE_CRYPTOPRO=yes -DUSE_CRYPTOPRO_DSS=yes
     BUILD_IMAGE_WITH_TAG: ${BUILD_IMAGE}:${BASE_TAG}-smolensk
 
 tests:integration:smolensk-csp:
  extends: .test-integration
  needs: ["prepare:smolensk"]
  variables:
-   ADDITIONAL_DEFINITIONS: -DUSE_CRYPTOPRO=yes -DUSE_DEBUG_TOOLS=yes
+   ADDITIONAL_DEFINITIONS: -DUSE_CRYPTOPRO=yes -DUSE_CRYPTOPRO_DSS=yes -DUSE_DEBUG_TOOLS=yes
    BUILD_IMAGE_WITH_TAG: ${BUILD_IMAGE}:${BASE_TAG}-smolensk
 
 # BUILD STAGE
@@ -264,67 +246,14 @@ tests:integration:smolensk-csp:
   interruptible: true
   script:
     - docker_auth
-    - TAG=${CI_COMMIT_SHORT_SHA}-${BUILD_VARIANT}
-    - BRANCH_TAG=${BASE_BRANCH_TAG}-${BUILD_VARIANT}
-    - LATEST_TAG=${BUILD_VARIANT}
-    - ADDITIONAL_ARGS=""
-    - APP_VERSION=$(cat app_version)
-    - VERSION_TAG=${APP_VERSION}-${BUILD_VARIANT}
-
-    - |
-      if [ -z "${CI_COMMIT_TAG}" ]; then
-        ADDITIONAL_ARGS="${ADDITIONAL_ARGS} --label pro.rnds.disposable=true"
-      else
-        ADDITIONAL_ARGS="${ADDITIONAL_ARGS} --label pro.rnds.disposable=false"
-      fi
-
-    - |
-      if [ "${DISABLE_BUILD_CACHE}" == "NO" ]; then
-        ADDITIONAL_ARGS="${ADDITIONAL_ARGS} \
-          --build-arg BUILDKIT_INLINE_CACHE=1 \
-          --cache-from ${IMAGE}:${TAG} \
-          --cache-from ${IMAGE}:${BRANCH_TAG} \
-          --cache-from ${IMAGE}:${LATEST_TAG}"
-        docker pull ${IMAGE}:${TAG} || \
-          docker pull ${IMAGE}:${BRANCH_TAG} || \
-          docker pull ${IMAGE}:${LATEST_TAG} || \
-          true
-      fi
-
-    - >
-      docker build
-      ${ADDITIONAL_ARGS}
-      --build-arg IMAGE=${BUILD_IMAGE_WITH_TAG}
-      --label org.label-schema.build-date="${CI_JOB_STARTED_AT}"
-      --label org.label-schema.name="signer"
-      --label org.label-schema.description="Cryptographic service (DSS)"
-      --label org.label-schema.vcs-ref=${CI_COMMIT_SHORT_SHA}
-      --label org.label-schema.vendor="RND Soft LLC"
-      --label org.label-schema.vendor="RND Soft LLC"
-      --label org.label-schema.vcs-url="https://br.rnds.pro/klyuchnik/signer-cpp"
-      --label org.label-schema.version="${VERSION_TAG}"
-      --label org.label-schema.schema-version="1.0"
-      --tag ${IMAGE}:${TAG}
-      --tag ${IMAGE}:${VERSION_TAG}
-      --tag ${IMAGE}:${BRANCH_TAG}
-      --tag ${IMAGE}:${LATEST_TAG}
-      -f ${DOCKER_FILE} .
-    - docker push ${IMAGE}:${TAG}
-    - |
-      if [ "${CI_COMMIT_REF_NAME}" == "${CI_DEFAULT_BRANCH}" ]; then
-        # master branch
-        docker push ${IMAGE}:${LATEST_TAG}
-        docker push ${IMAGE}:${VERSION_TAG}
-      else
-        if [ -z "${CI_COMMIT_TAG}" ]; then
-          # other branches
-          docker push ${IMAGE}:${BRANCH_TAG}
-        else
-          # version tag
-          docker push ${IMAGE}:${VERSION_TAG}
-          docker push ${IMAGE}:${LATEST_TAG}
-        fi
-      fi
+    - source ./ci/build_lib.sh
+    - export SOURCES_DIR=${PWD}
+    - export BUILD_DIR=.
+    - export TMP_DIR=/tmp/signer
+    - export APP_VERSION=$(cat app_version)
+    - export BRANCH_TYPE=$(detect_branch_type)
+    - export PUSH_IMAGE=yes
+    - build_app_image
   only:
     - master
     - tags
@@ -334,8 +263,8 @@ build:smolensk:
   extends: .build
   needs: ["compile:smolensk", "tests:units:smolensk"]
   variables:
+    BUILD_IMAGE_WITH_TAG: ${BUILD_IMAGE}:${BASE_TAG}-smolensk
     BUILD_VARIANT: smolensk
-    DOCKER_FILE: ./ci/smolensk.Dockerfile
 
 build:smolensk-csp:
   extends: .build
@@ -343,7 +272,13 @@ build:smolensk-csp:
   variables:
     BUILD_IMAGE_WITH_TAG: ${BUILD_IMAGE}:${BASE_TAG}-smolensk
     BUILD_VARIANT: smolensk-csp
-    DOCKER_FILE: ./ci/smolensk-csp.Dockerfile
+
+build:smolensk-csp-dss:
+  extends: .build
+  needs: ["compile:smolensk-csp-dss", "tests:units:smolensk-csp", "tests:integration:smolensk-csp"]
+  variables:
+    BUILD_IMAGE_WITH_TAG: ${BUILD_IMAGE}:${BASE_TAG}-smolensk
+    BUILD_VARIANT: smolensk-csp-dss
 
 build:smolensk-csp-debug:
   extends: .build
@@ -351,7 +286,6 @@ build:smolensk-csp-debug:
   variables:
     BUILD_IMAGE_WITH_TAG: ${BUILD_IMAGE}:${BASE_TAG}-smolensk
     BUILD_VARIANT: smolensk-csp-debug
-    DOCKER_FILE: ./ci/smolensk-csp-debug.Dockerfile
 
 deploy:readme:
   extends: .publish-readme-to-harbor
@@ -419,14 +353,14 @@ deploy:readme:
    reports:
      dotenv: deploy.env
 
-deploy:mr:smolensk-csp:
+deploy:mr:smolensk-csp-dss:
  extends: .ansible_deploy
  when: manual
- needs: ['build:smolensk-csp']
+ needs: ['build:smolensk-csp-dss']
  variables:
    INSTANCE: MR
    INVENTORY: dev
-   TAG: ${BASE_TAG}-smolensk-csp
+   TAG: ${BASE_TAG}-smolensk-csp-dss
  environment:
    deployment_tier: testing
    name: deploy/${CI_COMMIT_REF_NAME}
@@ -436,13 +370,13 @@ deploy:mr:smolensk-csp:
  rules:
    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
 
-deploy:test:smolensk-csp:
+deploy:test:smolensk-csp-dss:
  extends: .ansible_deploy
- needs: ['build:smolensk-csp']
+ needs: ['build:smolensk-csp-dss']
  variables:
    INSTANCE: test
    INVENTORY: dev
-   TAG: ${BASE_TAG}-smolensk-csp
+   TAG: ${BASE_TAG}-smolensk-csp-dss
  environment:
    deployment_tier: testing
    name: deploy/${CI_COMMIT_REF_NAME}

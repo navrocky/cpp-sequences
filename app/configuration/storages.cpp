@@ -3,13 +3,17 @@
 #include <QLoggingCategory>
 
 #include <lib/core/exception.h>
+#ifdef USE_CRYPTOPRO_DSS
 #include <lib/cp_dss/mem/cert_meta_repository.h>
+#endif
 #include <lib/db/mem/connection.h>
 #include <lib/key_containers/mem/key_container_files_repository.h>
 #include <lib/key_containers/mem/key_containers_repository.h>
 #include <lib/key_containers/mem/users_info_repository.h>
 #ifdef USE_SQL_STORAGE
+#ifdef USE_CRYPTOPRO_DSS
 #include <lib/cp_dss/sql/cert_meta_repository.h>
+#endif
 #include <lib/db/sql/connection.h>
 #include <lib/db/sql/migration_executor.h>
 #include <lib/db/sql/migrations.h>
@@ -18,7 +22,9 @@
 #include <lib/key_containers/sql/users_info_repository.h>
 #endif
 #ifdef USE_REDIS_STORAGE
+#ifdef USE_CRYPTOPRO_DSS
 #include <lib/cp_dss/redis/cert_meta_repository.h>
+#endif
 #include <lib/db/redis/connection.h>
 #include <lib/db/redis/migration_executor.h>
 #include <lib/db/redis/migrations.h>
@@ -35,13 +41,13 @@ namespace {
 Q_LOGGING_CATEGORY(log, "Configuration::Storages")
 }
 
-Storages::Storages(const Core::Options& opts)
+Storages::Storages(const Config::ConfigNode& opts)
 {
-    auto dbOpts = opts.getGroup("db");
+    const auto& dbOpts = opts["db"];
 
-    auto driver = dbOpts.getOrDefault<QString>("driver", "MEM").toUpper();
+    auto driver = dbOpts["driver"].getOrDefault<QString>("MEM").toUpper();
 
-    auto enableMigrations = dbOpts.getOrDefault<bool>("migrationsEnabled", true);
+    auto enableMigrations = dbOpts["migrationsEnabled"].getOrDefault<bool>(true);
     if (!enableMigrations) {
         qCDebug(log) << "<619093a5> Migrations disabled in configuration";
     }
@@ -57,22 +63,24 @@ Storages::Storages(const Core::Options& opts)
     }
 }
 
-void Storages::initSql(const Core::Options& opts, const QString& driver, bool enableMigrations)
+void Storages::initSql(const Config::ConfigNode& opts, const QString& driver, bool enableMigrations)
 {
 #ifdef USE_SQL_STORAGE
     dbConnection = std::make_shared<DB::Sql::Connection>(DB::Sql::Connection::Opts {
         .driver = driver,
-        .hostName = opts.getOrDefault<QString>("host", ""),
-        .port = opts.getOrDefault<int>("port", 0),
-        .databaseName = opts.getOrDefault<QString>("database", ""),
-        .userName = opts.getOrDefault<QString>("user", ""),
-        .password = opts.getOrDefault<QString>("password", ""),
+        .hostName = opts["host"].getOrDefault<QString>(),
+        .port = opts["port"].getOrDefault<int>(0),
+        .databaseName = opts["database"].getOrDefault<QString>(""),
+        .userName = opts["user"].getOrDefault<QString>(""),
+        .password = opts["password"].getOrDefault<QString>(""),
     });
 
     keyContainersRepo = make_shared<KeyContainers::Sql::KeyContainersRepository>();
     keyContainerFilesRepo = make_shared<KeyContainers::Sql::KeyContainerFilesRepository>();
     usersInfoRepo = make_shared<KeyContainers::Sql::UsersInfoRepository>();
+#ifdef USE_CRYPTOPRO_DSS
     dssCertMetaRepo = make_shared<CpDss::Sql::CertMetaRepository>();
+#endif
 
     if (enableMigrations) {
         DB::Sql::MigrationExecutor executor(dbConnection);
@@ -83,26 +91,28 @@ void Storages::initSql(const Core::Options& opts, const QString& driver, bool en
 #endif
 }
 
-void Storages::initMemory(const Core::Options& opts)
+void Storages::initMemory(const Config::ConfigNode& opts)
 {
     dbConnection = std::make_shared<DB::Mem::Connection>();
     usersInfoRepo = std::make_shared<KeyContainers::Mem::UsersInfoRepository>();
     keyContainerFilesRepo = std::make_shared<KeyContainers::Mem::KeyContainerFilesRepository>();
     keyContainersRepo
         = std::make_shared<KeyContainers::Mem::KeyContainersRepository>(usersInfoRepo, keyContainerFilesRepo);
+#ifdef USE_CRYPTOPRO_DSS
     dssCertMetaRepo = make_shared<CpDss::Mem::CertMetaRepository>();
+#endif
 }
 
-void Storages::initRedis(const Core::Options& opts, bool enableMigrations)
+void Storages::initRedis(const Config::ConfigNode& opts, bool enableMigrations)
 {
 #ifdef USE_REDIS_STORAGE
     auto conn = std::make_shared<DB::Redis::Connection>(DB::Redis::Connection::Opts {
-        .hostName = opts.getOrDefault<QString>("host", "localhost"),
-        .username = opts.getOrDefault<QString>("user", ""),
-        .password = opts.getOrDefault<QString>("password", ""),
-        .port = opts.getOrDefault<int>("port", 6379),
-        .poolSize = opts.getOrDefault<size_t>("poolSize", 5),
-        .connectionTimeoutMs = opts.getOrDefault<int>("connectionTimeoutMs", 10000),
+        .hostName = opts["host"].getOrDefault<QString>("localhost"),
+        .username = opts["user"].getOrDefault<QString>(""),
+        .password = opts["password"].getOrDefault<QString>(""),
+        .port = opts["port"].getOrDefault<int>(6379),
+        .poolSize = opts["poolSize"].getOrDefault<size_t>(5),
+        .connectionTimeoutMs = opts["connectionTimeoutMs"].getOrDefault<int>(10000),
     });
     dbConnection = conn;
 
@@ -112,7 +122,9 @@ void Storages::initRedis(const Core::Options& opts, bool enableMigrations)
     usersInfoRepo = std::make_shared<KeyContainers::Redis::UsersInfoRepository>();
     keyContainersRepo
         = std::make_shared<KeyContainers::Redis::KeyContainersRepository>(usersInfoRepo, keyContainerFilesRepo);
+#ifdef USE_CRYPTOPRO_DSS
     dssCertMetaRepo = make_shared<CpDss::Redis::CertMetaRepository>();
+#endif
 
     if (enableMigrations) {
         DB::Redis::MigrationExecutor executor(dbConnection);

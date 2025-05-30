@@ -34,3 +34,7 @@ QString operator>>(const QList<T>& v, const ToQStringMarker&)
 struct ToBoolMarker { };
 inline ToBoolMarker toBool() { return {}; }
 bool operator>>(const QString& s, const ToBoolMarker&);
+
+struct ToIntMarker { };
+inline ToIntMarker toInt() { return {}; }
+int operator>>(const QString& s, const ToIntMarker&);

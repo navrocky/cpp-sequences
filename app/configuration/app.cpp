@@ -7,10 +7,6 @@
 #include <controllers/api_v3/audit_controller.h>
 #include <controllers/api_v3/crypto_controller.h>
 #include <controllers/api_v3/key_containers_controller.h>
-#include <controllers/cp_dss/certs_controller.h>
-#include <controllers/cp_dss/documents_controller.h>
-#include <controllers/cp_dss/keys_controller.h>
-#include <controllers/cp_dss/policy_controller.h>
 #include <controllers/healthcheck_controller.h>
 #include <controllers/main_page_controller.h>
 #include <controllers/static_controller.h>
@@ -23,9 +19,6 @@
 #include <lib/auth/permissions_service.h>
 #include <lib/core/id_generator.h>
 #include <lib/core/std_tools.h>
-#include <lib/cp_dss/certificates_service.h>
-#include <lib/cp_dss/documents_service.h>
-#include <lib/cp_dss/policy_service.h>
 #include <lib/crypto/key_containers.h>
 #include <lib/crypto/provider_factory.h>
 #include <lib/db/sql/connection.h>
@@ -37,6 +30,16 @@
 #include <lib/openid/configuration_service.h>
 #include <lib/openid/jwt_token_validator.h>
 #include <lib/xml/smev3_signer.h>
+#ifdef USE_CRYPTOPRO_DSS
+#include <controllers/cp_dss/certs_controller.h>
+#include <controllers/cp_dss/documents_controller.h>
+#include <controllers/cp_dss/keys_controller.h>
+#include <controllers/cp_dss/policy_controller.h>
+#include <lib/cp_dss/certificates_service.h>
+#include <lib/cp_dss/documents_service.h>
+#include <lib/cp_dss/keys_service.h>
+#include <lib/cp_dss/policy_service.h>
+#endif
 #ifdef USE_OPENSSL
 #include <lib/crypto/openssl/provider.h>
 #endif
@@ -67,52 +70,59 @@ namespace {
 Q_LOGGING_CATEGORY(log, "App")
 }
 
-App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfiguration, Core::Options& opts)
+App::App(const Config::ConfigNode& config, Configuration::Logger& loggerConfiguration)
     : shutdownForReload(false)
 {
-    opts.setConfig(config);
-    loggerConfiguration.applyConfig(opts);
+    loggerConfiguration.applyConfig(config);
 
-    bool exitAfterStart = opts.getOrDefault("exitAfterStart", false);
+    bool exitAfterStart = config["exitAfterStart"].getOrDefault(false);
 
-    Storages storages(opts);
+    auto networkAccessManager = makeNNShared<QNetworkAccessManager>();
+
+    Storages storages(config);
 
     Crypto::ProviderFactory providers;
 
 #ifdef USE_OPENSSL
     qCDebug(log) << "<8ed8f220> Init OpenSSL";
-    providers.reg<Crypto::OpenSSL::Provider>();
+    providers.reg(Crypto::OpenSSL::Provider::name(),
+        [](const auto& opts) { return makeNNShared<Crypto::OpenSSL::Provider>(opts); });
 #endif
 
 #ifdef USE_CRYPTOPRO
     qCDebug(log) << "<aa888be7> Init CryptoPro CSP";
-    providers.reg<Crypto::CryptoPro::Provider>();
+    providers.reg(Crypto::CryptoPro::Provider::name(), [&](const auto& opts) {
+        return makeNNShared<Crypto::CryptoPro::Provider>(opts,
+            Crypto::CryptoPro::Provider::Opts {
+                .networkAccessManager = networkAccessManager,
+            });
+    });
 #endif
 
     auto idGenerator = makeNNShared<Core::UuidIdGenerator>();
 
-    auto auditConfig = opts.getGroup("audit");
+    const auto& auditConfig = config["audit"];
     std::vector<Audit::LogBackendPtr> auditLogBackends;
-    auto auditLoggerConfig = auditConfig.getGroup("logger");
-    if (auditLoggerConfig.getOrDefault("enabled", false)) {
+    auto auditLoggerConfig = auditConfig["logger"];
+    if (auditLoggerConfig["enabled"].getOrDefault(false)) {
         auditLogBackends.push_back(std::make_shared<Audit::LoggerLogBackend>());
     }
 #ifdef USE_SQL_STORAGE
-    auto auditSqlConfig = auditConfig.getGroup("sql");
-    if (auditSqlConfig.getOrDefault("enabled", false)) {
+    auto auditSqlConfig = auditConfig["sql"];
+    if (auditSqlConfig["enabled"].getOrDefault(false)) {
 
         auto dbConnection = makeNNShared<DB::Sql::Connection>(DB::Sql::Connection::Opts {
-            .driver = auditSqlConfig.getOrDefault<QString>("driver", "QPSQL").toUpper(),
-            .hostName = auditSqlConfig.getOrDefault<QString>("host", ""),
-            .port = auditSqlConfig.getOrDefault<int>("port", 0),
-            .databaseName = auditSqlConfig.getOrDefault<QString>("database", ""),
-            .userName = auditSqlConfig.getOrDefault<QString>("user", ""),
-            .password = auditSqlConfig.getOrDefault<QString>("password", ""),
+            .driver = auditSqlConfig["driver"].getOrDefault<QString>("QPSQL").toUpper(),
+            .hostName = auditSqlConfig["host"].getOrDefault<QString>(""),
+            .port = auditSqlConfig["port"].getOrDefault<int>(0),
+            .databaseName = auditSqlConfig["database"].getOrDefault<QString>(""),
+            .userName = auditSqlConfig["user"].getOrDefault<QString>(""),
+            .password = auditSqlConfig["password"].getOrDefault<QString>(""),
         });
 
         auditLogBackends.push_back(std::make_shared<Audit::SqlLogBackend>(Audit::SqlLogBackend::Opts {
             .dbConnection = dbConnection,
-            .tableName = auditSqlConfig.require<QString>("table"),
+            .tableName = auditSqlConfig["table"].getRequired<QString>(),
         }));
     }
 
@@ -129,7 +139,7 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
         .auditLog = auditLog,
     });
 
-    auto providerName = opts.require<QString>("provider");
+    auto providerName = config["provider"].getRequired<QString>();
 
     Crypto::ProviderOpts providerOpts = {
         .config = config[providerName],
@@ -142,13 +152,14 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
     telemetryConf = make_shared<Configuration::Telemetry>();
 
     auto smev3XmlSigner = makeNNShared<XML::Smev3Signer>(provider);
-    auto watchDogConfig = opts.getGroup("watchDog");
+    auto watchDogConfig = config["watchDog"];
+    bool terminateOnHung = watchDogConfig["terminateOnHung"].getOrDefault(true);
     auto requestsWatchDog = makeNNShared<HTTP::RequestsWatchDog>(HTTP::RequestsWatchDog::Opts {
-        .checkIntervalInMsecs = watchDogConfig.getOrDefault("checkIntervalInMsecs", 1000),
-        .timeLimitInMsecs = watchDogConfig.getOrDefault("timeLimitInMsecs", 20000),
+        .checkIntervalInMsecs = watchDogConfig["checkIntervalInMsecs"].getOrDefault(1000),
+        .timeLimitInMsecs = watchDogConfig["timeLimitInMsecs"].getOrDefault(20000),
         .onHung =
-            [opts](const auto& info) {
-                if (opts.getOrDefault("watchDog.terminateOnHung", true)) {
+            [terminateOnHung](const auto& info) {
+                if (terminateOnHung) {
                     qCCritical(log) << "<bd05dc1f> Terminating on hung requests";
                     _exit(1);
                 }
@@ -164,16 +175,19 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
         .rolesRepository = rolesRepository,
     });
 
-    auto openIdConfig = opts.getGroup("openId");
-    auto openIdEnabled = openIdConfig.getOrDefault("enabled", false);
+    auto openIdConfig = config["openId"];
+    auto openIdEnabled = openIdConfig["enabled"].getOrDefault(false);
     QString openIdClientId;
     OpenId::ConfigurationServicePtr openIdConfService;
     OpenId::JwtTokenValidatorPtr jwtValidator;
+
     if (openIdEnabled) {
-        openIdClientId = openIdConfig.require<QString>("clientId");
-        auto openIdClient = makeNNShared<OpenId::HttpClient>();
+        openIdClientId = openIdConfig["clientId"].getRequired<QString>();
+        auto openIdClient = makeNNShared<OpenId::HttpClient>(OpenId::HttpClient::Opts {
+            .networkAccessManager = networkAccessManager,
+        });
         auto confService = makeNNShared<OpenId::ConfigurationServiceImpl>(OpenId::ConfigurationServiceImpl::Opts {
-            .configurationUrl = openIdConfig.require<QString>("configurationUrl"),
+            .configurationUrl = openIdConfig["configurationUrl"].getRequired<QString>(),
             .client = openIdClient,
         });
         openIdConfService = confService.as_nullable();
@@ -185,8 +199,8 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
     }
 
     auto requestHandler = std::make_shared<HTTP::RequestHandler>(HTTP::RequestHandler::Opts {
-        .basePath = opts.getOrDefault("basePath", QString()),
-        .maxRequestsInFlight = opts.getOrDefault("maxRequestsInFlight", 100),
+        .basePath = config["basePath"].getOrDefault(QString()),
+        .maxRequestsInFlight = config["maxRequestsInFlight"].getOrDefault(100),
         .watchDog = requestsWatchDog,
     });
     requestHandler->addMiddleware(makeNNShared<BasicAuthMiddleware>(usersRepository));
@@ -216,6 +230,7 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
     cryptoKeyContainerAdapter->setCryptoProvider(provider.as_nullable());
     cryptoKeyContainerAdapter->setKcService(keyContainersService.as_nullable());
 
+#ifdef USE_CRYPTOPRO_DSS
     auto dssCertificatesService = makeNNShared<CpDss::CertificatesService>(CpDss::CertificatesService::Opts {
         .keyContainersService = keyContainersService,
         .usersInfoRepo = storages.getUsersInfoRepo(),
@@ -231,6 +246,12 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
     });
 
     auto dssPolicyService = makeNNShared<CpDss::PolicyService>(CpDss::PolicyService::Opts {});
+    auto dssKeysService = makeNNShared<CpDss::KeysService>(CpDss::KeysService::Opts {
+        .cryptoProvider = provider,
+        .certMetaRepo = storages.getDssCertMetaRepo(),
+        .dbConnection = storages.getDbConnection(),
+    });
+#endif
 
     controllers.push_back(make_shared<HealthcheckController>(requestHandler));
     controllers.push_back(make_shared<MainPageController>(requestHandler));
@@ -258,6 +279,8 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
             .cryptoProvider = provider,
             .auditLog = auditLog,
         }));
+    controllers.push_back(make_shared<ApiV3::AuditController>(requestHandler));
+#ifdef USE_CRYPTOPRO_DSS
     controllers.push_back(make_shared<CpDss::CertsController>(requestHandler,
         CpDss::CertsController::Opts {
             .certificatesService = dssCertificatesService,
@@ -268,7 +291,16 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
             .documentsService = dssDocumentsService,
             .auditLog = auditLog,
         }));
-    controllers.push_back(make_shared<ApiV3::AuditController>(requestHandler));
+    controllers.push_back(make_shared<CpDss::PolicyController>(requestHandler,
+        CpDss::PolicyController::Opts {
+            .policyService = dssPolicyService,
+            .sslEnabled = httpServer ? httpServer->isSslEnabled() : false,
+        }));
+    controllers.push_back(make_shared<CpDss::KeysController>(requestHandler,
+        CpDss::KeysController::Opts {
+            .keysService = dssKeysService,
+        }));
+#endif
 
 #ifdef USE_DEBUG_TOOLS
     controllers.push_back(make_shared<DebugController>(requestHandler));
@@ -278,12 +310,12 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
     if (!exitAfterStart) {
         systemSignalHandler = make_shared<SystemSignalHandler>(SystemSignalHandler::Term | SystemSignalHandler::Int);
 
-        httpServer = make_shared<HTTP::Server>(opts, requestHandler);
+        httpServer = make_shared<HTTP::Server>(config, requestHandler);
 
         qCInfo(log) << "<a2518af6> Signer listening on port:" << httpServer->getPort();
 
         gracefulShutdown = make_shared<GracefulShutdown>(
-            httpServer->getServer(), requestHandler, opts.getOrDefault("shutdownTimeout", 10000));
+            httpServer->getServer(), requestHandler, config["shutdownTimeout"].getOrDefault(10000));
 
         QObject::connect(systemSignalHandler.get(), &SystemSignalHandler::onSignal, gracefulShutdown.get(), [&]() {
             shutdownForReload = false;
@@ -312,26 +344,19 @@ App::App(const Core::ConfigNode& config, Configuration::Logger& loggerConfigurat
         provider->start();
     }
 
-    controllers.push_back(make_shared<CpDss::PolicyController>(requestHandler,
-        CpDss::PolicyController::Opts {
-            .policyService = dssPolicyService,
-            .sslEnabled = httpServer ? httpServer->isSslEnabled() : false,
-        }));
-    controllers.push_back(make_shared<CpDss::KeysController>(requestHandler, CpDss::KeysController::Opts {}));
-
     // static controllers must be latest in initialization sequence
     controllers.push_back(make_shared<SwaggerController>(requestHandler,
         SwaggerController::Opts {
             .sslEnabled = httpServer->isSslEnabled(),
             .clientId = openIdClientId,
             .openIdConfService = openIdConfService,
-            .appName = opts.getOrDefault("appName", QString("Signer")),
-            .productInfoUrl = opts.getOrDefault("productInfoUrl", QString("https://rnds.pro")),
-            .hideApiV1 = opts.getOrDefault("hideApiV1", false),
-            .hideApiV2 = opts.getOrDefault("hideApiV2", false),
-            .hideApiV3 = opts.getOrDefault("hideApiV3", false),
-            .hideApiDss = opts.getOrDefault("hideApiDss", false),
-            .hideApiOther = opts.getOrDefault("hideApiOther", false),
+            .appName = config["appName"].getOrDefault(QString("Signer")),
+            .productInfoUrl = config["productInfoUrl"].getOrDefault(QString("https://rnds.pro")),
+            .hideApiV1 = config["hideApiV1"].getOrDefault(false),
+            .hideApiV2 = config["hideApiV2"].getOrDefault(false),
+            .hideApiV3 = config["hideApiV3"].getOrDefault(false),
+            .hideApiDss = config["hideApiDss"].getOrDefault(false),
+            .hideApiOther = config["hideApiOther"].getOrDefault(false),
         }));
     controllers.push_back(make_shared<StaticController>(requestHandler));
 }

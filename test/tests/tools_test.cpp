@@ -12,7 +12,6 @@
 #include <lib/core/std_tools.h>
 #include <lib/core/thread_cache.h>
 #include <lib/core/types.h>
-#include <lib/cp_dss/certificates_service.h>
 
 using namespace std;
 

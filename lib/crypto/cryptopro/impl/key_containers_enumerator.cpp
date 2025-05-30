@@ -13,12 +13,12 @@ namespace Crypto {
 namespace CryptoPro {
 namespace Impl {
 
-std::vector<QString> KeyContainersEnumerator::enumNames(const EnumNamesOpts& opts)
+std::vector<QString> KeyContainersEnumerator::enumNames(bool enumHardwareKeys)
 {
     // Открытие крипто-контекста для перечисления
     HCRYPTPROV hProv = 0;
     if (!CryptAcquireContext(&hProv, nullptr, nullptr, DefaultProvType,
-            CRYPT_VERIFYCONTEXT | (opts.enumHardwareKeys ? CRYPT_MACHINE_KEYSET : 0) | CRYPT_SILENT))
+            CRYPT_VERIFYCONTEXT | (enumHardwareKeys ? CRYPT_MACHINE_KEYSET : 0) | CRYPT_SILENT))
         throw CPCSPException("<4eccbe7b> Cannot acquire context");
     finalize
     {
@@ -48,7 +48,9 @@ std::vector<QString> KeyContainersEnumerator::enumNames(const EnumNamesOpts& opt
             throw CPCSPException("<8ddfb9fe> Cannot enum containers");
         }
         first = false;
-        res.push_back(QString::fromUtf8(reinterpret_cast<char*>(buf.data())));
+        auto key = QString::fromUtf8(reinterpret_cast<char*>(buf.data()));
+        if (!enumHardwareKeys || !key.startsWith("\\\\.\\HDIMAGE\\", Qt::CaseInsensitive))
+            res.push_back(key);
     }
     return res;
 }

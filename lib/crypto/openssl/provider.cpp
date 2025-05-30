@@ -70,6 +70,10 @@ RemovableKeyContainersNNPtr Provider::getRemovableKeyContainers() const
     return cpp::check_not_null(removableKeyContainers);
 }
 
+#ifdef USE_CRYPTOPRO_DSS
+CpDssNNPtr Provider::getCpDss() const { throw Core::TODOException("<b9a86b47>"); }
+#endif
+
 void Provider::start() { }
 
 void Provider::init(const Impl::ConfigPtr& config)

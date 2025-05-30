@@ -5,7 +5,7 @@
 
 #include <QString>
 
-#include <lib/core/config.h>
+#include <lib/config/config_node.h>
 
 namespace Crypto {
 namespace CryptoPro {
@@ -13,7 +13,7 @@ namespace Impl {
 
 /// Конфигурация ключевого контейнера
 struct Key {
-    Key(const Core::ConfigNode& config);
+    Key(const ::Config::ConfigNode& config);
 
     /// Опциональное имя хранилища ключевого контейнера (актуально для аппаратных ключевых контейнеров)
     QString store;
@@ -37,7 +37,7 @@ enum class CertStoreType {
 
 /// Конфигурация сертификата
 struct Cert {
-    Cert(const Core::ConfigNode& config);
+    Cert(const ::Config::ConfigNode& config);
 
     /// Имя сертификата
     QString name;
@@ -47,7 +47,7 @@ struct Cert {
 
 /// Конфигурация хранилища сертификатов
 struct CertStore {
-    CertStore(const Core::ConfigNode& config);
+    CertStore(const ::Config::ConfigNode& config);
 
     /// Тип хранилища
     CertStoreType type;
@@ -64,7 +64,7 @@ using CertStorePtr = std::shared_ptr<CertStore>;
 /// Конфигурация крипто-провайдера,
 struct Config {
 
-    Config(const Core::ConfigNode& config);
+    Config(const ::Config::ConfigNode& config);
 
     /// имя ключевого хранилища по умолчанию
     QString keyStore;
@@ -92,6 +92,11 @@ struct Config {
 
     /// интервал проверки на наличие извлекаемых ключевых контейнеров в миллисекундах
     int checkRemovableIntervalMsec;
+
+#ifdef USE_CRYPTOPRO_DSS
+    /// путь к бинарнику DSS Slave сервиса
+    QString dssSlaveBinaryPath;
+#endif
 
     /// поиск ключевого контейнера в конфигурации по имени
     const Key* findKeyByName(const QString& name) const;
