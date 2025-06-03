@@ -87,13 +87,24 @@ QString getKeysUrl(int port)
 
 TEST_CASE("JWT token", "[openid]")
 {
-    auto testToken = QString::fromUtf8(readResource("openid/access_token.jwt")).trimmed();
+    SECTION("Keycloak JWT")
+    {
+        auto testToken = QString::fromUtf8(readResource("openid/access_token.jwt")).trimmed();
 
-    auto jwtToken = OpenId::JwtToken::fromString(testToken);
-    auto p = OpenId::JwtTokenPayload::fromVariant(jwtToken->getPayloadMap());
-    REQUIRE(p.subject.toStdString() == "54bce20c-74a7-4bbd-a5f9-aafa21c897c0");
-    REQUIRE(p.issuedAt.toString(Qt::ISODate).toStdString() == "2024-09-19T10:17:15Z");
-    REQUIRE(p.expiredAt.toString(Qt::ISODate).toStdString() == "2044-09-14T10:17:07Z");
+        auto jwtToken = OpenId::JwtToken::fromString(testToken);
+        auto p = OpenId::JwtTokenPayload::fromVariant(jwtToken->getPayloadMap());
+        REQUIRE(p.subject.toStdString() == "54bce20c-74a7-4bbd-a5f9-aafa21c897c0");
+        REQUIRE(p.issuedAt.toString(Qt::ISODate).toStdString() == "2024-09-19T10:17:15Z");
+        REQUIRE(p.expiredAt.toString(Qt::ISODate).toStdString() == "2044-09-14T10:17:07Z");
+    }
+    SECTION("Admin JWT")
+    {
+        auto testToken = QString::fromUtf8(readResource("openid/admin_access_token.jwt")).trimmed();
+
+        auto jwtToken = OpenId::JwtToken::fromString(testToken);
+        auto p = OpenId::JwtTokenPayload::fromVariant(jwtToken->getPayloadMap());
+        REQUIRE((p.groups >> joinToString(",")).toStdString() == "key_group_9823bc3658c148c28c439092043f0a1d");
+    }
 }
 
 TEST_CASE("Get configuration", "[openid]")

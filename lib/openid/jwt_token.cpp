@@ -98,6 +98,7 @@ JwtTokenPayload JwtTokenPayload::fromVariant(const QVariant& v)
             }
             return res;
         }),
+        .groups = w["groups"].mapOptionalList([](const QVariantWalker& w) { return w.required<QString>(); }),
     };
 }
 
