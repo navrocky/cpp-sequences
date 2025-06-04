@@ -7,6 +7,19 @@
 namespace Config {
 
 namespace {
+
+QVariant mapFindValueByKey(const QVariantMap& m, const QString& key)
+{
+    // TODO: Придумать как сделать более оптимально, сейчас получается много дополнительной работы происходит
+    //       и линейный поиск
+    const auto& keys = m.keys();
+    for (const auto& k : keys) {
+        if (k.compare(key, Qt::CaseInsensitive) == 0)
+            return m[k];
+    }
+    return QVariant();
+}
+
 QVariant follow(const QVariant& root, const Path& path)
 {
     QVariant v = root;
@@ -17,7 +30,7 @@ QVariant follow(const QVariant& root, const Path& path)
             if (v.type() != QVariant::Type::Map)
                 throw Core::InternalErrorException("<0334b9f5> Map expected");
             auto m = v.toMap();
-            v = m[std::get<Path::Key>(it).value];
+            v = mapFindValueByKey(m, std::get<Path::Key>(it).value);
         } else if (std::holds_alternative<Path::Index>(it)) {
             if (v.type() != QVariant::Type::List)
                 throw Core::InternalErrorException("<7ec7e129> List expected");
