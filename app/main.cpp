@@ -87,8 +87,14 @@ int main(int argc, char* argv[], char* envp[])
 
         // Инициализируем конфигурацию
         auto configFile = parser.value(configOption);
-        qCDebug(log) << "<0837db99> Load config from" << configFile;
+        qCInfo(log) << "<0837db99> Load config from" << configFile;
         auto initialConfig = loadYamlConfig(configFile);
+
+        loggerConfiguration.applyConfig(Config::ConfigNode(makeNNShared<Config::Context>(Config::Context {
+            .configProviders = {
+                makeNNShared<Config::QVariantConfigProvider>(initialConfig),
+            },
+        })));
 
         auto envConfigProvider = makeNNShared<Config::EnvConfigProvider>(Config::EnvConfigProvider::Opts {
             .prefix = "SIGNER_",

@@ -112,6 +112,10 @@ TEST_CASE("Node config", "[config]")
         REQUIRE(n["nullWithDefaultSubst"].getOrDefault<std::string>() == "default");
         REQUIRE(n["null"].getOrDefault<std::string>() == "");
     }
+    SECTION("Get with ignore case")
+    {
+        REQUIRE(n["KeY"].getRequired<std::string>() == "value");
+    }
 }
 
 TEST_CASE("Env config provider", "[config]")
@@ -144,6 +148,7 @@ TEST_CASE("Env config provider", "[config]")
     SECTION("Get key value")
     {
         REQUIRE(provider.getValue(Path::parse("key")) == "value");
+        REQUIRE(provider.getValue(Path::parse("Key")) == "value");
         REQUIRE(provider.getValue(Path::parse("invalid")) == std::nullopt);
         REQUIRE(provider.getValue(Path::parse("simpleObj")) == std::nullopt);
         REQUIRE(provider.getValue(Path::parse("simpleObj.key1")) == "val1");

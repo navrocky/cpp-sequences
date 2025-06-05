@@ -43,7 +43,7 @@ Handler::Handler()
 {
     if (instance)
         throw Core::Exception(Core::StdError::InternalError, "<11697185> Double creation of log handler");
-    d->logLevel = QtDebugMsg;
+    d->logLevel = QtInfoMsg;
     instance = d;
     d->oldHandler = qInstallMessageHandler(&qtMessageHandler);
 }
