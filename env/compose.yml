@@ -1,13 +1,44 @@
 version: "3"
+
+x-admin-base: &admin-base
+  image: harbor.rnds.pro/klyuchnik/admin:31520847
+  environment:
+    SIGNER_URL: "http://signer:8505"
+    SIGNER_SWAGGER_URL: "http://localhost:8505/swagger/"
+    SIGNER_CREDENTIALS: "admin:123456"
+    DATABASE_HOST: "db"
+    DATABASE_PORT: 5432
+    DATABASE_NAME: "admin"
+    DATABASE_USER: "admin"
+    DATABASE_PASS: "admin"
+    QUEUE_DATABASE_NAME: "admin_que"
+    QUEUE_DATABASE_USER: "admin_que"
+    QUEUE_DATABASE_PASS: "admin_que"
+    FORCE_SSL: "false"
+    ASSUME_SSL: "false"
+    RAILS_LOG_LEVEL: "info"
+    RAILS_HOSTS: "admin:3000 localhost"
+    FORGERY_PROTECTION_ORIGIN_CHECK: false
+    SETTINGS_SERVICE_URL: http://host:3000
+    APP_VERSION: "1.0.0"
+    HTTP_SCHEMA: "http"
+    BASE_DOMAIN: "localhost"
+    LOAD_SEED: "true"
+    RECOVERY_MODE: "false"
+    ADMIN_UID: "116c2e9994044877acc311f621ef954e"
+
 services:
   db:
-    image: postgres:15-alpine
+    build:
+      dockerfile: "postgres.Dockerfile"
     ports:
       - '5432:5432'
     environment:
-      POSTGRES_DB: signer
-      POSTGRES_USER: signer
-      POSTGRES_PASSWORD: signer
+      POSTGRES_DB_SIGNER_PASSWORD: signer
+      POSTGRES_DB_ADMIN_PASSWORD: admin
+      POSTGRES_DB_ADMINQUE_NAME: admin_que
+      POSTGRES_DB_ADMINQUE_USER: admin_que
+      POSTGRES_DB_ADMINQUE_PASSWORD: admin_que
     volumes:
       - db_data:/var/lib/postgresql/data
   db-test:
@@ -31,56 +62,20 @@ services:
   redis-test:
     image: redis:7-alpine
     ports:
-        - '26379:6379/tcp'
+      - '26379:6379/tcp'
 
-  keycloak:
-    build:
-      context: ../ci
-      dockerfile: keycloak.Dockerfile
+  admin:
+    <<: *admin-base
+    extra_hosts:
+      - "host:host-gateway"
     ports:
-      - '8080:8080'
-    volumes:
-      - keycloak_data:/opt/keycloak/data/
-    command: "${KEYCLOAK_COMMAND}"
+      - "80:3000"
 
-  # # Login and password: zitadel-admin@zitadel.localhost, Password1!
-  # zitadel:
-  #   image: ghcr.io/zitadel/zitadel:latest
-  #   command: 'start-from-init --masterkey "MasterkeyNeedsToHave32Characters" --tlsMode disabled'
-  #   ports:
-  #     - '8081:8080'
-  #   environment:
-  #     ZITADEL_DATABASE_POSTGRES_HOST: zitadel-db
-  #     ZITADEL_DATABASE_POSTGRES_PORT: 5432
-  #     ZITADEL_DATABASE_POSTGRES_DATABASE: zitadel
-  #     ZITADEL_DATABASE_POSTGRES_USER_USERNAME: zitadel
-  #     ZITADEL_DATABASE_POSTGRES_USER_PASSWORD: zitadel
-  #     ZITADEL_DATABASE_POSTGRES_USER_SSL_MODE: disable
-  #     ZITADEL_DATABASE_POSTGRES_ADMIN_USERNAME: zitadel
-  #     ZITADEL_DATABASE_POSTGRES_ADMIN_PASSWORD: zitadel
-  #     ZITADEL_DATABASE_POSTGRES_ADMIN_SSL_MODE: disable
-  #     ZITADEL_EXTERNALSECURE: false
-  #   depends_on:
-  #     zitadel-db:
-  #       condition: 'service_healthy'
-
-  # zitadel-db:
-  #   image: postgres:15-alpine
-  #   environment:
-  #     POSTGRES_DB: zitadel
-  #     POSTGRES_USER: zitadel
-  #     POSTGRES_PASSWORD: zitadel
-  #   volumes:
-  #     - zitadel_db_data:/var/lib/postgresql/data
-  #   healthcheck:
-  #     test: ["CMD-SHELL", "pg_isready", "-d", "zitadel", "-U", "postgres"]
-  #     interval: '10s'
-  #     timeout: '30s'
-  #     retries: 5
-  #     start_period: '20s'
+  admin-worker:
+    <<: *admin-base
+    command: ["/bin/sh", "./docker/start_worker.sh"]
 
 volumes:
   db_data:
+  admin_db_data:
   redis_data:
-  keycloak_data:
-  # zitadel_db_data:
