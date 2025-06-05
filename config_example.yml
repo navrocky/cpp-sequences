@@ -73,9 +73,9 @@ openId:
   # Разрешена авторизация по OpenId
   # enabled: false
   # Опциональное указание client id для Swagger клиента
-  # clientId:
+  # clientId: cryptopro.cloud.csp
   # Конфигурационный URL
-  # configurationUrl: http://localhost:8080/realms/signer/.well-known/openid-configuration
+  # configurationUrl: http://localhost/auth/.well-known/openid-configuration
 
 # Список пользователей для Basic авторизации
 users:
@@ -94,13 +94,22 @@ users:
 
 # Список ролей пользователей
 roles:
-  - name: group_admins
-    permissions:
-      - CONTAINERS_UPLOAD:OWN_GROUP
-      - CONTAINERS_READ:OWN_GROUP
-  - name: signers
-    permissions:
-      - CONTAINERS_READ:OWN_GROUP
+- name: 'manage_keys'
+  permissions:
+    - CONTAINERS_READ:ALL
+    - CONTAINERS_UPLOAD:ALL
+    - CONTAINERS_DELETE:ALL
+- name: 'manage_group_keys'
+  permissions:
+    - CONTAINERS_READ:OWN_GROUP
+    - CONTAINERS_UPLOAD:OWN_GROUP
+    - CONTAINERS_DELETE:OWN_GROUP
+- name: 'view_keys'
+  permissions:
+    - CONTAINERS_READ:ALL
+- name: 'view_group_keys'
+  permissions:
+    - CONTAINERS_READ:OWN_GROUP
 
 db:
   # Включить автомиграцию схемы БД и данных при старте приложения
