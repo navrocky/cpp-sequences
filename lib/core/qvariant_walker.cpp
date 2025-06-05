@@ -53,6 +53,13 @@ QVariantList QVariantWalker::asList() const
     return v.toList();
 }
 
+QVariantList QVariantWalker::asOptionalList() const
+{
+    if (v.isNull())
+        return QVariantList();
+    return asList();
+}
+
 QVariantMap QVariantWalker::asMap() const
 {
     if (v.type() != QVariant::Map)

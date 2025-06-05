@@ -38,6 +38,9 @@ struct JwtTokenPayload {
     struct ResourceAccess;
     std::map<ClientId, ResourceAccess> resourceAccess;
 
+    // Groups of user
+    std::vector<QString> groups;
+
     static JwtTokenPayload fromVariant(const QVariant& v);
 
     struct ResourceAccess {

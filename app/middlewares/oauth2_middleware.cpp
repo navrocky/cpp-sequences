@@ -48,6 +48,7 @@ HttpPromise OAuth2Middleware::process(HttpDataPtr data)
                 .id = payload.subject,
                 .login = payload.preferredUsername,
                 .email = payload.email,
+                .groups = payload.groups >> toSet(),
                 .roles = roles,
             };
 

@@ -36,18 +36,19 @@ public:
     T required() const;
 
     QVariantList asList() const;
+    QVariantList asOptionalList() const;
     QVariantMap asMap() const;
 
     template <typename Mapper, typename T = typename std::invoke_result<Mapper, const QVariantWalker&>::type>
     std::vector<T> mapList(const Mapper& mapper)
     {
-        auto list = asList();
-        std::vector<T> res;
-        res.reserve(list.size());
-        for (int i = 0; i < list.size(); i++) {
-            res.push_back(mapper(QVariantWalker(list[i], joinPath(basePath, QString::number(i)))));
-        }
-        return res;
+        return mapListImpl(asList(), mapper);
+    }
+
+    template <typename Mapper, typename T = typename std::invoke_result<Mapper, const QVariantWalker&>::type>
+    std::vector<T> mapOptionalList(const Mapper& mapper)
+    {
+        return mapListImpl(asOptionalList(), mapper);
     }
 
     template <typename Mapper, typename T = typename std::invoke_result<Mapper, const QVariantWalker&>::type>
@@ -58,6 +59,17 @@ public:
 
 private:
     QString joinPath(const QString& left, const QString& right) const;
+
+    template <typename Mapper, typename T = typename std::invoke_result<Mapper, const QVariantWalker&>::type>
+    std::vector<T> mapListImpl(const QVariantList& list, const Mapper& mapper)
+    {
+        std::vector<T> res;
+        res.reserve(list.size());
+        for (int i = 0; i < list.size(); i++) {
+            res.push_back(mapper(QVariantWalker(list[i], joinPath(basePath, QString::number(i)))));
+        }
+        return res;
+    }
 
     QVariant v;
     QString basePath;
