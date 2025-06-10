@@ -7,9 +7,9 @@
 #include <QString>
 #include <QVariant>
 
+#include <lib/core/paging.h>
 #include <lib/core/std_tools.h>
 #include <lib/core/types.h>
-#include <lib/core/paging.h>
 #include <lib/core/variant_tools.h>
 
 #include "definitions.h"
@@ -52,8 +52,8 @@ std::set<Id> getIdFromIndexFindResult(const QVariant& findResult);
 void joinIds(std::optional<IdSet>& targetIds, const IdSet& ids);
 
 /// Загружает из указанного индекса по значению поля список ID и объединяет его с переданным targetIds
-void joinIdsByIndexValue(const ExecutorPtr& executor, std::optional<IdSet>& targetIds, const QString& collection,
-    const QString& fieldName, const QString& fieldValue);
+void joinIdsByIndexValue(const ContextPtr& ctx, const ExecutorPtr& executor, std::optional<IdSet>& targetIds,
+    const QString& collection, const QString& fieldName, const QString& fieldValue);
 
 template <typename T>
 using RowToEntityMapper = std::function<std::optional<T>(const QVariant& row)>;
@@ -63,18 +63,19 @@ using GetEntityCommandFactory = std::function<CommandPtr(const Id& id)>;
 using ScanConsumer = std::function<bool(const QVariantList&)>;
 
 /// Выполнение команды SCAN
-void scan(const ExecutorPtr& executor, const std::string& pattern, const ScanConsumer& consumer);
+void scan(const ContextPtr& ctx, const ExecutorPtr& executor, const std::string& pattern, const ScanConsumer& consumer);
 
 /// Оставляет ID существующих сущностей
-IdSet filterExistingIds(const ExecutorPtr& executor, const QString& collection, const IdSet& ids);
+IdSet filterExistingIds(
+    const ContextPtr& ctx, const ExecutorPtr& executor, const QString& collection, const IdSet& ids);
 
 /// Загрузка сущностей по списку ID
 template <typename T>
-std::vector<T> loadEntitiesByIds(const ExecutorPtr& executor, const GetEntityCommandFactory& commandFactory,
-    const RowToEntityMapper<T>& mapper, const std::vector<Id>& ids)
+std::vector<T> loadEntitiesByIds(const ContextPtr& ctx, const ExecutorPtr& executor,
+    const GetEntityCommandFactory& commandFactory, const RowToEntityMapper<T>& mapper, const std::vector<Id>& ids)
 {
     auto commands = ids >> mapToVector([&](const Id& id) { return commandFactory(id); });
-    executor->execCommandsAndCheckForError(commands);
+    executor->execCommandsAndCheckForError(ctx, commands);
 
     std::vector<T> res;
     for (const auto& c : commands) {
@@ -86,38 +87,38 @@ std::vector<T> loadEntitiesByIds(const ExecutorPtr& executor, const GetEntityCom
 }
 
 /// Загрузка ID всех сущностей постранично, используя SCAN
-std::vector<Id> loadEntitiesIds(const ExecutorPtr& executor, const QString& collection,
+std::vector<Id> loadEntitiesIds(const ContextPtr& ctx, const ExecutorPtr& executor, const QString& collection,
     const GetEntityCommandFactory& commandFactory, const Paging& paging);
 
 /// Загрузка все сущностей постранично, используя SCAN
 template <typename T>
-std::vector<T> loadAllEntities(const ExecutorPtr& executor, const QString& collection,
+std::vector<T> loadAllEntities(const ContextPtr& ctx, const ExecutorPtr& executor, const QString& collection,
     const GetEntityCommandFactory& commandFactory, const RowToEntityMapper<T>& mapper, const Paging& paging)
 {
-    auto ids = loadEntitiesIds(executor, collection, commandFactory, paging);
-    return loadEntitiesByIds(executor, commandFactory, mapper, ids);
+    auto ids = loadEntitiesIds(ctx, executor, collection, commandFactory, paging);
+    return loadEntitiesByIds(ctx, executor, commandFactory, mapper, ids);
 }
 
 /// Универсальная функция для загрузки сущностей, используя список ID, если передан, иначе выбираются все подряд
 template <typename T>
-std::vector<T> loadEntities(const ExecutorPtr& executor, const QString& collection,
+std::vector<T> loadEntities(const ContextPtr& ctx, const ExecutorPtr& executor, const QString& collection,
     const GetEntityCommandFactory& commandFactory, const RowToEntityMapper<T>& mapper,
     const OptionalIdSet& ids = std::nullopt, const Paging& paging = Paging())
 {
     if (ids) {
         auto idsPage = getPage(*ids >> toVector(), paging);
-        return loadEntitiesByIds(executor, commandFactory, mapper, idsPage);
+        return loadEntitiesByIds(ctx, executor, commandFactory, mapper, idsPage);
     } else {
-        return loadAllEntities(executor, collection, commandFactory, mapper, paging);
+        return loadAllEntities(ctx, executor, collection, commandFactory, mapper, paging);
     }
 }
 
 /// Универсальная функция для загрузки сущности по ID
 template <typename T>
-std::optional<T> loadEntity(const ExecutorPtr& executor, const QString& collection,
+std::optional<T> loadEntity(const ContextPtr& ctx, const ExecutorPtr& executor, const QString& collection,
     const GetEntityCommandFactory& commandFactory, const RowToEntityMapper<T>& rowToEntityMapper, const Id& id)
 {
-    return rowToEntityMapper(executor->execCommand(commandFactory(id)).checkForError().getValue());
+    return rowToEntityMapper(executor->execCommand(ctx, commandFactory(id)).checkForError().getValue());
 }
 
 }

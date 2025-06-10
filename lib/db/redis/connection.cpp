@@ -4,6 +4,7 @@
 
 #include <QLoggingCategory>
 
+#include <lib/core/context.h>
 #include <lib/core/logger.h>
 
 #include "context.h"
@@ -38,7 +39,12 @@ Connection::Connection(const Opts& opts)
     , pool(log,
           ConnectionPool<Impl::ContextPtr>::Opts {
               .size = opts.poolSize,
-              .allocate = [this]() { return createRedisConnection(); },
+              .allocate =
+                  [this]() {
+                      auto ctx = std::make_shared<Context>();
+                      ctx->requestId = Core::RequestId::generate();
+                      return createRedisConnection(ctx);
+                  },
           })
 {
     Core::logInit(log, "<61949a3d>",
@@ -63,14 +69,14 @@ ExecutorPtr Connection::getExecutor(const ROTransactionPtr& tx)
     return std::make_shared<Executor>(redisTx->connectionHolder->connection);
 }
 
-void Connection::checkConnection()
+void Connection::checkConnection(const ContextPtr& ctx)
 {
     auto tx = startROTransaction();
     auto executor = getExecutor(tx);
-    executor->execCommand("PING").checkForError();
+    executor->execCommand(ctx, "PING").checkForError();
 }
 
-Impl::ContextPtr Connection::createRedisConnection()
+Impl::ContextPtr Connection::createRedisConnection(const ContextPtr& ctx)
 {
     auto host = opts.hostName.toLocal8Bit().toStdString();
     timeval timeout = {
@@ -81,35 +87,35 @@ Impl::ContextPtr Connection::createRedisConnection()
     if (!c)
         throw Core::InternalErrorException("<5f2516a3> Can't allocate redis context");
 
-    auto ctx = std::make_shared<Impl::Context>(c);
+    auto connCtx = std::make_shared<Impl::Context>(c);
 
     if (c->err)
         throw Core::InternalErrorException(QString("<af51cb88> Redis connection error: %1").arg(c->errstr));
 
-    authorizeConnection(ctx);
+    authorizeConnection(ctx, connCtx);
 
     // функция переподключения, используется для переподключения при исполнении команды
-    ctx->reconnect = [this, ctx] {
-        auto newCtx = createRedisConnection();
-        redisFree(ctx->ctx);
-        ctx->ctx = newCtx->ctx;
+    connCtx->reconnect = [this, connCtx, ctx] {
+        auto newCtx = createRedisConnection(ctx);
+        redisFree(connCtx->ctx);
+        connCtx->ctx = newCtx->ctx;
     };
 
-    return ctx;
+    return connCtx;
 }
 
-void Connection::authorizeConnection(Impl::ContextPtr ctx)
+void Connection::authorizeConnection(const ContextPtr& ctx, Impl::ContextPtr connCtx)
 {
     if (opts.password.isEmpty())
         return;
-    Executor executor(ctx);
+    Executor executor(connCtx);
     if (!opts.username.isEmpty()) {
         auto u = opts.username.toStdString();
         auto p = opts.password.toStdString();
-        executor.execCommand("AUTH %s %s", u.c_str(), p.c_str()).checkForError();
+        executor.execCommand(ctx, "AUTH %s %s", u.c_str(), p.c_str()).checkForError();
     } else {
         auto p = opts.password.toStdString();
-        executor.execCommand("AUTH %s", p.c_str()).checkForError();
+        executor.execCommand(ctx, "AUTH %s", p.c_str()).checkForError();
     }
 }
 

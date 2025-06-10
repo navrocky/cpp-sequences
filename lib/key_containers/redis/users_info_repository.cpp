@@ -52,38 +52,40 @@ optional<UserInfo> rowToUserInfo(const QVariant& row)
 
 }
 
-std::optional<UserInfo> UsersInfoRepository::findById(const DB::ROTransactionPtr& tx, const Id& id)
+std::optional<UserInfo> UsersInfoRepository::findById(
+    const ContextPtr& ctx, const DB::ROTransactionPtr& tx, const Id& id)
 {
     auto executor = Connection::getExecutor(tx);
-    return loadEntitiesByIds<UserInfo>(executor, &cmdGetUserInfo, &rowToUserInfo, { id }) >> firstOrNull();
+    return loadEntitiesByIds<UserInfo>(ctx, executor, &cmdGetUserInfo, &rowToUserInfo, { id }) >> firstOrNull();
 }
 
-std::optional<UserInfo> UsersInfoRepository::findOne(const DB::ROTransactionPtr& tx, const UsersInfoFilter& filter)
+std::optional<UserInfo> UsersInfoRepository::findOne(
+    const ContextPtr& ctx, const DB::ROTransactionPtr& tx, const UsersInfoFilter& filter)
 {
     auto executor = Connection::getExecutor(tx);
 
     optional<IdSet> idsToSelect = nullopt;
 
     if (!filter.ids.empty()) {
-        auto ids = filterExistingIds(executor, COLLECTION_NAME, filter.ids);
+        auto ids = filterExistingIds(ctx, executor, COLLECTION_NAME, filter.ids);
         joinIds(idsToSelect, ids);
     }
 
     if (!filter.externalId.isEmpty())
-        joinIdsByIndexValue(executor, idsToSelect, COLLECTION_NAME, FIELD_EXTERNAL_ID, filter.externalId);
+        joinIdsByIndexValue(ctx, executor, idsToSelect, COLLECTION_NAME, FIELD_EXTERNAL_ID, filter.externalId);
 
     if (!filter.name.isEmpty())
-        joinIdsByIndexValue(executor, idsToSelect, COLLECTION_NAME, FIELD_NAME, filter.name);
+        joinIdsByIndexValue(ctx, executor, idsToSelect, COLLECTION_NAME, FIELD_NAME, filter.name);
 
     if (!filter.email.isEmpty())
-        joinIdsByIndexValue(executor, idsToSelect, COLLECTION_NAME, FIELD_EMAIL, filter.email);
+        joinIdsByIndexValue(ctx, executor, idsToSelect, COLLECTION_NAME, FIELD_EMAIL, filter.email);
 
     return loadEntities<UserInfo>(
-               executor, COLLECTION_NAME, &cmdGetUserInfo, &rowToUserInfo, idsToSelect, Paging { .limit = 1 })
+               ctx, executor, COLLECTION_NAME, &cmdGetUserInfo, &rowToUserInfo, idsToSelect, Paging { .limit = 1 })
         >> firstOrNull();
 }
 
-void UsersInfoRepository::save(const DB::RWTransactionPtr& tx, const UserInfo& info)
+void UsersInfoRepository::save(const ContextPtr& ctx, const DB::RWTransactionPtr& tx, const UserInfo& info)
 {
     auto executor = Connection::getExecutor(tx);
 
@@ -99,7 +101,7 @@ void UsersInfoRepository::save(const DB::RWTransactionPtr& tx, const UserInfo& i
 
     vector<CommandPtr> commands;
 
-    auto oldInfo = rowToUserInfo(executor->execCommand(cmdGetUserInfo(info.id)).checkForError().getValue());
+    auto oldInfo = rowToUserInfo(executor->execCommand(ctx, cmdGetUserInfo(info.id)).checkForError().getValue());
     if (oldInfo) {
         commands.push_back(cmdRemoveFromIndex(COLLECTION_NAME, info.id, FIELD_EXTERNAL_ID, oldInfo->externalId));
         commands.push_back(cmdRemoveFromIndex(COLLECTION_NAME, info.id, FIELD_NAME, oldInfo->name));
@@ -115,7 +117,7 @@ void UsersInfoRepository::save(const DB::RWTransactionPtr& tx, const UserInfo& i
     commands.push_back(cmdAddToIndex(COLLECTION_NAME, info.id, FIELD_NAME, info.name));
     commands.push_back(cmdAddToIndex(COLLECTION_NAME, info.id, FIELD_EMAIL, info.email));
 
-    executor->execCommandsAndCheckForError(commands);
+    executor->execCommandsAndCheckForError(ctx, commands);
 }
 
 }

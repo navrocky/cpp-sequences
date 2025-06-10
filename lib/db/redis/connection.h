@@ -1,5 +1,6 @@
 #pragma once
 
+#include <lib/core/definitions.h>
 #include <lib/db/connection.h>
 #include <lib/db/connection_pool.h>
 
@@ -26,11 +27,11 @@ public:
 
     static ExecutorPtr getExecutor(const ROTransactionPtr& tx);
 
-    void checkConnection();
+    void checkConnection(const ContextPtr& ctx);
 
 private:
-    Impl::ContextPtr createRedisConnection();
-    void authorizeConnection(Impl::ContextPtr ctx);
+    Impl::ContextPtr createRedisConnection(const ContextPtr& ctx);
+    void authorizeConnection(const ContextPtr& ctx, Impl::ContextPtr connCtx);
 
     Opts opts;
     ConnectionPool<Impl::ContextPtr> pool;

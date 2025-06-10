@@ -69,28 +69,30 @@ TEMPLATE_TEST_CASE("Users info repository", "[users_info_repo]",
     auto user = mockUserInfo();
     user.name = "jo:hn";
 
+    auto ctx = std::make_shared<Context>();
+
     SECTION("Save and find one")
     {
-        DB::runWithRWTransaction(c.connection, [&](auto tx) { c.repo->save(tx, user); });
+        DB::runWithRWTransaction(c.connection, [&](auto tx) { c.repo->save(ctx, tx, user); });
 
         DB::runWithROTransaction(c.connection, [&](auto tx) {
-            REQUIRE(c.repo->findOne(tx) == user);
-            REQUIRE(c.repo->findOne(tx, KeyContainers::UsersInfoFilter { .ids = { "1", "2" } }) == user);
-            REQUIRE(c.repo->findOne(tx, KeyContainers::UsersInfoFilter { .ids = { "1", "2" } }) == user);
-            REQUIRE(c.repo->findOne(tx, KeyContainers::UsersInfoFilter { .ids = { "3" } }) == std::nullopt);
-            REQUIRE(c.repo->findOne(tx, KeyContainers::UsersInfoFilter { .name = "jo:hn" }) == user);
-            REQUIRE(c.repo->findOne(tx, KeyContainers::UsersInfoFilter { .email = "john@example.com" }) == user);
-            REQUIRE(c.repo->findOne(tx, KeyContainers::UsersInfoFilter { .externalId = "123" }) == user);
-            REQUIRE(c.repo->findOne(tx, KeyContainers::UsersInfoFilter { .externalId = "124" }) == std::nullopt);
+            REQUIRE(c.repo->findOne(ctx, tx) == user);
+            REQUIRE(c.repo->findOne(ctx, tx, KeyContainers::UsersInfoFilter { .ids = { "1", "2" } }) == user);
+            REQUIRE(c.repo->findOne(ctx, tx, KeyContainers::UsersInfoFilter { .ids = { "1", "2" } }) == user);
+            REQUIRE(c.repo->findOne(ctx, tx, KeyContainers::UsersInfoFilter { .ids = { "3" } }) == std::nullopt);
+            REQUIRE(c.repo->findOne(ctx, tx, KeyContainers::UsersInfoFilter { .name = "jo:hn" }) == user);
+            REQUIRE(c.repo->findOne(ctx, tx, KeyContainers::UsersInfoFilter { .email = "john@example.com" }) == user);
+            REQUIRE(c.repo->findOne(ctx, tx, KeyContainers::UsersInfoFilter { .externalId = "123" }) == user);
+            REQUIRE(c.repo->findOne(ctx, tx, KeyContainers::UsersInfoFilter { .externalId = "124" }) == std::nullopt);
         });
     }
     SECTION("Save twice")
     {
         DB::runWithRWTransaction(c.connection, [&](auto tx) {
-            c.repo->save(tx, user);
+            c.repo->save(ctx, tx, user);
             user.name = "Peter";
-            c.repo->save(tx, user);
-            auto loadedUser = c.repo->findOne(tx, KeyContainers::UsersInfoFilter { .name = "Peter" });
+            c.repo->save(ctx, tx, user);
+            auto loadedUser = c.repo->findOne(ctx, tx, KeyContainers::UsersInfoFilter { .name = "Peter" });
             REQUIRE(loadedUser == user);
         });
     }

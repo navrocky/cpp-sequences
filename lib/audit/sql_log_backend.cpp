@@ -37,7 +37,7 @@ void SqlLogBackend::logAction(const ContextPtr& ctx, const Action& action)
                      ->set("created_at", action.createdAt)
                      ->set("extra", QString::fromUtf8(dataJson));
 
-        executeQuery(Connection::getSqlDatabase(tx), b);
+        executeQuery(ctx, Connection::getSqlDatabase(tx), b);
     });
 }
 

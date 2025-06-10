@@ -135,7 +135,6 @@ App::App(const Config::ConfigNode& config, Configuration::Logger& loggerConfigur
     auto cryptoKeyContainerAdapter = makeNNShared<CryptoKeyContainerAdapter>(CryptoKeyContainerAdapter::Opts {
         .dbConnection = storages.getDbConnection(),
         .kcFilesRepo = storages.getKeyContainerFilesRepo(),
-        .idGenerator = idGenerator,
         .auditLog = auditLog,
     });
 

@@ -72,12 +72,13 @@ ConditionPtr filterCondition(const SelectBuilderPtr& b, const KeyContainersFilte
 
 }
 
-size_t KeyContainersRepository::count(const DB::ROTransactionPtr& tx, const KeyContainersFilter& filter)
+size_t KeyContainersRepository::count(
+    const ContextPtr& ctx, const DB::ROTransactionPtr& tx, const KeyContainersFilter& filter)
 {
     auto b = select()->count()->fromTable(KEY_CONTAINERS_TABLE_NAME, "kc");
     b->where(filterCondition(b, filter));
 
-    auto q = executeQuery(Connection::getSqlDatabase(tx), b);
+    auto q = executeQuery(ctx, Connection::getSqlDatabase(tx), b);
     if (!q.next())
         throw Core::InternalErrorException("<a263abca>");
     bool ok;
@@ -88,7 +89,7 @@ size_t KeyContainersRepository::count(const DB::ROTransactionPtr& tx, const KeyC
 }
 
 std::vector<KeyContainer> KeyContainersRepository::findAll(
-    const DB::ROTransactionPtr& tx, const KeyContainersFilter& filter, const Paging& paging)
+    const ContextPtr& ctx, const DB::ROTransactionPtr& tx, const KeyContainersFilter& filter, const Paging& paging)
 {
     std::vector<KeyContainer> result;
     auto b = select()->allFields()->fromTable(KEY_CONTAINERS_TABLE_NAME, "kc");
@@ -97,16 +98,16 @@ std::vector<KeyContainer> KeyContainersRepository::findAll(
 
     applyPaging(b, paging);
 
-    auto q = executeQuery(Connection::getSqlDatabase(tx), b);
+    auto q = executeQuery(ctx, Connection::getSqlDatabase(tx), b);
     while (q.next()) {
         result.push_back(rowToKeyContainer(q));
     }
     return result;
 }
 
-void KeyContainersRepository::save(const DB::RWTransactionPtr& tx, const KeyContainer& c)
+void KeyContainersRepository::save(const ContextPtr& ctx, const DB::RWTransactionPtr& tx, const KeyContainer& c)
 {
-    executeQuery(Connection::getSqlDatabase(tx),
+    executeQuery(ctx, Connection::getSqlDatabase(tx),
         insertInto(KEY_CONTAINERS_TABLE_NAME)
             ->set("id", c.id)
             ->set("key_type", keyTypeToStr(c.type))
@@ -121,10 +122,10 @@ void KeyContainersRepository::save(const DB::RWTransactionPtr& tx, const KeyCont
             ->onConflictUpdateAll("id"));
 }
 
-void KeyContainersRepository::remove(const DB::RWTransactionPtr& tx, const Id& id)
+void KeyContainersRepository::remove(const ContextPtr& ctx, const DB::RWTransactionPtr& tx, const Id& id)
 {
     executeQuery(
-        Connection::getSqlDatabase(tx), deleteFrom(KEY_CONTAINERS_TABLE_NAME)->where(eq(ident("id"), value(id))));
+        ctx, Connection::getSqlDatabase(tx), deleteFrom(KEY_CONTAINERS_TABLE_NAME)->where(eq(ident("id"), value(id))));
 }
 
 }

@@ -17,7 +17,7 @@ Promise<QByteArray> KeysService::getAgreeKey(const ContextPtr& ctx, const IntID&
     const QByteArray& publicKeyInfo, const QByteArray& ukm)
 {
     auto containerId = DB::runWithROTransaction(opts.dbConnection.as_nullable(), [&](auto tx) {
-        auto certMeta = opts.certMetaRepo->findByDssID(tx, certificateId) >> valueOrThrow([&]() {
+        auto certMeta = opts.certMetaRepo->findByDssID(ctx, tx, certificateId) >> valueOrThrow([&]() {
             return Core::NotFoundException(QString("<2ae70993> Certificate not found by id=%1").arg(certificateId));
         });
         return certMeta.containerId;

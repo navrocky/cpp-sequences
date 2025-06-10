@@ -2,6 +2,8 @@
 
 #include <QLoggingCategory>
 
+#include <lib/core/definitions.h>
+
 #include "connection.h"
 #include "data_migration.h"
 
@@ -61,14 +63,14 @@ public:
         }
     }
 
-    virtual void clearDb() = 0;
+    virtual void clearDb(const ContextPtr& ctx) = 0;
 
 protected:
     DB::ConnectionPtr connection;
     QString migrationsTableName;
 
 private:
-    virtual void ensureMigrationTableExists() {};
+    virtual void ensureMigrationTableExists() { };
     virtual std::optional<DataMigration::Descriptor> findMigrationByKey(const ROTransactionPtr& tx, const QString& key)
         = 0;
     virtual void saveMigration(const RWTransactionPtr& tx, const DataMigration::Descriptor& d) = 0;

@@ -45,31 +45,32 @@ void addRemoveCommands(const DB::RWTransactionPtr& tx, const CertMeta& meta, vec
 
 }
 
-std::optional<CertMeta> CertMetaRepository::find(const DB::ROTransactionPtr& tx, const Id& id)
+std::optional<CertMeta> CertMetaRepository::find(const ContextPtr& ctx, const DB::ROTransactionPtr& tx, const Id& id)
 {
     auto executor = Connection::getExecutor(tx);
-    return loadEntity<CertMeta>(executor, COLLECTION_NAME, &cmdGetCertMeta, &rowToCertMeta, id);
+    return loadEntity<CertMeta>(ctx, executor, COLLECTION_NAME, &cmdGetCertMeta, &rowToCertMeta, id);
 }
 
-bool CertMetaRepository::existsByDssID(const DB::ROTransactionPtr& tx, const IntID& id)
+bool CertMetaRepository::existsByDssID(const ContextPtr& ctx, const DB::ROTransactionPtr& tx, const IntID& id)
 {
     auto executor = Connection::getExecutor(tx);
     optional<IdSet> ids;
-    joinIdsByIndexValue(executor, ids, COLLECTION_NAME, FIELD_DSS_ID, QString::number(id));
+    joinIdsByIndexValue(ctx, executor, ids, COLLECTION_NAME, FIELD_DSS_ID, QString::number(id));
     return ids.has_value() && !ids.value().empty();
 }
 
-std::optional<CertMeta> CertMetaRepository::findByDssID(const DB::ROTransactionPtr& tx, const IntID& id)
+std::optional<CertMeta> CertMetaRepository::findByDssID(
+    const ContextPtr& ctx, const DB::ROTransactionPtr& tx, const IntID& id)
 {
     auto executor = Connection::getExecutor(tx);
     optional<IdSet> ids;
-    joinIdsByIndexValue(executor, ids, COLLECTION_NAME, FIELD_DSS_ID, QString::number(id));
+    joinIdsByIndexValue(ctx, executor, ids, COLLECTION_NAME, FIELD_DSS_ID, QString::number(id));
     if (!ids.has_value() || ids.value().empty())
         return nullopt;
-    return loadEntity<CertMeta>(executor, COLLECTION_NAME, &cmdGetCertMeta, &rowToCertMeta, ids.value() >> first());
+    return loadEntity<CertMeta>(ctx, executor, COLLECTION_NAME, &cmdGetCertMeta, &rowToCertMeta, ids.value() >> first());
 }
 
-void CertMetaRepository::save(const DB::RWTransactionPtr& tx, const CertMeta& meta)
+void CertMetaRepository::save(const ContextPtr& ctx, const DB::RWTransactionPtr& tx, const CertMeta& meta)
 {
     auto executor = Connection::getExecutor(tx);
 
@@ -80,7 +81,7 @@ void CertMetaRepository::save(const DB::RWTransactionPtr& tx, const CertMeta& me
 
     vector<CommandPtr> commands;
 
-    auto oldMeta = loadEntity<CertMeta>(executor, COLLECTION_NAME, &cmdGetCertMeta, &rowToCertMeta, meta.containerId);
+    auto oldMeta = loadEntity<CertMeta>(ctx, executor, COLLECTION_NAME, &cmdGetCertMeta, &rowToCertMeta, meta.containerId);
     if (oldMeta)
         addRemoveCommands(tx, *oldMeta, commands);
 
@@ -88,7 +89,7 @@ void CertMetaRepository::save(const DB::RWTransactionPtr& tx, const CertMeta& me
         cmd("HSET %s %s %s %s %d", key.c_str(), FIELD_CONTAINER_ID, containerId.c_str(), FIELD_DSS_ID, dssId));
     commands.push_back(cmdAddToIndex(COLLECTION_NAME, meta.containerId, FIELD_DSS_ID, QString::number(dssId)));
 
-    executor->execCommandsAndCheckForError(commands);
+    executor->execCommandsAndCheckForError(ctx, commands);
 }
 }
 

@@ -111,55 +111,57 @@ TEMPLATE_TEST_CASE("Key containers repository", "[key_containers_repository]",
     kc3.alias = "esia3";
     kc3.group = "org2";
 
+    auto ctx = std::make_shared<Context>();
+
     SECTION("Save and find all")
     {
         DB::runWithRWTransaction(c.connection, [&](auto tx) {
-            c.usersInfoRepo->save(tx, u1);
-            c.usersInfoRepo->save(tx, u2);
-            c.contRepo->save(tx, kc1);
-            c.contRepo->save(tx, kc1);
-            c.contRepo->save(tx, kc2);
-            c.contRepo->save(tx, kc3);
+            c.usersInfoRepo->save(ctx, tx, u1);
+            c.usersInfoRepo->save(ctx, tx, u2);
+            c.contRepo->save(ctx, tx, kc1);
+            c.contRepo->save(ctx, tx, kc1);
+            c.contRepo->save(ctx, tx, kc2);
+            c.contRepo->save(ctx, tx, kc3);
 
-            REQUIRE(sortKC(c.contRepo->findAll(tx)) == std::vector<KeyContainer> { kc1, kc2, kc3 });
-            REQUIRE(c.contRepo->findAll(tx, KeyContainers::KeyContainersFilter { .name = "esia2_name" })
+            REQUIRE(sortKC(c.contRepo->findAll(ctx, tx)) == std::vector<KeyContainer> { kc1, kc2, kc3 });
+            REQUIRE(c.contRepo->findAll(ctx, tx, KeyContainers::KeyContainersFilter { .name = "esia2_name" })
                 == std::vector<KeyContainer> { kc2 });
-            REQUIRE(c.contRepo->findAll(tx, KeyContainers::KeyContainersFilter { .alias = "esia" })
+            REQUIRE(c.contRepo->findAll(ctx, tx, KeyContainers::KeyContainersFilter { .alias = "esia" })
                 == std::vector<KeyContainer> { kc1 });
-            REQUIRE(c.contRepo->findAll(tx, KeyContainers::KeyContainersFilter { .ids = { kc1.id } })
+            REQUIRE(c.contRepo->findAll(ctx, tx, KeyContainers::KeyContainersFilter { .ids = { kc1.id } })
                 == std::vector<KeyContainer> { kc1 });
-            REQUIRE(c.contRepo->findAll(tx, KeyContainers::KeyContainersFilter { .groups = { "org1" } })
+            REQUIRE(c.contRepo->findAll(ctx, tx, KeyContainers::KeyContainersFilter { .groups = { "org1" } })
                 == std::vector<KeyContainer> { kc1 });
-            REQUIRE(c.contRepo->findAll(tx, KeyContainers::KeyContainersFilter { .idOrNameOrAlias = "esia" })
+            REQUIRE(c.contRepo->findAll(ctx, tx, KeyContainers::KeyContainersFilter { .idOrNameOrAlias = "esia" })
                 == std::vector<KeyContainer> { kc1 });
-            REQUIRE(
-                c.contRepo->findAll(tx, KeyContainers::KeyContainersFilter { .idOrNameOrAlias = "esia key container" })
+            REQUIRE(c.contRepo->findAll(
+                        ctx, tx, KeyContainers::KeyContainersFilter { .idOrNameOrAlias = "esia key container" })
                 == std::vector<KeyContainer> { kc1 });
-            REQUIRE(c.contRepo->findAll(tx, KeyContainers::KeyContainersFilter { .idOrNameOrAlias = kc1.id })
+            REQUIRE(c.contRepo->findAll(ctx, tx, KeyContainers::KeyContainersFilter { .idOrNameOrAlias = kc1.id })
                 == std::vector<KeyContainer> { kc1 });
-            REQUIRE(c.contRepo->findAll(tx, KeyContainers::KeyContainersFilter { .ownerExternalId = "124" })
+            REQUIRE(c.contRepo->findAll(ctx, tx, KeyContainers::KeyContainersFilter { .ownerExternalId = "124" })
                 == std::vector<KeyContainer> { kc2, kc3 });
 
-            REQUIRE(c.contRepo->findAll(tx, {}, { .limit = 1 }).size() == 1);
-            REQUIRE(c.contRepo->findAll(tx, {}, { .from = 1 }).size() == 2);
-            REQUIRE(c.contRepo->findAll(tx, {}, { .from = 1, .limit = 1 }).size() == 1);
+            REQUIRE(c.contRepo->findAll(ctx, tx, {}, { .limit = 1 }).size() == 1);
+            REQUIRE(c.contRepo->findAll(ctx, tx, {}, { .from = 1 }).size() == 2);
+            REQUIRE(c.contRepo->findAll(ctx, tx, {}, { .from = 1, .limit = 1 }).size() == 1);
 
-            REQUIRE(c.contRepo->count(tx, {}) == 3);
-            REQUIRE(c.contRepo->count(tx, KeyContainers::KeyContainersFilter { .ownerExternalId = "124" }) == 2);
+            REQUIRE(c.contRepo->count(ctx, tx, {}) == 3);
+            REQUIRE(c.contRepo->count(ctx, tx, KeyContainers::KeyContainersFilter { .ownerExternalId = "124" }) == 2);
         });
     }
 
     SECTION("Save and delete")
     {
         DB::runWithRWTransaction(c.connection, [&](auto tx) {
-            c.usersInfoRepo->save(tx, u1);
-            c.usersInfoRepo->save(tx, u2);
-            c.contRepo->save(tx, kc1);
-            c.contRepo->save(tx, kc2);
+            c.usersInfoRepo->save(ctx, tx, u1);
+            c.usersInfoRepo->save(ctx, tx, u2);
+            c.contRepo->save(ctx, tx, kc1);
+            c.contRepo->save(ctx, tx, kc2);
 
-            c.contRepo->remove(tx, kc1.id);
+            c.contRepo->remove(ctx, tx, kc1.id);
 
-            REQUIRE(c.contRepo->findAll(tx) == std::vector<KeyContainer> { kc2 });
+            REQUIRE(c.contRepo->findAll(ctx, tx) == std::vector<KeyContainer> { kc2 });
         });
     }
 }

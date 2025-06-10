@@ -12,6 +12,7 @@
 #include <http/request_handler.h>
 #include <lib/core/exception.h>
 #include <lib/core/logger.h>
+#include <lib/core/request_id.h>
 
 namespace {
 Q_LOGGING_CATEGORY(log, "HttpServer")
@@ -31,9 +32,9 @@ QString generateRequestId(HttpRequest* request)
 {
     QString requestId;
     if (request->header("X-Request-Id", &requestId))
-        return QString("{%1}").arg(requestId);
+        return requestId;
     else
-        return QUuid::createUuid().toString().replace('-', "");
+        return Core::RequestId::generate().getId();
 }
 
 Server::Server(const Config::ConfigNode& opts, const RequestHandlerPtr& requestHandler)

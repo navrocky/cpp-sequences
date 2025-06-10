@@ -14,7 +14,6 @@ public:
     struct Opts {
         DB::ConnectionNNPtr dbConnection;
         KeyContainers::KeyContainerFilesRepositoryNNPtr kcFilesRepo;
-        Core::IdGeneratorNNPtr idGenerator;
         Audit::LogNNPtr auditLog;
     };
     CryptoKeyContainerAdapter(Opts&& opts);

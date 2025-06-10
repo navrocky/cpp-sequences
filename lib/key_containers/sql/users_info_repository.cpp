@@ -31,12 +31,14 @@ UserInfo rowToUserInfo(const QSqlQuery& q)
 
 }
 
-std::optional<UserInfo> UsersInfoRepository::findById(const DB::ROTransactionPtr& tx, const Id& id)
+std::optional<UserInfo> UsersInfoRepository::findById(
+    const ContextPtr& ctx, const DB::ROTransactionPtr& tx, const Id& id)
 {
-    return findOne(tx, { .ids = { id } });
+    return findOne(ctx, tx, { .ids = { id } });
 }
 
-std::optional<UserInfo> UsersInfoRepository::findOne(const DB::ROTransactionPtr& tx, const UsersInfoFilter& filter)
+std::optional<UserInfo> UsersInfoRepository::findOne(
+    const ContextPtr& ctx, const DB::ROTransactionPtr& tx, const UsersInfoFilter& filter)
 {
     auto b = select()->allFields()->fromTable("users_info");
 
@@ -56,15 +58,15 @@ std::optional<UserInfo> UsersInfoRepository::findOne(const DB::ROTransactionPtr&
 
     b->where(combineWithAnd(conds));
 
-    auto q = executeQuery(Connection::getSqlDatabase(tx), b);
+    auto q = executeQuery(ctx, Connection::getSqlDatabase(tx), b);
     if (!q.next())
         return std::nullopt;
     return rowToUserInfo(q);
 }
 
-void UsersInfoRepository::save(const DB::RWTransactionPtr& tx, const UserInfo& info)
+void UsersInfoRepository::save(const ContextPtr& ctx, const DB::RWTransactionPtr& tx, const UserInfo& info)
 {
-    executeQuery(Connection::getSqlDatabase(tx),
+    executeQuery(ctx, Connection::getSqlDatabase(tx),
         insertInto("users_info")
             ->set("id", info.id)
             ->set("external_id", info.externalId)

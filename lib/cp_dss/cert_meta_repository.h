@@ -2,6 +2,7 @@
 
 #include <optional>
 
+#include <lib/core/definitions.h>
 #include <lib/core/types.h>
 #include <lib/db/definitions.h>
 
@@ -23,10 +24,11 @@ struct NewCertMeta {
 class CertMetaRepository {
 public:
     virtual ~CertMetaRepository();
-    virtual std::optional<CertMeta> find(const DB::ROTransactionPtr& tx, const Id& id) = 0;
-    virtual std::optional<CertMeta> findByDssID(const DB::ROTransactionPtr& tx, const IntID& id) = 0;
-    virtual bool existsByDssID(const DB::ROTransactionPtr& tx, const IntID& id) = 0;
-    virtual void save(const DB::RWTransactionPtr& tx, const CertMeta& meta) = 0;
+    virtual std::optional<CertMeta> find(const ContextPtr& ctx, const DB::ROTransactionPtr& tx, const Id& id) = 0;
+    virtual std::optional<CertMeta> findByDssID(const ContextPtr& ctx, const DB::ROTransactionPtr& tx, const IntID& id)
+        = 0;
+    virtual bool existsByDssID(const ContextPtr& ctx, const DB::ROTransactionPtr& tx, const IntID& id) = 0;
+    virtual void save(const ContextPtr& ctx, const DB::RWTransactionPtr& tx, const CertMeta& meta) = 0;
 };
 
 }

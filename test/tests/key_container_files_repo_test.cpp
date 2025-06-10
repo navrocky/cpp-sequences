@@ -92,18 +92,20 @@ TEMPLATE_TEST_CASE("Key container files repository", "[key_container_files_repo]
     kcf2.id = "2";
     kcf2.name = "cert.pem";
 
+    auto ctx = std::make_shared<Context>();
+
     SECTION("Save, find and delete by container id")
     {
         DB::runWithRWTransaction(c.connection, [&](auto tx) {
-            c.usersInfoRepo->save(tx, u1);
-            c.contRepo->save(tx, kc1);
-            c.filesRepo->save(tx, kcf1);
-            c.filesRepo->save(tx, kcf2);
+            c.usersInfoRepo->save(ctx, tx, u1);
+            c.contRepo->save(ctx, tx, kc1);
+            c.filesRepo->save(ctx, tx, kcf1);
+            c.filesRepo->save(ctx, tx, kcf2);
 
-            REQUIRE(c.filesRepo->findByContainerId(tx, kc1.id) == std::vector<KeyContainerFile> { kcf1, kcf2 });
+            REQUIRE(c.filesRepo->findByContainerId(ctx, tx, kc1.id) == std::vector<KeyContainerFile> { kcf1, kcf2 });
 
-            c.filesRepo->deleteByContainerId(tx, kc1.id);
-            REQUIRE(c.filesRepo->findByContainerId(tx, kc1.id) == std::vector<KeyContainerFile> {});
+            c.filesRepo->deleteByContainerId(ctx, tx, kc1.id);
+            REQUIRE(c.filesRepo->findByContainerId(ctx, tx, kc1.id) == std::vector<KeyContainerFile> {});
         });
     }
 }

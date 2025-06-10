@@ -24,16 +24,16 @@ MigrationExecutor::MigrationExecutor(const DB::ConnectionPtr& connection, const 
 {
 }
 
-void MigrationExecutor::clearDb()
+void MigrationExecutor::clearDb(const ContextPtr& ctx)
 {
-    runWithRWTransaction(connection, [](auto tx) {
+    runWithRWTransaction(connection, [ctx](auto tx) {
         ExecutorPtr executor = Connection::getExecutor(tx);
-        auto keys = executor->execCommand("KEYS *").checkForError().getValue() >> as<QList<QVariant>>();
+        auto keys = executor->execCommand(ctx, "KEYS *").checkForError().getValue() >> as<QList<QVariant>>();
         auto commands = keys >> mapToVector([](auto key) {
             auto s = key >> as<std::string>();
             return cmd("DEL %s", s.c_str());
         });
-        executor->execCommandsAndCheckForError(commands);
+        executor->execCommandsAndCheckForError(ctx, commands);
     });
 }
 

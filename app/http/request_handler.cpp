@@ -82,7 +82,7 @@ void RequestHandler::addRoute(const QString& method, const QString& path, const 
                 }
 
                 auto ctx = std::make_shared<Context>();
-                ctx->requestId = data->requestId;
+                ctx->requestId = Core::RequestId(data->requestId);
                 HTTP::setCtx(data, ctx);
 
                 if (routeOpts.heavy) {
@@ -231,7 +231,7 @@ QString limitStr(const QString& s, int limit = 2000)
 HttpPromise RequestHandler::handleImpl(HttpDataPtr data)
 {
     if (log().isDebugEnabled()) {
-        qCDebug(log).noquote().nospace() << data->requestId << " <d65f5188> Request: \n"
+        qCDebug(log).noquote().nospace() << Core::RequestId(data->requestId) << " <d65f5188> Request: \n"
                                          << headersToList(data->request->getHeaders()).join("\n") << "\n\n"
                                          << limitStr(data->request->body());
     }

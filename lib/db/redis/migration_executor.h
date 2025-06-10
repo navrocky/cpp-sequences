@@ -12,7 +12,7 @@ class MigrationExecutor : public DB::MigrationExecutor<Migration> {
 public:
     MigrationExecutor(const DB::ConnectionPtr& connection, const QString& migrationsTableName = "migrations");
 
-    void clearDb() override;
+    void clearDb(const ContextPtr& ctx) override;
 
 private:
     std::optional<DataMigration::Descriptor> findMigrationByKey(

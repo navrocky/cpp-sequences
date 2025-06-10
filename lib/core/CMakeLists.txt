@@ -43,6 +43,8 @@ set(SOURCES
     qstring_tools.h
     qvariant_walker.cpp
     qvariant_walker.h
+    request_id.cpp
+    request_id.h
     required_ptr.h
     result.h
     size_limited_cache.h

@@ -62,22 +62,22 @@ optional<KeyContainer> rowToKeyContainer(const QVariant& row)
     };
 }
 
-QString getOwnerExternalId(const DB::RWTransactionPtr& tx,
+QString getOwnerExternalId(const ContextPtr& ctx, const DB::RWTransactionPtr& tx,
     const KeyContainers::UsersInfoRepositoryPtr& userInfoRepository, const Id& userInfoId)
 {
-    auto user = userInfoRepository->findOne(tx, { .ids = { userInfoId } });
+    auto user = userInfoRepository->findOne(ctx, tx, { .ids = { userInfoId } });
     return user ? user->externalId : QString();
 }
 
-void addRemoveCommands(const DB::RWTransactionPtr& tx, const KeyContainers::UsersInfoRepositoryPtr& userInfoRepository,
-    const Id& id, vector<CommandPtr>& commands)
+void addRemoveCommands(const ContextPtr& ctx, const DB::RWTransactionPtr& tx,
+    const KeyContainers::UsersInfoRepositoryPtr& userInfoRepository, const Id& id, vector<CommandPtr>& commands)
 {
     auto executor = Connection::getExecutor(tx);
-    auto c = rowToKeyContainer(executor->execCommand(cmdGetKeyContainer(id)).checkForError().getValue());
+    auto c = rowToKeyContainer(executor->execCommand(ctx, cmdGetKeyContainer(id)).checkForError().getValue());
     if (!c)
         return;
 
-    auto ownerExternalId = c->userInfoId ? getOwnerExternalId(tx, userInfoRepository, *c->userInfoId) : QString();
+    auto ownerExternalId = c->userInfoId ? getOwnerExternalId(ctx, tx, userInfoRepository, *c->userInfoId) : QString();
 
     commands.push_back(cmdDeleteEntity(COLLECTION_NAME, id));
     commands.push_back(cmdRemoveFromIndex(COLLECTION_NAME, id, FIELD_NAME, c->name));
@@ -86,21 +86,22 @@ void addRemoveCommands(const DB::RWTransactionPtr& tx, const KeyContainers::User
     commands.push_back(cmdRemoveFromIndex(COLLECTION_NAME, id, INDEX_FIELD_OWNER_EXTERNAL_ID, ownerExternalId));
 }
 
-std::vector<Id> getFilterIds(const ExecutorPtr& executor, const KeyContainersFilter& filter, const Paging& paging = {})
+std::vector<Id> getFilterIds(
+    const ContextPtr& ctx, const ExecutorPtr& executor, const KeyContainersFilter& filter, const Paging& paging = {})
 {
 
     optional<IdSet> ids;
     if (!filter.ids.empty()) {
-        ids = filterExistingIds(executor, COLLECTION_NAME, filter.ids);
+        ids = filterExistingIds(ctx, executor, COLLECTION_NAME, filter.ids);
     }
     if (!filter.idOrNameOrAlias.isEmpty()) {
-        IdSet idIds = filterExistingIds(executor, COLLECTION_NAME, { filter.idOrNameOrAlias });
+        IdSet idIds = filterExistingIds(ctx, executor, COLLECTION_NAME, { filter.idOrNameOrAlias });
 
         optional<IdSet> nameIds;
-        joinIdsByIndexValue(executor, nameIds, COLLECTION_NAME, FIELD_NAME, filter.idOrNameOrAlias);
+        joinIdsByIndexValue(ctx, executor, nameIds, COLLECTION_NAME, FIELD_NAME, filter.idOrNameOrAlias);
 
         optional<IdSet> aliasIds;
-        joinIdsByIndexValue(executor, aliasIds, COLLECTION_NAME, FIELD_ALIAS, filter.idOrNameOrAlias);
+        joinIdsByIndexValue(ctx, executor, aliasIds, COLLECTION_NAME, FIELD_ALIAS, filter.idOrNameOrAlias);
 
         if (nameIds)
             idIds |= (*nameIds);
@@ -110,21 +111,21 @@ std::vector<Id> getFilterIds(const ExecutorPtr& executor, const KeyContainersFil
         joinIds(ids, idIds);
     }
     if (!filter.name.isEmpty())
-        joinIdsByIndexValue(executor, ids, COLLECTION_NAME, FIELD_NAME, filter.name);
+        joinIdsByIndexValue(ctx, executor, ids, COLLECTION_NAME, FIELD_NAME, filter.name);
     if (!filter.alias.isEmpty())
-        joinIdsByIndexValue(executor, ids, COLLECTION_NAME, FIELD_ALIAS, filter.alias);
+        joinIdsByIndexValue(ctx, executor, ids, COLLECTION_NAME, FIELD_ALIAS, filter.alias);
     if (!filter.groups.empty()) {
         for (const auto& group : filter.groups) {
-            joinIdsByIndexValue(executor, ids, COLLECTION_NAME, FIELD_GROUP, group);
+            joinIdsByIndexValue(ctx, executor, ids, COLLECTION_NAME, FIELD_GROUP, group);
         }
     }
     if (!filter.ownerExternalId.isEmpty())
-        joinIdsByIndexValue(executor, ids, COLLECTION_NAME, INDEX_FIELD_OWNER_EXTERNAL_ID, filter.ownerExternalId);
+        joinIdsByIndexValue(ctx, executor, ids, COLLECTION_NAME, INDEX_FIELD_OWNER_EXTERNAL_ID, filter.ownerExternalId);
 
     if (ids) {
         return getPage(*ids >> toVector(), paging);
     } else {
-        return loadEntitiesIds(executor, COLLECTION_NAME, &cmdGetKeyContainer, paging);
+        return loadEntitiesIds(ctx, executor, COLLECTION_NAME, &cmdGetKeyContainer, paging);
     }
 }
 
@@ -137,21 +138,23 @@ KeyContainersRepository::KeyContainersRepository(const KeyContainers::UsersInfoR
 {
 }
 
-size_t KeyContainersRepository::count(const DB::ROTransactionPtr& tx, const KeyContainersFilter& filter)
+size_t KeyContainersRepository::count(
+    const ContextPtr& ctx, const DB::ROTransactionPtr& tx, const KeyContainersFilter& filter)
 {
     auto executor = Connection::getExecutor(tx);
-    return getFilterIds(executor, filter).size();
+    return getFilterIds(ctx, executor, filter).size();
 }
 
-std::vector<KeyContainer> KeyContainersRepository::findAll(
-    const DB::ROTransactionPtr& tx, const KeyContainers::KeyContainersFilter& filter, const Paging& paging)
+std::vector<KeyContainer> KeyContainersRepository::findAll(const ContextPtr& ctx, const DB::ROTransactionPtr& tx,
+    const KeyContainers::KeyContainersFilter& filter, const Paging& paging)
 {
     auto executor = Connection::getExecutor(tx);
-    auto ids = getFilterIds(executor, filter, paging);
-    return loadEntitiesByIds<KeyContainer>(executor, &cmdGetKeyContainer, &rowToKeyContainer, ids);
+    auto ids = getFilterIds(ctx, executor, filter, paging);
+    return loadEntitiesByIds<KeyContainer>(ctx, executor, &cmdGetKeyContainer, &rowToKeyContainer, ids);
 }
 
-void KeyContainersRepository::save(const DB::RWTransactionPtr& tx, const KeyContainers::KeyContainer& c)
+void KeyContainersRepository::save(
+    const ContextPtr& ctx, const DB::RWTransactionPtr& tx, const KeyContainers::KeyContainer& c)
 {
     auto executor = Connection::getExecutor(tx);
 
@@ -166,13 +169,13 @@ void KeyContainersRepository::save(const DB::RWTransactionPtr& tx, const KeyCont
         ? std::string()
         : QString::fromUtf8(QJsonDocument::fromVariant(c.metadata).toJson(QJsonDocument::Compact)).toStdString();
 
-    auto user = c.userInfoId ? userInfoRepository->findById(tx, *c.userInfoId) : std::nullopt;
+    auto user = c.userInfoId ? userInfoRepository->findById(ctx, tx, *c.userInfoId) : std::nullopt;
     auto ownerExternalId = (user ? user->externalId : QString()).toStdString();
 
     auto key = createEntityKey(COLLECTION_NAME, c.id);
 
     vector<CommandPtr> commands;
-    addRemoveCommands(tx, userInfoRepository, c.id, commands);
+    addRemoveCommands(ctx, tx, userInfoRepository, c.id, commands);
 
     commands.push_back(
         cmd("HSET %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s", key.c_str(), FIELD_ID, id.c_str(), FIELD_NAME,
@@ -184,19 +187,19 @@ void KeyContainersRepository::save(const DB::RWTransactionPtr& tx, const KeyCont
     commands.push_back(
         cmdAddToIndex(COLLECTION_NAME, c.id, INDEX_FIELD_OWNER_EXTERNAL_ID, QString::fromStdString(ownerExternalId)));
 
-    executor->execCommandsAndCheckForError(commands);
+    executor->execCommandsAndCheckForError(ctx, commands);
 }
 
-void KeyContainersRepository::remove(const DB::RWTransactionPtr& tx, const Id& id)
+void KeyContainersRepository::remove(const ContextPtr& ctx, const DB::RWTransactionPtr& tx, const Id& id)
 {
     vector<CommandPtr> commands;
-    addRemoveCommands(tx, userInfoRepository, id, commands);
+    addRemoveCommands(ctx, tx, userInfoRepository, id, commands);
     if (commands.empty())
         return;
     auto executor = Connection::getExecutor(tx);
-    filesRepository->deleteByContainerId(tx, id);
+    filesRepository->deleteByContainerId(ctx, tx, id);
 
-    executor->execCommandsAndCheckForError(commands);
+    executor->execCommandsAndCheckForError(ctx, commands);
 }
 
 }

@@ -6,14 +6,15 @@
 namespace KeyContainers {
 namespace Mem {
 
-std::optional<UserInfo> UsersInfoRepository::findById(const DB::ROTransactionPtr& tx, const Id& id)
+std::optional<UserInfo> UsersInfoRepository::findById(
+    const ContextPtr& ctx, const DB::ROTransactionPtr& tx, const Id& id)
 {
     auto it = infos.find(id);
     return it == infos.end() ? std::optional<UserInfo>() : it->second;
 }
 
 std::optional<KeyContainers::UserInfo> UsersInfoRepository::findOne(
-    const DB::ROTransactionPtr& tx, const KeyContainers::UsersInfoFilter& filter)
+    const ContextPtr& ctx, const DB::ROTransactionPtr& tx, const KeyContainers::UsersInfoFilter& filter)
 {
     for (const auto& p : infos) {
         if (!filter.ids.empty() && !(filter.ids >> contains(p.second.id)))
@@ -30,7 +31,8 @@ std::optional<KeyContainers::UserInfo> UsersInfoRepository::findOne(
     return std::nullopt;
 }
 
-void UsersInfoRepository::save(const DB::RWTransactionPtr& tx, const KeyContainers::UserInfo& info)
+void UsersInfoRepository::save(
+    const ContextPtr& ctx, const DB::RWTransactionPtr& tx, const KeyContainers::UserInfo& info)
 {
     infos[info.id] = info;
 }

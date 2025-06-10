@@ -29,15 +29,15 @@ CertMeta rowToCertMeta(const QSqlQuery& q)
 
 }
 
-std::optional<CertMeta> CertMetaRepository::find(const DB::ROTransactionPtr& tx, const Id& id)
+std::optional<CertMeta> CertMetaRepository::find(const ContextPtr& ctx, const DB::ROTransactionPtr& tx, const Id& id)
 {
     auto b = select()->allFields()->fromTable(TABLE_NAME)->where(eq(ident(FIELD_CONTAINER_ID), value(id)))->limit(1);
-    return executeQueryAndGetOne(Connection::getSqlDatabase(tx), b, rowToCertMeta);
+    return executeQueryAndGetOne(ctx, Connection::getSqlDatabase(tx), b, rowToCertMeta);
 }
 
-bool CertMetaRepository::existsByDssID(const DB::ROTransactionPtr& tx, const IntID& id)
+bool CertMetaRepository::existsByDssID(const ContextPtr& ctx, const DB::ROTransactionPtr& tx, const IntID& id)
 {
-    auto q = executeQuery(Connection::getSqlDatabase(tx),
+    auto q = executeQuery(ctx, Connection::getSqlDatabase(tx),
         select()
             ->field(FIELD_CONTAINER_ID)
             ->fromTable(TABLE_NAME)
@@ -46,16 +46,17 @@ bool CertMetaRepository::existsByDssID(const DB::ROTransactionPtr& tx, const Int
     return q.next();
 }
 
-std::optional<CertMeta> CertMetaRepository::findByDssID(const DB::ROTransactionPtr& tx, const IntID& id)
+std::optional<CertMeta> CertMetaRepository::findByDssID(
+    const ContextPtr& ctx, const DB::ROTransactionPtr& tx, const IntID& id)
 {
-    return executeQueryAndGetOne(Connection::getSqlDatabase(tx),
+    return executeQueryAndGetOne(ctx, Connection::getSqlDatabase(tx),
         select()->allFields()->fromTable(TABLE_NAME)->where(eq(ident(FIELD_DSS_ID), value(id)))->limit(1),
         rowToCertMeta);
 }
 
-void CertMetaRepository::save(const DB::RWTransactionPtr& tx, const CertMeta& meta)
+void CertMetaRepository::save(const ContextPtr& ctx, const DB::RWTransactionPtr& tx, const CertMeta& meta)
 {
-    executeQuery(Connection::getSqlDatabase(tx),
+    executeQuery(ctx, Connection::getSqlDatabase(tx),
         insertInto(TABLE_NAME)
             ->set(FIELD_CONTAINER_ID, meta.containerId)
             ->set(FIELD_DSS_ID, meta.dssId)

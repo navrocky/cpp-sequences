@@ -19,7 +19,7 @@ ApiController::ApiController(const RequestHandlerPtr& requestHandler, const Opts
 
 HttpPromise ApiController::handleError(HttpDataPtr data, const std::exception& e)
 {
-    qCCritical(log).noquote() << data->requestId << e.what();
+    qCCritical(log).noquote() << Core::RequestId(data->requestId) << "<6a58c526> Error handled:" << e.what();
 
     auto coreException = dynamic_cast<const Core::Exception*>(&e);
 

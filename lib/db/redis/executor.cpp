@@ -5,6 +5,7 @@
 #include <QLoggingCategory>
 #include <QRegularExpression>
 
+#include <lib/core/context.h>
 #include <lib/core/finalize.h>
 #include <lib/core/variant_tools.h>
 
@@ -153,7 +154,7 @@ Executor::Executor(const Impl::ContextPtr& ctx)
 {
 }
 
-void Executor::execCommands(const std::vector<CommandPtr>& cmds, const ExecOpts& opts)
+void Executor::execCommands(const ContextPtr& ctx, const std::vector<CommandPtr>& cmds, const ExecOpts& opts)
 {
     if (cmds.empty())
         return;
@@ -166,25 +167,26 @@ void Executor::execCommands(const std::vector<CommandPtr>& cmds, const ExecOpts&
 
     if (log().isDebugEnabled()) {
         for (const auto& cmd : cmds) {
-            qCDebug(log).nospace() << "<5d80e9af> Command executed: " << cmd->getCommandString()
+            qCDebug(log).nospace() << ctx << " <5d80e9af> Command executed: " << cmd->getCommandString()
                                    << ", reply: " << cmd->reply.value();
         }
     }
 }
 
-void Executor::execCommandsAndCheckForError(const std::vector<CommandPtr>& cmds, const ExecOpts& opts)
+void Executor::execCommandsAndCheckForError(
+    const ContextPtr& ctx, const std::vector<CommandPtr>& cmds, const ExecOpts& opts)
 {
     if (cmds.empty())
         return;
-    execCommands(cmds, opts);
+    execCommands(ctx, cmds, opts);
     for (const auto& c : cmds) {
         c->reply->checkForError();
     }
 }
 
-Reply Executor::execCommand(const CommandPtr& cmd, const ExecOpts& opts)
+Reply Executor::execCommand(const ContextPtr& ctx, const CommandPtr& cmd, const ExecOpts& opts)
 {
-    execCommands({ cmd }, opts);
+    execCommands(ctx, { cmd }, opts);
     if (!cmd->reply.has_value())
         throw Core::InternalErrorException("<49c70865>");
     return cmd->reply.value();

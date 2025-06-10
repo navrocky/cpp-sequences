@@ -71,21 +71,22 @@ struct KeyContainersFilter {
 class KeyContainersRepository {
 public:
     virtual ~KeyContainersRepository() { }
-    virtual size_t count(const DB::ROTransactionPtr& tx, const KeyContainersFilter& filter) = 0;
-    virtual std::vector<KeyContainer> findAll(
-        const DB::ROTransactionPtr& tx, const KeyContainersFilter& filter = {}, const Paging& paging = {})
+    virtual size_t count(const ContextPtr& ctx, const DB::ROTransactionPtr& tx, const KeyContainersFilter& filter) = 0;
+    virtual std::vector<KeyContainer> findAll(const ContextPtr& ctx, const DB::ROTransactionPtr& tx,
+        const KeyContainersFilter& filter = {}, const Paging& paging = {})
         = 0;
-    virtual void save(const DB::RWTransactionPtr& tx, const KeyContainer& c) = 0;
-    virtual void remove(const DB::RWTransactionPtr& tx, const Id& id) = 0;
+    virtual void save(const ContextPtr& ctx, const DB::RWTransactionPtr& tx, const KeyContainer& c) = 0;
+    virtual void remove(const ContextPtr& ctx, const DB::RWTransactionPtr& tx, const Id& id) = 0;
 };
 
 class KeyContainerFilesRepository {
 public:
     virtual ~KeyContainerFilesRepository() { }
-    virtual void save(const DB::RWTransactionPtr& tx, const KeyContainerFile& file) = 0;
-    virtual std::vector<KeyContainerFile> findByContainerId(const DB::ROTransactionPtr& tx, const Id& keyContainerId)
+    virtual void save(const ContextPtr& ctx, const DB::RWTransactionPtr& tx, const KeyContainerFile& file) = 0;
+    virtual std::vector<KeyContainerFile> findByContainerId(
+        const ContextPtr& ctx, const DB::ROTransactionPtr& tx, const Id& keyContainerId)
         = 0;
-    virtual void deleteByContainerId(const DB::RWTransactionPtr& tx, const Id& containerId) = 0;
+    virtual void deleteByContainerId(const ContextPtr& ctx, const DB::RWTransactionPtr& tx, const Id& containerId) = 0;
 };
 
 struct NewKeyContainerFile {
@@ -157,9 +158,10 @@ private:
     UserInfo findOrCreateUserInfo(const ContextPtr& ctx, const DB::RWTransactionPtr& tx);
     void checkPermissionsForFind(const ContextPtr& ctx, KeyContainersFilter& filter);
 
-    void checkExistingName(const DB::ROTransactionPtr& tx, const QString& name, const QString& group, const Id& skipId);
-    void checkExistingAlias(
-        const DB::ROTransactionPtr& tx, const QString& alias, const QString& group, const Id& skipId);
+    void checkExistingName(const ContextPtr& ctx, const DB::ROTransactionPtr& tx, const QString& name,
+        const QString& group, const Id& skipId);
+    void checkExistingAlias(const ContextPtr& ctx, const DB::ROTransactionPtr& tx, const QString& alias,
+        const QString& group, const Id& skipId);
 
     Opts opts;
 };

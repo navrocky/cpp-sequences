@@ -83,21 +83,22 @@ TEST_CASE("Redis: low level connection", "[redis]")
 TEST_CASE("Redis: connection", "[redis]")
 {
     auto conn = createTestRedisConnection();
+    auto ctx = std::make_shared<Context>();
 
     SECTION("PING command")
     {
-        runWithExecutor(conn, [](const auto& executor) {
-            auto r = executor->execCommand("PING");
+        runWithExecutor(conn, [ctx](const auto& executor) {
+            auto r = executor->execCommand(ctx, "PING");
             REQUIRE(r.getValue().toString().toStdString() == "PONG");
         });
     }
 
     SECTION("Pipelined save and read string")
     {
-        runWithExecutor(conn, [](const auto& executor) {
+        runWithExecutor(conn, [ctx](const auto& executor) {
             auto setCmd = cmd("SET %s %s", "test", "Test message");
             auto getCmd = cmd("GET test");
-            executor->execCommands({ setCmd, getCmd });
+            executor->execCommands(ctx, { setCmd, getCmd });
             REQUIRE(setCmd->reply.value().getValue().toString().toStdString() == "OK");
             REQUIRE(getCmd->reply.value().getValue().toString().toStdString() == "Test message");
         });
@@ -105,13 +106,13 @@ TEST_CASE("Redis: connection", "[redis]")
 
     SECTION("Save hash and find by id")
     {
-        runWithExecutor(conn, [](const auto& executor) {
+        runWithExecutor(conn, [ctx](const auto& executor) {
             auto id = "1";
             auto model = "Deimos";
             auto brand = "Ergonom";
             auto setCmd = cmd("HSET bike:%s model %s brand %s", id, model, brand);
             auto getCmd = cmd("HMGET bike:%s model brand", id);
-            executor->execCommands({ setCmd, getCmd });
+            executor->execCommands(ctx, { setCmd, getCmd });
             setCmd->reply->checkForError();
             getCmd->reply->checkForError();
             auto v = getCmd->reply->getValue();
@@ -127,6 +128,7 @@ TEST_CASE("Redis: indexes", "[redis]")
     auto conn = createTestRedisConnection();
     auto collection = "users";
     auto field = "name";
+    auto ctx = std::make_shared<Context>();
 
     SECTION("Insert to index, search and remove")
     {
@@ -136,24 +138,25 @@ TEST_CASE("Redis: indexes", "[redis]")
             auto id3 = mockId();
 
             // insert
-            executor->execCommandsAndCheckForError({
-                cmdAddToIndex(collection, id1, field, "John"),
-                cmdAddToIndex(collection, id2, field, "Bob"),
-                cmdAddToIndex(collection, id3, field, "Alice"),
-            });
+            executor->execCommandsAndCheckForError(ctx,
+                {
+                    cmdAddToIndex(collection, id1, field, "John"),
+                    cmdAddToIndex(collection, id2, field, "Bob"),
+                    cmdAddToIndex(collection, id3, field, "Alice"),
+                });
 
             // search
             auto findCommand = cmdFindInIndex(collection, field, "John");
-            executor->execCommandsAndCheckForError({ findCommand });
+            executor->execCommandsAndCheckForError(ctx, { findCommand });
             auto list = getIdFromIndexFindResult(findCommand->reply->getValue());
 
             auto v = list >> firstOrNull();
             REQUIRE((list >> firstOrNull())->toStdString() == id1.toStdString());
 
             // remove
-            executor->execCommandsAndCheckForError({ cmdRemoveFromIndex(collection, id1, field, "John") });
+            executor->execCommandsAndCheckForError(ctx, { cmdRemoveFromIndex(collection, id1, field, "John") });
 
-            executor->execCommandsAndCheckForError({ findCommand });
+            executor->execCommandsAndCheckForError(ctx, { findCommand });
             auto list2 = getIdFromIndexFindResult(findCommand->reply->getValue());
             REQUIRE(list2.empty());
         });

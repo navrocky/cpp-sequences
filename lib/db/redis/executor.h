@@ -6,6 +6,7 @@
 #include <QString>
 #include <QVariant>
 
+#include <lib/core/definitions.h>
 #include <lib/core/exception.h>
 
 #include "definitions.h"
@@ -65,14 +66,15 @@ class Executor {
 public:
     Executor(const Impl::ContextPtr& ctx);
 
-    void execCommands(const std::vector<CommandPtr>& cmds, const ExecOpts& opts = ExecOpts());
-    void execCommandsAndCheckForError(const std::vector<CommandPtr>& cmds, const ExecOpts& opts = ExecOpts());
-    Reply execCommand(const CommandPtr& cmd, const ExecOpts& opts = ExecOpts());
+    void execCommands(const ContextPtr& ctx, const std::vector<CommandPtr>& cmds, const ExecOpts& opts = ExecOpts());
+    void execCommandsAndCheckForError(
+        const ContextPtr& ctx, const std::vector<CommandPtr>& cmds, const ExecOpts& opts = ExecOpts());
+    Reply execCommand(const ContextPtr& ctx, const CommandPtr& cmd, const ExecOpts& opts = ExecOpts());
 
     template <typename... Args>
-    Reply execCommand(const char* tmpl, Args&&... args)
+    Reply execCommand(const ContextPtr& ctx, const char* tmpl, Args&&... args)
     {
-        return execCommand(cmd(tmpl, args...));
+        return execCommand(ctx, cmd(tmpl, args...));
     }
 
 private:

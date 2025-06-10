@@ -111,7 +111,7 @@ void HttpConnection::read()
         }
 
         if (config->verbosity >= HttpServerConfig::Verbose::Info)
-            qCInfo(logger).noquote() << QString("%1 Received %2 request to %3 from %4").arg(requestId).arg(currentRequest->method())
+            qCInfo(logger).noquote() << QString("{%1} Received %2 request to %3 from %4").arg(requestId).arg(currentRequest->method())
                 .arg(currentRequest->uriStr()).arg(address.toString());
 
         // Handle request and setup timeout timer if necessary
@@ -151,7 +151,7 @@ void HttpConnection::read()
                 {
                     if (config->verbosity >= HttpServerConfig::Verbose::Warning)
                     {
-                        qCWarning(logger).noquote() << QString("%1 No valid response set, defaulting to 500: %2 %3 %4")
+                        qCWarning(logger).noquote() << QString("{%1} No valid response set, defaulting to 500: %2 %3 %4")
                                                            .arg(requestId).arg(request->method()).arg(request->uriStr()).arg(address.toString());
                     }
                     response->setError(HttpStatus::InternalServerError, "An unknown error occurred", false);

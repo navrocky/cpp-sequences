@@ -71,34 +71,36 @@ TEMPLATE_TEST_CASE("Cert meta repository", "[cert_meta_repository]",
 
     CertMeta cm = { .containerId = "1", .dssId = 1 };
 
+    auto ctx = std::make_shared<Context>();
+
     SECTION("Exists by DSS ID")
     {
         DB::runWithRWTransaction(c.connection, [&](auto tx) {
-            repo->save(tx, cm);
-            REQUIRE(repo->existsByDssID(tx, 1));
-            REQUIRE(!repo->existsByDssID(tx, 2));
+            repo->save(ctx, tx, cm);
+            REQUIRE(repo->existsByDssID(ctx, tx, 1));
+            REQUIRE(!repo->existsByDssID(ctx, tx, 2));
         });
     }
 
     SECTION("Find by DSS ID")
     {
         DB::runWithRWTransaction(c.connection, [&](auto tx) {
-            repo->save(tx, cm);
-            auto res = repo->findByDssID(tx, 1);
+            repo->save(ctx, tx, cm);
+            auto res = repo->findByDssID(ctx, tx, 1);
             REQUIRE(res.has_value());
             REQUIRE(res.value() == cm);
-            REQUIRE(!repo->findByDssID(tx, 2).has_value());
+            REQUIRE(!repo->findByDssID(ctx, tx, 2).has_value());
         });
     }
 
     SECTION("Find by DSS ID")
     {
         DB::runWithRWTransaction(c.connection, [&](auto tx) {
-            repo->save(tx, cm);
-            auto res = repo->find(tx, "1");
+            repo->save(ctx, tx, cm);
+            auto res = repo->find(ctx, tx, "1");
             REQUIRE(res.has_value());
             REQUIRE(res.value() == cm);
-            REQUIRE(!repo->find(tx, "2").has_value());
+            REQUIRE(!repo->find(ctx, tx, "2").has_value());
         });
     }
 }
