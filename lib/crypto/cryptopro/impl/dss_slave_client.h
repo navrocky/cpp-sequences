@@ -5,6 +5,7 @@
 #include <QNetworkAccessManager>
 #include <QProcess>
 
+#include <lib/core/definitions.h>
 #include <lib/core/not_null.h>
 #include <lib/core/promise.h>
 
@@ -27,7 +28,7 @@ public:
         QByteArray agreeKey;
     };
 
-    virtual Promise<GetAgreeKeyResponse> getAgreeKey(const GetAgreeKeyRequest& request) = 0;
+    virtual Promise<GetAgreeKeyResponse> getAgreeKey(const ContextPtr& ctx, const GetAgreeKeyRequest& request) = 0;
 };
 
 class DssSlaveClientCommand : public QObject {
@@ -51,15 +52,17 @@ class DssSlaveClientImpl : public QObject, public DssSlaveClient {
 public:
     struct Opts {
         QString binaryPath;
+        QString logLevel;
+        int processReadyTimeoutInMsec = 10000;
     };
     DssSlaveClientImpl(Opts&& opts);
     ~DssSlaveClientImpl();
 
-    Promise<GetAgreeKeyResponse> getAgreeKey(const GetAgreeKeyRequest& request) override;
+    Promise<GetAgreeKeyResponse> getAgreeKey(const ContextPtr& ctx, const GetAgreeKeyRequest& request) override;
 
 signals:
     void processStarted();
-    void processErrorOccuredSignal();
+    void processErrorOccuredSignal(QString);
     void processReady();
 
 private slots:
@@ -75,7 +78,7 @@ private:
     bool tryProcessCommandResponse(const QJsonObject& obj);
     void shutdownProcess();
 
-    Promise<QJsonObject> sendCommand(const QString& commandName, const QJsonObject& request);
+    Promise<QJsonObject> sendCommand(const ContextPtr& ctx, const QString& commandName, const QJsonObject& request);
 
     Opts opts;
     std::unique_ptr<QProcess> process;

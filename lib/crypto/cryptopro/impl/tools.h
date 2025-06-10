@@ -104,6 +104,14 @@ QString getContainerPath(const QString& keyStore, const QString& certAlias);
 /// Добавление в аудит идентификаторы сертификата, владельца
 void addAuditAttrsFromProv(const ContextPtr& ctx, const CryptoContext& cryptoCtx, PCCERT_CONTEXT certCtx);
 
+struct ParsedFqcnName {
+    QString storage;
+    QString keyName;
+};
+
+/// Разбор FQCN имени (\\\\.\\Aktiv Rutoken lite 00 00\\e72ec23ed-0f81-d48a-7d59-8d733c7458c)
+ParsedFqcnName parseFqcnName(const QString& fqcnName);
+
 }
 }
 }

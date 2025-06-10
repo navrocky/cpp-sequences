@@ -12,28 +12,18 @@ using namespace Core;
 namespace Crypto {
 namespace CryptoPro {
 namespace Impl {
+namespace {
 
-std::vector<QString> KeyContainersEnumerator::enumNames(bool enumHardwareKeys)
+using KeyConsumer = std::function<void(const QString&)>;
+
+// Итерирование по списку крипто-контейнеров
+void enumContainers(HCRYPTPROV hProv, const KeyConsumer& keyConsumer)
 {
-    // Открытие крипто-контекста для перечисления
-    HCRYPTPROV hProv = 0;
-    if (!CryptAcquireContext(&hProv, nullptr, nullptr, DefaultProvType,
-            CRYPT_VERIFYCONTEXT | (enumHardwareKeys ? CRYPT_MACHINE_KEYSET : 0) | CRYPT_SILENT))
-        throw CPCSPException("<4eccbe7b> Cannot acquire context");
-    finalize
-    {
-        if (!CryptReleaseContext(hProv, 0))
-            throw CPCSPException("<e41d31ab>");
-    };
-
-    std::vector<QString> res;
-
-    // Итерирование по списку крипто-контейнеров
     DWORD maxBufSize = 0;
     if (!CryptGetProvParam(hProv, PP_ENUMCONTAINERS, 0, &maxBufSize, CRYPT_FQCN | CRYPT_FIRST)) {
         auto error = GetLastError();
         if (error == ERROR_NO_MORE_ITEMS)
-            return res;
+            return;
         throw CPCSPException("<17158232> Cannot get name max buf size");
     }
     bool first = true;
@@ -49,9 +39,52 @@ std::vector<QString> KeyContainersEnumerator::enumNames(bool enumHardwareKeys)
         }
         first = false;
         auto key = QString::fromUtf8(reinterpret_cast<char*>(buf.data()));
-        if (!enumHardwareKeys || !key.startsWith("\\\\.\\HDIMAGE\\", Qt::CaseInsensitive))
-            res.push_back(key);
+        keyConsumer(key);
     }
+}
+
+void openAndEnumContainers(bool useMachineKeyset, const KeyConsumer& keyConsumer)
+{
+    // Открытие крипто-контекста для перечисления
+    HCRYPTPROV hProv = 0;
+    if (!CryptAcquireContext(&hProv, nullptr, nullptr, DefaultProvType,
+            CRYPT_VERIFYCONTEXT | (useMachineKeyset ? CRYPT_MACHINE_KEYSET : 0) | CRYPT_SILENT))
+        throw CPCSPException("<4eccbe7b> Cannot acquire context");
+    finalize
+    {
+        if (!CryptReleaseContext(hProv, 0))
+            throw CPCSPException("<e41d31ab>");
+    };
+
+    enumContainers(hProv, keyConsumer);
+}
+
+}
+
+std::vector<QString> KeyContainersEnumerator::enumNames(const std::set<KeyType>& keyTypes)
+{
+    std::vector<QString> res;
+
+    auto keyConsumer = [&](const QString& key) {
+        auto parsedName = parseFqcnName(key);
+
+        bool isHdImage = parsedName.storage.compare("HDIMAGE", Qt::CaseInsensitive) == 0;
+        bool isCloud = parsedName.storage.compare("CLOUD", Qt::CaseInsensitive) == 0;
+        bool isHardware = !isHdImage && !isCloud;
+
+        if (isHdImage && keyTypes.find(KeyType::HDImage) == keyTypes.end())
+            return;
+        if (isCloud && keyTypes.find(KeyType::Cloud) == keyTypes.end())
+            return;
+        if (isHardware && keyTypes.find(KeyType::Hardware) == keyTypes.end())
+            return;
+
+        res.push_back(key);
+    };
+
+    openAndEnumContainers(false, keyConsumer);
+    // openAndEnumContainers(true, keyConsumer);
+
     return res;
 }
 }

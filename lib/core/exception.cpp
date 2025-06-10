@@ -18,6 +18,7 @@ const QString Forbidden = "FORBIDDEN";
 const QString AlreadyExists = "ALREADY_EXISTS";
 const QString AuthorizationNeeded = "AUTHORIZATION_NEEDED";
 const QString IllegalState = "ILLEGAL_STATE";
+const QString Timeout = "TIMEOUT";
 }
 
 namespace {
@@ -106,4 +107,8 @@ ForbiddenException::ForbiddenException(const QString& uid, const std::set<QStrin
 {
 }
 
+TimeoutException::TimeoutException(const QString& message)
+    : Exception(StdError::Timeout, message)
+{
+}
 }

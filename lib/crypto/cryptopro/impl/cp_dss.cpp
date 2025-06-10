@@ -2,35 +2,20 @@
 
 #include <algorithm>
 
-#include <QRegularExpression>
-
 #include <lib/core/exception.h>
+#include <lib/core/logger.h>
+#include <lib/core/std_tools.h>
 
 #include "crypto_context_provider.h"
 #include "dss_slave_client.h"
 #include "key_containers_enumerator.h"
+#include "removable_key_containers.h"
 
 namespace Crypto {
 namespace CryptoPro {
 namespace Impl {
 namespace {
-struct ParsedFqcnName {
-    QString storage;
-    QString keyName;
-};
-
-Q_GLOBAL_STATIC_WITH_ARGS(QRegularExpression, fqcnNameRx, ("^\\\\\\\\.\\\\([^\\\\]+)\\\\(.+)$"));
-
-ParsedFqcnName parseFqcnName(const QString& fqcnName)
-{
-    auto m = fqcnNameRx->match(fqcnName);
-    if (!m.hasMatch())
-        throw Core::InternalErrorException("<8a09791e>");
-    return ParsedFqcnName {
-        .storage = m.captured(1),
-        .keyName = m.captured(2),
-    };
-}
+CLASS_LOGGER(Crypto::CryptoPro::Impl)
 }
 
 CpDss::CpDss(Opts&& opts)
@@ -42,13 +27,17 @@ Promise<QByteArray> CpDss::generateAgreeKey(const ContextPtr& ctx, const QString
     const QByteArray& publicKeyInfo, const QByteArray& ukm)
 {
     auto prov = opts.cryptoContextProvider->openByName(ctx, keyName);
-    auto targetParsedKey = parseFqcnName(prov.fqcnName);
+    auto rkc = static_cast<Crypto::CryptoPro::Impl::RemovableKeyContainers*>(opts.removableKeyContainers.get());
+    auto originalName = rkc->findOriginalNameByNormalized(prov.fqcnName);
+    auto targetParsedKey = parseFqcnName(originalName);
+    targetParsedKey.storage = targetParsedKey.storage;
 
     // Надо найти все контейнеры хранилища, чтобы по ним было произведено сопоставление хранилища на стороне slave
-    auto softwareContainers = KeyContainersEnumerator::enumNames(false);
-    auto hardwareContainers = KeyContainersEnumerator::enumNames(true);
-    auto containers = softwareContainers;
-    containers.insert(containers.end(), hardwareContainers.begin(), hardwareContainers.end());
+    auto containers = KeyContainersEnumerator::enumNames({
+        KeyContainersEnumerator::KeyType::Hardware,
+        KeyContainersEnumerator::KeyType::Cloud,
+        KeyContainersEnumerator::KeyType::HDImage,
+    });
 
     QStringList storeKeys;
     for (const QString& key : containers) {
@@ -58,13 +47,14 @@ Promise<QByteArray> CpDss::generateAgreeKey(const ContextPtr& ctx, const QString
     }
 
     return opts.dssSlaveClient
-        ->getAgreeKey(DssSlaveClient::GetAgreeKeyRequest {
-            .fqcnKey = prov.fqcnName,
-            .storeKeys = storeKeys,
-            .publicKey = publicKeyInfo,
-            .ukm = ukm,
-            .pin = prov.pin,
-        })
+        ->getAgreeKey(ctx,
+            DssSlaveClient::GetAgreeKeyRequest {
+                .fqcnKey = prov.fqcnName,
+                .storeKeys = storeKeys,
+                .publicKey = publicKeyInfo,
+                .ukm = ukm,
+                .pin = prov.pin,
+            })
         .then(
             [](const DssSlaveClient::GetAgreeKeyResponse& response) { return QtPromise::resolve(response.agreeKey); });
 }

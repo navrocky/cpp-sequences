@@ -96,6 +96,8 @@ struct Config {
 #ifdef USE_CRYPTOPRO_DSS
     /// путь к бинарнику DSS Slave сервиса
     QString dssSlaveBinaryPath;
+    /// Уровень логирования для DSS Slave
+    QString dssSlaveLogLevel;
 #endif
 
     /// поиск ключевого контейнера в конфигурации по имени

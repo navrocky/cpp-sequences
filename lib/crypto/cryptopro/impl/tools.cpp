@@ -4,6 +4,7 @@
 
 #include <QDebug>
 #include <QLoggingCategory>
+#include <QRegularExpression>
 #include <QTextCodec>
 
 #include <cpcsp/CSP_WinDef.h>
@@ -435,6 +436,20 @@ void checkCertificateKeyUsage(PCERT_INFO certInfo, const std::set<CertKeyUsage>&
     }
 }
 
+namespace {
+Q_GLOBAL_STATIC_WITH_ARGS(QRegularExpression, fqcnNameRx, ("^\\\\\\\\.\\\\([^\\\\]+)\\\\(.+)$"));
+}
+
+ParsedFqcnName parseFqcnName(const QString& fqcnName)
+{
+    auto m = fqcnNameRx->match(fqcnName);
+    if (!m.hasMatch())
+        throw Core::InternalErrorException("<8a09791e>");
+    return ParsedFqcnName {
+        .storage = m.captured(1),
+        .keyName = m.captured(2),
+    };
+}
 }
 }
 }

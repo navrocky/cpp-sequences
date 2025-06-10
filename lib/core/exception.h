@@ -73,6 +73,11 @@ public:
     ForbiddenException(const QString& uid, const std::set<QString>& requiredPermissions);
 };
 
+class TimeoutException : public Exception {
+public:
+    TimeoutException(const QString& message);
+};
+
 namespace StdError {
 extern const QString InternalError;
 extern const QString ArgumentRequired;
@@ -85,6 +90,7 @@ extern const QString Forbidden;
 extern const QString AlreadyExists;
 extern const QString AuthorizationNeeded;
 extern const QString IllegalState;
+extern const QString Timeout;
 }
 
 }

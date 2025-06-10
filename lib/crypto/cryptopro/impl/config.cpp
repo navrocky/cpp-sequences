@@ -47,7 +47,9 @@ Config::Config(const ::Config::ConfigNode& config)
     useContextCache = config["useContextCache"].getOrDefault(false);
     checkRemovableIntervalMsec = config["checkRemovableIntervalMsec"].getOrDefault(0);
 #ifdef USE_CRYPTOPRO_DSS
-    dssSlaveBinaryPath = config["dssSlaveBinaryPath"].getOrDefault<QString>();
+    auto dssSlaveConfig = config["dssSlave"];
+    dssSlaveBinaryPath = dssSlaveConfig["binaryPath"].getOrDefault<QString>();
+    dssSlaveLogLevel = dssSlaveConfig["logLevel"].getOrDefault<QString>("INFO");
 #endif
     validateCertChain = config["validateCertChain"].getOrDefault(false);
     checkCertKeyUsage = config["checkCertKeyUsage"].getOrDefault(false);

@@ -11,6 +11,7 @@
 #include <lib/crypto/cms_signer.h>
 #include <lib/crypto/cryptopro/impl/cert_info_fetcher.h>
 #include <lib/crypto/cryptopro/impl/config.h>
+#include <lib/crypto/cryptopro/impl/cp_dss.h>
 #include <lib/crypto/cryptopro/impl/crypto_context_provider.h>
 #include <lib/crypto/cryptopro/impl/key_containers.h>
 #include <lib/crypto/cryptopro/impl/key_containers_enumerator.h>
@@ -380,6 +381,15 @@ TEST_CASE("Parse X500 name", "[cryptopro]")
 
 TEST_CASE("Enum containers", "[cryptopro]")
 {
-    auto containers = Crypto::CryptoPro::Impl::KeyContainersEnumerator::enumNames(false);
+    auto containers = Crypto::CryptoPro::Impl::KeyContainersEnumerator::enumNames(
+        { Crypto::CryptoPro::Impl::KeyContainersEnumerator::KeyType::HDImage });
     REQUIRE(!containers.empty());
+}
+
+TEST_CASE("Parse FQCN name", "[cryptopro]")
+{
+    using namespace Crypto::CryptoPro::Impl;
+    auto parsed = parseFqcnName("\\\\.\\Aktiv Rutoken lite 00 00\\OOO-agg2025");
+    REQUIRE(parsed.keyName.toStdString() == "OOO-agg2025");
+    REQUIRE(parsed.storage.toStdString() == "Aktiv Rutoken lite 00 00");
 }
