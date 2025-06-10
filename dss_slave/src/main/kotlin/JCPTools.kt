@@ -38,9 +38,16 @@ fun calcKeysHash(keys: List<String>): String {
 fun findKeyStoreByKeysHash(keysHash: String, keyStoreProvider: KeyStoreProvider): String? {
     val services = JCP().services
     val keyStores = services.filter { it.type == "KeyStore" }
+    logger.debug("<8027d8ea> Available services: {}, stores: {}", services, keyStores)
     keyStores.forEach { keyStore ->
         val store = keyStoreProvider.get(keyStore.algorithm)
-        val keys = store.aliases().toList()
+        val keys = try {
+            store.aliases().toList()
+        } catch (e: ArrayIndexOutOfBoundsException) {
+            logger.warn("<b9e35419> Cannot get keys from store ${keyStore.algorithm}", e)
+            emptyList()
+        }
+        logger.debug("<01d701ca> findKeyStoreByKeysHash: Store: {}, keys: {}", keyStore.algorithm, keys)
         val hash = calcKeysHash(keys)
         if (keysHash == hash) {
             return keyStore.algorithm
@@ -54,7 +61,9 @@ fun findKeyStoreByKey(key: String, keyStoreProvider: KeyStoreProvider): String? 
     val keyStores = services.filter { it.type == "KeyStore" }
     keyStores.forEach { keyStore ->
         val store = keyStoreProvider.get(keyStore.algorithm)
-        if (store.aliases().asSequence().any { it == key }) {
+        val keys = store.aliases()
+        logger.debug("<c4227553> findKeyStoreByKey: Store: {}, keys: {}", keyStore.algorithm, keys)
+        if (keys.asSequence().any { it == key }) {
             return keyStore.algorithm
         }
     }

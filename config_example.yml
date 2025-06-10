@@ -180,8 +180,12 @@ csp:
   # Интервал проверки на появление и удаление извлекаемых носителей (0 - не включать)
   # checkRemovableIntervalMsec: 0
 
-  # Путь к вспомогательному бинарнику сервиса КриптоПРО DSS
-  # dssSlaveBinaryPath: ./dss-slave/bin/dss-slave
+  # Вспомогательный процесс для некоторых DSS операций
+  dssSlave:
+    # Путь к вспомогательному бинарнику сервиса КриптоПРО DSS
+    # binaryPath: ./dss-slave/bin/dss-slave
+    # Уровень логирования
+    # logLevel: INFO
 
   # Включение валидации цепочки сертификатов
   # validateCertChain: false
