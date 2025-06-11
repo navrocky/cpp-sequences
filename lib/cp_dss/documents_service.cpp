@@ -41,7 +41,7 @@ QByteArray DocumentsService::signDocument(const ContextPtr& ctx, const Document&
             QString("<a5d478b4> Unsupported type of signature: %1").arg((int)signParams.type));
 
     auto containerId = DB::runWithROTransaction(opts.dbConnection.as_nullable(), [&](auto tx) {
-        auto certMeta = opts.certMetaRepo->findByDssID(tx, signParams.certificateId) >> valueOrThrow([&]() {
+        auto certMeta = opts.certMetaRepo->findByDssID(ctx, tx, signParams.certificateId) >> valueOrThrow([&]() {
             return Core::NotFoundException(
                 QString("<8314a360> Certificate not found by id=%1").arg(signParams.certificateId));
         });

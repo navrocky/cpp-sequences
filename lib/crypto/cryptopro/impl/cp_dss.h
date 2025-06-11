@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../../cp_dss.h"
+#include "../../definitions.h"
 
 #include "definitions.h"
 
@@ -13,6 +14,7 @@ public:
     struct Opts {
         CryptoContextProviderNNPtr cryptoContextProvider;
         DssSlaveClientNNPtr dssSlaveClient;
+        Crypto::RemovableKeyContainersPtr removableKeyContainers;
     };
 
     CpDss(Opts&& opts);

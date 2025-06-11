@@ -91,7 +91,9 @@ Provider::Provider(const ProviderOpts& opts, const Opts& cpOpts)
         .cryptoContextProvider = cryptoContextProvider,
         .dssSlaveClient = makeNNShared<Impl::DssSlaveClientImpl>(Impl::DssSlaveClientImpl::Opts {
             .binaryPath = parsedConf->dssSlaveBinaryPath,
+            .logLevel = parsedConf->dssSlaveLogLevel,
         }),
+        .removableKeyContainers = removableKeyContainers,
     });
 #endif
 }

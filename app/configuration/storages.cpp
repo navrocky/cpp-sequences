@@ -116,7 +116,9 @@ void Storages::initRedis(const Config::ConfigNode& opts, bool enableMigrations)
     });
     dbConnection = conn;
 
-    conn->checkConnection();
+    auto ctx = std::make_shared<Context>();
+
+    conn->checkConnection(ctx);
 
     keyContainerFilesRepo = std::make_shared<KeyContainers::Redis::KeyContainerFilesRepository>();
     usersInfoRepo = std::make_shared<KeyContainers::Redis::UsersInfoRepository>();

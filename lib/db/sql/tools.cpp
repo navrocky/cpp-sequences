@@ -3,6 +3,8 @@
 #include <QLoggingCategory>
 #include <QSqlRecord>
 
+#include <lib/core/context.h>
+
 static QLoggingCategory logger("DB::Sql::Tools");
 
 namespace DB {
@@ -42,14 +44,14 @@ Exception::Exception(const QString& message, const QSqlError& e)
 {
 }
 
-QSqlQuery executeQuery(const QSqlDatabase& db, const BuilderPtr& b)
+QSqlQuery executeQuery(const ContextPtr& ctx, const QSqlDatabase& db, const BuilderPtr& b)
 {
     QSqlQuery q(db);
 
     auto sql = b->getSql();
     auto values = b->getValues();
     if (logger.isDebugEnabled()) {
-        qCDebug(logger) << "<644c50c1> Execute SQL query:" << sql << ", values:" << values;
+        qCDebug(logger).noquote() << ctx << "<644c50c1> Execute SQL query:" << sql << ", values:" << values;
     }
 
     q.prepare(sql);
@@ -69,7 +71,8 @@ QVariant getValueByName(const QSqlQuery& q, const QString& name)
     return q.value(i);
 }
 
-void applyPaging(const SelectBuilderPtr& b, const Paging& paging) {
+void applyPaging(const SelectBuilderPtr& b, const Paging& paging)
+{
     if (paging.from > 0) {
         b->offset(paging.from);
     }

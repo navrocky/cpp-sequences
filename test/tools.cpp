@@ -4,6 +4,7 @@
 
 #include <lib/config/env_config_provider.h>
 #include <lib/config/qvariant_config_provider.h>
+#include <lib/core/context.h>
 #include <lib/core/exception.h>
 #include <lib/core/finalize.h>
 
@@ -79,8 +80,10 @@ DB::ConnectionPtr createTestSqlConnection()
         .password = dbOpts["password"].getOrDefault<QString>("signer"),
     });
 
+    auto ctx = std::make_shared<Context>();
+
     DB::Sql::MigrationExecutor executor(connection);
-    executor.clearDb();
+    executor.clearDb(ctx);
     executor.applyMigrations(DB::Sql::getMigrations());
 
     return connection;
@@ -98,8 +101,10 @@ DB::ConnectionPtr createTestRedisConnection()
         .port = dbOpts["port"].getOrDefault<int>(26379),
     });
 
+    auto ctx = std::make_shared<Context>();
+
     DB::Redis::MigrationExecutor executor(connection);
-    executor.clearDb();
+    executor.clearDb(ctx);
     executor.applyMigrations(DB::Redis::getMigrations());
 
     return connection;

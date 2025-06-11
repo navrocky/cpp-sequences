@@ -39,7 +39,7 @@ public:
     PinValidateResult pinValidate(const ContextPtr& ctx, const IntID& id);
 
 private:
-    CertMeta getCertMetaByContainerId(const DB::RWTransactionPtr& tx, const Id& containerId);
+    CertMeta getCertMetaByContainerId(const ContextPtr& ctx, const DB::RWTransactionPtr& tx, const Id& containerId);
 
     Opts opts;
     std::mt19937 randomGenerator;

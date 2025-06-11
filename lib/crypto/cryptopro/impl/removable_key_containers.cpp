@@ -88,7 +88,7 @@ void CheckRemovableWorker::run()
     // основной цикл потока
     while (!stopped) {
         // получаем текущий список имен ключевых контейнеров
-        auto names = KeyContainersEnumerator::enumNames(true) >> toSet();
+        auto names = KeyContainersEnumerator::enumNames({ KeyContainersEnumerator::KeyType::Hardware }) >> toSet();
 
         std::set<QString> lastNamesSet;
         {

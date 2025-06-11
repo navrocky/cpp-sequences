@@ -25,7 +25,7 @@ MigrationExecutor::MigrationExecutor(const ConnectionPtr& connection, const QStr
 {
 }
 
-void MigrationExecutor::clearDb()
+void MigrationExecutor::clearDb(const ContextPtr& ctx)
 {
     runWithRWTransaction(connection, [](const auto& tx) {
         auto db = Connection::getSqlDatabase(tx);

@@ -57,8 +57,9 @@ CommandPtr cmdDeleteEntity(const QString& collection, const Id& id)
 
 std::string createIndexKey(const QString& collection, const QString& fieldName, const QString& fieldValue)
 {
-    return QString("%1:indexes:%2:%3").arg(escapeKeyValueQStr(collection), escapeKeyValueQStr(fieldName),
-        escapeKeyValueQStr(getSha256(fieldValue))).toStdString();
+    return QString("%1:indexes:%2:%3")
+        .arg(escapeKeyValueQStr(collection), escapeKeyValueQStr(fieldName), escapeKeyValueQStr(getSha256(fieldValue)))
+        .toStdString();
 }
 
 CommandPtr cmdAddToIndex(const QString& collection, const Id& id, const QString& fieldName, const QString& fieldValue)
@@ -97,7 +98,7 @@ void joinIds(std::optional<IdSet>& targetIds, const IdSet& ids)
         targetIds = ids;
 }
 
-IdSet filterExistingIds(const ExecutorPtr& executor, const QString& collection, const IdSet& ids)
+IdSet filterExistingIds(const ContextPtr& ctx, const ExecutorPtr& executor, const QString& collection, const IdSet& ids)
 {
     auto commands = ids >> mapToVector([&](const auto& id) {
         auto key = createEntityKey(collection, id);
@@ -105,7 +106,7 @@ IdSet filterExistingIds(const ExecutorPtr& executor, const QString& collection, 
         c->meta = id;
         return c;
     });
-    executor->execCommandsAndCheckForError(commands);
+    executor->execCommandsAndCheckForError(ctx, commands);
     IdSet result;
     for (const auto& c : commands) {
         auto exists = (c->reply->getValue() >> as<int>()) == 1;
@@ -115,20 +116,20 @@ IdSet filterExistingIds(const ExecutorPtr& executor, const QString& collection, 
     return result;
 }
 
-void joinIdsByIndexValue(const ExecutorPtr& executor, std::optional<IdSet>& targetIds, const QString& collection,
-    const QString& fieldName, const QString& fieldValue)
+void joinIdsByIndexValue(const ContextPtr& ctx, const ExecutorPtr& executor, std::optional<IdSet>& targetIds,
+    const QString& collection, const QString& fieldName, const QString& fieldValue)
 {
-    auto ids = executor->execCommand(cmdFindInIndex(collection, fieldName, fieldValue)).checkForError().getValue()
+    auto ids = executor->execCommand(ctx, cmdFindInIndex(collection, fieldName, fieldValue)).checkForError().getValue()
         >> as<QVariantList>() >> mapToVector([](auto v) { return v >> as<Id>(); }) >> toSet();
     joinIds(targetIds, ids);
 }
 
-void scan(const ExecutorPtr& executor, const std::string& pattern, const ScanConsumer& consumer)
+void scan(const ContextPtr& ctx, const ExecutorPtr& executor, const std::string& pattern, const ScanConsumer& consumer)
 {
     using namespace Core;
     int cursor = 0;
     while (true) {
-        auto r = executor->execCommand("SCAN %d MATCH %s", cursor, pattern.c_str()).checkForError().getValue();
+        auto r = executor->execCommand(ctx, "SCAN %d MATCH %s", cursor, pattern.c_str()).checkForError().getValue();
         auto list = r >> as<QVariantList>();
         cursor = list[0] >> as<int>();
         auto varList = list[1] >> as<QVariantList>();
@@ -139,7 +140,7 @@ void scan(const ExecutorPtr& executor, const std::string& pattern, const ScanCon
     }
 }
 
-std::vector<Id> loadEntitiesIds(const ExecutorPtr& executor, const QString& collection,
+std::vector<Id> loadEntitiesIds(const ContextPtr& ctx, const ExecutorPtr& executor, const QString& collection,
     const GetEntityCommandFactory& commandFactory, const Paging& paging)
 {
     using namespace Core;
@@ -149,7 +150,7 @@ std::vector<Id> loadEntitiesIds(const ExecutorPtr& executor, const QString& coll
     int toSkip = paging.from;
     std::vector<Id> ids;
 
-    scan(executor, pattern, [&](const QVariantList& list) {
+    scan(ctx, executor, pattern, [&](const QVariantList& list) {
         for (const auto& v : list) {
             if (toSkip > 0) {
                 toSkip--;

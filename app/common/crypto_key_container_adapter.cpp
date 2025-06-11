@@ -37,7 +37,7 @@ std::optional<Crypto::KeyContainer> CryptoKeyContainerAdapter::provide(
     switch (kc->type) {
         case KeyContainers::KeyType::PERSISTENT:
             files = DB::runWithROTransaction(opts.dbConnection,
-                [this, &kc](const auto& tx) { return opts.kcFilesRepo->findByContainerId(tx, kc->id); });
+                [this, &kc, &ctx](const auto& tx) { return opts.kcFilesRepo->findByContainerId(ctx, tx, kc->id); });
             break;
         case KeyContainers::KeyType::REMOVABLE:
             break;
@@ -139,7 +139,7 @@ void CryptoKeyContainerAdapter::removableContainersChanged(
         if (!kcs)
             throw Core::InternalErrorException("<ca7c29ed>");
 
-        ctx->requestId = opts.idGenerator->generate();
+        ctx->requestId = Core::RequestId::generate();
         ctx->internalCall = true;
 
         for (const auto& rkc : added) {

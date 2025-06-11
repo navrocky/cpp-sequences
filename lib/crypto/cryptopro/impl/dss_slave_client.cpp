@@ -8,6 +8,7 @@
 #include <QUrlQuery>
 
 #include <lib/core/base64_tools.h>
+#include <lib/core/context.h>
 #include <lib/core/http_client_tools.h>
 #include <lib/core/logger.h>
 #include <lib/core/qvariant_walker.h>
@@ -23,13 +24,13 @@ namespace Impl {
 
 namespace {
 
-QByteArray calcKeysHash(const QStringList& keys)
+QByteArray calcKeysHash(const ContextPtr& ctx, const QStringList& keys)
 {
     auto sortedKeys = keys;
     std::sort(sortedKeys.begin(), sortedKeys.end());
     auto joinedKeys = sortedKeys.join(",").toUtf8();
     auto hash = QCryptographicHash::hash(joinedKeys, QCryptographicHash::Md5);
-    qCDebug(log).noquote().nospace() << "<7236e6f6> Keys=" << keys.size() << " (" << joinedKeys
+    qCDebug(log).noquote().nospace() << ctx << " <7236e6f6> Keys=" << keys.size() << " (" << joinedKeys
                                      << "), hash=" << hash.toBase64();
     return hash;
 }
@@ -50,7 +51,7 @@ DssSlaveClientImpl::~DssSlaveClientImpl()
     if (process) {
         disconnect(process.get(), qOverload<int, QProcess::ExitStatus>(&QProcess::finished), this,
             &DssSlaveClientImpl::processFinished);
-        disconnect(process.get(), &QProcess::errorOccurred, this, &DssSlaveClientImpl::processErrorOccuredSignal);
+        disconnect(process.get(), &QProcess::errorOccurred, this, &DssSlaveClientImpl::processErrorOccured);
         qCDebug(log) << "<f6fbb3e6> Terminate DSS slave service";
         shutdownProcess();
         process.reset();
@@ -60,16 +61,19 @@ DssSlaveClientImpl::~DssSlaveClientImpl()
 void DssSlaveClientImpl::processErrorOccured(QProcess::ProcessError error)
 {
     qCCritical(log).noquote() << "<f1c8c70a> Process error occured: " << error;
+    emit processErrorOccuredSignal("<a9998b1a> Process starting error occured");
 }
 
 void DssSlaveClientImpl::processFinished(int exitCode, QProcess::ExitStatus exitStatus)
 {
-    if (exitCode != 0)
+    if (exitCode != 0) {
         qCCritical(log).noquote().nospace()
             << "<f1c8c70a> Process finished: exitCode=" << exitCode << ", exitStatus=" << exitStatus;
-    else
+        emit processErrorOccuredSignal(QString("<69e0fadd> Process finished with erroneous status: %1").arg(exitCode));
+    } else {
         qCDebug(log).noquote().nospace() << "<9c3f2709> Process finished: exitCode=" << exitCode
                                          << ", exitStatus=" << exitStatus;
+    }
     unique_lock l(processMutex);
     process.reset();
 }
@@ -79,7 +83,7 @@ void DssSlaveClientImpl::processReadyReadStandardError()
     process->setReadChannel(QProcess::ProcessChannel::StandardError);
     while (process->canReadLine()) {
         auto line = process->readLine();
-        qCDebug(log).noquote() << "<59a46aa5> DSS slave stderr: " << line;
+        qCDebug(log).noquote() << "<59a46aa5> DSS slave stderr: " << line.trimmed();
     }
 }
 
@@ -125,7 +129,6 @@ Promise<void> DssSlaveClientImpl::ensureProcessStarted()
 
     connect(p, &QProcess::started, this, &DssSlaveClientImpl::processStarted);
     connect(p, &QProcess::started, this, [] { qCDebug(log) << "<aa526ad0> Process started"; });
-    connect(p, &QProcess::errorOccurred, this, &DssSlaveClientImpl::processErrorOccuredSignal);
     Promise<void> startedPromise
         = QtPromise::connect(this, &DssSlaveClientImpl::processReady, &DssSlaveClientImpl::processErrorOccuredSignal);
 
@@ -138,9 +141,24 @@ Promise<void> DssSlaveClientImpl::ensureProcessStarted()
 
     process->setProgram("/bin/bash");
     process->setArguments(QStringList() << "-c" << opts.binaryPath);
+    if (!opts.logLevel.isEmpty()) {
+        auto env = QProcessEnvironment::systemEnvironment();
+        env.insert("DSS_SLAVE_LOG_LEVEL", opts.logLevel);
+        process->setProcessEnvironment(env);
+        auto sl = env.toStringList();
+    }
     process->start();
 
-    return startedPromise;
+    return startedPromise
+        .timeout(opts.processReadyTimeoutInMsec,
+            Core::TimeoutException(
+                QString("<e3bf9de0> DSS slave start timeout %1 msec").arg(opts.processReadyTimeoutInMsec)))
+        .fail([](const std::exception& e) {
+            throw Core::InternalErrorException(QString("<d8d34356> Cannot start DSS slave process: %1").arg(e.what()));
+        })
+        .fail([](const QString& s) {
+            throw Core::InternalErrorException(QString("<f7235bd2> Cannot start DSS slave process: %1").arg(s));
+        });
 }
 
 bool DssSlaveClientImpl::tryProcessNotification(const QJsonObject& obj)
@@ -197,9 +215,10 @@ void DssSlaveClientImpl::shutdownProcess()
     }
 }
 
-Promise<QJsonObject> DssSlaveClientImpl::sendCommand(const QString& commandName, const QJsonObject& request)
+Promise<QJsonObject> DssSlaveClientImpl::sendCommand(
+    const ContextPtr& ctx, const QString& commandName, const QJsonObject& request)
 {
-    return ensureProcessStarted().then([this, request] {
+    return ensureProcessStarted().then([this, request, ctx] {
         auto id = QUuid::createUuid().toString(QUuid::Id128);
         QJsonObject o = request;
         o["id"] = id;
@@ -216,7 +235,7 @@ Promise<QJsonObject> DssSlaveClientImpl::sendCommand(const QString& commandName,
         auto commandJson = doc.toJson(QJsonDocument::Compact);
         process->write(commandJson + "\n");
 
-        qCDebug(log).noquote() << "<f26b0219> Send command:" << commandJson;
+        qCDebug(log).noquote() << ctx << "<f26b0219> Send command:" << commandJson;
 
         return commandFinishedPromise.then([command] {
             if (!command->errorMessage.isEmpty())
@@ -226,17 +245,18 @@ Promise<QJsonObject> DssSlaveClientImpl::sendCommand(const QString& commandName,
     });
 }
 
-Promise<DssSlaveClient::GetAgreeKeyResponse> DssSlaveClientImpl::getAgreeKey(const GetAgreeKeyRequest& request)
+Promise<DssSlaveClient::GetAgreeKeyResponse> DssSlaveClientImpl::getAgreeKey(
+    const ContextPtr& ctx, const GetAgreeKeyRequest& request)
 {
     QJsonObject o;
     o["command"] = "agreeKey";
     o["ukm"] = QString(request.ukm.toBase64());
     o["publicKey"] = QString(request.publicKey.toBase64());
-    o["storeKeysHash"] = QString(calcKeysHash(request.storeKeys).toBase64());
+    o["storeKeysHash"] = QString(calcKeysHash(ctx, request.storeKeys).toBase64());
     o["key"] = request.fqcnKey;
     o["password"] = request.pin;
 
-    return sendCommand("agreeKey", o).then([](const QJsonObject& o) {
+    return sendCommand(ctx, "agreeKey", o).then([](const QJsonObject& o) {
         return DssSlaveClient::GetAgreeKeyResponse {
             .agreeKey = o["agreeKey"].toString().toUtf8() >> Base64::decode(),
         };

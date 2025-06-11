@@ -19,15 +19,15 @@ CLASS_LOGGER(CpDss::CertificatesService)
 namespace CpDss {
 
 namespace {
-IntID generateDssId(
-    const DB::ROTransactionPtr& tx, const CertMetaRepositoryNNPtr& certMetaRepository, std::mt19937& randomGenerator)
+IntID generateDssId(const ContextPtr& ctx, const DB::ROTransactionPtr& tx,
+    const CertMetaRepositoryNNPtr& certMetaRepository, std::mt19937& randomGenerator)
 {
     int iterations = 0;
     int iterationsLimit = 100;
     uniform_int_distribution<IntID> distrib(0, numeric_limits<IntID>::max());
     while (iterations++ < iterationsLimit) {
         auto dssIdCandidate = distrib(randomGenerator);
-        if (!certMetaRepository->existsByDssID(tx, dssIdCandidate))
+        if (!certMetaRepository->existsByDssID(ctx, tx, dssIdCandidate))
             return dssIdCandidate;
     }
     throw Core::InternalErrorException("<59b16e8d> Cannot generate DSS ID");
@@ -132,7 +132,8 @@ std::vector<QString> getHashesForCert(const Crypto::CertInfoFetcher::Info& info)
 }
 
 Certificate makeCertificate(const ContextPtr& ctx, const CertMeta& certMeta,
-    const Crypto::CertInfoFetcher::Info& certInfo, const Crypto::DigestNNPtr& dgst, const KeyContainers::KeyContainer& kc)
+    const Crypto::CertInfoFetcher::Info& certInfo, const Crypto::DigestNNPtr& dgst,
+    const KeyContainers::KeyContainer& kc)
 {
     auto thumbprint = dgst->calc(ctx, Crypto::Digest::Algorithm::SHA1, certInfo.body);
     return {
@@ -182,7 +183,7 @@ std::vector<Certificate> CertificatesService::getList(const ContextPtr& ctx)
             auto certInfoIt = certInfos.find(kc.id);
             if (certInfoIt == certInfos.end())
                 continue;
-            auto certMeta = getCertMetaByContainerId(tx, kc.id);
+            auto certMeta = getCertMetaByContainerId(ctx, tx, kc.id);
             res.push_back(makeCertificate(ctx, certMeta, certInfoIt->second, dgst, kc));
         }
     });
@@ -193,7 +194,7 @@ std::vector<Certificate> CertificatesService::getList(const ContextPtr& ctx)
 std::optional<Certificate> CertificatesService::findByDssId(const ContextPtr& ctx, const IntID& id)
 {
     auto certMeta = DB::runWithROTransaction(
-        opts.dbConnection.as_nullable(), [&](const auto& tx) { return opts.certMetaRepo->findByDssID(tx, id); });
+        opts.dbConnection.as_nullable(), [&](const auto& tx) { return opts.certMetaRepo->findByDssID(ctx, tx, id); });
     if (!certMeta.has_value())
         return nullopt;
 
@@ -216,18 +217,19 @@ CertificatesService::PinValidateResult CertificatesService::pinValidate(const Co
     };
 }
 
-CertMeta CertificatesService::getCertMetaByContainerId(const DB::RWTransactionPtr& tx, const Id& containerId)
+CertMeta CertificatesService::getCertMetaByContainerId(
+    const ContextPtr& ctx, const DB::RWTransactionPtr& tx, const Id& containerId)
 {
-    auto metaOpt = opts.certMetaRepo->find(tx, containerId);
+    auto metaOpt = opts.certMetaRepo->find(ctx, tx, containerId);
     if (metaOpt.has_value())
         return metaOpt.value();
 
-    auto dssId = generateDssId(tx, opts.certMetaRepo, randomGenerator);
+    auto dssId = generateDssId(ctx, tx, opts.certMetaRepo, randomGenerator);
     CertMeta meta = {
         .containerId = containerId,
         .dssId = dssId,
     };
-    opts.certMetaRepo->save(tx, meta);
+    opts.certMetaRepo->save(ctx, tx, meta);
     return meta;
 }
 

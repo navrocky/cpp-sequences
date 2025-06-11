@@ -30,9 +30,10 @@ KeyContainers::KeyContainerFile rowToKeyContainerFile(const QSqlQuery& q)
 
 }
 
-void KeyContainerFilesRepository::save(const DB::RWTransactionPtr& tx, const KeyContainerFile& file)
+void KeyContainerFilesRepository::save(
+    const ContextPtr& ctx, const DB::RWTransactionPtr& tx, const KeyContainerFile& file)
 {
-    executeQuery(Connection::getSqlDatabase(tx),
+    executeQuery(ctx, Connection::getSqlDatabase(tx),
         insertInto(TABLE_NAME)
             ->set(FIELD_ID, file.id)
             ->set(FIELD_NAME, file.name)
@@ -42,21 +43,22 @@ void KeyContainerFilesRepository::save(const DB::RWTransactionPtr& tx, const Key
 }
 
 std::vector<KeyContainerFile> KeyContainerFilesRepository::findByContainerId(
-    const DB::ROTransactionPtr& tx, const Id& keyContainerId)
+    const ContextPtr& ctx, const DB::ROTransactionPtr& tx, const Id& keyContainerId)
 {
     std::vector<KeyContainerFile> result;
     auto b
         = select()->allFields()->fromTable(TABLE_NAME)->where(eq(ident(FIELD_KEY_CONTAINER_ID), value(keyContainerId)));
-    auto q = executeQuery(Connection::getSqlDatabase(tx), b);
+    auto q = executeQuery(ctx, Connection::getSqlDatabase(tx), b);
     while (q.next()) {
         result.push_back(rowToKeyContainerFile(q));
     }
     return result;
 }
 
-void KeyContainerFilesRepository::deleteByContainerId(const DB::RWTransactionPtr& tx, const Id& containerId)
+void KeyContainerFilesRepository::deleteByContainerId(
+    const ContextPtr& ctx, const DB::RWTransactionPtr& tx, const Id& containerId)
 {
-    executeQuery(Connection::getSqlDatabase(tx),
+    executeQuery(ctx, Connection::getSqlDatabase(tx),
         deleteFrom(TABLE_NAME)->where(eq(ident(FIELD_KEY_CONTAINER_ID), value(containerId))));
 }
 }

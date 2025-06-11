@@ -16,7 +16,7 @@ KeyContainersRepository::KeyContainersRepository(const KeyContainers::UsersInfoR
 }
 
 bool KeyContainersRepository::doFilter(
-    const DB::ROTransactionPtr& tx, const KeyContainersFilter& filter, const KeyContainer& c)
+    const ContextPtr& ctx, const DB::ROTransactionPtr& tx, const KeyContainersFilter& filter, const KeyContainer& c)
 {
     if (!filter.ids.empty() && !(filter.ids >> contains(c.id)))
         return false;
@@ -31,7 +31,7 @@ bool KeyContainersRepository::doFilter(
     if (!filter.ownerExternalId.isEmpty()) {
         if (!c.userInfoId)
             return false;
-        auto userInfo = userInfoRepository->findOne(tx, { .ids = { *c.userInfoId } });
+        auto userInfo = userInfoRepository->findOne(ctx, tx, { .ids = { *c.userInfoId } });
         if (!userInfo)
             return false;
         if (userInfo->externalId != filter.ownerExternalId)
@@ -44,39 +44,41 @@ bool KeyContainersRepository::doFilter(
     return true;
 }
 
-size_t KeyContainersRepository::count(const DB::ROTransactionPtr& tx, const KeyContainersFilter& filter)
+size_t KeyContainersRepository::count(
+    const ContextPtr& ctx, const DB::ROTransactionPtr& tx, const KeyContainersFilter& filter)
 {
     size_t cnt = 0;
     for (const auto& c : containers) {
-        if (doFilter(tx, filter, c.second))
+        if (doFilter(ctx, tx, filter, c.second))
             cnt++;
     }
     return cnt;
 }
 
-std::vector<KeyContainer> KeyContainersRepository::findAll(
-    const DB::ROTransactionPtr& tx, const KeyContainers::KeyContainersFilter& filter, const Paging& paging)
+std::vector<KeyContainer> KeyContainersRepository::findAll(const ContextPtr& ctx, const DB::ROTransactionPtr& tx,
+    const KeyContainers::KeyContainersFilter& filter, const Paging& paging)
 {
     std::vector<KeyContainers::KeyContainer> result;
     for (const auto& c : containers) {
-        if (doFilter(tx, filter, c.second))
+        if (doFilter(ctx, tx, filter, c.second))
             result.push_back(c.second);
     }
     return getPage(result, paging);
 }
 
-void KeyContainersRepository::save(const DB::RWTransactionPtr& tx, const KeyContainers::KeyContainer& c)
+void KeyContainersRepository::save(
+    const ContextPtr& ctx, const DB::RWTransactionPtr& tx, const KeyContainers::KeyContainer& c)
 {
     containers[c.id] = c;
 }
 
-void KeyContainersRepository::remove(const DB::RWTransactionPtr& tx, const Id& id)
+void KeyContainersRepository::remove(const ContextPtr& ctx, const DB::RWTransactionPtr& tx, const Id& id)
 {
     auto it = containers.find(id);
     if (it == containers.end())
         throw Core::NotFoundException("<8146d199> Container not found");
     containers.erase(it);
-    filesRepository->deleteByContainerId(tx, id);
+    filesRepository->deleteByContainerId(ctx, tx, id);
 }
 
 }

@@ -6,6 +6,7 @@
 #include <QSqlError>
 #include <QSqlQuery>
 
+#include <lib/core/definitions.h>
 #include <lib/core/exception.h>
 #include <lib/core/paging.h>
 
@@ -23,7 +24,7 @@ void checkQueryResult(QSqlQuery q);
 void checkDatabaseResult(const QSqlDatabase& db);
 void runWithTransaction(QSqlDatabase& db, const std::function<void()>& body);
 
-QSqlQuery executeQuery(const QSqlDatabase& db, const BuilderPtr& b);
+QSqlQuery executeQuery(const ContextPtr& ctx, const QSqlDatabase& db, const BuilderPtr& b);
 
 template <typename Mapper, typename Result = typename std::invoke_result<Mapper, const QSqlQuery&>::type>
 std::optional<Result> getOneFromQuery(QSqlQuery& q, const Mapper& mapper)
@@ -34,9 +35,10 @@ std::optional<Result> getOneFromQuery(QSqlQuery& q, const Mapper& mapper)
 }
 
 template <typename Mapper, typename Result = typename std::invoke_result<Mapper, const QSqlQuery&>::type>
-std::optional<Result> executeQueryAndGetOne(const QSqlDatabase& db, const BuilderPtr& b, const Mapper& mapper)
+std::optional<Result> executeQueryAndGetOne(
+    const ContextPtr& ctx, const QSqlDatabase& db, const BuilderPtr& b, const Mapper& mapper)
 {
-    auto q = executeQuery(db, b);
+    auto q = executeQuery(ctx, db, b);
     return getOneFromQuery(q, mapper);
 }
 

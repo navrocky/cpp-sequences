@@ -11,7 +11,7 @@ namespace Sql {
 class MigrationExecutor : public DB::MigrationExecutor<Migration> {
 public:
     MigrationExecutor(const DB::ConnectionPtr& connection, const QString& migrationsTableName = "migrations");
-    void clearDb() override;
+    void clearDb(const ContextPtr& ctx) override;
 
 private:
     void ensureMigrationTableExists() override;
