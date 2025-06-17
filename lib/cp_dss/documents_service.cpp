@@ -52,7 +52,7 @@ QByteArray DocumentsService::signDocument(const ContextPtr& ctx, const Document&
 
     Core::QVariantWalker w(signParams.parameters);
 
-    auto signHash = w["Hash"].optional<QString>(QString()) >> toBool();
+    auto signHash = w["Hash"].optional<QString>("false") >> toBool();
 
     QByteArray hash = signHash
         ? document.content
