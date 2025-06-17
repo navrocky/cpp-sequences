@@ -148,6 +148,16 @@ compile:smolensk-csp-debug:
     BUILD_IMAGE_WITH_TAG: ${BUILD_IMAGE}:${BASE_TAG}-smolensk
     USE_BSIGN: yes
 
+compile:smolensk-csp-dss-debug:
+  extends: .compile
+  needs: ["prepare:smolensk"]
+  variables:
+    BUILD_VARIANT: smolensk-csp-dss-debug
+    BUILD_DSS_SLAVE: yes
+    ADDITIONAL_DEFINITIONS: -DUSE_CRYPTOPRO=yes -DUSE_CRYPTOPRO_DSS=yes -DUSE_REDIS_STORAGE=yes -DCMAKE_BUILD_TYPE=Debug -DUSE_DEBUG_TOOLS=yes
+    BUILD_IMAGE_WITH_TAG: ${BUILD_IMAGE}:${BASE_TAG}-smolensk
+    USE_BSIGN: yes
+
 compile:smolensk-csp-no-redis:
   extends: .compile
   needs: ["prepare:smolensk"]
@@ -286,6 +296,13 @@ build:smolensk-csp-debug:
   variables:
     BUILD_IMAGE_WITH_TAG: ${BUILD_IMAGE}:${BASE_TAG}-smolensk
     BUILD_VARIANT: smolensk-csp-debug
+
+build:smolensk-csp-dss-debug:
+  extends: .build
+  needs: ["compile:smolensk-csp-dss-debug", "tests:units:smolensk-csp", "tests:integration:smolensk-csp"]
+  variables:
+    BUILD_IMAGE_WITH_TAG: ${BUILD_IMAGE}:${BASE_TAG}-smolensk
+    BUILD_VARIANT: smolensk-csp-dss-debug
 
 deploy:readme:
   extends: .publish-readme-to-harbor
