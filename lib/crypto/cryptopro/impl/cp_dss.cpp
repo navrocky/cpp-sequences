@@ -52,6 +52,7 @@ Promise<QByteArray> CpDss::generateAgreeKey(const ContextPtr& ctx, const QString
                 .storeKeys = storeKeys,
                 .publicKey = publicKeyInfo,
                 .ukm = ukm,
+                .mask = mask,
                 .pin = prov.pin,
             })
         .then(

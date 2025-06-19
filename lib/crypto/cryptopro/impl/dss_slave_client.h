@@ -21,6 +21,7 @@ public:
         QStringList storeKeys;
         QByteArray publicKey;
         QByteArray ukm;
+        QByteArray mask;
         QString pin;
     };
 
