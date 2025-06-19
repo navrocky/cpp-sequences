@@ -29,8 +29,7 @@ Promise<QByteArray> CpDss::generateAgreeKey(const ContextPtr& ctx, const QString
     auto prov = opts.cryptoContextProvider->openByName(ctx, keyName);
     auto rkc = static_cast<Crypto::CryptoPro::Impl::RemovableKeyContainers*>(opts.removableKeyContainers.get());
     auto originalName = rkc->findOriginalNameByNormalized(prov.fqcnName);
-    auto targetParsedKey = parseFqcnName(originalName);
-    targetParsedKey.storage = targetParsedKey.storage;
+    auto targetParsedKey = parseFqcnName(originalName.isEmpty() ? prov.fqcnName : originalName);
 
     // Надо найти все контейнеры хранилища, чтобы по ним было произведено сопоставление хранилища на стороне slave
     auto containers = KeyContainersEnumerator::enumNames({
@@ -53,6 +52,7 @@ Promise<QByteArray> CpDss::generateAgreeKey(const ContextPtr& ctx, const QString
                 .storeKeys = storeKeys,
                 .publicKey = publicKeyInfo,
                 .ukm = ukm,
+                .mask = mask,
                 .pin = prov.pin,
             })
         .then(

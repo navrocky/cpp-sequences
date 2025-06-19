@@ -21,6 +21,10 @@ public:
     struct Opts {
         QString basePath;
         int maxRequestsInFlight = 100;
+        bool logRequests = true;
+        int logRequestsMaxSize = 2000;
+        bool logResponses = false;
+        int logResponsesMaxSize = 2000;
         RequestsWatchDogNNPtr watchDog;
     };
 

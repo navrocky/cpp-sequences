@@ -2,7 +2,10 @@
 
 package pro.rnds.klyuchnik
 
+import org.slf4j.LoggerFactory
 import java.util.*
+
+private val logger = LoggerFactory.getLogger("Tools")
 
 fun String.fromBase64(): ByteArray = Base64.getDecoder().decode(this)
 fun ByteArray.toBase64(): String = Base64.getEncoder().encodeToString(this)
@@ -23,4 +26,28 @@ fun applyMask(ba1: UByteArray, ba2: UByteArray): UByteArray {
         res[i + 3] = ((sum shr 24) and 255u).toUByte()
     }
     return res
+}
+
+fun <T> execWithRetry(
+    tag: String,
+    retryCount: Int,
+    delayMsec: Int,
+    doContinue: (e: Exception) -> Boolean,
+    block: () -> T
+): T {
+    var retryNumber = 0
+    while (true) {
+        try {
+            return block()
+        } catch (e: Exception) {
+            if (!doContinue(e)) throw e
+            if (retryNumber >= retryCount - 1) {
+                logger.error("$tag Operation completely failed (delay=$delayMsec, retries=$retryNumber, error=\"${e.message}\")")
+                throw e
+            }
+            logger.warn("$tag Retry failed operation (delay=$delayMsec, retry=$retryNumber, error=\"${e.message}\")")
+            retryNumber++
+            Thread.sleep(delayMsec.toLong())
+        }
+    }
 }

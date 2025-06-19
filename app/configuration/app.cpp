@@ -197,9 +197,16 @@ App::App(const Config::ConfigNode& config, Configuration::Logger& loggerConfigur
                            .as_nullable();
     }
 
+    auto logRequestsConfig = config["logRequests"];
+    auto logResponsesConfig = config["logResponses"];
+
     auto requestHandler = std::make_shared<HTTP::RequestHandler>(HTTP::RequestHandler::Opts {
         .basePath = config["basePath"].getOrDefault(QString()),
         .maxRequestsInFlight = config["maxRequestsInFlight"].getOrDefault(100),
+        .logRequests = logRequestsConfig["enabled"].getOrDefault(true),
+        .logRequestsMaxSize = logRequestsConfig["maxSize"].getOrDefault(2000),
+        .logResponses = logResponsesConfig["enabled"].getOrDefault(false),
+        .logResponsesMaxSize = logResponsesConfig["maxSize"].getOrDefault(2000),
         .watchDog = requestsWatchDog,
     });
     requestHandler->addMiddleware(makeNNShared<BasicAuthMiddleware>(usersRepository));

@@ -5,6 +5,7 @@ package pro.rnds.klyuchnik
 import org.slf4j.LoggerFactory
 import ru.CryptoPro.JCP.JCP
 import ru.CryptoPro.JCP.Key.AgreeKeySpec
+import java.io.IOException
 import java.security.KeyFactory
 import java.security.KeyStore
 import java.security.MessageDigest
@@ -105,7 +106,16 @@ fun getAgreeKey(
     keyStoreProvider: KeyStoreProvider
 ): ByteArray {
     val store = keyStoreProvider.get(storeName)
-    val key = store.getKey(keyName, password.toCharArray())
+
+    val key = execWithRetry(
+        tag = "<4f758544>",
+        retryCount = 3,
+        delayMsec = 100,
+        doContinue = { it is IOException }
+    ) {
+        store.getKey(keyName, password.toCharArray())
+    }
+
     val ivSpec = IvParameterSpec(ukm)
 
     // Выработка ключа согласования

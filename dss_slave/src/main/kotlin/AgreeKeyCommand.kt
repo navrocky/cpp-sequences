@@ -13,6 +13,7 @@ class AgreeKeyCommandResult(val agreeKey: String, override val id: String?) : Co
 class AgreeKeyCommand(
     val ukm: String,
     val publicKey: String,
+    val mask: String,
     val key: String,
     val password: String?,
     val storeKeysHash: String?,
@@ -41,6 +42,7 @@ class AgreeKeyCommandProcessor : CommandProcessor {
             keyName = storeAndKey.key,
             password = cmd.password ?: "",
             ukm = cmd.ukm.fromBase64(),
+            mask = cmd.mask.fromBase64(),
             publicKey = pubKey,
             keyStoreProvider = keyStoreProvider
         )

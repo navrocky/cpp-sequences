@@ -254,6 +254,7 @@ Promise<DssSlaveClient::GetAgreeKeyResponse> DssSlaveClientImpl::getAgreeKey(
     o["publicKey"] = QString(request.publicKey.toBase64());
     o["storeKeysHash"] = QString(calcKeysHash(ctx, request.storeKeys).toBase64());
     o["key"] = request.fqcnKey;
+    o["mask"] = QString(request.mask.toBase64());
     o["password"] = request.pin;
 
     return sendCommand(ctx, "agreeKey", o).then([](const QJsonObject& o) {
