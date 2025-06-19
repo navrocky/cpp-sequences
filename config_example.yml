@@ -81,11 +81,11 @@ openId:
 users:
   - login: org1_admin
     password: 123456
-    roles: [group_admins]
+    roles: [manage_keys]
     groups: [org1]
   - login: org2_admin
     password: 123456
-    roles: [group_admins]
+    roles: [manage_group_keys]
     groups: [org2]
   - login: signer
     passwordSha256: "61b4c705859f4158d38090c1e38e8fdc4f3d29db007f012766276aa498835cf6"

@@ -4,6 +4,8 @@
 #include <QGlobalStatic>
 #include <QRegularExpression>
 
+#include <lib/3rdparty/cpptrace/include/cpptrace/cpptrace.hpp>
+
 namespace Core {
 
 namespace StdError {
@@ -38,6 +40,7 @@ Exception::Exception(const QString& type, const QString& message)
     } else {
         messageWithoutUid = message;
     }
+    cpptrace::generate_trace().print();
 }
 
 const char* Exception::what() const noexcept { return message.c_str(); }

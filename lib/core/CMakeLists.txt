@@ -63,6 +63,7 @@ set(DEPS
     Qt5::Core
     Qt5::Network
     yaml-cpp
+    cpptrace-lib
 )
 
 add_library(${TARGET} ${SOURCES})

@@ -41,6 +41,9 @@ QString getAppVersion()
     QString buildVariant = BUILD_VARIANT;
     if (!buildVariant.isEmpty())
         sl << buildVariant;
+
+    throw Core::InternalErrorException("<dd2996fe>");
+
     return sl.join("-");
 }
 

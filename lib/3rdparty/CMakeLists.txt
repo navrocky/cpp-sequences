@@ -14,3 +14,5 @@ add_subdirectory(libmstch)
 
 set(BUILD_SHARED_LIBS OFF)
 add_subdirectory(quazip)
+
+add_subdirectory(cpptrace)
