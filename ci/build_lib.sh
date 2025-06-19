@@ -212,7 +212,7 @@ build_app_image() {
     retag_and_push_image ${IMAGE}:${COMMIT_TAG} ${IMAGE}:${BRANCH_TAG}
   elif [ "${BRANCH_TYPE}" = "version_tag" ]; then
     # version tag
-    retag_and_push_image ${IMAGE}:${COMMIT_TAG} ${VERSION_TAG}
+    retag_and_push_image ${IMAGE}:${COMMIT_TAG} ${IMAGE}:${VERSION_TAG}
   else
     echo "Unsupported BRANCH_TYPE: ${BRANCH_TYPE}"
     exit 1
