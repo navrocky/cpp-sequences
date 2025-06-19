@@ -230,10 +230,10 @@ QString limitStr(const QString& s, int limit = 2000)
 
 HttpPromise RequestHandler::handleImpl(HttpDataPtr data)
 {
-    if (log().isDebugEnabled()) {
+    if (opts.logRequests && log().isDebugEnabled()) {
         qCDebug(log).noquote().nospace() << Core::RequestId(data->requestId) << " <d65f5188> Request: \n"
                                          << headersToList(data->request->getHeaders()).join("\n") << "\n\n"
-                                         << limitStr(data->request->body());
+                                         << limitStr(data->request->body(), opts.logRequestsMaxSize);
     }
 
     bool foundRoute;
@@ -241,15 +241,17 @@ HttpPromise RequestHandler::handleImpl(HttpDataPtr data)
     if (!foundRoute)
         promise = handleNotFound(data);
 
-    //    if (log().isDebugEnabled()) {
-    //        return promise.then([](HttpDataPtr data) {
-    //            qCDebug(log).noquote().nospace() << data->requestId << " <fdbfb225> Response: \n"
-    //                                             << headersToList(data->response->getHeaders()).join("\n") << "\n\n"
-    //                                             << limitStr(data->response->body());
-    //            return data;
-    //        });
-    //    } else
-    return promise;
+    if (opts.logResponses && log().isDebugEnabled()) {
+        auto maxSize = opts.logResponsesMaxSize;
+        return promise.then([maxSize](HttpDataPtr data) {
+            qCDebug(log).noquote().nospace() << Core::RequestId(data->requestId) << " <fdbfb225> Response: \n"
+                                             << "Status: " << (int)data->response->status() << "\n"
+                                             << headersToList(data->response->getHeaders()).join("\n") << "\n\n"
+                                             << limitStr(data->response->body(), maxSize);
+            return data;
+        });
+    } else
+        return promise;
 }
 
 HttpPromise RequestHandler::handleNotFound(HttpDataPtr data)
