@@ -444,7 +444,7 @@ ParsedFqcnName parseFqcnName(const QString& fqcnName)
 {
     auto m = fqcnNameRx->match(fqcnName);
     if (!m.hasMatch())
-        throw Core::InternalErrorException("<8a09791e>");
+        throw Core::InternalErrorException(QString("<8a09791e> Invalid FQCN name: %1").arg(fqcnName));
     return ParsedFqcnName {
         .storage = m.captured(1),
         .keyName = m.captured(2),
