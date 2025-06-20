@@ -133,7 +133,7 @@ compile:smolensk-csp-dss:
   extends: .compile
   needs: ["prepare:smolensk"]
   variables:
-    BUILD_VARIANT: smolensk-csp
+    BUILD_VARIANT: smolensk-csp-dss
     BUILD_DSS_SLAVE: yes
     ADDITIONAL_DEFINITIONS: -DUSE_CRYPTOPRO=yes -DUSE_CRYPTOPRO_DSS=yes -DUSE_REDIS_STORAGE=yes -DCMAKE_BUILD_TYPE=Release
     BUILD_IMAGE_WITH_TAG: ${BUILD_IMAGE}:${BASE_TAG}-smolensk
