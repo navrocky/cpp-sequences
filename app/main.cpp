@@ -90,10 +90,14 @@ int main(int argc, char* argv[], char* envp[])
         qCInfo(log) << "<0837db99> Load config from" << configFile;
         auto initialConfig = loadYamlConfig(configFile);
 
+        auto configValueProviders = std::make_shared<Config::ConfigValueProviders>();
+        configValueProviders->add<Config::EnvConfigValueProvider>();
+
         loggerConfiguration.applyConfig(Config::ConfigNode(makeNNShared<Config::Context>(Config::Context {
             .configProviders = {
                 makeNNShared<Config::QVariantConfigProvider>(initialConfig),
             },
+            .configValueProviders = configValueProviders,
         })));
 
         auto envConfigProvider = makeNNShared<Config::EnvConfigProvider>(Config::EnvConfigProvider::Opts {
@@ -102,9 +106,6 @@ int main(int argc, char* argv[], char* envp[])
         });
 
         auto commandLineConfigProvider = makeNNShared<Config::CommandLineConfigProvider>(parser.values(optOption));
-
-        auto configValueProviders = std::make_shared<Config::ConfigValueProviders>();
-        configValueProviders->add<Config::EnvConfigValueProvider>();
 
         auto createConfigNode = [&](const QVariant& config) {
             auto configNodeCtx = makeNNShared<Config::Context>(Config::Context {
