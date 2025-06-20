@@ -113,7 +113,13 @@ fun getAgreeKey(
         delayMsec = 100,
         doContinue = { it is IOException }
     ) {
-        store.getKey(keyName, password.toCharArray())
+        try {
+            store.getKey(keyName, password.toCharArray())
+        } catch (e: java.security.UnrecoverableKeyException) {
+            // Бывают ключи, у которых задан пароль 12345678, но КриптоПро CSP почему-то не требует пароль, а JCP требует.
+            // Поэтому пробуем этот вариант
+            store.getKey(keyName, "12345678".toCharArray())
+        }
     }
 
     val ivSpec = IvParameterSpec(ukm)
