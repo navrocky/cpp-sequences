@@ -31,7 +31,7 @@ std::optional<Permission::GroupSpecifier> PermissionsService::hasPermission(
         = std::find_if(permissions.begin(), permissions.end(), [&](const auto& p) { return p.name == permissionName; });
     if (it == permissions.end())
         return std::nullopt;
-    return it->groups;
+    return it->groupSpecifier;
 }
 
 Permission::GroupSpecifier PermissionsService::checkPermission(const ContextPtr& ctx, const QString& permissionName)
@@ -53,7 +53,7 @@ std::vector<Permission> PermissionsService::getPermissions(const ContextPtr& ctx
         for (const auto& p : role.permissions) {
             auto it = permissions.find(p.name);
             if (it != permissions.end()) {
-                if (p.groups > it->second.groups)
+                if (p.groupSpecifier > it->second.groupSpecifier)
                     permissions[p.name] = p;
             } else {
                 permissions[p.name] = p;

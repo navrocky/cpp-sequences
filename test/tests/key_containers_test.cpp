@@ -30,6 +30,7 @@ static const QString ROLE_GROUP_MANAGERS = "group_managers";
 
 static const QString GROUP_1 = "group1";
 static const QString GROUP_2 = "group2";
+static const QString GROUP_3 = "group3";
 
 Configuration createConfiguration()
 {
@@ -46,23 +47,25 @@ Configuration createConfiguration()
             {
                 .name = ROLE_UPLOADERS,
                 .permissions = {
-                    { .name = Auth::StdPermissions::CONTAINERS_READ, .groups = Auth::Permission::GroupSpecifier::ONLY_OWN },
-                    { .name = Auth::StdPermissions::CONTAINERS_UPLOAD, .groups = Auth::Permission::GroupSpecifier::ONLY_OWN },
-                    { .name = Auth::StdPermissions::CONTAINERS_DELETE, .groups = Auth::Permission::GroupSpecifier::ONLY_OWN },
+                    { .name = Auth::StdPermissions::CONTAINERS_READ, .groupSpecifier = Auth::Permission::GroupSpecifier::ONLY_OWN },
+                    { .name = Auth::StdPermissions::CONTAINERS_UPLOAD, .groupSpecifier = Auth::Permission::GroupSpecifier::ONLY_OWN },
+                    { .name = Auth::StdPermissions::CONTAINERS_UPDATE, .groupSpecifier = Auth::Permission::GroupSpecifier::ONLY_OWN },
+                    { .name = Auth::StdPermissions::CONTAINERS_DELETE, .groupSpecifier = Auth::Permission::GroupSpecifier::ONLY_OWN },
                 }
             },
             {
                 .name = ROLE_SIGNERS,
                 .permissions = {
-                    { .name = Auth::StdPermissions::CONTAINERS_READ, .groups = Auth::Permission::GroupSpecifier::OWN_GROUP },
+                    { .name = Auth::StdPermissions::CONTAINERS_READ, .groupSpecifier = Auth::Permission::GroupSpecifier::OWN_GROUP },
                 }
             },
             {
                 .name = ROLE_GROUP_MANAGERS,
                 .permissions = {
-                    { .name = Auth::StdPermissions::CONTAINERS_READ, .groups = Auth::Permission::GroupSpecifier::OWN_GROUP },
-                    { .name = Auth::StdPermissions::CONTAINERS_UPLOAD, .groups = Auth::Permission::GroupSpecifier::OWN_GROUP },
-                    { .name = Auth::StdPermissions::CONTAINERS_DELETE, .groups = Auth::Permission::GroupSpecifier::OWN_GROUP },
+                    { .name = Auth::StdPermissions::CONTAINERS_READ, .groupSpecifier = Auth::Permission::GroupSpecifier::OWN_GROUP },
+                    { .name = Auth::StdPermissions::CONTAINERS_UPLOAD, .groupSpecifier = Auth::Permission::GroupSpecifier::OWN_GROUP },
+                    { .name = Auth::StdPermissions::CONTAINERS_UPDATE, .groupSpecifier = Auth::Permission::GroupSpecifier::OWN_GROUP },
+                    { .name = Auth::StdPermissions::CONTAINERS_DELETE, .groupSpecifier = Auth::Permission::GroupSpecifier::OWN_GROUP },
                 }
             },
         };
@@ -90,9 +93,9 @@ Ids mapToId(const std::vector<KeyContainers::KeyContainer>& containers)
 
 TEST_CASE("Upload key containers", "[key_containers]")
 {
+    auto c = createConfiguration();
     SECTION("With upload permission")
     {
-        auto c = createConfiguration();
         auto fileBody = QString("body").toLatin1();
 
         auto kc = mockNewKeyContainer({
@@ -124,7 +127,6 @@ TEST_CASE("Upload key containers", "[key_containers]")
 
     SECTION("Upload and find by id")
     {
-        auto c = createConfiguration();
         auto id = c.keyContainersService->upload(c.ctx, mockNewKeyContainer());
         auto kc = c.keyContainersService->findById(c.ctx, id);
         REQUIRE(kc->id == id);
@@ -132,7 +134,6 @@ TEST_CASE("Upload key containers", "[key_containers]")
 
     SECTION("Error without upload permission")
     {
-        auto c = createConfiguration();
         auto ctx = mockContext();
         REQUIRE_THROWS_WITH(c.keyContainersService->upload(ctx, mockNewKeyContainer()),
             Contains("Insufficient permissions: CONTAINERS_UPLOAD"));
@@ -140,8 +141,6 @@ TEST_CASE("Upload key containers", "[key_containers]")
 
     SECTION("Read only own")
     {
-        auto c = createConfiguration();
-
         auto user1Ctx = mockContext({ .id = "1", .roles = { ROLE_UPLOADERS } });
         auto user2Ctx = mockContext({ .id = "2", .roles = { ROLE_UPLOADERS } });
 
@@ -152,9 +151,34 @@ TEST_CASE("Upload key containers", "[key_containers]")
         REQUIRE(mapToId(c.keyContainersService->findAll(user2Ctx)) == Ids { id2 });
     }
 
+    SECTION("Find by id only own if can read only own")
+    {
+        auto user1Ctx = mockContext({ .id = "1", .roles = { ROLE_UPLOADERS } });
+        auto user2Ctx = mockContext({ .id = "2", .roles = { ROLE_UPLOADERS } });
+
+        auto id1 = c.keyContainersService->upload(user1Ctx, mockNewKeyContainer({ .name = "test1" }));
+        auto id2 = c.keyContainersService->upload(user2Ctx, mockNewKeyContainer({ .name = "test2" }));
+
+        REQUIRE(c.keyContainersService->findById(user1Ctx, id1)->id == id1);
+        REQUIRE(c.keyContainersService->findById(user1Ctx, id2) == std::nullopt);
+    }
+
+    SECTION("Find by id of own group")
+    {
+        auto user1Ctx = mockContext({ .id = "1", .groups = { GROUP_1, GROUP_2 }, .roles = { ROLE_GROUP_MANAGERS } });
+        auto user2Ctx = mockContext({ .id = "2", .groups = { GROUP_2, GROUP_3 }, .roles = { ROLE_UPLOADERS } });
+
+        auto id1 = c.keyContainersService->upload(user1Ctx, mockNewKeyContainer({ .name = "test1" }));
+        auto id2 = c.keyContainersService->upload(user2Ctx, mockNewKeyContainer({ .name = "test2", .group = GROUP_2 }));
+        auto id3 = c.keyContainersService->upload(user2Ctx, mockNewKeyContainer({ .name = "test3", .group = GROUP_3 }));
+
+        REQUIRE(c.keyContainersService->findById(user1Ctx, id1)->id == id1);
+        REQUIRE(c.keyContainersService->findById(user1Ctx, id2)->id == id2);
+        REQUIRE(c.keyContainersService->findById(user1Ctx, id3) == std::nullopt);
+    }
+
     SECTION("Conflict by name on the same group")
     {
-        auto c = createConfiguration();
         c.keyContainersService->upload(c.ctx, mockNewKeyContainer({ .group = GROUP_1 }));
         REQUIRE_THROWS(c.keyContainersService->upload(c.ctx, mockNewKeyContainer({ .group = GROUP_1 })));
         c.keyContainersService->upload(c.ctx, mockNewKeyContainer({ .group = GROUP_2 }));
@@ -162,7 +186,6 @@ TEST_CASE("Upload key containers", "[key_containers]")
 
     SECTION("Cannot upload to someone else's group")
     {
-        auto c = createConfiguration();
         auto ctx = mockContext({
             .groups = { GROUP_2 },
             .roles = { ROLE_UPLOADERS },
@@ -172,7 +195,6 @@ TEST_CASE("Upload key containers", "[key_containers]")
 
     SECTION("Use first user group for upload")
     {
-        auto c = createConfiguration();
         auto ctx = mockContext({
             .groups = { GROUP_1 },
             .roles = { ROLE_UPLOADERS },
@@ -183,8 +205,6 @@ TEST_CASE("Upload key containers", "[key_containers]")
 
     SECTION("Read only own group")
     {
-        auto c = createConfiguration();
-
         auto user1Ctx = mockContext({
             .id = "1",
             .groups = { GROUP_1 },
@@ -206,14 +226,104 @@ TEST_CASE("Upload key containers", "[key_containers]")
 
         REQUIRE(mapToId(c.keyContainersService->findAll(user3Ctx)) == Ids { id1 });
     }
+
+    SECTION("Cannot read anything if can view your own group and no group is defined for user")
+    {
+        auto user1Ctx = mockContext({
+            .id = "1",
+            .groups = { GROUP_1 },
+            .roles = { ROLE_GROUP_MANAGERS },
+        });
+        auto user2Ctx = mockContext({
+            .id = "2",
+            .groups = {},
+            .roles = { ROLE_GROUP_MANAGERS },
+        });
+
+        c.keyContainersService->upload(user1Ctx, mockNewKeyContainer({ .name = "test1" }));
+        c.keyContainersService->upload(user1Ctx, mockNewKeyContainer({ .name = "test2" }));
+        auto id = c.keyContainersService->upload(user2Ctx, mockNewKeyContainer({}));
+
+        REQUIRE(mapToId(c.keyContainersService->findAll(user2Ctx)) == Ids { id });
+    }
+}
+
+TEST_CASE("Update key containers", "[key_containers]")
+{
+    auto c = createConfiguration();
+
+    SECTION("Success update own container")
+    {
+        auto user1Ctx = mockContext({
+            .id = "1",
+            .groups = {},
+            .roles = { ROLE_UPLOADERS },
+        });
+        auto id = c.keyContainersService->upload(user1Ctx, mockNewKeyContainer({ .name = "test1" }));
+        c.keyContainersService->update(user1Ctx, id, { .name = "Updated" });
+    }
+    SECTION("Success update container of own group")
+    {
+        auto user1Ctx = mockContext({
+            .id = "1",
+            .groups = { GROUP_1 },
+            .roles = { ROLE_UPLOADERS },
+        });
+        auto user2Ctx = mockContext({
+            .id = "2",
+            .groups = { GROUP_1 },
+            .roles = { ROLE_GROUP_MANAGERS },
+        });
+        auto id = c.keyContainersService->upload(user1Ctx, mockNewKeyContainer({ .name = "test1" }));
+        c.keyContainersService->update(user2Ctx, id, { .name = "Updated" });
+    }
+    SECTION("Success change container group to another own group")
+    {
+        auto user1Ctx = mockContext({
+            .id = "1",
+            .groups = { GROUP_1, GROUP_2 },
+            .roles = { ROLE_GROUP_MANAGERS },
+        });
+        auto id = c.keyContainersService->upload(user1Ctx, mockNewKeyContainer({}));
+        c.keyContainersService->update(user1Ctx, id, { .group = GROUP_1 });
+        c.keyContainersService->update(user1Ctx, id, { .group = GROUP_2 });
+        REQUIRE_THROWS(c.keyContainersService->update(user1Ctx, id, { .group = GROUP_3 }));
+    }
+    SECTION("Cannot update container group if user does not a member of any group")
+    {
+        auto user1Ctx = mockContext({
+            .id = "1",
+            .groups = {},
+            .roles = { ROLE_GROUP_MANAGERS },
+        });
+        auto id = c.keyContainersService->upload(user1Ctx, mockNewKeyContainer({}));
+        REQUIRE_THROWS(c.keyContainersService->update(user1Ctx, id, { .group = GROUP_1 }));
+    }
+    SECTION("Cannot update container if it owns by another group")
+    {
+        auto user1Ctx = mockContext({
+            .id = "1",
+            .groups = { GROUP_1 },
+            .roles = { ROLE_GROUP_MANAGERS },
+        });
+        auto user2Ctx = mockContext({
+            .id = "2",
+            .groups = { GROUP_2 },
+            .roles = { ROLE_GROUP_MANAGERS },
+        });
+
+        auto id = c.keyContainersService->upload(user1Ctx, mockNewKeyContainer({ .name = "test1" }));
+        REQUIRE_THROWS(c.keyContainersService->update(user2Ctx, id, { .name = "Updated" }));
+    }
 }
 
 TEST_CASE("Remove key containers", "[key_containers]")
 {
+    auto c = createConfiguration();
+
     // Успешное удаление своего контейнера разрешено
     SECTION("Can remove own container")
     {
-        auto c = createConfiguration();
         auto id = c.keyContainersService->upload(c.ctx, { .name = "test" });
         c.keyContainersService->deleteById(c.ctx, id);
         REQUIRE(!c.keyContainersService->findById(c.ctx, id).has_value());
@@ -222,7 +332,6 @@ TEST_CASE("Remove key containers", "[key_containers]")
     // Запрещено удаление чужого контейнера, если есть разрешение удалять только свои контейнеры
     SECTION("Cannot remove someone else's container")
     {
-        auto c = createConfiguration();
         auto ctxUploader = mockContext({ .id = "1", .groups = {}, .roles = { "uploaders" } });
         auto ctxDeleter = mockContext({ .id = "2", .groups = {}, .roles = { "uploaders" } });
 
@@ -233,7 +342,6 @@ TEST_CASE("Remove key containers", "[key_containers]")
     // Запрещено удаление контейнера чужой группы, если есть разрешение удалять контейнеры группы
     SECTION("Cannot remove container of another group")
     {
-        auto c = createConfiguration();
         auto ctxUploader = mockContext({ .id = "1", .groups = { "group1" }, .roles = { "group_managers" } });
         auto ctxDeleter = mockContext({ .id = "2", .groups = { "group2" }, .roles = { "group_managers" } });
 
@@ -244,7 +352,6 @@ TEST_CASE("Remove key containers", "[key_containers]")
     // Разрешено удаление контейнера своей группы
     SECTION("Can remove container of own group")
     {
-        auto c = createConfiguration();
         auto ctxUploader = mockContext({ .id = "1", .groups = { "group1" }, .roles = { "group_managers" } });
         auto ctxDeleter = mockContext({ .id = "2", .groups = { "group1" }, .roles = { "group_managers" } });
 

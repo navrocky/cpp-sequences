@@ -46,7 +46,7 @@ Permission Permission::fromStringDefinition(const QString& s)
 
     return {
         .name = permissionName,
-        .groups = groupSpecifier,
+        .groupSpecifier = groupSpecifier,
     };
 }
 

@@ -29,6 +29,32 @@ bool operator==(const KeyContainer& k1, const KeyContainer& k2)
         && k1.createdAt == k2.createdAt && k1.group == k2.group && k1.metadata == k2.metadata;
 }
 
+void checkAccessToContainer(const ContextPtr& ctx, Auth::Permission::GroupSpecifier groupSpec, const KeyContainer& kc,
+    const DB::ROTransactionPtr& tx, const UsersInfoRepositoryNNPtr& usersInfoRepository)
+{
+    switch (groupSpec) {
+        case Auth::Permission::GroupSpecifier::ALL:
+            // разрешено удалять контейнеры всех групп
+            break;
+        case Auth::Permission::GroupSpecifier::OWN_GROUP:
+            // разрешено удалять контейнеры только своей группы
+            if (!(ctx->userInfo->groups >> contains(kc.group)))
+                throw Core::ForbiddenException("<c6085446> Cannot access container of another group");
+            break;
+        case Auth::Permission::GroupSpecifier::ONLY_OWN:
+            // разрешено удалять только свои контейнеры
+            if (!kc.userInfoId)
+                throw Core::ForbiddenException("<4e6bcd7f> Cannot access someone else's container");
+            auto userInfo = usersInfoRepository->findOne(ctx, tx, { .ids = { *kc.userInfoId } });
+            if (!userInfo)
+                throw Core::InternalErrorException("<cf8cc3fa>");
+
+            if (ctx->userInfo->id != userInfo->externalId)
+                throw Core::ForbiddenException("<89bdb546> Cannot access someone else's container");
+            break;
+    }
+}
+
 KeyContainersService::KeyContainersService(const Opts& opts)
     : opts(opts)
 {
@@ -59,10 +85,12 @@ PaginatedResult<KeyContainer> KeyContainersService::findAllAndCount(
 std::optional<KeyContainer> KeyContainersService::findById(const ContextPtr& ctx, const Id& id)
 {
     KeyContainersFilter filter = { .ids = { id } };
-    checkPermissionsForFind(ctx, filter);
+    auto groupSpec = checkPermissionsForFind(ctx, filter);
     return DB::runWithROTransaction(opts.dbConnection, [&](auto tx) {
-        auto l = opts.repository->findAll(ctx, tx, filter, { .limit = 1 });
-        return l >> firstOrNull();
+        auto kc = opts.repository->findAll(ctx, tx, filter, { .limit = 1 }) >> firstOrNull();
+        if (kc)
+            checkAccessToContainer(ctx, groupSpec, *kc, tx, opts.usersInfoRepository);
+        return kc;
     });
 }
 
@@ -280,23 +308,35 @@ void updateField(Dst& dst, DstFieldPtr dstField, const Src& src, SrcFieldPtr src
 
 void KeyContainersService::update(const ContextPtr& ctx, const Id& id, const UpdateContainer& container)
 {
-    // if (log().isDebugEnabled()) {
-    //     qCDebug(log) << ctx << "<94fbdd26> Update: "
-    //                  << Core::logVars({
-    //                         LOG_VAR(container.name),
-    //                         LOG_VAR(container.alias),
-    //                         LOG_VAR(container.group),
-    //                         LOG_VAR(container.pin),
-    //                         LOG_VAR(container.metadata),
-    //                     });
-    // }
-
-    // TODO: check update permissions
+    // check for permissions to add to group
+    auto groupSpec = opts.permissionsService->checkPermission(ctx, Auth::StdPermissions::CONTAINERS_UPDATE);
 
     // use first group of user if group is not specified
     auto group = container.group ? *container.group : QString();
     if (group.isEmpty() && !ctx->userInfo->groups.empty()) {
         group = *ctx->userInfo->groups.begin();
+    }
+
+    // disallow change container's group to someone else's group
+    if (!group.isEmpty()) {
+        switch (groupSpec) {
+            case Auth::Permission::GroupSpecifier::ALL:
+                // allow
+                break;
+            case Auth::Permission::GroupSpecifier::ONLY_OWN:
+            case Auth::Permission::GroupSpecifier::OWN_GROUP:
+                if (ctx->userInfo->groups.empty())
+                    throw Core::Exception(Core::StdError::Forbidden,
+                        QString("<298abda5> Change container group to \"%1\" is not allowed. The user is not a member "
+                                "of any group")
+                            .arg(group));
+                if (!(ctx->userInfo->groups >> contains(group)))
+                    throw Core::Exception(Core::StdError::Forbidden,
+                        QString("<af1bfe9c> Change container group to \"%1\" is not allowed. User is not a member of "
+                                "this group")
+                            .arg(group));
+                break;
+        }
     }
 
     DB::runWithRWTransaction(opts.dbConnection, [&](auto tx) {
@@ -309,6 +349,8 @@ void KeyContainersService::update(const ContextPtr& ctx, const Id& id, const Upd
             = opts.repository->findAll(ctx, tx, { .ids = { id } }, { .limit = 1 }) >> firstOrNull();
         if (!kc)
             throw Core::NotFoundException(QString("<7364721c> Container not found by id: %1").arg(id));
+
+        checkAccessToContainer(ctx, groupSpec, *kc, tx, opts.usersInfoRepository);
 
         if (kc->type == KeyType::REMOVABLE && container.name && *container.name != kc->name)
             throw Core::IllegalArgumentException("<d5c0aa76> Cannot update name for removable container");
@@ -339,27 +381,7 @@ void KeyContainersService::deleteById(const ContextPtr& ctx, const Id& id)
         if (!kc)
             throw Core::NotFoundException(QString("<5f878ff0> Key container not found by id: %1").arg(id));
 
-        switch (groupSpec) {
-            case Auth::Permission::GroupSpecifier::ALL:
-                // разрешено удалять контейнеры всех групп
-                break;
-            case Auth::Permission::GroupSpecifier::OWN_GROUP:
-                // разрешено удалять контейнеры только своей группы
-                if (!(ctx->userInfo->groups >> contains(kc->group)))
-                    throw Core::ForbiddenException("<c6085446> Cannot delete container of another group");
-                break;
-            case Auth::Permission::GroupSpecifier::ONLY_OWN:
-                // разрешено удалять только свои контейнеры
-                if (!kc->userInfoId)
-                    throw Core::ForbiddenException("<4e6bcd7f> Cannot delete someone else's container");
-                auto userInfo = opts.usersInfoRepository->findOne(ctx, tx, { .ids = { *kc->userInfoId } });
-                if (!userInfo)
-                    throw Core::InternalErrorException("<cf8cc3fa>");
-
-                if (ctx->userInfo->id != userInfo->externalId)
-                    throw Core::ForbiddenException("<89bdb546> Cannot delete someone else's container");
-                break;
-        }
+        checkAccessToContainer(ctx, groupSpec, *kc, tx, opts.usersInfoRepository);
 
         opts.repository->remove(ctx, tx, id);
     });
@@ -400,10 +422,11 @@ UserInfo KeyContainersService::findOrCreateUserInfo(const ContextPtr& ctx, const
     return userInfo;
 }
 
-void KeyContainersService::checkPermissionsForFind(const ContextPtr& ctx, KeyContainersFilter& filter)
+Auth::Permission::GroupSpecifier KeyContainersService::checkPermissionsForFind(
+    const ContextPtr& ctx, KeyContainersFilter& filter)
 {
     if (ctx->internalCall)
-        return;
+        return Auth::Permission::GroupSpecifier::ALL;
     auto spec = opts.permissionsService->checkPermission(ctx, Auth::StdPermissions::CONTAINERS_READ);
     switch (spec) {
         case Auth::Permission::GroupSpecifier::ALL:
@@ -415,6 +438,11 @@ void KeyContainersService::checkPermissionsForFind(const ContextPtr& ctx, KeyCon
                 filter.groups = ctx->userInfo->groups;
             else
                 filter.groups &= ctx->userInfo->groups;
+
+            // if no groups provided in filter or from user profile, filter only own containers
+            if (filter.groups.empty()) {
+                filter.ownerExternalId = ctx->userInfo->id;
+            }
             break;
         case Auth::Permission::GroupSpecifier::ONLY_OWN:
             // only allow your own containers
@@ -422,6 +450,7 @@ void KeyContainersService::checkPermissionsForFind(const ContextPtr& ctx, KeyCon
             filter.ownerExternalId = ctx->userInfo->id;
             break;
     }
+    return spec;
 }
 
 // check for existing by name
