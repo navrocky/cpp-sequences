@@ -11,6 +11,7 @@
 
 #include <lib/audit/log.h>
 #include <lib/auth/definitions.h>
+#include <lib/auth/roles.h>
 #include <lib/core/context.h>
 #include <lib/core/id_generator.h>
 #include <lib/core/paging.h>
@@ -156,7 +157,7 @@ public:
 
 private:
     UserInfo findOrCreateUserInfo(const ContextPtr& ctx, const DB::RWTransactionPtr& tx);
-    void checkPermissionsForFind(const ContextPtr& ctx, KeyContainersFilter& filter);
+    Auth::Permission::GroupSpecifier checkPermissionsForFind(const ContextPtr& ctx, KeyContainersFilter& filter);
 
     void checkExistingName(const ContextPtr& ctx, const DB::ROTransactionPtr& tx, const QString& name,
         const QString& group, const Id& skipId);

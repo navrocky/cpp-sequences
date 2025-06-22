@@ -22,7 +22,7 @@ struct Permission {
     };
 
     QString name;
-    GroupSpecifier groups = GroupSpecifier::ONLY_OWN;
+    GroupSpecifier groupSpecifier = GroupSpecifier::ONLY_OWN;
 
     static Permission fromStringDefinition(const QString& permissionDefinition);
 };
