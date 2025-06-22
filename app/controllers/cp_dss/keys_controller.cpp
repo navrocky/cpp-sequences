@@ -1,5 +1,6 @@
 #include "keys_controller.h"
 
+#include <lib/audit/log.h>
 #include <lib/core/base64_tools.h>
 #include <lib/core/qvariant_walker.h>
 #include <lib/cp_dss/keys_service.h>
@@ -8,7 +9,13 @@
 
 #include "common.h"
 
+using namespace Audit;
+
 namespace CpDss {
+
+AUDIT_DEFINE_ACTION(CP_DSS_KEY_AGREE, "Выработка ключа согласования (КриптоПро DSS v1)")
+AUDIT_DEFINE_ATTR(DSS_CERTIFICATE_ID, "DSS идентификатор сертификата", AttrType::INT)
+AUDIT_DEFINE_ATTR(SIGNATURE_PARAMS, "Параметры подписи", AttrType::OBJECT)
 
 KeysController::KeysController(const HTTP::RequestHandlerPtr& requestHandler, Opts&& opts)
     : ApiController(requestHandler, { .basePath = DSS_API_BASE_PATH })
@@ -53,6 +60,12 @@ HttpPromise KeysController::keyAgree(HttpDataPtr data)
     auto mask = w["Mask"].required<QString>().toUtf8() >> Core::Base64::decode();
     auto publicKeyInfo = w["PublicKeyInfo"].required<QString>().toUtf8() >> Core::Base64::decode();
     auto ukm = w["Ukm"].required<QString>().toUtf8() >> Core::Base64::decode();
+
+    opts.auditLog->logAction(ctx, CP_DSS_KEY_AGREE_DESCR,
+        {
+            AUDIT_ATTR(DSS_CERTIFICATE_ID_ATTR, certId),
+        });
+
     return opts.keysService->getAgreeKey(ctx, certId, mask, publicKeyInfo, ukm)
         .then([data](const QByteArray& agreeKey) {
             data->response->setStatus(HttpStatus::Ok,

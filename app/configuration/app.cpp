@@ -305,6 +305,7 @@ App::App(const Config::ConfigNode& config, Configuration::Logger& loggerConfigur
     controllers.push_back(make_shared<CpDss::KeysController>(requestHandler,
         CpDss::KeysController::Opts {
             .keysService = dssKeysService,
+            .auditLog = auditLog,
         }));
 #endif
 
