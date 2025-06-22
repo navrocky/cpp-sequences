@@ -206,6 +206,28 @@ TEST_CASE("Upload key containers", "[key_containers]")
 
         REQUIRE(mapToId(c.keyContainersService->findAll(user3Ctx)) == Ids { id1 });
     }
+
+    SECTION("Cannot read anything if can view your own group and no group is defined for user")
+    {
+        auto c = createConfiguration();
+
+        auto user1Ctx = mockContext({
+            .id = "1",
+            .groups = { GROUP_1 },
+            .roles = { ROLE_GROUP_MANAGERS },
+        });
+        auto user2Ctx = mockContext({
+            .id = "2",
+            .groups = {},
+            .roles = { ROLE_GROUP_MANAGERS },
+        });
+
+        c.keyContainersService->upload(user1Ctx, mockNewKeyContainer({ .name = "test1" }));
+        c.keyContainersService->upload(user1Ctx, mockNewKeyContainer({ .name = "test2" }));
+        auto id = c.keyContainersService->upload(user2Ctx, mockNewKeyContainer({}));
+
+        REQUIRE(mapToId(c.keyContainersService->findAll(user2Ctx)) == Ids { id });
+    }
 }
 
 TEST_CASE("Remove key containers", "[key_containers]")

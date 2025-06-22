@@ -415,6 +415,11 @@ void KeyContainersService::checkPermissionsForFind(const ContextPtr& ctx, KeyCon
                 filter.groups = ctx->userInfo->groups;
             else
                 filter.groups &= ctx->userInfo->groups;
+
+            // if no groups provided in filter or from user profile, filter only own containers
+            if (filter.groups.empty()) {
+                filter.ownerExternalId = ctx->userInfo->id;
+            }
             break;
         case Auth::Permission::GroupSpecifier::ONLY_OWN:
             // only allow your own containers
