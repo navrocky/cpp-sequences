@@ -1664,10 +1664,21 @@ components:
       type: object
       required:
         - id
+        - type
+        - created_at
+        - updated_at
+        - online_status
       properties:
         id:
           type: string
           description: Идентификатор контейнера
+        type:
+          type: string
+          description: |
+            Тип контейнера
+            - `PERSISTENT` - неизвлекаемый (загруженный через API)
+            - `REMOVABLE` - извлекаемый (аппаратный ключ)
+          enum: [PERSISTENT, REMOVABLE]
         name:
           type: string
           description: Имя контейнера
@@ -1680,9 +1691,19 @@ components:
         created_at:
           type: string
           description: Дата и время загрузки
+        updated_at:
+          type: string
+          description: Дата и время последнего обновления данных
         metadata:
           type: object
           description: Дополнительные метаданные
+        online_status:
+          type: string
+          description: |
+            Состояние доступности ключевого контейнера:
+            - `ONLINE` - контейнер доступен
+            - `OFFLINE` - контейнер недоступен, извлечён
+          enum: [ONLINE, OFFLINE]
     KeyContainerUpdateRequest:
       type: object
       properties:
