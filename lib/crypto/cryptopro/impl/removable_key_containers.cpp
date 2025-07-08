@@ -18,7 +18,8 @@ namespace CryptoPro {
 namespace Impl {
 
 namespace {
-Q_GLOBAL_STATIC_WITH_ARGS(QRegularExpression, NORMALIZE_REMOVABLE_KC_NAME_RX, ("\\s+[0-9]{2}\\s[0-9]{2}\\s*"))
+Q_GLOBAL_STATIC_WITH_ARGS(QRegularExpression, NORMALIZE_REMOVABLE_KC_NAME_RX,
+    ("\\s+[0-9a-f]{2}\\s[0-9a-f]{2}\\s*", QRegularExpression::CaseInsensitiveOption))
 
 /// Функция нормализации имени ключевого контейнера
 QString normalizeRemovableKCName(const QString& name)
