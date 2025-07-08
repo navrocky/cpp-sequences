@@ -228,11 +228,11 @@ compile:smolensk-csp-dss-debug:
     - export SIGNER_BINARY=build/app/signer
     - build/integration_test/signer-integration-test -r junit -o junit.xml
 
-tests:units:smolensk:
-  extends: .test-unit
-  needs: ["prepare:smolensk"]
-  variables:
-    BUILD_IMAGE_WITH_TAG: ${BUILD_IMAGE}:${BASE_TAG}-smolensk
+# tests:units:smolensk:
+#   extends: .test-unit
+#   needs: ["prepare:smolensk"]
+#   variables:
+#     BUILD_IMAGE_WITH_TAG: ${BUILD_IMAGE}:${BASE_TAG}-smolensk
 
 tests:units:smolensk-csp:
   extends: .test-unit
@@ -306,7 +306,7 @@ build:smolensk-csp-dss-debug:
 
 deploy:readme:
   extends: .publish-readme-to-harbor
-  needs: ["build:smolensk"]
+  needs: ["build:smolensk-csp-dss"]
   stage: deploy
   variables:
     README_PATH: README.md
