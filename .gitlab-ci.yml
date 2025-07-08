@@ -2,7 +2,7 @@ variables:
   STOP_ON_FAIL:
     value: "false"
     description: "Pause for 1 hour if job is failed"
-  IMAGE: rnds.harbor.rnds.pro/rnds/signer-cpp
+  IMAGE: klyuchnik.harbor.rnds.pro/klyuchnik/signer-cpp
   BUILD_IMAGE: rnds.harbor.rnds.pro/build-cache/signer-cpp
   BASE_TAG: $CI_COMMIT_SHORT_SHA
   BASE_BRANCH_TAG: $CI_COMMIT_REF_SLUG
