@@ -169,6 +169,8 @@ std::vector<Certificate> CertificatesService::getList(const ContextPtr& ctx)
     auto cif = opts.cryptoProvider->getCertInfoFetcher();
     auto dgst = opts.cryptoProvider->getDigest();
 
+    qDebug(log) << ctx << "<532f5e08> Get cert info for" << keyContainers.size() << "containers";
+
     map<Id, Crypto::CertInfoFetcher::Info> certInfos;
     for (const auto& kc : keyContainers) {
         try {
@@ -177,6 +179,8 @@ std::vector<Certificate> CertificatesService::getList(const ContextPtr& ctx)
             qCCritical(log).noquote() << ctx << "<867c61ba>" << e.what();
         }
     }
+
+    qDebug(log) << ctx << "<b3e66070> Get cert meta for containers";
 
     DB::runWithRWTransaction(opts.dbConnection, [&](const DB::RWTransactionPtr& tx) {
         for (const auto& kc : keyContainers) {
@@ -187,6 +191,8 @@ std::vector<Certificate> CertificatesService::getList(const ContextPtr& ctx)
             res.push_back(makeCertificate(ctx, certMeta, certInfoIt->second, dgst, kc));
         }
     });
+
+    qDebug(log) << ctx << "<bcdd8cd8> Done";
 
     return res;
 }
