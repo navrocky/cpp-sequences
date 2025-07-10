@@ -162,6 +162,9 @@ Data normalizeSignature(const Data& signature, bool reverse)
 
 void checkCertificate(const ConfigPtr& config, PCCERT_CONTEXT certCtx)
 {
+    // проверяем валидность сертификата
+    checkCertificateValidityPeriod(certCtx);
+
     if (!config)
         return;
     // проверяем валидность сертификата
@@ -314,6 +317,8 @@ bool Signer::verifyHash(const ContextPtr& ctx, const Data& hashData, const Data&
         auto lock = opts.mutex->getLock();
         // открываем крипто-контекст по имени ключевого контейнера
         auto cryptoCtxAndKey = getCryptoCtxAndKey(ctx, opts, keyName);
+
+        checkCertificate(opts.config, *cryptoCtxAndKey.certCtx);
 
         // определяем алгоритм хэширования, основанный на алгоритме подписи сертификата
         auto hashAlgId = getHashAlgForSignAlg(cryptoCtxAndKey.pubKeyAlg);

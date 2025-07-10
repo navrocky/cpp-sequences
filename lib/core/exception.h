@@ -47,6 +47,11 @@ public:
     IllegalArgumentException(const QString& message);
 };
 
+class IllegalStateException : public Exception {
+public:
+    IllegalStateException(const QString& message);
+};
+
 class InvalidOperationException : public Exception {
 public:
     InvalidOperationException(const QString& message);

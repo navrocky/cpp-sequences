@@ -264,10 +264,10 @@ void checkCertificateValidityPeriod(PCCERT_CONTEXT ctx)
     auto notBefore = fileTimeToDateTime(ci->NotBefore);
     auto notAfter = fileTimeToDateTime(ci->NotAfter);
     if (now < notBefore)
-        throw Core::InternalErrorException(
+        throw Core::IllegalStateException(
             QObject::tr("<6e549b94> Certificate is not valid yet (not before %1)").arg(notBefore.toString()));
     if (now > notAfter)
-        throw Core::InternalErrorException(
+        throw Core::IllegalStateException(
             QObject::tr("<7443a2d3> Certificate already invalid (not after %1)").arg(notAfter.toString()));
 }
 

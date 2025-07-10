@@ -111,4 +111,10 @@ TimeoutException::TimeoutException(const QString& message)
     : Exception(StdError::Timeout, message)
 {
 }
+
+IllegalStateException::IllegalStateException(const QString& message)
+    : Exception(StdError::IllegalState, message)
+{
+}
+
 }
