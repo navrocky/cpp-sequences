@@ -73,8 +73,11 @@ Data CMSSigner::sign(const ContextPtr& ctx, const Data& data, const QString& key
         PCCERT_CONTEXT pCertCtx = *certCtx;
 
         // проверяем валидность сертификата
+        checkCertificateValidityPeriod(pCertCtx);
+
+        // проверяем валидность сертификата
         if (opts.config->validateCertChain)
-            verifyCertificateChain(*certCtx);
+            verifyCertificateChain(pCertCtx);
         // проверяем применимость ключа сертификата
         if (opts.config->checkCertKeyUsage)
             checkCertificateKeyUsage(pCertCtx->pCertInfo, { CertKeyUsage::DIGITAL_SIGNATURE });

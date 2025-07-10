@@ -184,7 +184,7 @@ HttpStatus Controller::codeToStatus(const QString& code)
     if (code == Core::StdError::AlreadyExists)
         return HttpStatus::Conflict;
     if (code == Core::StdError::IllegalState)
-        return HttpStatus::NotAcceptable;
+        return HttpStatus::UnprocessableEntity;
     return HttpStatus::InternalServerError;
 }
 
