@@ -1660,6 +1660,11 @@ components:
         uid:
           type: string
           description: Уникальный идентификатор ошибки
+        causedBy:
+          type: array
+          description: Список вложенных ошибков, которые привели к полученной ошибке
+          items:
+            type: string
     KeyContainer:
       type: object
       required:

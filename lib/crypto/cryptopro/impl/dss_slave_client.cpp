@@ -109,7 +109,7 @@ void DssSlaveClientImpl::processReadyReadStandardOutput()
             }
             throw InternalErrorException(QString("<88899cd7> Unprocessed JSON: %1").arg(QString::fromUtf8(line)));
         } catch (const exception& e) {
-            qCCritical(log).noquote() << "<990232e1> Process stdout error:" << e.what();
+            qCCritical(log).noquote() << "<990232e1> Process stdout error:" << Core::exceptionToString(e);
         }
     }
 }
@@ -154,7 +154,8 @@ Promise<void> DssSlaveClientImpl::ensureProcessStarted()
             Core::TimeoutException(
                 QString("<e3bf9de0> DSS slave start timeout %1 msec").arg(opts.processReadyTimeoutInMsec)))
         .fail([](const std::exception& e) {
-            throw Core::InternalErrorException(QString("<d8d34356> Cannot start DSS slave process: %1").arg(e.what()));
+            std::throw_with_nested(
+                Core::InternalErrorException(QString("<d8d34356> Cannot start DSS slave process: %1").arg(e.what())));
         })
         .fail([](const QString& s) {
             throw Core::InternalErrorException(QString("<f7235bd2> Cannot start DSS slave process: %1").arg(s));

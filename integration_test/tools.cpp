@@ -156,8 +156,8 @@ QNetworkReply* checkForSuccess(QNetworkReply* finishedReply)
 {
     if (finishedReply->error() != QNetworkReply::NoError)
         throw Core::InternalErrorException(QString("<262dff91> Http request finished with error: %1. Body: %2")
-                                               .arg(finishedReply->errorString())
-                                               .arg(QString::fromUtf8(finishedReply->readAll())));
+                .arg(finishedReply->errorString())
+                .arg(QString::fromUtf8(finishedReply->readAll())));
     auto status = finishedReply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
     if (status != 200)
         throw Core::InternalErrorException(QString("<4b04a815> Http request finished with status: %1").arg(status));
@@ -208,7 +208,7 @@ void runWithSigner(
 
         } catch (const std::exception& e) {
             auto result = ctx->shutdown();
-            qCritical() << "<3d0d91b4> Block execution error:" << e.what();
+            qCritical().noquote() << "<3d0d91b4> Block execution error:" << Core::exceptionToString(e);
             qCritical() << "<6854f693> stdout:" << result.stdout;
             qCritical() << "<98bc6107> stderr:" << result.stderr;
             throw;

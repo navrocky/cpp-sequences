@@ -20,8 +20,12 @@ HttpPromise handleWithConf(const OpenId::ConfigurationServicePtr& openIdConfServ
     const std::function<HttpPromise(OpenId::ConfigurationPtr conf)>& block)
 {
     if (openIdConfService) {
-        return openIdConfService->getConfiguration().then(
-            [block](const OpenId::ConfigurationNNPtr& conf) { return block(conf.as_nullable()); });
+        return openIdConfService->getConfiguration()
+            .then([block](const OpenId::ConfigurationNNPtr& conf) { return block(conf.as_nullable()); })
+            .fail([block] {
+                std::throw_with_nested(Core::InternalErrorException("<5acfb7ee> Cannot get OpenID configuration"));
+                return block(nullptr);
+            });
     } else {
         return block(nullptr);
     }
@@ -85,18 +89,16 @@ HttpPromise SwaggerController::handleOpenApi(HttpDataPtr data)
 HttpPromise SwaggerController::handleInitializer(HttpDataPtr data)
 {
     auto clientId = opts.clientId;
-    return handleWithConf(opts.openIdConfService, [data, clientId](const OpenId::ConfigurationPtr& conf) {
-        auto initializerText = HTTP::readFile(":/static/swagger-initializer.js");
-        auto result = Templates::renderTemplate(initializerText,
+    auto initializerText = HTTP::readFile(":/static/swagger-initializer.js");
+    auto result = Templates::renderTemplate(initializerText,
+        {
             {
-                {
-                    "oAuth2",
-                    QVariantMap {
-                        { "clientId", clientId },
-                    },
+                "oAuth2",
+                QVariantMap {
+                    { "clientId", clientId },
                 },
-            });
-        data->response->setStatus(HttpStatus::Ok, result, "text/javascript");
-        return HttpPromise::resolve(data);
-    });
+            },
+        });
+    data->response->setStatus(HttpStatus::Ok, result, "text/javascript");
+    return HttpPromise::resolve(data);
 }

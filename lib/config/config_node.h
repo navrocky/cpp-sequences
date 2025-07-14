@@ -38,10 +38,11 @@ public:
         const auto& v = getValue();
         try {
             return v ? strToValue<T>(*v) : defaultValue;
-        } catch (const std::exception& e) {
-            throw ConfigNodeException(Core::StdError::IllegalArgument,
-                QString("<fbfb56c3> Config value format error. value=\"%1\", expectedType=%2").arg(*v, getTypeName<T>()),
-                fullPath);
+        } catch (const std::exception&) {
+            std::throw_with_nested(ConfigNodeException(Core::StdError::IllegalArgument,
+                QString("<fbfb56c3> Config value format error. value=\"%1\", expectedType=%2")
+                    .arg(*v, getTypeName<T>()),
+                fullPath));
         }
     }
 

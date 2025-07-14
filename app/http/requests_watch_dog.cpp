@@ -7,7 +7,7 @@
 #include <lib/core/logger.h>
 
 namespace {
-Q_LOGGING_CATEGORY(log, "RequestsWatchDog")
+Q_LOGGING_CATEGORY(log, "HTTP::RequestsWatchDog")
 }
 
 namespace HTTP {

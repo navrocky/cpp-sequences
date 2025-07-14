@@ -41,7 +41,8 @@ public:
 
     void addMiddleware(const MiddlewareNNPtr& middleware);
 
-    static QJsonDocument renderErrorJson(const QString& code, const QString& message, const QString& uid);
+    static QJsonDocument renderErrorJson(
+        const QString& code, const QString& message, const QStringList& causedBy, const QString& uid);
 
     QString getBasePath() const;
 

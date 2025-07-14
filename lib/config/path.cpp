@@ -74,7 +74,8 @@ Path Path::parse(const QString& s)
             st.throwError("<bd3f8b3c> Some garbage at the end");
         return Path(std::move(items));
     } catch (const std::exception& e) {
-        throw Core::IllegalArgumentException(QString("<1b1d1a91> Path parsing error: %1, path='%2'").arg(e.what(), s));
+        std::throw_with_nested(
+            Core::IllegalArgumentException(QString("<1b1d1a91> Path parsing error: %1, path='%2'").arg(e.what(), s)));
     }
 }
 

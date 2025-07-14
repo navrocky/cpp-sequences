@@ -4,6 +4,7 @@
 #include <QTimer>
 
 #include <lib/core/class_logger.h>
+#include <lib/core/exception.h>
 
 CLASS_LOGGER(ConfigChangeDetector)
 
@@ -24,7 +25,7 @@ void ConfigChangeDetector::detect()
     try {
         newConfig = configLoader();
     } catch (const std::exception& e) {
-        qCCritical(log) << "<a889cf0f> Config loading error:" << e.what();
+        qCCritical(log).noquote() << "<a889cf0f> Config loading error:" << Core::exceptionToString(e);
         return;
     }
     if (newConfig == prevConfig)
