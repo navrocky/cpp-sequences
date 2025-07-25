@@ -68,7 +68,7 @@ void DssSlaveClientImpl::processFinished(int exitCode, QProcess::ExitStatus exit
 {
     if (exitCode != 0) {
         qCCritical(log).noquote().nospace()
-            << "<f1c8c70a> Process finished: exitCode=" << exitCode << ", exitStatus=" << exitStatus;
+            << "<c83c5dd9> Process finished: exitCode=" << exitCode << ", exitStatus=" << exitStatus;
         emit processErrorOccuredSignal(QString("<69e0fadd> Process finished with erroneous status: %1").arg(exitCode));
     } else {
         qCDebug(log).noquote().nospace() << "<9c3f2709> Process finished: exitCode=" << exitCode
@@ -92,7 +92,7 @@ void DssSlaveClientImpl::processReadyReadStandardOutput()
     process->setReadChannel(QProcess::ProcessChannel::StandardOutput);
     while (process->canReadLine()) {
         auto line = process->readLine();
-        qCDebug(log).noquote() << "<59a46aa5> DSS slave stdout: " << line;
+        qCDebug(log).noquote() << "<30cb8c33> DSS slave stdout: " << line;
 
         try {
             QJsonParseError parseError;

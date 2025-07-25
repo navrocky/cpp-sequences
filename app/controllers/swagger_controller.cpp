@@ -16,11 +16,11 @@
 
 namespace {
 
-HttpPromise handleWithConf(const OpenId::ConfigurationServicePtr& openIdConfService,
+HttpPromise handleWithConf(const ContextPtr& ctx, const OpenId::ConfigurationServicePtr& openIdConfService,
     const std::function<HttpPromise(OpenId::ConfigurationPtr conf)>& block)
 {
     if (openIdConfService) {
-        return openIdConfService->getConfiguration().then(
+        return openIdConfService->getConfiguration(ctx).then(
             [block](const OpenId::ConfigurationNNPtr& conf) { return block(conf.as_nullable()); });
     } else {
         return block(nullptr);
@@ -45,7 +45,8 @@ HttpPromise SwaggerController::handleOpenApi(HttpDataPtr data)
 #ifndef USE_CRYPTOPRO_DSS
     optsCopy.hideApiDss = true;
 #endif
-    return handleWithConf(opts.openIdConfService, [data, optsCopy, basePath](const OpenId::ConfigurationPtr& conf) {
+    auto ctx = getCtx(data);
+    return handleWithConf(ctx, opts.openIdConfService, [data, optsCopy, basePath](const OpenId::ConfigurationPtr& conf) {
         auto authEnpoint = conf ? conf->authorizationEndpoint : QString();
         auto tokenEnpoint = conf ? conf->tokenEndpoint : QString();
 
@@ -85,7 +86,8 @@ HttpPromise SwaggerController::handleOpenApi(HttpDataPtr data)
 HttpPromise SwaggerController::handleInitializer(HttpDataPtr data)
 {
     auto clientId = opts.clientId;
-    return handleWithConf(opts.openIdConfService, [data, clientId](const OpenId::ConfigurationPtr& conf) {
+    auto ctx = getCtx(data);
+    return handleWithConf(ctx, opts.openIdConfService, [data, clientId](const OpenId::ConfigurationPtr& conf) {
         auto initializerText = HTTP::readFile(":/static/swagger-initializer.js");
         auto result = Templates::renderTemplate(initializerText,
             {

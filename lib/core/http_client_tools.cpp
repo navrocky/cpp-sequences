@@ -1,5 +1,6 @@
 #include "http_client_tools.h"
 
+#include "context.h"
 #include "exception.h"
 #include "json_tools.h"
 
@@ -48,5 +49,18 @@ QVariant getJsonFromReply(QNetworkReply* reply)
     auto data = reply->readAll();
 
     return Core::Json::parseDocument(data).toVariant();
+}
+
+void logHttpRequest(const Logger& logger, const ContextPtr& ctx, const QString& uid,
+    QNetworkAccessManager::Operation op, const QNetworkRequest& request)
+{
+    qCDebug(logger).noquote() << ctx << uid << "HTTP request:" << qNetworkOperationToString(op)
+                              << request.url().toString();
+}
+
+void logHttpResponse(const Logger& logger, const ContextPtr& ctx, const QString& uid, const QNetworkReply& reply)
+{
+    auto status = reply.attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+    qCDebug(logger).noquote().nospace() << ctx << " " << uid << " HTTP response (status=" << status << ")";
 }
 }
