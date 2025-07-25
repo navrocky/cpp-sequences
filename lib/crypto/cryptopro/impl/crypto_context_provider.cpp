@@ -155,7 +155,8 @@ CryptoContext CryptoContextProvider::openByName(const ContextPtr& ctx, const QSt
         } catch (const std::exception& e) {
             // в закэшированном контексте могут быть ошибки, например, ключ вынули вставили. Поэтому сбрасываем кэш и
             // пробуем ещё раз
-            qCWarning(log) << "<61a2ac90> Cached context open error. Reset cache and try again. Error is:" << e.what();
+            qCWarning(log).noquote() << "<61a2ac90> Cached context open error. Reset cache and try again. Error is:"
+                                     << Core::exceptionToString(e);
             providerInfoCache.reset(keyName);
             return getFromCache();
         }

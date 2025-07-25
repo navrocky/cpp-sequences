@@ -21,7 +21,7 @@
 namespace HTTP {
 
 namespace {
-Q_LOGGING_CATEGORY(log, "RequestHandler");
+Q_LOGGING_CATEGORY(log, "HTTP::RequestHandler");
 
 HttpPromise handleMiddlewares(size_t index, const std::vector<MiddlewareNNPtr>& middlewares, const HttpDataPtr& data)
 {
@@ -99,7 +99,7 @@ void RequestHandler::addRoute(const QString& method, const QString& path, const 
                             renderErrorJson("TOO_MANY_REQUESTS",
                                 QString("The limit of incoming requests has been reached. Current limit is %1")
                                     .arg(opts.maxRequestsInFlight),
-                                "0a51b7e9"));
+                                QStringList(), "0a51b7e9"));
                         return HttpPromise::resolve(data);
                     }
                     ++heavyRequestsInFlight;
@@ -141,12 +141,20 @@ void RequestHandler::addRoute(const QString& method, const QString& path, const 
 
 void RequestHandler::addMiddleware(const MiddlewareNNPtr& middleware) { middlewares.push_back(middleware); }
 
-QJsonDocument RequestHandler::renderErrorJson(const QString& code, const QString& message, const QString& uid)
+QJsonDocument RequestHandler::renderErrorJson(
+    const QString& code, const QString& message, const QStringList& causedBy, const QString& uid)
 {
     QJsonObject o;
     if (!code.isEmpty())
         o["code"] = code;
     o["error"] = message;
+    if (!causedBy.empty()) {
+        QJsonArray causedByArr;
+        for (const auto& s : causedBy) {
+            causedByArr.push_back(s);
+        }
+        o["causedBy"] = causedByArr;
+    }
     if (!uid.isEmpty())
         o["uid"] = uid;
     return QJsonDocument(o);
@@ -261,8 +269,9 @@ HttpPromise RequestHandler::handleNotFound(HttpDataPtr data)
 
     if (acceptedEncoding.split(",").contains("application/json")) {
         data->response->setStatus(HttpStatus::NotFound,
-            RequestHandler::renderErrorJson(
-                "NOT_FOUND", QString("Specified URL not found: %1").arg(data->request->uri().toString()), "761f29e2"));
+            RequestHandler::renderErrorJson("NOT_FOUND",
+                QString("Specified URL not found: %1").arg(data->request->uri().toString()), QStringList(),
+                "761f29e2"));
     } else {
         auto basePath = HTTP::getBasePath(data, opts.basePath);
         QStringList sl;

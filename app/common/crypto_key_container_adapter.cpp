@@ -173,6 +173,6 @@ void CryptoKeyContainerAdapter::removableContainersChanged(
 
     } catch (const std::exception& e) {
         qCCritical(log).noquote() << ctx << "<c85ae988> Error during processing removable key containers list change"
-                                  << e.what();
+                                  << Core::exceptionToString(e);
     }
 }

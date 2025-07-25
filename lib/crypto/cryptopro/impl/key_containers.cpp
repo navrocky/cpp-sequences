@@ -103,7 +103,7 @@ void KeyContainers::validateContainer(const ContextPtr& ctx, const KeyContainer&
         try {
             opts.store->deleteContainerFiles(containerName);
         } catch (const Core::Exception& e) {
-            qCCritical(log) << e.what();
+            qCCritical(log).noquote() << Core::exceptionToString(e);
         }
     };
 

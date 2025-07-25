@@ -174,7 +174,7 @@ std::vector<Certificate> CertificatesService::getList(const ContextPtr& ctx)
         try {
             certInfos[kc.id] = cif->get(ctx, kc.id);
         } catch (const std::exception& e) {
-            qCCritical(log).noquote() << ctx << "<867c61ba>" << e.what();
+            qCCritical(log).noquote() << ctx << "<867c61ba>" << Core::exceptionToString(e);
         }
     }
 
