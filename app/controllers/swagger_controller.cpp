@@ -20,8 +20,12 @@ HttpPromise handleWithConf(const ContextPtr& ctx, const OpenId::ConfigurationSer
     const std::function<HttpPromise(OpenId::ConfigurationPtr conf)>& block)
 {
     if (openIdConfService) {
-        return openIdConfService->getConfiguration(ctx).then(
-            [block](const OpenId::ConfigurationNNPtr& conf) { return block(conf.as_nullable()); });
+        return openIdConfService->getConfiguration(ctx)
+            .then([block](const OpenId::ConfigurationNNPtr& conf) { return block(conf.as_nullable()); })
+            .fail([block] {
+                std::throw_with_nested(Core::InternalErrorException("<5acfb7ee> Cannot get OpenID configuration"));
+                return block(nullptr);
+            });
     } else {
         return block(nullptr);
     }
@@ -46,59 +50,57 @@ HttpPromise SwaggerController::handleOpenApi(HttpDataPtr data)
     optsCopy.hideApiDss = true;
 #endif
     auto ctx = getCtx(data);
-    return handleWithConf(ctx, opts.openIdConfService, [data, optsCopy, basePath](const OpenId::ConfigurationPtr& conf) {
-        auto authEnpoint = conf ? conf->authorizationEndpoint : QString();
-        auto tokenEnpoint = conf ? conf->tokenEndpoint : QString();
+    return handleWithConf(
+        ctx, opts.openIdConfService, [data, optsCopy, basePath](const OpenId::ConfigurationPtr& conf) {
+            auto authEnpoint = conf ? conf->authorizationEndpoint : QString();
+            auto tokenEnpoint = conf ? conf->tokenEndpoint : QString();
 
-        auto vars = QVariantMap {
-            { "version", QCoreApplication::applicationVersion() },
-            { "baseUrl", Core::joinPath(HTTP::getRequestHost(*data->request, optsCopy.sslEnabled), basePath) },
-            { "appName", optsCopy.appName },
-            { "productInfoUrl", optsCopy.productInfoUrl },
-            { "hideApiV1", optsCopy.hideApiV1 },
-            { "hideApiV2", optsCopy.hideApiV2 },
-            { "hideApiV3", optsCopy.hideApiV3 },
-            { "hideApiV2AndV3", optsCopy.hideApiV2 && optsCopy.hideApiV3 },
-            { "hideApiDss", optsCopy.hideApiDss },
-            { "hideApiOther", optsCopy.hideApiOther },
-            {
-                "oAuth2",
-                QVariantMap {
-                    { "enabled", conf != nullptr },
-                    { "authUrl", authEnpoint },
-                    { "tokenUrl", tokenEnpoint },
+            auto vars = QVariantMap {
+                { "version", QCoreApplication::applicationVersion() },
+                { "baseUrl", Core::joinPath(HTTP::getRequestHost(*data->request, optsCopy.sslEnabled), basePath) },
+                { "appName", optsCopy.appName },
+                { "productInfoUrl", optsCopy.productInfoUrl },
+                { "hideApiV1", optsCopy.hideApiV1 },
+                { "hideApiV2", optsCopy.hideApiV2 },
+                { "hideApiV3", optsCopy.hideApiV3 },
+                { "hideApiV2AndV3", optsCopy.hideApiV2 && optsCopy.hideApiV3 },
+                { "hideApiDss", optsCopy.hideApiDss },
+                { "hideApiOther", optsCopy.hideApiOther },
+                {
+                    "oAuth2",
+                    QVariantMap {
+                        { "enabled", conf != nullptr },
+                        { "authUrl", authEnpoint },
+                        { "tokenUrl", tokenEnpoint },
+                    },
                 },
-            },
-        };
+            };
 
-        auto yamlText = HTTP::readFile(":/static/openapi.yaml");
-        auto processedYaml = Templates::renderTemplate(yamlText, vars).toStdString();
+            auto yamlText = HTTP::readFile(":/static/openapi.yaml");
+            auto processedYaml = Templates::renderTemplate(yamlText, vars).toStdString();
 
-        auto yaml = YAML::Load(processedYaml);
-        auto v = Core::convertYamlNodeToQVariant(yaml);
-        auto json = QJsonDocument::fromVariant(v);
-        data->response->setStatus(HttpStatus::Ok, json);
+            auto yaml = YAML::Load(processedYaml);
+            auto v = Core::convertYamlNodeToQVariant(yaml);
+            auto json = QJsonDocument::fromVariant(v);
+            data->response->setStatus(HttpStatus::Ok, json);
 
-        return HttpPromise::resolve(data);
-    });
+            return HttpPromise::resolve(data);
+        });
 }
 
 HttpPromise SwaggerController::handleInitializer(HttpDataPtr data)
 {
     auto clientId = opts.clientId;
-    auto ctx = getCtx(data);
-    return handleWithConf(ctx, opts.openIdConfService, [data, clientId](const OpenId::ConfigurationPtr& conf) {
-        auto initializerText = HTTP::readFile(":/static/swagger-initializer.js");
-        auto result = Templates::renderTemplate(initializerText,
+    auto initializerText = HTTP::readFile(":/static/swagger-initializer.js");
+    auto result = Templates::renderTemplate(initializerText,
+        {
             {
-                {
-                    "oAuth2",
-                    QVariantMap {
-                        { "clientId", clientId },
-                    },
+                "oAuth2",
+                QVariantMap {
+                    { "clientId", clientId },
                 },
-            });
-        data->response->setStatus(HttpStatus::Ok, result, "text/javascript");
-        return HttpPromise::resolve(data);
-    });
+            },
+        });
+    data->response->setStatus(HttpStatus::Ok, result, "text/javascript");
+    return HttpPromise::resolve(data);
 }

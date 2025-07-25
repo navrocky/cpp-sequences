@@ -83,7 +83,7 @@ inline std::optional<T> QVariantWalker::optional() const
     try {
         return qVariantAs<T>(v);
     } catch (const std::exception& e) {
-        throw WalkError(e.what(), basePath);
+        std::throw_with_nested(WalkError(e.what(), basePath));
     }
 }
 
@@ -95,7 +95,7 @@ inline T QVariantWalker::optionalOrProvide(const P& defValueProvider) const
     try {
         return qVariantAs<T>(v);
     } catch (const std::exception& e) {
-        throw WalkError(e.what(), basePath);
+        std::throw_with_nested(WalkError(e.what(), basePath));
     }
 }
 

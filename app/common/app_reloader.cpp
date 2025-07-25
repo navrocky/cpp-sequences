@@ -40,6 +40,6 @@ void AppReloader::appShutdowned()
     try {
         buildNewApp(newConfig);
     } catch (const std::exception& e) {
-        qCCritical(log) << "<6eba3a5a> Error during app reloading:" << e.what();
+        qCCritical(log).noquote() << "<6eba3a5a> Error during app reloading:" << Core::exceptionToString(e);
     }
 }

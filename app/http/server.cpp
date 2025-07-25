@@ -15,7 +15,7 @@
 #include <lib/core/request_id.h>
 
 namespace {
-Q_LOGGING_CATEGORY(log, "HttpServer")
+Q_LOGGING_CATEGORY(log, "HTTP::Server")
 
 void checkFileExists(const QString& name, const QString& file)
 {

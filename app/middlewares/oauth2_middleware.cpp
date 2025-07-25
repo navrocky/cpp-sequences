@@ -33,7 +33,7 @@ HttpPromise OAuth2Middleware::process(HttpDataPtr data)
 
         return opts.jwtValidator->validate(ctx, token).then([data, ctx, token, clientId](Result<> result) {
             if (!result.isSucceess())
-                throw Core::Exception(Core::StdError::Forbidden, "<ac43f92c> Invalid authorization data");
+                throw Core::ForbiddenException("<ac43f92c> Invalid authorization data");
 
             auto payload = token->getPayload();
 
@@ -56,7 +56,7 @@ HttpPromise OAuth2Middleware::process(HttpDataPtr data)
         });
 
     } catch (const std::exception& e) {
-        throw Core::Exception(Core::StdError::Forbidden, QString("<0be0c226> Invalid JWT token: %1").arg(e.what()));
+        std::throw_with_nested(Core::ForbiddenException("<0be0c226> Invalid JWT token"));
     }
 }
 
