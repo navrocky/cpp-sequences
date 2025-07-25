@@ -3,6 +3,7 @@
 #include <QNetworkAccessManager>
 #include <QObject>
 
+#include <lib/core/definitions.h>
 #include <lib/core/promise.h>
 
 #include "configuration.h"
@@ -12,8 +13,8 @@ namespace OpenId {
 class Client {
 public:
     virtual ~Client();
-    virtual Promise<ConfigurationNNPtr> getConfiguration(const QString& url) = 0;
-    virtual Promise<Keys> getKeys(const QString& url) = 0;
+    virtual Promise<ConfigurationNNPtr> getConfiguration(const ContextPtr& ctx, const QString& url) = 0;
+    virtual Promise<Keys> getKeys(const ContextPtr& ctx, const QString& url) = 0;
 };
 
 class HttpClient : public Client {
@@ -23,8 +24,8 @@ public:
     };
     HttpClient(Opts&& opts);
 
-    Promise<ConfigurationNNPtr> getConfiguration(const QString& url) override;
-    Promise<Keys> getKeys(const QString& url) override;
+    Promise<ConfigurationNNPtr> getConfiguration(const ContextPtr& ctx, const QString& url) override;
+    Promise<Keys> getKeys(const ContextPtr& ctx, const QString& url) override;
 
 private:
     Opts opts;

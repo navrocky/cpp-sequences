@@ -60,7 +60,7 @@ JwtTokenValidator::JwtTokenValidator(const Opts& opts)
 Promise<Result<>> JwtTokenValidator::validate(const ContextPtr& ctx, const JwtTokenNNPtr& token)
 {
     auto cp = opts.cryptoProvider;
-    return opts.configurationService->getKeys().then(
+    return opts.configurationService->getKeys(ctx).then(
         [ctx, token, cp](const Keys& keys) { return QtPromise::resolve(validateImpl(ctx, cp, keys, token)); });
 }
 
