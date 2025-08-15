@@ -1,16 +1,20 @@
 #include "requests_watch_dog.h"
 
+#include <QDateTime>
 #include <QLoggingCategory>
 #include <QMutexLocker>
 #include <QThread>
 
+#include <lib/core/context.h>
+#include <lib/core/exception.h>
 #include <lib/core/logger.h>
 
 namespace {
 Q_LOGGING_CATEGORY(log, "HTTP::RequestsWatchDog")
+const char* REQUEST_HEARTH_BEAT_KEY = "request_hearth_beat";
 }
 
-namespace HTTP {
+namespace Core {
 
 RequestsWatchDog::RequestsWatchDog(const Opts& opts)
 {
@@ -39,19 +43,26 @@ RequestsWatchDog::~RequestsWatchDog()
     }
 }
 
-void RequestsWatchDog::startRequest(RequestId id)
+void RequestsWatchDog::startRequest(const ContextPtr& ctx)
 {
     if (watcher)
-        watcher->startRequest(id);
+        watcher->startRequest(ctx);
 }
 
-void RequestsWatchDog::stopRequest(RequestId id)
+void RequestsWatchDog::stopRequest(const ContextPtr& ctx)
 {
     if (watcher)
-        watcher->stopRequest(id);
+        watcher->stopRequest(ctx);
+}
+
+void RequestsWatchDog::requestHearthBeat(const ContextPtr& ctx)
+{
+    ctx->state[REQUEST_HEARTH_BEAT_KEY] = QDateTime::currentDateTime();
 }
 
 namespace Impl {
+
+QDateTime getRequestHearthBeat(const ContextPtr& ctx) { return ctx->state[REQUEST_HEARTH_BEAT_KEY].toDateTime(); }
 
 Watcher::Watcher(const RequestsWatchDog::Opts& opts)
     : opts(opts)
@@ -61,19 +72,20 @@ Watcher::Watcher(const RequestsWatchDog::Opts& opts)
     timer.start();
 }
 
-void Watcher::startRequest(RequestId id)
+void Watcher::startRequest(const ContextPtr& ctx)
 {
     QMutexLocker lock(&mutex);
-    requests[id] = {
-        .id = id,
-        .startTime = QDateTime::currentDateTime(),
-    };
+    RequestsWatchDog::requestHearthBeat(ctx);
+    requestCtxs.push_back(ctx);
 }
 
-void Watcher::stopRequest(RequestId id)
+void Watcher::stopRequest(const ContextPtr& ctx)
 {
     QMutexLocker lock(&mutex);
-    requests.erase(id);
+    auto it = std::find(requestCtxs.begin(), requestCtxs.end(), ctx);
+    if (it == requestCtxs.end())
+        throw Core::InternalErrorException("<adb80939>");
+    requestCtxs.erase(it);
 }
 
 void Watcher::check()
@@ -93,8 +105,9 @@ int Watcher::getHungRequestCount()
     QMutexLocker lock(&mutex);
     auto now = QDateTime::currentDateTime();
     int hungRequests = 0;
-    for (const auto& p : requests) {
-        auto requestDuration = p.second.startTime.msecsTo(now);
+    for (const auto& ctx : requestCtxs) {
+        auto reqHearthBeat = getRequestHearthBeat(ctx);
+        auto requestDuration = reqHearthBeat.msecsTo(now);
         if (requestDuration > opts.timeLimitInMsecs)
             hungRequests++;
     }

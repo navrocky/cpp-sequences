@@ -18,6 +18,7 @@
 #include <lib/auth/config_users_repository.h>
 #include <lib/auth/permissions_service.h>
 #include <lib/core/id_generator.h>
+#include <lib/core/requests_watch_dog.h>
 #include <lib/core/std_tools.h>
 #include <lib/crypto/key_containers.h>
 #include <lib/crypto/provider_factory.h>
@@ -153,7 +154,7 @@ App::App(const Config::ConfigNode& config, Configuration::Logger& loggerConfigur
     auto smev3XmlSigner = makeNNShared<XML::Smev3Signer>(provider);
     auto watchDogConfig = config["watchDog"];
     bool terminateOnHung = watchDogConfig["terminateOnHung"].getOrDefault(true);
-    auto requestsWatchDog = makeNNShared<HTTP::RequestsWatchDog>(HTTP::RequestsWatchDog::Opts {
+    auto requestsWatchDog = makeNNShared<Core::RequestsWatchDog>(Core::RequestsWatchDog::Opts {
         .checkIntervalInMsecs = watchDogConfig["checkIntervalInMsecs"].getOrDefault(1000),
         .timeLimitInMsecs = watchDogConfig["timeLimitInMsecs"].getOrDefault(20000),
         .onHung =
