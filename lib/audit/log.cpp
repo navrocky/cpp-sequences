@@ -3,6 +3,8 @@
 #include <lib/core/context.h>
 #include <lib/core/id_generator.h>
 
+#include "common_attrs.h"
+
 namespace Audit {
 
 Log::Log(Opts&& opts)
@@ -12,7 +14,7 @@ Log::Log(Opts&& opts)
 
 void mergeMap(QVariantMap& dst, const QVariantMap& src)
 {
-    auto keys = src.keys();
+    const auto& keys = src.keys();
     for (const auto& key : keys) {
         auto v = src[key];
         bool skip = v.isNull() || !v.isValid();
@@ -32,6 +34,7 @@ void Log::logAction(const ContextPtr& ctx, const ActionDescriptor& descr, const 
         return;
     QVariantMap m;
     mergeMap(m, data);
+    m[CommonAttrs::REQUEST_ID_ATTR.name] = ctx->requestId.getId();
 
     auto ctxAttrs = getAttrsFromContext(ctx);
     if (!ctxAttrs.empty())
@@ -68,7 +71,7 @@ void addAttrsToContext(const ContextPtr& ctx, const QVariantMap& data)
     if (it != ctx->state.end()) {
         m = it->second.toMap();
     }
-    auto keys = data.keys();
+    const auto& keys = data.keys();
     for (const auto& key : keys) {
         m[key] = data[key];
     }
