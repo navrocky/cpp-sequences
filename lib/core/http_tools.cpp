@@ -140,4 +140,10 @@ QString joinPath(const QString& left, const QString& right)
     return !left.endsWith("/") && !right.startsWith("/") ? left + "/" + right : left + right;
 }
 
+QString limitStr(const QString& s, int limit)
+{
+    if (s.length() <= limit)
+        return s;
+    return QString("%1 ... (%2 of %3)").arg(s.left(limit)).arg(limit).arg(s.length());
+}
 }

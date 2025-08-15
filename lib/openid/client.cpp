@@ -21,29 +21,28 @@ namespace OpenId {
 
 Client::~Client() { }
 
-HttpClient::HttpClient(Opts&& opts)
-    : opts(std::move(opts))
+HttpClient::HttpClient(Opts&& o)
+    : opts(std::move(o))
+    , client(Core::HttpClient::Opts {
+          .networkAccessManager = opts.networkAccessManager,
+          .logRequests = true,
+          .logResponses = true,
+      })
 {
     logInit(log, "<c4abd828>", {});
 }
 
 Promise<ConfigurationNNPtr> HttpClient::getConfiguration(const ContextPtr& ctx, const QString& url)
 {
-    QNetworkRequest request(url);
-    logHttpRequest(log, ctx, "<580e9ff4>", QNetworkAccessManager::GetOperation, request);
-    return promisify(opts.networkAccessManager->get(request)).then([ctx](ReplyPtr reply) {
-        logHttpResponse(log, ctx, "<60c7670d>", *reply);
-        return Configuration::fromVariant(getJsonFromReply(reply.get()));
+    return client.get(ctx, QNetworkRequest(QUrl(url))).then([ctx](ReplyPtr reply) {
+        return Configuration::fromVariant(getJsonFromReply(*reply));
     });
 }
 
 Promise<Keys> HttpClient::getKeys(const ContextPtr& ctx, const QString& url)
 {
-    QNetworkRequest request(url);
-    logHttpRequest(log, ctx, "<057c975b>", QNetworkAccessManager::GetOperation, request);
-    return promisify(opts.networkAccessManager->get(request)).then([ctx](ReplyPtr reply) {
-        logHttpResponse(log, ctx, "<a801aad0>", *reply);
-        return QVariantWalker(getJsonFromReply(reply.get()))["keys"].mapList(
+    return client.get(ctx, QNetworkRequest(QUrl(url))).then([ctx](ReplyPtr reply) {
+        return QVariantWalker(getJsonFromReply(*reply))["keys"].mapList(
             [](const auto& w) { return Key::fromWalker(w); });
     });
 }
