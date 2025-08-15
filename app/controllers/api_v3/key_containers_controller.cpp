@@ -37,6 +37,7 @@ AUDIT_DEFINE_ATTR(ALIAS, "Псевдоним контейнера", AttrType::ST
 AUDIT_DEFINE_ATTR(GROUP, "Группа", AttrType::STRING)
 AUDIT_DEFINE_ATTR(METADATA, "Метаданные", AttrType::OBJECT)
 AUDIT_DEFINE_ATTR(FILES_COUNT, "Количество файлов", AttrType::INT)
+AUDIT_DEFINE_ATTR(TWO_FACTOR_MODE, "Двухфакторное подтверждение", AttrType::STRING)
 
 optional<Crypto::CertInfoFetcher::Info> getCertInfo(
     const ContextPtr& ctx, const Crypto::ProviderNNPtr& cryptoProvider, const QString& certAlias)
@@ -108,9 +109,10 @@ HttpPromise KeyContainersController::upload(HttpDataPtr data)
         auto alias = optParameter(data, "alias").asString();
         auto group = optParameter(data, "group").asString();
         auto pin = optParameter(data, "pin").asString();
+        auto twoFactorMode = optParameter(data, "two_factor_mode").asString();
         auto metaJson = optParameter(data, "metadata").asString();
         QVariant metadata;
-        if (metaJson.has_value())
+        if (metaJson)
             metadata = Core::Json::parseDocument(metaJson->toUtf8()).toVariant();
 
         auto files = data->request->formFiles() >> mapToVector([](const FormFile& f) {
@@ -130,6 +132,8 @@ HttpPromise KeyContainersController::upload(HttpDataPtr data)
                 .pin = pin,
                 .metadata = metadata,
                 .files = files,
+                .twoFactorMode
+                = twoFactorMode ? std::optional(KeyContainers::twoFactorModeFromStr(*twoFactorMode)) : std::nullopt,
             });
 
         auto certInfo = getCertInfo(ctx, opts.cryptoProvider, id).value_or(Crypto::CertInfoFetcher::Info());
@@ -142,6 +146,7 @@ HttpPromise KeyContainersController::upload(HttpDataPtr data)
                 AUDIT_ATTR(ALIAS_ATTR, alias),
                 AUDIT_ATTR(GROUP_ATTR, group),
                 AUDIT_ATTR(METADATA_ATTR, metadata),
+                AUDIT_ATTR(TWO_FACTOR_MODE_ATTR, twoFactorMode),
                 AUDIT_ATTR(FILES_COUNT_ATTR, files.size()),
             });
 
@@ -208,6 +213,7 @@ HttpPromise KeyContainersController::update(HttpDataPtr data)
         OptQString alias;
         OptQString group;
         OptQString pin;
+        OptQString twoFactorMode;
         QVariant metadata;
         if (Core::ContentType(mime) == Core::ContentType::MULTIPART_FORM_DATA) {
             // TODO: реализовать поддержку optional в параметрах
@@ -215,6 +221,7 @@ HttpPromise KeyContainersController::update(HttpDataPtr data)
             alias = optParameter(data, "alias").asString();
             group = optParameter(data, "group").asString();
             pin = optParameter(data, "pin").asString();
+            twoFactorMode = optParameter(data, "two_factor_mode").asString();
             auto metaJson = optParameter(data, "metadata").asString();
             if (metaJson.has_value())
                 metadata = Core::Json::parseDocument(metaJson->toUtf8()).toVariant();
@@ -225,6 +232,7 @@ HttpPromise KeyContainersController::update(HttpDataPtr data)
             alias = w["alias"].optional<QString>();
             group = w["group"].optional<QString>();
             pin = w["pin"].optional<QString>();
+            twoFactorMode = w["two_factor_mode"].optional<QString>();
             metadata = w["metadata"].optional<QVariant>(QVariant());
         } else {
             throw Core::IllegalArgumentException(QString("<40186f9f> Unsupported content type: %1").arg(mime));
@@ -237,6 +245,8 @@ HttpPromise KeyContainersController::update(HttpDataPtr data)
                 .group = group,
                 .pin = pin,
                 .metadata = metadata,
+                .twoFactorMode
+                = twoFactorMode ? std::optional(KeyContainers::twoFactorModeFromStr(*twoFactorMode)) : std::nullopt,
             });
 
         auto updatedContainer = opts.keyContainersService->findById(ctx, id);
@@ -250,6 +260,7 @@ HttpPromise KeyContainersController::update(HttpDataPtr data)
                 AUDIT_ATTR(NAME_ATTR, name),
                 AUDIT_ATTR(ALIAS_ATTR, alias),
                 AUDIT_ATTR(GROUP_ATTR, group),
+                AUDIT_ATTR(TWO_FACTOR_MODE_ATTR, twoFactorMode),
                 AUDIT_ATTR(METADATA_ATTR, metadata),
             });
 
@@ -299,5 +310,6 @@ QJsonValue operator>>(const ApiV3::KeyContainerEx& kc, const ToJsonMarker&)
     if (!kc.kc.metadata.isNull())
         o["metadata"] = QJsonValue::fromVariant(kc.kc.metadata);
     o["online_status"] = kc.onlineStatus;
+    o["two_factor_mode"] = KeyContainers::twoFactorModeToStr(kc.kc.twoFactorMode);
     return o;
 }

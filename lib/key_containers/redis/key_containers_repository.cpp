@@ -27,6 +27,7 @@ static const char* FIELD_USER_INFO_ID = "user_info_id";
 static const char* FIELD_CREATED_AT = "created_at";
 static const char* FIELD_GROUP = "group";
 static const char* FIELD_METADATA = "metadata";
+static const char* FIELD_TWO_FACTOR_MODE = "two_factor_mode";
 
 static const char* INDEX_FIELD_OWNER_EXTERNAL_ID = "owner_external_id";
 
@@ -34,7 +35,7 @@ CommandPtr cmdGetKeyContainer(const Id& id)
 {
     return cmdGetEntity(COLLECTION_NAME, id,
         { FIELD_ID, FIELD_NAME, FIELD_ALIAS, FIELD_PIN, FIELD_USER_INFO_ID, FIELD_CREATED_AT, FIELD_GROUP,
-            FIELD_METADATA });
+            FIELD_METADATA, FIELD_TWO_FACTOR_MODE });
 }
 
 optional<KeyContainer> rowToKeyContainer(const QVariant& row)
@@ -47,8 +48,11 @@ optional<KeyContainer> rowToKeyContainer(const QVariant& row)
 
     auto metadataStr = r[7] >> as<QString>();
     auto metadata = !metadataStr.isEmpty() ? QJsonDocument::fromJson(metadataStr.toUtf8()).toVariant() : QVariant();
-
     auto userInfoId = r[4] >> as<QString>();
+
+    auto twoFactorStr = r[8].isNull() ? QString() : (r[8] >> as<QString>());
+    auto twoFactorMode = !twoFactorStr.isEmpty() ? KeyContainers::twoFactorModeFromStr(twoFactorStr)
+                                                 : KeyContainers::KeyContainer::TwoFactorMode::DEFAULT;
 
     return KeyContainer {
         .id = idVar >> as<QString>(),
@@ -59,6 +63,7 @@ optional<KeyContainer> rowToKeyContainer(const QVariant& row)
         .createdAt = QDateTime::fromString((r[5] >> as<QString>()), Qt::ISODate),
         .group = r[6] >> as<QString>(),
         .metadata = metadata,
+        .twoFactorMode = twoFactorMode,
     };
 }
 
@@ -168,6 +173,7 @@ void KeyContainersRepository::save(
     auto metadata = c.metadata.isValid()
         ? std::string()
         : QString::fromUtf8(QJsonDocument::fromVariant(c.metadata).toJson(QJsonDocument::Compact)).toStdString();
+    auto twoFactorMode = KeyContainers::twoFactorModeToStr(c.twoFactorMode).toStdString();
 
     auto user = c.userInfoId ? userInfoRepository->findById(ctx, tx, *c.userInfoId) : std::nullopt;
     auto ownerExternalId = (user ? user->externalId : QString()).toStdString();
@@ -177,10 +183,10 @@ void KeyContainersRepository::save(
     vector<CommandPtr> commands;
     addRemoveCommands(ctx, tx, userInfoRepository, c.id, commands);
 
-    commands.push_back(
-        cmd("HSET %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s", key.c_str(), FIELD_ID, id.c_str(), FIELD_NAME,
-            name.c_str(), FIELD_ALIAS, alias.c_str(), FIELD_PIN, pin.c_str(), FIELD_USER_INFO_ID, userInfoId.c_str(),
-            FIELD_CREATED_AT, createdAt.c_str(), FIELD_GROUP, group.c_str(), FIELD_METADATA, metadata.c_str()));
+    commands.push_back(cmd("HSET %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s", key.c_str(), FIELD_ID, id.c_str(),
+        FIELD_NAME, name.c_str(), FIELD_ALIAS, alias.c_str(), FIELD_PIN, pin.c_str(), FIELD_USER_INFO_ID,
+        userInfoId.c_str(), FIELD_CREATED_AT, createdAt.c_str(), FIELD_GROUP, group.c_str(), FIELD_METADATA,
+        metadata.c_str(), FIELD_TWO_FACTOR_MODE, twoFactorMode.c_str()));
     commands.push_back(cmdAddToIndex(COLLECTION_NAME, c.id, FIELD_NAME, c.name));
     commands.push_back(cmdAddToIndex(COLLECTION_NAME, c.id, FIELD_ALIAS, c.alias));
     commands.push_back(cmdAddToIndex(COLLECTION_NAME, c.id, FIELD_GROUP, c.group));

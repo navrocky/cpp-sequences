@@ -36,6 +36,15 @@ KeyType keyTypeFromStr(const QString& s);
 QString keyTypeToStr(KeyType t);
 
 struct KeyContainer {
+    /// Режим работы двухфакторного подтверждения
+    enum class TwoFactorMode {
+        /// По умолчанию (используется глобальная настройка)
+        DEFAULT,
+        /// Включено (принудительно использовать)
+        ENABLED,
+        /// Выключено (принудительно запретить)
+        DISABLED,
+    };
     Id id;
     KeyType type;
     QString name;
@@ -46,7 +55,12 @@ struct KeyContainer {
     QDateTime updatedAt;
     QString group;
     QVariant metadata;
+    /// Режим использования двухфакторки
+    TwoFactorMode twoFactorMode = TwoFactorMode::DEFAULT;
 };
+
+KeyContainers::KeyContainer::TwoFactorMode twoFactorModeFromStr(const QString& s);
+QString twoFactorModeToStr(KeyContainers::KeyContainer::TwoFactorMode mode);
 
 bool operator==(const KeyContainer& k1, const KeyContainer& k2);
 
@@ -103,6 +117,7 @@ struct NewKeyContainer {
     OptQString pin;
     QVariant metadata;
     NewKeyContainerFiles files;
+    std::optional<KeyContainer::TwoFactorMode> twoFactorMode;
 };
 
 struct NewRemovableContainer {
@@ -121,6 +136,7 @@ struct UpdateContainer {
     OptQString group;
     OptQString pin;
     QVariant metadata;
+    std::optional<KeyContainer::TwoFactorMode> twoFactorMode;
 };
 
 class CryptoProvider {
