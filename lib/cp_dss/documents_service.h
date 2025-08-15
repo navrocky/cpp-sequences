@@ -3,6 +3,7 @@
 #include <lib/core/context.h>
 #include <lib/crypto/definitions.h>
 #include <lib/db/definitions.h>
+#include <lib/two_factor/definitions.h>
 
 #include "definitions.h"
 #include "model.h"
@@ -15,6 +16,7 @@ public:
         Crypto::ProviderNNPtr cryptoProvider;
         CertMetaRepositoryNNPtr certMetaRepo;
         DB::ConnectionNNPtr dbConnection;
+        TwoFactor::ServicePtr twoFactorService;
     };
     DocumentsService(Opts&& opts);
 

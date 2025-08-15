@@ -8,6 +8,7 @@
 
 #include "definitions.h"
 #include "request_id.h"
+#include "std_tools.h"
 #include "user.h"
 
 class QDebug;
@@ -34,3 +35,17 @@ ContextPtr createInternalCtx(const ContextPtr& ctx);
 Q_DECLARE_METATYPE(ContextPtr)
 
 QDebug operator<<(QDebug d, const ContextPtr& ctx);
+
+using CtxCachePtr = std::shared_ptr<QVariantMap>;
+CtxCachePtr getCacheFromCtx(const ContextPtr& ctx, const QString& cacheName);
+
+/// Получение объекта из кэша либо генерация нового и размещение его в кэше контекста
+template <typename Generator, typename T = typename std::invoke_result<Generator>::type>
+T getFromContextCache(const ContextPtr& ctx, const QString& cacheName, const QString& key, const Generator& generator)
+{
+    auto cache = getCacheFromCtx(ctx, cacheName);
+    auto& cacheVar = (*cache)[key];
+    if (cacheVar.isNull())
+        cacheVar = QVariant::fromValue(generator());
+    return cacheVar.value<T>();
+}

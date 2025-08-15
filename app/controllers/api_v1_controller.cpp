@@ -3,6 +3,7 @@
 #include "api_v1_controller.h"
 
 #include <QLoggingCategory>
+#include <QObject>
 
 #include <lib/audit/common_attrs.h>
 #include <lib/audit/log.h>
@@ -13,8 +14,10 @@
 #include <lib/crypto/digest.h>
 #include <lib/crypto/provider.h>
 #include <lib/crypto/signer.h>
+#include <lib/crypto/tools.h>
 #include <lib/telemetry/core/metrics/counter.h>
 #include <lib/telemetry/core/metrics/provider.h>
+#include <lib/two_factor/service.h>
 #include <lib/xml/signer.h>
 
 #include "common.h"
@@ -73,16 +76,21 @@ HttpPromise sign(ApiV1Controller* handler, const ContextPtr& ctx, const ApiV1Con
                                              << ", data=" << content.size() << " bytes";
         }
 
+        Crypto::addCertInfoAuditAttrs(ctx, opts.provider->getCertInfoFetcher(), certAlias);
+
+        if (opts.twoFactorService)
+            opts.twoFactorService->verificationRequestAndThrow(ctx,
+                {
+                    .operation = QString("%1 подпись (V1)").arg(type),
+                });
+
         auto signatureValue = signer->sign(ctx, content, certAlias);
 
         auto certInfo = opts.provider->getCertInfoFetcher()->get(ctx, certAlias);
         auto digest = opts.provider->getDigest()->calc(ctx, Crypto::Digest::Algorithm::GOST_3411_2012_256, content);
         addDigestAuditAttrs(ctx, digest);
 
-        opts.auditLog->logAction(ctx, auditAction,
-            {
-                AUDIT_ATTR(CommonAttrs::CERT_NAME_ALIAS_ID_ATTR, certAlias),
-            });
+        opts.auditLog->logAction(ctx, auditAction);
 
         QJsonObject o;
         o["signature"] = QString(signatureValue.toBase64());
@@ -124,15 +132,14 @@ HttpPromise ApiV1Controller::rawSignVerify(HttpDataPtr data)
                 << ", signature=" << signatureBase64 << ", content=" << content.size() << " bytes";
         }
 
+        Crypto::addCertInfoAuditAttrs(ctx, opts.provider->getCertInfoFetcher(), certAlias);
+
         auto valid = opts.provider->getSigner()->verify(ctx, content, signature, certAlias);
 
         auto digest = opts.provider->getDigest()->calc(ctx, Crypto::Digest::Algorithm::GOST_3411_2012_256, content);
         addDigestAuditAttrs(ctx, digest);
 
-        opts.auditLog->logAction(ctx, V1_RAW_SIGN_VERIFY_DESCR,
-            {
-                AUDIT_ATTR(CommonAttrs::CERT_NAME_ALIAS_ID_ATTR, certAlias),
-            });
+        opts.auditLog->logAction(ctx, V1_RAW_SIGN_VERIFY_DESCR);
 
         QJsonObject o;
         o["valid"] = valid;
@@ -166,12 +173,13 @@ HttpPromise ApiV1Controller::calcCertDigest(HttpDataPtr data)
                 << ", algorithm=" << algorithm;
         }
 
+        Crypto::addCertInfoAuditAttrs(ctx, opts.provider->getCertInfoFetcher(), certAlias);
+
         auto certBody = opts.provider->getCertInfoFetcher()->get(ctx, certAlias).body;
         auto digest = opts.provider->getDigest()->calc(ctx, strToDigestAlg(algorithm), certBody);
 
         opts.auditLog->logAction(ctx, V1_CALC_CERT_DIGEST_DESCR,
             {
-                AUDIT_ATTR(CommonAttrs::CERT_NAME_ALIAS_ID_ATTR, certAlias),
                 AUDIT_ATTR(CommonAttrs::DIGEST_ALGORITHM_ATTR, algorithm),
             });
 
@@ -195,12 +203,19 @@ HttpPromise ApiV1Controller::xmlDSig(HttpDataPtr data)
             { "cert", cert },
         });
 
+        Crypto::addCertInfoAuditAttrs(ctx, opts.provider->getCertInfoFetcher(), cert);
+
+        if (opts.twoFactorService)
+            opts.twoFactorService->verificationRequestAndThrow(ctx,
+                {
+                    .operation = QObject::tr("Подпись XML документа (V1)"),
+                });
+
         auto signedContent
             = opts.xmlSigner->sign(ctx, content, references, target, cert, XML::Signer::Algorithm::XMLDSigSmev);
 
         opts.auditLog->logAction(ctx, V1_XML_DIGITAL_SIGN_DESCR,
             {
-                AUDIT_ATTR(CommonAttrs::CERT_NAME_ALIAS_ID_ATTR, cert),
                 AUDIT_ATTR(CommonAttrs::REFERENCES_ATTR, references),
                 AUDIT_ATTR(CommonAttrs::TARGET_ATTR, target),
             });

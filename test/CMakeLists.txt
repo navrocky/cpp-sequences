@@ -8,34 +8,35 @@ add_definitions(-DRESOURCES_DIR=${CMAKE_CURRENT_SOURCE_DIR}/resources -DBUILD_DI
 
 set(SOURCES
     main.cpp
-    tools.h
-    tools.cpp
-    mocks/test_module.h
-    mocks/test_module.cpp
-    mocks/mocked_roles_repository.h
-    mocks/mocked_roles_repository.cpp
-    mocks/mocked_crypto.h
-    mocks/mocked_crypto.cpp
-    mocks/mocked_entities.h
-    mocks/mocked_entities.cpp
-    mocks/mocked_key_container_files_validator.h
-    mocks/mocked_key_container_files_validator.cpp
-    mocks/mocked_http_server.h
-    mocks/mocked_http_server.cpp
-    mocks/mocked_audit_log_backend.h
     mocks/mocked_audit_log_backend.cpp
+    mocks/mocked_audit_log_backend.h
+    mocks/mocked_crypto.cpp
+    mocks/mocked_crypto.h
+    mocks/mocked_entities.cpp
+    mocks/mocked_entities.h
+    mocks/mocked_http_server.cpp
+    mocks/mocked_http_server.h
+    mocks/mocked_key_container_files_validator.cpp
+    mocks/mocked_key_container_files_validator.h
+    mocks/mocked_roles_repository.cpp
+    mocks/mocked_roles_repository.h
+    mocks/test_module.cpp
+    mocks/test_module.h
+    tests/audit_log_test.cpp
+    tests/config_test.cpp
+    tests/crypto_test.cpp
+    tests/key_container_files_repo_test.cpp
+    tests/key_containers_repo_test.cpp
+    tests/key_containers_test.cpp
+    tests/kontur_user_mapping_repo_test.cpp
+    tests/openid_test.cpp
+    tests/tools_test.cpp
+    tests/users_info_repo_test.cpp
+    tests/xml_sign_test.cpp
     tests/xml_test.cpp
     tests/xml_transform_test.cpp
-    tests/config_test.cpp
-    tests/xml_sign_test.cpp
-    tests/key_containers_test.cpp
-    tests/tools_test.cpp
-    tests/crypto_test.cpp
-    tests/openid_test.cpp
-    tests/key_container_files_repo_test.cpp
-    tests/users_info_repo_test.cpp
-    tests/key_containers_repo_test.cpp
-    tests/audit_log_test.cpp
+    tools.cpp
+    tools.h
 )
 
 set(DEPS
@@ -47,6 +48,7 @@ set(DEPS
     signer-db-mem
     signer-key-containers
     signer-openid
+    signer-two-factor
 )
 
 if(USE_CRYPTOPRO_DSS)

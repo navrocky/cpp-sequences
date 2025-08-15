@@ -4,6 +4,7 @@
 #include <lib/cp_dss/definitions.h>
 #include <lib/db/definitions.h>
 #include <lib/key_containers/definitions.h>
+#include <lib/two_factor/kontur/definitions.h>
 
 namespace Configuration {
 
@@ -15,6 +16,7 @@ public:
     KeyContainers::KeyContainersRepositoryPtr keyContainersRepo;
     KeyContainers::KeyContainerFilesRepositoryPtr keyContainerFilesRepo;
     KeyContainers::UsersInfoRepositoryPtr usersInfoRepo;
+    TwoFactor::Kontur::UserMappingRepositoryPtr konturUserMappingRepository;
 
     DB::ConnectionNNPtr getDbConnection() { return cpp::check_not_null(dbConnection); };
     KeyContainers::UsersInfoRepositoryNNPtr getUsersInfoRepo() { return cpp::check_not_null(usersInfoRepo); };
@@ -26,6 +28,10 @@ public:
     {
         return cpp::check_not_null(keyContainerFilesRepo);
     };
+    TwoFactor::Kontur::UserMappingRepositoryNNPtr getKonturUserMappingRepository()
+    {
+        return cpp::check_not_null(konturUserMappingRepository);
+    }
 
 #ifdef USE_CRYPTOPRO_DSS
     CpDss::CertMetaRepositoryPtr dssCertMetaRepo;

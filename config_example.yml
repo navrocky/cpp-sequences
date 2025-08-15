@@ -239,6 +239,14 @@ openssl:
   # пары и указывается в параметре `cert` при запросах к API
   keysDir: /tmp/keys
 
+twoFactor:
+  kontur:
+    enabled: false
+    logRequests: false
+    logResponses: false
+    baseUrl: https://kid.testkontur.ru
+    apiKey: xxx
+
 log:
   # Поддерживаемые уровни логирования: debug, info, warn, error. По умолчанию: debug
   level: info

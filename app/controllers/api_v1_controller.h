@@ -3,6 +3,7 @@
 #include <lib/audit/definitions.h>
 #include <lib/crypto/definitions.h>
 #include <lib/telemetry/core/metrics/definitions.h>
+#include <lib/two_factor/definitions.h>
 #include <lib/xml/definitions.h>
 
 #include <http/api_controller.h>
@@ -14,6 +15,7 @@ public:
         Crypto::ProviderNNPtr provider;
         XML::SignerNNPtr xmlSigner;
         Audit::LogNNPtr auditLog;
+        TwoFactor::ServicePtr twoFactorService;
     };
 
     ApiV1Controller(const HTTP::RequestHandlerPtr& requestHandler, Opts&& opts);

@@ -10,6 +10,7 @@
 #include <lib/key_containers/mem/key_container_files_repository.h>
 #include <lib/key_containers/mem/key_containers_repository.h>
 #include <lib/key_containers/mem/users_info_repository.h>
+#include <lib/two_factor/kontur/mem/user_mapping_repository.h>
 #ifdef USE_SQL_STORAGE
 #ifdef USE_CRYPTOPRO_DSS
 #include <lib/cp_dss/sql/cert_meta_repository.h>
@@ -20,6 +21,7 @@
 #include <lib/key_containers/sql/key_container_files_repository.h>
 #include <lib/key_containers/sql/key_containers_repository.h>
 #include <lib/key_containers/sql/users_info_repository.h>
+#include <lib/two_factor/kontur/sql/user_mapping_repository.h>
 #endif
 #ifdef USE_REDIS_STORAGE
 #ifdef USE_CRYPTOPRO_DSS
@@ -31,6 +33,7 @@
 #include <lib/key_containers/redis/key_container_files_repository.h>
 #include <lib/key_containers/redis/key_containers_repository.h>
 #include <lib/key_containers/redis/users_info_repository.h>
+#include <lib/two_factor/kontur/redis/user_mapping_repository.h>
 #endif
 
 using namespace std;
@@ -78,6 +81,7 @@ void Storages::initSql(const Config::ConfigNode& opts, const QString& driver, bo
     keyContainersRepo = make_shared<KeyContainers::Sql::KeyContainersRepository>();
     keyContainerFilesRepo = make_shared<KeyContainers::Sql::KeyContainerFilesRepository>();
     usersInfoRepo = make_shared<KeyContainers::Sql::UsersInfoRepository>();
+    konturUserMappingRepository = make_shared<TwoFactor::Kontur::Sql::UserMappingRepository>();
 #ifdef USE_CRYPTOPRO_DSS
     dssCertMetaRepo = make_shared<CpDss::Sql::CertMetaRepository>();
 #endif
@@ -98,6 +102,7 @@ void Storages::initMemory(const Config::ConfigNode& opts)
     keyContainerFilesRepo = std::make_shared<KeyContainers::Mem::KeyContainerFilesRepository>();
     keyContainersRepo
         = std::make_shared<KeyContainers::Mem::KeyContainersRepository>(usersInfoRepo, keyContainerFilesRepo);
+    konturUserMappingRepository = make_shared<TwoFactor::Kontur::Mem::UserMappingRepository>();
 #ifdef USE_CRYPTOPRO_DSS
     dssCertMetaRepo = make_shared<CpDss::Mem::CertMetaRepository>();
 #endif
@@ -124,6 +129,7 @@ void Storages::initRedis(const Config::ConfigNode& opts, bool enableMigrations)
     usersInfoRepo = std::make_shared<KeyContainers::Redis::UsersInfoRepository>();
     keyContainersRepo
         = std::make_shared<KeyContainers::Redis::KeyContainersRepository>(usersInfoRepo, keyContainerFilesRepo);
+    konturUserMappingRepository = make_shared<TwoFactor::Kontur::Redis::UserMappingRepository>();
 #ifdef USE_CRYPTOPRO_DSS
     dssCertMetaRepo = make_shared<CpDss::Redis::CertMetaRepository>();
 #endif

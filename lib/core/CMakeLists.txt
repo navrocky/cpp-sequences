@@ -47,6 +47,8 @@ set(SOURCES
     qvariant_walker.h
     request_id.cpp
     request_id.h
+    requests_watch_dog.cpp
+    requests_watch_dog.h
     required_ptr.h
     result.h
     size_limited_cache.h
