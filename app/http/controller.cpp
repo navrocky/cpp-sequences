@@ -30,8 +30,9 @@ HttpPromise Controller::handleAsync(const std::function<HttpDataPtr()>& block)
         } catch (const Core::Exception& e) {
             throw;
         } catch (const std::exception& e) {
+            const char* what = e.what();
             // TODO: Здесь в дальнейшем надо будет сохранить стектрейс оригинального исключения
-            throw Core::InternalErrorException(e.what());
+            throw Core::InternalErrorException(what);
         }
     }));
 }
@@ -196,6 +197,8 @@ HttpStatus Controller::codeToStatus(const QString& code)
         return HttpStatus::Conflict;
     if (code == Core::StdError::IllegalState)
         return HttpStatus::UnprocessableEntity;
+    if (code == Core::StdError::Timeout)
+        return HttpStatus::RequestTimeout;
     return HttpStatus::InternalServerError;
 }
 

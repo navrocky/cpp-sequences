@@ -40,6 +40,8 @@ set(SOURCES
     configuration/storages.h
     configuration/telemetry.cpp
     configuration/telemetry.h
+    configuration/two_factor.cpp
+    configuration/two_factor.h
     controllers/api_v1_controller.cpp
     controllers/api_v1_controller.h
     controllers/api_v2_controller.cpp
@@ -73,8 +75,6 @@ set(SOURCES
     http/parameters.h
     http/request_handler.cpp
     http/request_handler.h
-    http/requests_watch_dog.cpp
-    http/requests_watch_dog.h
     http/server.cpp
     http/server.h
     http/tools.cpp
@@ -104,6 +104,7 @@ set(DEPS
     signer-key-containers
     signer-openid
     signer-templates
+    signer-two-factor
 )
 
 if(USE_CRYPTOPRO_DSS)

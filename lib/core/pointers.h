@@ -5,11 +5,11 @@
 #include "not_null.h"
 
 /// Предобъявляет класс или структуру с указанным именем, также определяет набор умных указателей для этого типа
-#define DEFINE_POINTER(type, name)        \
-    type name;                            \
-    using name##Ptr = NullablePtr<name>;  \
+#define DEFINE_POINTER(type, name)                   \
+    type name;                                       \
+    using name##Ptr = NullablePtr<name>;             \
     using name##ConstPtr = NullablePtr<const name>;  \
-    using name##NNPtr = NotNullPtr<name>; \
+    using name##NNPtr = NotNullPtr<name>;            \
     using name##NNConstPtr = NotNullPtr<const name>; \
     using name##WeakPtr = std::weak_ptr<name>;
 

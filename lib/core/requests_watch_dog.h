@@ -1,23 +1,22 @@
 #pragma once
 
 #include <functional>
-#include <map>
 #include <memory>
+#include <vector>
 
-#include <QDateTime>
 #include <QMutex>
 #include <QObject>
 #include <QTimer>
 
+#include <lib/core/definitions.h>
+
 class QThread;
 
-namespace HTTP {
+namespace Core {
 
 namespace Impl {
 class Watcher;
 }
-
-using RequestId = int64_t;
 
 class RequestsWatchDog {
 public:
@@ -34,8 +33,10 @@ public:
     RequestsWatchDog(const Opts& opts);
     ~RequestsWatchDog();
 
-    void startRequest(RequestId id);
-    void stopRequest(RequestId id);
+    void startRequest(const ContextPtr& ctx);
+    void stopRequest(const ContextPtr& ctx);
+
+    static void requestHearthBeat(const ContextPtr& ctx);
 
 private:
     std::unique_ptr<QThread> thread;
@@ -48,8 +49,8 @@ class Watcher : public QObject {
 public:
     Watcher(const RequestsWatchDog::Opts& opts);
 
-    void startRequest(RequestId id);
-    void stopRequest(RequestId id);
+    void startRequest(const ContextPtr& ctx);
+    void stopRequest(const ContextPtr& ctx);
 
 signals:
     void onHung(RequestsWatchDog::HungInfo info);
@@ -58,16 +59,11 @@ private slots:
     void check();
 
 private:
-    struct Request {
-        RequestId id;
-        QDateTime startTime;
-    };
-
     int getHungRequestCount();
 
     QTimer timer;
     RequestsWatchDog::Opts opts;
-    std::map<RequestId, Request> requests;
+    std::vector<ContextPtr> requestCtxs;
     QMutex mutex;
 };
 };

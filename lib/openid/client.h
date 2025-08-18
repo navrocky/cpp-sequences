@@ -5,6 +5,7 @@
 
 #include <lib/core/definitions.h>
 #include <lib/core/promise.h>
+#include <lib/core/http_client.h>
 
 #include "configuration.h"
 
@@ -29,6 +30,7 @@ public:
 
 private:
     Opts opts;
+    Core::HttpClient client;
 };
 
 }

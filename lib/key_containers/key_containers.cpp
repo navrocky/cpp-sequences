@@ -5,6 +5,7 @@
 #include <lib/core/context.h>
 #include <lib/core/logger.h>
 
+#include <lib/3rdparty/magic-enum/magic_enum.hpp>
 #include <lib/3rdparty/quazip/quazip/quazip.h>
 #include <lib/3rdparty/quazip/quazip/quazipfile.h>
 #include <lib/auth/permissions_service.h>
@@ -21,12 +22,15 @@ using namespace std;
 
 // CLASS_LOGGER(KeyContainers::KeyContainers)
 
+Q_DECLARE_METATYPE(std::optional<KeyContainers::KeyContainer>)
+
 namespace KeyContainers {
 
 bool operator==(const KeyContainer& k1, const KeyContainer& k2)
 {
     return k1.id == k2.id && k1.name == k2.name && k1.alias == k2.alias && k1.userInfoId == k2.userInfoId
-        && k1.createdAt == k2.createdAt && k1.group == k2.group && k1.metadata == k2.metadata;
+        && k1.createdAt == k2.createdAt && k1.group == k2.group && k1.metadata == k2.metadata
+        && k1.twoFactorMode == k2.twoFactorMode;
 }
 
 void checkAccessToContainer(const ContextPtr& ctx, Auth::Permission::GroupSpecifier groupSpec, const KeyContainer& kc,
@@ -84,13 +88,30 @@ PaginatedResult<KeyContainer> KeyContainersService::findAllAndCount(
 
 std::optional<KeyContainer> KeyContainersService::findById(const ContextPtr& ctx, const Id& id)
 {
-    KeyContainersFilter filter = { .ids = { id } };
-    auto groupSpec = checkPermissionsForFind(ctx, filter);
-    return DB::runWithROTransaction(opts.dbConnection, [&](auto tx) {
-        auto kc = opts.repository->findAll(ctx, tx, filter, { .limit = 1 }) >> firstOrNull();
-        if (kc)
-            checkAccessToContainer(ctx, groupSpec, *kc, tx, opts.usersInfoRepository);
-        return kc;
+    return getFromContextCache(ctx, "key_containers_by_id", id, [&] {
+        KeyContainersFilter filter = { .ids = { id } };
+        auto groupSpec = checkPermissionsForFind(ctx, filter);
+        return DB::runWithROTransaction(opts.dbConnection, [&](auto tx) {
+            auto kc = opts.repository->findAll(ctx, tx, filter, { .limit = 1 }) >> firstOrNull();
+            if (kc)
+                checkAccessToContainer(ctx, groupSpec, *kc, tx, opts.usersInfoRepository);
+            return kc;
+        });
+    });
+}
+
+std::optional<KeyContainer> KeyContainersService::findByNameOrAliasOrId(
+    const ContextPtr& ctx, const QString& nameOrAliasOrId)
+{
+    return getFromContextCache(ctx, "key_containers_by_name_or_alias_or_id", nameOrAliasOrId, [&] {
+        return findAll(ctx,
+                   KeyContainers::KeyContainersFilter {
+                       .idOrNameOrAlias = nameOrAliasOrId,
+                   },
+                   {
+                       .limit = 1,
+                   })
+            >> firstOrNull();
     });
 }
 
@@ -365,7 +386,8 @@ void KeyContainersService::update(const ContextPtr& ctx, const Id& id, const Upd
             .update(&KeyContainer::alias, &UpdateContainer::alias)
             .update(&KeyContainer::group, &UpdateContainer::group)
             .update(&KeyContainer::pin, &UpdateContainer::pin)
-            .update(&KeyContainer::metadata, &UpdateContainer::metadata);
+            .update(&KeyContainer::metadata, &UpdateContainer::metadata)
+            .update(&KeyContainer::twoFactorMode, &UpdateContainer::twoFactorMode);
         c.updatedAt = now;
         opts.repository->save(ctx, tx, c);
     });
@@ -502,5 +524,28 @@ QString keyTypeToStr(KeyType t)
             return "REMOVABLE";
     }
     std::unreachable();
+}
+
+TwoFactor::UsageMode twoFactorModeFromStr(const QString& s)
+{
+    auto v = magic_enum::enum_cast<TwoFactor::UsageMode>(s.toUpper().toStdString());
+    if (v)
+        return *v;
+    else {
+        auto possibleValues = magic_enum::enum_values<TwoFactor::UsageMode>()
+            >> mapToVector([](TwoFactor::UsageMode v) {
+                  auto s = magic_enum::enum_name(v);
+                  return QString::fromUtf8(s.data(), s.size());
+              })
+            >> joinToString(", ");
+        throw Core::IllegalArgumentException(
+            QString("<741ed658> Invalid two factor mode: %1. Possible values: %2").arg(s, possibleValues));
+    }
+}
+
+QString twoFactorModeToStr(TwoFactor::UsageMode mode)
+{
+    auto s = magic_enum::enum_name(mode);
+    return QString::fromUtf8(s.data(), s.size());
 }
 }

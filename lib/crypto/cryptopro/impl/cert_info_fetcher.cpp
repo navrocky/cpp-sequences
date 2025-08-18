@@ -1,5 +1,6 @@
 #include "cert_info_fetcher.h"
 
+#include <QMetaType>
 #include <QRegularExpression>
 #include <QTimeZone>
 
@@ -27,20 +28,22 @@ struct GetCertCtxResult {
 /// Открытие контекста сертификата по имени, псевдониму или ID
 GetCertCtxResult getCertCtx(const ContextPtr& ctx, const CertInfoFetcher::Opts& opts, const QString& keyName)
 {
-    // попытка загрузить сертификат из хранилища сертификатов
-    auto cert = loadCertFromStore(opts.config, keyName);
-    if (cert.isNotEmpty())
-        return {
-            .certCtx = cert,
+    return getFromContextCache(ctx, "cert_ctx_cache", keyName, [&] {
+        // попытка загрузить сертификат из хранилища сертификатов
+        auto cert = loadCertFromStore(opts.config, keyName);
+        if (cert.isNotEmpty())
+            return GetCertCtxResult {
+                .certCtx = cert,
+            };
+
+        // если не удалось, открываем ключевой контейнер и получаем сертификат из него
+        auto prov = opts.cryptoContextProvider->openByName(ctx, keyName);
+
+        return GetCertCtxResult {
+            .certCtx = getCertCtxFromProv(prov.hProv, prov.keySpec),
+            .cryptoCtx = prov,
         };
-
-    // если не удалось, открываем ключевой контейнер и получаем сертификат из него
-    auto prov = opts.cryptoContextProvider->openByName(ctx, keyName);
-
-    return {
-        .certCtx = getCertCtxFromProv(prov.hProv, prov.keySpec),
-        .cryptoCtx = prov,
-    };
+    });
 }
 
 /// требуется ли PIN для доступа к ключу
@@ -130,3 +133,5 @@ bool CertInfoFetcher::Info::operator==(const Info& other) const
 }
 
 }
+
+Q_DECLARE_METATYPE(Crypto::CryptoPro::Impl::GetCertCtxResult)

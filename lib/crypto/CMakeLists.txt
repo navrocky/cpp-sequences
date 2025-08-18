@@ -21,6 +21,8 @@ set(SOURCES
     provider_factory.cpp
     provider_factory.h
     signer.h
+    tools.cpp
+    tools.h
 )
 
 if(USE_CRYPTOPRO_DSS)

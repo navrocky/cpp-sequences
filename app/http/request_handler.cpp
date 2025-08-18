@@ -8,6 +8,7 @@
 #include <lib/core/exception.h>
 #include <lib/core/http_tools.h>
 #include <lib/core/logger.h>
+#include <lib/core/requests_watch_dog.h>
 #include <lib/telemetry/core/metrics/bucket_aggregation.h>
 #include <lib/telemetry/core/metrics/counter.h>
 #include <lib/telemetry/core/metrics/gauge.h>
@@ -53,7 +54,6 @@ RequestHandler::RequestHandler(const Opts& opts)
           tr("Current number declined requests with \"TOO_MANY_REQUESTS\" error"), tr("Unit")))
     , requestsInFlight(0)
     , heavyRequestsInFlight(0)
-    , currentRequestId(0)
 {
     if (log().isDebugEnabled()) {
         QTimer::singleShot(0, this, &RequestHandler::logRoutes);
@@ -81,9 +81,7 @@ void RequestHandler::addRoute(const QString& method, const QString& path, const 
                     data->state["protectedRoute"] = true;
                 }
 
-                auto ctx = std::make_shared<Context>();
-                ctx->requestId = Core::RequestId(data->requestId);
-                HTTP::setCtx(data, ctx);
+                auto ctx = HTTP::getCtx(data);
 
                 if (routeOpts.heavy) {
                     if (heavyRequestsInFlight >= opts.maxRequestsInFlight) {
@@ -164,12 +162,15 @@ QString RequestHandler::getBasePath() const { return opts.basePath; }
 
 HttpPromise RequestHandler::handle(HttpDataPtr data)
 {
+    auto ctx = std::make_shared<Context>();
+    ctx->requestId = Core::RequestId(data->requestId);
+    HTTP::setCtx(data, ctx);
+
     auto timer = std::make_shared<QElapsedTimer>();
     timer->start();
 
-    auto requestId = ++currentRequestId;
     if (opts.watchDog)
-        opts.watchDog->startRequest(requestId);
+        opts.watchDog->startRequest(ctx);
 
     auto current = ++requestsInFlight;
     emit requestsInFlightChanged(current);
@@ -180,7 +181,7 @@ HttpPromise RequestHandler::handle(HttpDataPtr data)
     });
 
     return handleImpl(data)
-        .then([this, timer, requestId](std::shared_ptr<HttpData> data) {
+        .then([this, timer, ctx](std::shared_ptr<HttpData> data) {
             int status = int(data->response->status());
             if (status < 200 || status > 299) {
                 failedRequestsCounter->inc({
@@ -200,11 +201,11 @@ HttpPromise RequestHandler::handle(HttpDataPtr data)
             emit requestsInFlightChanged(current);
 
             if (opts.watchDog)
-                opts.watchDog->stopRequest(requestId);
+                opts.watchDog->stopRequest(ctx);
 
             return data;
         })
-        .fail([requestId, this, data](const std::exception& err) {
+        .fail([ctx, this, data](const std::exception& err) {
             failedRequestsCounter->inc({
                 { "status", 0 },
                 { "method", data->request->method() },
@@ -214,7 +215,7 @@ HttpPromise RequestHandler::handle(HttpDataPtr data)
             auto current = --requestsInFlight;
             emit requestsInFlightChanged(current);
             if (opts.watchDog)
-                opts.watchDog->stopRequest(requestId);
+                opts.watchDog->stopRequest(ctx);
             return HttpPromise::reject(err);
         });
 }
@@ -229,19 +230,12 @@ QStringList headersToList(
     return sl;
 }
 
-QString limitStr(const QString& s, int limit = 2000)
-{
-    if (s.length() <= limit)
-        return s;
-    return QString("%1 ... (%2 of %3)").arg(s.left(limit)).arg(limit).arg(s.length());
-}
-
 HttpPromise RequestHandler::handleImpl(HttpDataPtr data)
 {
     if (opts.logRequests && log().isDebugEnabled()) {
         qCDebug(log).noquote().nospace() << Core::RequestId(data->requestId) << " <d65f5188> Request: \n"
                                          << headersToList(data->request->getHeaders()).join("\n") << "\n\n"
-                                         << limitStr(data->request->body(), opts.logRequestsMaxSize);
+                                         << Core::limitStr(data->request->body(), opts.logRequestsMaxSize);
     }
 
     bool foundRoute;
@@ -255,7 +249,7 @@ HttpPromise RequestHandler::handleImpl(HttpDataPtr data)
             qCDebug(log).noquote().nospace() << Core::RequestId(data->requestId) << " <fdbfb225> Response: \n"
                                              << "Status: " << (int)data->response->status() << "\n"
                                              << headersToList(data->response->getHeaders()).join("\n") << "\n\n"
-                                             << limitStr(data->response->body(), maxSize);
+                                             << Core::limitStr(data->response->body(), maxSize);
             return data;
         });
     } else
