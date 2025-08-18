@@ -17,6 +17,8 @@ set(SOURCES
     model.h
     policy_service.cpp
     policy_service.h
+    tools.cpp
+    tools.h
 )
 
 set(DEPS

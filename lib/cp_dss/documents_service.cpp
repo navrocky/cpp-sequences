@@ -11,9 +11,11 @@
 #include <lib/crypto/provider.h>
 #include <lib/crypto/signer.h>
 #include <lib/db/connection.h>
+#include <lib/key_containers/key_containers.h>
 #include <lib/two_factor/service.h>
 
 #include "cert_meta_repository.h"
+#include "tools.h"
 
 namespace CpDss {
 
@@ -55,11 +57,7 @@ QByteArray DocumentsService::signDocument(const ContextPtr& ctx, const Document&
 
     auto signHash = w["Hash"].optional<QString>("false") >> toBool();
 
-    if (opts.twoFactorService)
-        opts.twoFactorService->verificationRequestAndThrow(ctx,
-            {
-                .operation = signHash ? "Подпись хэш документа (CP DSS)" : "Sign document (CP DSS)",
-            });
+    checkTwoFactor(ctx, opts, signHash ? "Подпись хэш документа (CP DSS)" : "Sign document (CP DSS)", containerId);
 
     QByteArray hash = signHash
         ? document.content

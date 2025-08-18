@@ -51,8 +51,8 @@ optional<KeyContainer> rowToKeyContainer(const QVariant& row)
     auto userInfoId = r[4] >> as<QString>();
 
     auto twoFactorStr = r[8].isNull() ? QString() : (r[8] >> as<QString>());
-    auto twoFactorMode = !twoFactorStr.isEmpty() ? KeyContainers::twoFactorModeFromStr(twoFactorStr)
-                                                 : KeyContainers::KeyContainer::TwoFactorMode::DEFAULT;
+    auto twoFactorMode
+        = !twoFactorStr.isEmpty() ? KeyContainers::twoFactorModeFromStr(twoFactorStr) : TwoFactor::UsageMode::DEFAULT;
 
     return KeyContainer {
         .id = idVar >> as<QString>(),
@@ -183,8 +183,8 @@ void KeyContainersRepository::save(
     vector<CommandPtr> commands;
     addRemoveCommands(ctx, tx, userInfoRepository, c.id, commands);
 
-    commands.push_back(cmd("HSET %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s", key.c_str(), FIELD_ID, id.c_str(),
-        FIELD_NAME, name.c_str(), FIELD_ALIAS, alias.c_str(), FIELD_PIN, pin.c_str(), FIELD_USER_INFO_ID,
+    commands.push_back(cmd("HSET %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s", key.c_str(), FIELD_ID,
+        id.c_str(), FIELD_NAME, name.c_str(), FIELD_ALIAS, alias.c_str(), FIELD_PIN, pin.c_str(), FIELD_USER_INFO_ID,
         userInfoId.c_str(), FIELD_CREATED_AT, createdAt.c_str(), FIELD_GROUP, group.c_str(), FIELD_METADATA,
         metadata.c_str(), FIELD_TWO_FACTOR_MODE, twoFactorMode.c_str()));
     commands.push_back(cmdAddToIndex(COLLECTION_NAME, c.id, FIELD_NAME, c.name));

@@ -103,7 +103,7 @@ TEMPLATE_TEST_CASE("Key containers repository", "[key_containers_repository]",
     kc2.name = "esia2_name";
     kc2.alias = "esia2";
     kc2.group = "org2";
-    kc2.twoFactorMode = KeyContainers::KeyContainer::TwoFactorMode::ENABLED;
+    kc2.twoFactorMode = TwoFactor::UsageMode::ENABLED;
 
     auto kc3 = mockKeyContainer();
     kc3.id = "3";

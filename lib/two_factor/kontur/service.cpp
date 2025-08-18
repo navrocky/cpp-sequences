@@ -35,13 +35,15 @@ AUDIT_DEFINE_ATTR(ERROR_MESSAGE, "Ошибка", Audit::AttrType::STRING)
 }
 
 Service::Service(Opts&& opts)
-    : opts_(std::move(opts))
+    : TwoFactor::Service(opts.verificationEnabledByDefault)
+    , opts_(std::move(opts))
 {
     Core::logInit(log, "<b43072ac>",
         {
             LOG_VAR(opts_.domain),
             LOG_VAR(opts_.checkStatusDelayMsec),
             LOG_VAR(opts_.checkTimeoutMsec),
+            LOG_VAR(opts_.verificationEnabledByDefault),
         });
 }
 

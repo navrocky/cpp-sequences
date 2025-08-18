@@ -259,6 +259,7 @@ App::App(const Config::ConfigNode& config, Configuration::Logger& loggerConfigur
         .certMetaRepo = storages.getDssCertMetaRepo(),
         .dbConnection = storages.getDbConnection(),
         .twoFactorService = twoFactor.service,
+        .keyContainersService = keyContainersService,
     });
 
     auto dssPolicyService = makeNNShared<CpDss::PolicyService>(CpDss::PolicyService::Opts {});
@@ -266,6 +267,7 @@ App::App(const Config::ConfigNode& config, Configuration::Logger& loggerConfigur
         .cryptoProvider = provider,
         .certMetaRepo = storages.getDssCertMetaRepo(),
         .dbConnection = storages.getDbConnection(),
+        .keyContainersService = keyContainersService,
     });
 #endif
 
@@ -277,6 +279,7 @@ App::App(const Config::ConfigNode& config, Configuration::Logger& loggerConfigur
             .xmlSigner = smev3XmlSigner,
             .auditLog = auditLog,
             .twoFactorService = twoFactor.service,
+            .keyContainersService = keyContainersService,
         }));
     controllers.push_back(make_shared<ApiV2Controller>(requestHandler,
         ApiV2Controller::Opts {
@@ -284,6 +287,7 @@ App::App(const Config::ConfigNode& config, Configuration::Logger& loggerConfigur
             .xmlSigner = smev3XmlSigner,
             .auditLog = auditLog,
             .twoFactorService = twoFactor.service,
+            .keyContainersService = keyContainersService,
         }));
     controllers.push_back(make_shared<ApiV3::CryptoController>(requestHandler,
         ApiV3::CryptoController::Opts {
@@ -291,6 +295,7 @@ App::App(const Config::ConfigNode& config, Configuration::Logger& loggerConfigur
             .xmlSigner = smev3XmlSigner,
             .auditLog = auditLog,
             .twoFactorService = twoFactor.service,
+            .keyContainersService = keyContainersService,
         }));
     controllers.push_back(make_shared<ApiV3::KeyContainersController>(requestHandler,
         ApiV3::KeyContainersController::Opts {

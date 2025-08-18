@@ -18,6 +18,7 @@
 #include <lib/crypto/provider.h>
 #include <lib/crypto/signer.h>
 #include <lib/crypto/tools.h>
+#include <lib/key_containers/key_containers.h>
 #include <lib/telemetry/core/metrics/counter.h>
 #include <lib/telemetry/core/metrics/provider.h>
 #include <lib/two_factor/service.h>
@@ -164,9 +165,8 @@ HttpPromise sign(CryptoController* handler, const ContextPtr& ctx, const CryptoC
             addDigestAuditAttrs(ctx, digest);
         }
 
-        if (opts.twoFactorService)
-            opts.twoFactorService->verificationRequestAndThrow(
-                ctx, { .operation = QString("%1 подпись (V3)").arg(type) });
+        checkTwoFactor(
+            ctx, opts.keyContainersService, opts.twoFactorService, QString("%1 подпись (V3)").arg(type), cert);
 
         auto signatureValue = signer->sign(ctx, dataToProcess, cert);
 
@@ -244,9 +244,7 @@ HttpPromise ApiV3::CryptoController::rawSignHash(HttpDataPtr data)
 
         Crypto::addCertInfoAuditAttrs(ctx, opts.provider->getCertInfoFetcher(), cert);
 
-        if (opts.twoFactorService)
-            opts.twoFactorService->verificationRequestAndThrow(
-                ctx, { .operation = QString("RAW подпись хэш документа (V3)") });
+        checkTwoFactor(ctx, opts.keyContainersService, opts.twoFactorService, "RAW подпись хэш документа (V3)", cert);
 
         auto signatureValue = opts.provider->getSigner()->signHash(ctx, hash, cert);
 
@@ -369,9 +367,7 @@ HttpPromise CryptoController::xmlSign(HttpDataPtr data)
 
         Crypto::addCertInfoAuditAttrs(ctx, opts.provider->getCertInfoFetcher(), cert);
 
-        if (opts.twoFactorService)
-            opts.twoFactorService->verificationRequestAndThrow(
-                ctx, { .operation = QString("Подпись XML документа (V3)") });
+        checkTwoFactor(ctx, opts.keyContainersService, opts.twoFactorService, "Подпись XML документа (V3)", cert);
 
         auto signedContent = opts.xmlSigner->sign(ctx, dataToProcess, references, target, cert, alg);
 

@@ -241,11 +241,24 @@ openssl:
 
 twoFactor:
   kontur:
+    # Включить конфигурацию
     enabled: false
-    logRequests: false
-    logResponses: false
-    baseUrl: https://kid.testkontur.ru
-    apiKey: xxx
+    # Проверка включена для всех ключевых контейнеров по умолчанию
+    verificationEnabledByDefault: true
+    # Логировать запросы к Контуру
+    logRequests: true
+    # Логировать отпветы Контура
+    logResponses: true
+    # Базовый URL API Контура
+    baseUrl: "https://kid.kontur.ru"
+    # Секретный ключ API Контура
+    apiKey: "xxx"
+    # Домен на котором работает Ключник
+    domain: "localhost"
+    # Проверять статус подтверждения каждые N миллисекунд
+    checkStatusDelayMsec: 1000
+    # Таймаут операции подтверждения в миллисекундах
+    checkTimeoutMsec: 60000
 
 log:
   # Поддерживаемые уровни логирования: debug, info, warn, error. По умолчанию: debug

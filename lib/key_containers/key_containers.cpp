@@ -22,6 +22,8 @@ using namespace std;
 
 // CLASS_LOGGER(KeyContainers::KeyContainers)
 
+Q_DECLARE_METATYPE(std::optional<KeyContainers::KeyContainer>)
+
 namespace KeyContainers {
 
 bool operator==(const KeyContainer& k1, const KeyContainer& k2)
@@ -86,13 +88,30 @@ PaginatedResult<KeyContainer> KeyContainersService::findAllAndCount(
 
 std::optional<KeyContainer> KeyContainersService::findById(const ContextPtr& ctx, const Id& id)
 {
-    KeyContainersFilter filter = { .ids = { id } };
-    auto groupSpec = checkPermissionsForFind(ctx, filter);
-    return DB::runWithROTransaction(opts.dbConnection, [&](auto tx) {
-        auto kc = opts.repository->findAll(ctx, tx, filter, { .limit = 1 }) >> firstOrNull();
-        if (kc)
-            checkAccessToContainer(ctx, groupSpec, *kc, tx, opts.usersInfoRepository);
-        return kc;
+    return getFromContextCache(ctx, "key_containers_by_id", id, [&] {
+        KeyContainersFilter filter = { .ids = { id } };
+        auto groupSpec = checkPermissionsForFind(ctx, filter);
+        return DB::runWithROTransaction(opts.dbConnection, [&](auto tx) {
+            auto kc = opts.repository->findAll(ctx, tx, filter, { .limit = 1 }) >> firstOrNull();
+            if (kc)
+                checkAccessToContainer(ctx, groupSpec, *kc, tx, opts.usersInfoRepository);
+            return kc;
+        });
+    });
+}
+
+std::optional<KeyContainer> KeyContainersService::findByNameOrAliasOrId(
+    const ContextPtr& ctx, const QString& nameOrAliasOrId)
+{
+    return getFromContextCache(ctx, "key_containers_by_name_or_alias_or_id", nameOrAliasOrId, [&] {
+        return findAll(ctx,
+                   KeyContainers::KeyContainersFilter {
+                       .idOrNameOrAlias = nameOrAliasOrId,
+                   },
+                   {
+                       .limit = 1,
+                   })
+            >> firstOrNull();
     });
 }
 
@@ -507,16 +526,24 @@ QString keyTypeToStr(KeyType t)
     std::unreachable();
 }
 
-KeyContainer::TwoFactorMode twoFactorModeFromStr(const QString& s)
+TwoFactor::UsageMode twoFactorModeFromStr(const QString& s)
 {
-    auto v = magic_enum::enum_cast<KeyContainers::KeyContainer::TwoFactorMode>(s.toUpper().toStdString());
+    auto v = magic_enum::enum_cast<TwoFactor::UsageMode>(s.toUpper().toStdString());
     if (v)
         return *v;
-    else
-        throw Core::IllegalArgumentException(QString("<741ed658> Illegal two factor mode: %1").arg(s));
+    else {
+        auto possibleValues = magic_enum::enum_values<TwoFactor::UsageMode>()
+            >> mapToVector([](TwoFactor::UsageMode v) {
+                  auto s = magic_enum::enum_name(v);
+                  return QString::fromUtf8(s.data(), s.size());
+              })
+            >> joinToString(", ");
+        throw Core::IllegalArgumentException(
+            QString("<741ed658> Invalid two factor mode: %1. Possible values: %2").arg(s, possibleValues));
+    }
 }
 
-QString twoFactorModeToStr(KeyContainer::TwoFactorMode mode)
+QString twoFactorModeToStr(TwoFactor::UsageMode mode)
 {
     auto s = magic_enum::enum_name(mode);
     return QString::fromUtf8(s.data(), s.size());

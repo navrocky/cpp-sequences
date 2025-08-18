@@ -6,9 +6,11 @@
 #include <lib/crypto/provider.h>
 #include <lib/crypto/tools.h>
 #include <lib/db/connection.h>
+#include <lib/key_containers/key_containers.h>
 #include <lib/two_factor/service.h>
 
 #include "cert_meta_repository.h"
+#include "tools.h"
 
 namespace CpDss {
 
@@ -28,11 +30,8 @@ Promise<QByteArray> KeysService::getAgreeKey(const ContextPtr& ctx, const IntID&
     });
 
     Crypto::addCertInfoAuditAttrs(ctx, opts.cryptoProvider->getCertInfoFetcher(), containerId);
-    if (opts.twoFactorService)
-        opts.twoFactorService->verificationRequestAndThrow(ctx,
-            {
-                .operation = "Выработка ключа согласования (CP DSS)",
-            });
+
+    checkTwoFactor(ctx, opts, "Выработка ключа согласования (CP DSS)", containerId);
 
     return opts.cryptoProvider->getCpDss()->generateAgreeKey(ctx, containerId, mask, publicKeyInfo, ukm);
 }

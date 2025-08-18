@@ -12,7 +12,7 @@ TwoFactor::TwoFactor(const Opts& opts)
 {
     auto twoFactorConfig = opts.config["twoFactor"];
     auto konturConfig = twoFactorConfig["kontur"];
-    if (konturConfig["enabled"].getOptional<bool>())
+    if (konturConfig["enabled"].getOrDefault(false))
         service = buildKonturService(opts, konturConfig).as_nullable();
 }
 
@@ -34,6 +34,7 @@ TwoFactor::TwoFactor(const Opts& opts)
         .domain = config["domain"].getRequired<QString>(),
         .checkStatusDelayMsec = config["checkStatusDelayMsec"].getOrDefault(1'000),
         .checkTimeoutMsec = config["checkTimeoutMsec"].getOrDefault(60'000),
+        .verificationEnabledByDefault = config["verificationEnabledByDefault"].getOrDefault(true),
         .client = client,
         .dbConnection = opts.dbConnection,
         .userMappingRepo = opts.konturUserMappingRepository,

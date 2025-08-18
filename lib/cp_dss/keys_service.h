@@ -4,6 +4,7 @@
 #include <lib/core/promise.h>
 #include <lib/crypto/definitions.h>
 #include <lib/db/definitions.h>
+#include <lib/key_containers/definitions.h>
 #include <lib/two_factor/definitions.h>
 
 #include "definitions.h"
@@ -18,6 +19,7 @@ public:
         CertMetaRepositoryNNPtr certMetaRepo;
         DB::ConnectionNNPtr dbConnection;
         TwoFactor::ServicePtr twoFactorService;
+        KeyContainers::KeyContainersServiceNNPtr keyContainersService;
     };
 
     KeysService(Opts&& opts);

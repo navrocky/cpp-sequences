@@ -22,6 +22,8 @@ public:
         int checkStatusDelayMsec = 1000;
         /// Таймаут на принятие оповещения пользователем
         int checkTimeoutMsec = 60000;
+        /// Включена проверка по умолчанию
+        bool verificationEnabledByDefault;
 
         ClientNNPtr client;
         DB::ConnectionNNPtr dbConnection;
@@ -30,6 +32,7 @@ public:
     };
     Service(Opts&& opts);
 
+protected:
     bool verificationRequest(const ContextPtr& ctx, const RequestInfo& info) override;
 
 private:

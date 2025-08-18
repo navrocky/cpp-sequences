@@ -18,6 +18,7 @@
 #include <lib/crypto/provider.h>
 #include <lib/crypto/signer.h>
 #include <lib/crypto/tools.h>
+#include <lib/key_containers/key_containers.h>
 #include <lib/telemetry/core/metrics/counter.h>
 #include <lib/telemetry/core/metrics/provider.h>
 #include <lib/two_factor/service.h>
@@ -147,11 +148,8 @@ HttpPromise sign(ApiV2Controller* handler, const ContextPtr& ctx, const ApiV2Con
 
         Crypto::addCertInfoAuditAttrs(ctx, opts.provider->getCertInfoFetcher(), cert);
 
-        if (opts.twoFactorService)
-            opts.twoFactorService->verificationRequestAndThrow(ctx,
-                {
-                    .operation = QString("%1 подпись (V2)").arg(type),
-                });
+        checkTwoFactor(
+            ctx, opts.keyContainersService, opts.twoFactorService, QString("%1 подпись (V2)").arg(type), cert);
 
         auto signatureValue = signer->sign(ctx, dataToProcess, cert);
 
@@ -289,11 +287,7 @@ HttpPromise ApiV2Controller::xmlSign(HttpDataPtr data)
 
         Crypto::addCertInfoAuditAttrs(ctx, opts.provider->getCertInfoFetcher(), cert);
 
-        if (opts.twoFactorService)
-            opts.twoFactorService->verificationRequestAndThrow(ctx,
-                {
-                    .operation = QString("Подпись XML документа (V2)"),
-                });
+        checkTwoFactor(ctx, opts.keyContainersService, opts.twoFactorService, "Подпись XML документа (V2)", cert);
 
         auto signedContent = opts.xmlSigner->sign(ctx, dataToProcess, references, target, cert, alg);
 

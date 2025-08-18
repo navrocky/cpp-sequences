@@ -5,10 +5,13 @@
 #include <lib/core/definitions.h>
 #include <lib/core/promise.h>
 
+#include "definitions.h"
+
 namespace TwoFactor {
 
 class Service {
 public:
+    Service(bool enabledByDefault);
     ~Service();
 
     /// Информация о запросе на верификацию
@@ -22,7 +25,7 @@ public:
     /**
      * Запросить подтверждение операции и кинуть исключение Forbidden если операция не разрешена
      */
-    void verificationRequestAndThrow(const ContextPtr& ctx, const RequestInfo& info = {});
+    void verificationRequestAndThrow(const ContextPtr& ctx, UsageMode mode, const RequestInfo& info = {});
 
 protected:
     /**
@@ -31,6 +34,9 @@ protected:
      *  @return true - если пользователь принял запрос, false - если отклонил
      */
     virtual bool verificationRequest(const ContextPtr& ctx, const RequestInfo& info = {}) = 0;
+
+private:
+    bool enabledByDefault;
 };
 
 }

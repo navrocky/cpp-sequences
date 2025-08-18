@@ -50,8 +50,7 @@ KeyContainer rowToKeyContainer(const QSqlQuery& q)
         .updatedAt = getValueByName(q, FIELD_UPDATED_AT).toDateTime(),
         .group = getValueByName(q, FIELD_GROUP_NAME).toString(),
         .metadata = metadata,
-        .twoFactorMode
-        = twoFactorMode.isEmpty() ? KeyContainer::TwoFactorMode::DEFAULT : twoFactorModeFromStr(twoFactorMode),
+        .twoFactorMode = twoFactorMode.isEmpty() ? TwoFactor::UsageMode::DEFAULT : twoFactorModeFromStr(twoFactorMode),
     };
 }
 

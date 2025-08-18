@@ -19,6 +19,7 @@
 #include <lib/core/types.h>
 #include <lib/crypto/definitions.h>
 #include <lib/db/connection.h>
+#include <lib/two_factor/definitions.h>
 
 #include "definitions.h"
 #include "users_info.h"
@@ -36,15 +37,6 @@ KeyType keyTypeFromStr(const QString& s);
 QString keyTypeToStr(KeyType t);
 
 struct KeyContainer {
-    /// Режим работы двухфакторного подтверждения
-    enum class TwoFactorMode {
-        /// По умолчанию (используется глобальная настройка)
-        DEFAULT,
-        /// Включено (принудительно использовать)
-        ENABLED,
-        /// Выключено (принудительно запретить)
-        DISABLED,
-    };
     Id id;
     KeyType type;
     QString name;
@@ -56,11 +48,11 @@ struct KeyContainer {
     QString group;
     QVariant metadata;
     /// Режим использования двухфакторки
-    TwoFactorMode twoFactorMode = TwoFactorMode::DEFAULT;
+    TwoFactor::UsageMode twoFactorMode = TwoFactor::UsageMode::DEFAULT;
 };
 
-KeyContainers::KeyContainer::TwoFactorMode twoFactorModeFromStr(const QString& s);
-QString twoFactorModeToStr(KeyContainers::KeyContainer::TwoFactorMode mode);
+TwoFactor::UsageMode twoFactorModeFromStr(const QString& s);
+QString twoFactorModeToStr(TwoFactor::UsageMode mode);
 
 bool operator==(const KeyContainer& k1, const KeyContainer& k2);
 
@@ -117,7 +109,7 @@ struct NewKeyContainer {
     OptQString pin;
     QVariant metadata;
     NewKeyContainerFiles files;
-    std::optional<KeyContainer::TwoFactorMode> twoFactorMode;
+    std::optional<TwoFactor::UsageMode> twoFactorMode;
 };
 
 struct NewRemovableContainer {
@@ -136,7 +128,7 @@ struct UpdateContainer {
     OptQString group;
     OptQString pin;
     QVariant metadata;
-    std::optional<KeyContainer::TwoFactorMode> twoFactorMode;
+    std::optional<TwoFactor::UsageMode> twoFactorMode;
 };
 
 class CryptoProvider {
@@ -166,6 +158,7 @@ public:
     PaginatedResult<KeyContainer> findAllAndCount(const ContextPtr& ctx,
         const KeyContainersFilter& filter = KeyContainersFilter(), const Paging& paging = Paging());
     std::optional<KeyContainer> findById(const ContextPtr& ctx, const Id& id);
+    std::optional<KeyContainer> findByNameOrAliasOrId(const ContextPtr& ctx, const QString& nameOrAliasOrId);
     Id upload(const ContextPtr& ctx, const NewKeyContainer& container);
     Id addRemovable(const ContextPtr& ctx, const NewRemovableContainer& container);
     void update(const ContextPtr& ctx, const Id& id, const UpdateContainer& container);

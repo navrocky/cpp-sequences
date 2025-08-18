@@ -2,6 +2,7 @@
 
 #include <lib/audit/definitions.h>
 #include <lib/crypto/definitions.h>
+#include <lib/key_containers/definitions.h>
 #include <lib/telemetry/core/metrics/definitions.h>
 #include <lib/two_factor/definitions.h>
 #include <lib/xml/definitions.h>
@@ -16,6 +17,7 @@ public:
         XML::SignerNNPtr xmlSigner;
         Audit::LogNNPtr auditLog;
         TwoFactor::ServicePtr twoFactorService;
+        KeyContainers::KeyContainersServiceNNPtr keyContainersService;
     };
 
     ApiV1Controller(const HTTP::RequestHandlerPtr& requestHandler, Opts&& opts);
