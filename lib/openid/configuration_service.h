@@ -15,6 +15,7 @@ public:
 
     virtual Promise<ConfigurationNNPtr> getConfiguration(const ContextPtr& ctx) = 0;
     virtual Promise<Keys> getKeys(const ContextPtr& ctx) = 0;
+    virtual void resetCache() = 0;
 };
 
 class ConfigurationServiceImpl : public ConfigurationService {
@@ -28,6 +29,8 @@ public:
 
     Promise<ConfigurationNNPtr> getConfiguration(const ContextPtr& ctx) override;
     Promise<Keys> getKeys(const ContextPtr& ctx) override;
+
+    void resetCache() override;
 
 private:
     Opts opts;
