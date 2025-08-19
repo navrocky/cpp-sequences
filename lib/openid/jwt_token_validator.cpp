@@ -10,7 +10,7 @@
 
 namespace OpenId {
 
-// CLASS_LOGGER(OpenId::JwtTokenValidator)
+CLASS_LOGGER(OpenId::JwtTokenValidator)
 
 using namespace std;
 
@@ -60,8 +60,23 @@ JwtTokenValidator::JwtTokenValidator(const Opts& opts)
 Promise<Result<>> JwtTokenValidator::validate(const ContextPtr& ctx, const JwtTokenNNPtr& token)
 {
     auto cp = opts.cryptoProvider;
-    return opts.configurationService->getKeys(ctx).then(
-        [ctx, token, cp](const Keys& keys) { return QtPromise::resolve(validateImpl(ctx, cp, keys, token)); });
+    auto confService = opts.configurationService;
+
+    auto validateBlock = [confService, ctx, token, cp] {
+        return confService->getKeys(ctx).then(
+            [ctx, token, cp](const Keys& keys) { return QtPromise::resolve(validateImpl(ctx, cp, keys, token)); });
+    };
+
+    // Пытаемся первый раз провалидировать токен, если валидация не проходит, то сбрасываем OpenId конфигурацию и
+    // пытаемся провалидировать ещё раз
+    return validateBlock().then([confService, validateBlock](const Result<>& res) {
+        if (res.isSucceess())
+            return QtPromise::resolve(res);
+        qCWarning(log) << "<0b48f4eb> Cannot validate JWT. Retry with fresh OpenId configuration. Error: "
+                       << res.error().what();
+        confService->resetCache();
+        return validateBlock();
+    });
 }
 
 }

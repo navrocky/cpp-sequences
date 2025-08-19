@@ -175,11 +175,13 @@ CryptoContext CryptoContextProvider::openByNameImpl(const ContextPtr& ctx, const
     Id certId;
     QString certName;
     QString fqcnName;
+    bool removable = false;
 
     // пытаемся получить информацию о крипто-контейнере из хранилища
     auto kc = opts.keyContainerProvider->provide(ctx, correctedKeyName);
     if (kc.has_value()) {
-        if (kc->removable) {
+        removable = kc->removable;
+        if (removable) {
             correctedKeyName = kc->name;
             fqcnName = kc->name;
         } else {
@@ -212,7 +214,7 @@ CryptoContext CryptoContextProvider::openByNameImpl(const ContextPtr& ctx, const
 
     // открываем крипто-контейнер
     auto cryptoCtx = openCryptoContext(
-        pin, correctedKeyName, keyStore, kc->removable, certId, certName, opts.removableKeyContainers);
+        pin, correctedKeyName, keyStore, removable, certId, certName, opts.removableKeyContainers);
     cryptoCtx.fqcnName = fqcnName;
     return cryptoCtx;
 }

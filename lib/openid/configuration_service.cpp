@@ -36,4 +36,9 @@ Promise<Keys> ConfigurationServiceImpl::getKeys(const ContextPtr& ctx)
     });
 }
 
+void ConfigurationServiceImpl::resetCache()
+{
+    conf.reset();
+    keys.reset();
+}
 }
