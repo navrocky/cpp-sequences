@@ -247,7 +247,7 @@ twoFactor:
     verificationEnabledByDefault: true
     # Логировать запросы к Контуру
     logRequests: true
-    # Логировать отпветы Контура
+    # Логировать ответы Контура
     logResponses: true
     # Базовый URL API Контура
     baseUrl: "https://kid.kontur.ru"
