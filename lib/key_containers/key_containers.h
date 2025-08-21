@@ -19,6 +19,7 @@
 #include <lib/core/types.h>
 #include <lib/crypto/definitions.h>
 #include <lib/db/connection.h>
+#include <lib/two_factor/definitions.h>
 
 #include "definitions.h"
 #include "users_info.h"
@@ -46,7 +47,12 @@ struct KeyContainer {
     QDateTime updatedAt;
     QString group;
     QVariant metadata;
+    /// Режим использования двухфакторки
+    TwoFactor::UsageMode twoFactorMode = TwoFactor::UsageMode::DEFAULT;
 };
+
+TwoFactor::UsageMode twoFactorModeFromStr(const QString& s);
+QString twoFactorModeToStr(TwoFactor::UsageMode mode);
 
 bool operator==(const KeyContainer& k1, const KeyContainer& k2);
 
@@ -103,6 +109,7 @@ struct NewKeyContainer {
     OptQString pin;
     QVariant metadata;
     NewKeyContainerFiles files;
+    std::optional<TwoFactor::UsageMode> twoFactorMode;
 };
 
 struct NewRemovableContainer {
@@ -121,6 +128,7 @@ struct UpdateContainer {
     OptQString group;
     OptQString pin;
     QVariant metadata;
+    std::optional<TwoFactor::UsageMode> twoFactorMode;
 };
 
 class CryptoProvider {
@@ -150,6 +158,7 @@ public:
     PaginatedResult<KeyContainer> findAllAndCount(const ContextPtr& ctx,
         const KeyContainersFilter& filter = KeyContainersFilter(), const Paging& paging = Paging());
     std::optional<KeyContainer> findById(const ContextPtr& ctx, const Id& id);
+    std::optional<KeyContainer> findByNameOrAliasOrId(const ContextPtr& ctx, const QString& nameOrAliasOrId);
     Id upload(const ContextPtr& ctx, const NewKeyContainer& container);
     Id addRemovable(const ContextPtr& ctx, const NewRemovableContainer& container);
     void update(const ContextPtr& ctx, const Id& id, const UpdateContainer& container);

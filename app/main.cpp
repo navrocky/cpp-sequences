@@ -145,7 +145,7 @@ int main(int argc, char* argv[], char* envp[])
 
         return result;
     } catch (const std::exception& e) {
-        qCCritical(log) << "<e1999c7f> Application terminated with error:" << e.what();
+        qCCritical(log).noquote() << "<e1999c7f> Application terminated with error:" << Core::exceptionToString(e);
         return 1;
     }
 }

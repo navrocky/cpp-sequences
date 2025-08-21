@@ -129,7 +129,7 @@ QString convertRouteToRx(const QString& route)
 
         return pathRx;
     } catch (const Core::IllegalArgumentException& e) {
-        throw Core::IllegalArgumentException(QString("%1, path=%2").arg(e.what(), route));
+        std::throw_with_nested(Core::IllegalArgumentException(QString("%1, path=%2").arg(e.what(), route)));
     }
 }
 
@@ -140,4 +140,10 @@ QString joinPath(const QString& left, const QString& right)
     return !left.endsWith("/") && !right.startsWith("/") ? left + "/" + right : left + right;
 }
 
+QString limitStr(const QString& s, int limit)
+{
+    if (s.length() <= limit)
+        return s;
+    return QString("%1 ... (%2 of %3)").arg(s.left(limit)).arg(limit).arg(s.length());
+}
 }

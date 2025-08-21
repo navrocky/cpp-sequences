@@ -13,7 +13,7 @@
 namespace HTTP {
 
 namespace {
-Q_LOGGING_CATEGORY(log, "HttpController")
+Q_LOGGING_CATEGORY(log, "HTTP::Controller")
 }
 
 Controller::Controller(const RequestHandlerPtr& requestHandler, const Opts& opts)
@@ -30,7 +30,9 @@ HttpPromise Controller::handleAsync(const std::function<HttpDataPtr()>& block)
         } catch (const Core::Exception& e) {
             throw;
         } catch (const std::exception& e) {
-            throw Core::InternalErrorException(e.what());
+            const char* what = e.what();
+            // TODO: Здесь в дальнейшем надо будет сохранить стектрейс оригинального исключения
+            throw Core::InternalErrorException(what);
         }
     }));
 }
@@ -131,7 +133,7 @@ void Controller::addRoute(Method method, QString path, const RequestHandler::Rou
 
 HttpPromise Controller::handleError(HttpDataPtr data, const std::exception& e)
 {
-    qCCritical(log).noquote() << data->requestId << e.what();
+    qCCritical(log).noquote() << Core::RequestId(data->requestId) << Core::exceptionToString(e);
 
     auto coreException = dynamic_cast<const Core::Exception*>(&e);
 
@@ -142,6 +144,12 @@ HttpPromise Controller::handleError(HttpDataPtr data, const std::exception& e)
     QString acceptedEncoding;
     data->request->header("Accept", &acceptedEncoding);
 
+    QStringList causedBy;
+    Core::iterateInnerExceptions(e, [&](const auto& e, int level) {
+        if (level > 0)
+            causedBy.push_back(e.what());
+    });
+
     if (acceptedEncoding.split(",").contains("application/json")) {
         QString uid;
         QString message;
@@ -151,7 +159,8 @@ HttpPromise Controller::handleError(HttpDataPtr data, const std::exception& e)
         } else {
             message = QString::fromUtf8(e.what());
         }
-        data->response->setStatus(codeToStatus(code), RequestHandler::renderErrorJson(code, message, uid));
+
+        data->response->setStatus(codeToStatus(code), RequestHandler::renderErrorJson(code, message, causedBy, uid));
     } else {
         QString basePath;
         try {
@@ -161,6 +170,9 @@ HttpPromise Controller::handleError(HttpDataPtr data, const std::exception& e)
         }
         QStringList sl;
         sl << "<p>" << e.what() << "</p>";
+        for (const auto& s : causedBy) {
+            sl << "<p>Caused by: " << s << "</p>";
+        }
         data->response->setStatus(
             codeToStatus(code), renderStatusPage(tr("Error"), sl.join(""), basePath), "text/html");
     }
@@ -184,7 +196,9 @@ HttpStatus Controller::codeToStatus(const QString& code)
     if (code == Core::StdError::AlreadyExists)
         return HttpStatus::Conflict;
     if (code == Core::StdError::IllegalState)
-        return HttpStatus::NotAcceptable;
+        return HttpStatus::UnprocessableEntity;
+    if (code == Core::StdError::Timeout)
+        return HttpStatus::RequestTimeout;
     return HttpStatus::InternalServerError;
 }
 

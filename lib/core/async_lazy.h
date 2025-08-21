@@ -39,6 +39,13 @@ public:
         });
     }
 
+    void reset()
+    {
+        using namespace std;
+        unique_lock<mutex> l(state->mutex);
+        state->value = nullopt;
+    }
+
 private:
     struct State {
         std::mutex mutex;

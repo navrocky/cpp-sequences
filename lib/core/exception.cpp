@@ -111,4 +111,37 @@ TimeoutException::TimeoutException(const QString& message)
     : Exception(StdError::Timeout, message)
 {
 }
+
+IllegalStateException::IllegalStateException(const QString& message)
+    : Exception(StdError::IllegalState, message)
+{
+}
+
+QString exceptionToString(const std::exception& e, int padding)
+{
+    QStringList sl;
+    iterateInnerExceptions(e, [&](const auto& e, int level) {
+        QString prefix = level == 0 ? "" : "Caused by: ";
+        sl << QString("%1%2%3").arg(QString(" ").repeated(padding * level), prefix, e.what());
+    });
+    return sl.join("\n");
+}
+
+void iterateInnerExceptionsImpl(
+    const std::exception& e, int level, const std::function<void(const std::exception& e, int level)>& consumer)
+{
+    consumer(e, level);
+    try {
+        std::rethrow_if_nested(e);
+    } catch (const std::exception& nestedException) {
+        iterateInnerExceptionsImpl(nestedException, level + 1, consumer);
+    } catch (...) {
+    }
+}
+
+void iterateInnerExceptions(
+    const std::exception& e, const std::function<void(const std::exception& e, int level)>& consumer)
+{
+    iterateInnerExceptionsImpl(e, 0, consumer);
+}
 }

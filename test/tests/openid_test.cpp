@@ -122,10 +122,10 @@ TEST_CASE("Get configuration", "[openid]")
     configureOpenIdMocks(m);
     m.listen();
 
-    auto conf = await(client.getConfiguration(confUrl));
+    auto conf = await(client.getConfiguration(ctx, confUrl));
     REQUIRE(conf->jwksUri.toStdString() == keysUrl.toStdString());
 
-    auto keys = await(client.getKeys(conf->jwksUri));
+    auto keys = await(client.getKeys(ctx, conf->jwksUri));
     REQUIRE(!keys.empty());
 }
 

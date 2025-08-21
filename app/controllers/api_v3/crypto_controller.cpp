@@ -17,8 +17,11 @@
 #include <lib/crypto/digest.h>
 #include <lib/crypto/provider.h>
 #include <lib/crypto/signer.h>
+#include <lib/crypto/tools.h>
+#include <lib/key_containers/key_containers.h>
 #include <lib/telemetry/core/metrics/counter.h>
 #include <lib/telemetry/core/metrics/provider.h>
+#include <lib/two_factor/service.h>
 #include <lib/xml/signer.h>
 
 #include "../common.h"
@@ -36,9 +39,10 @@ AUDIT_DEFINE_ACTION(V3_RAW_SIGN_VERIFY, "Проверка RAW подписи")
 AUDIT_DEFINE_ACTION(V3_RAW_SIGN_HASH, "RAW подпись хэш")
 AUDIT_DEFINE_ACTION(V3_RAW_SIGN_HASH_VERIFY, "Проверка RAW подписи хэш")
 AUDIT_DEFINE_ACTION(V3_CMS_SIGN, "CMS подпись")
-AUDIT_DEFINE_ACTION(V3_CMS_SIGN_VERIFY, "Проверка RAW подписи")
+AUDIT_DEFINE_ACTION(V3_CMS_SIGN_VERIFY, "Проверка CMS подписи")
 AUDIT_DEFINE_ACTION(V3_XML_SIGN, "Подпись XML документа")
 AUDIT_DEFINE_ACTION(V3_XML_SIGN_VERIFY, "Проверка подписи XML документа")
+
 XML::Signer::Algorithm algorithmFromStr(const QString& s)
 {
     auto lowered = s.toLower();
@@ -153,17 +157,20 @@ HttpPromise sign(CryptoController* handler, const ContextPtr& ctx, const CryptoC
                                              << ", data=" << dataToProcess.size() << " bytes";
         }
 
-        auto signatureValue = signer->sign(ctx, dataToProcess, cert);
+        Crypto::addCertInfoAuditAttrs(ctx, opts.provider->getCertInfoFetcher(), cert);
 
         if (!ctx->skipAuditLog) {
             auto digest
                 = opts.provider->getDigest()->calc(ctx, Crypto::Digest::Algorithm::GOST_3411_2012_256, dataToProcess);
             addDigestAuditAttrs(ctx, digest);
-            opts.auditLog->logAction(ctx, auditAction,
-                {
-                    AUDIT_ATTR(CommonAttrs::CERT_NAME_ALIAS_ID_ATTR, cert),
-                });
         }
+
+        checkTwoFactor(
+            ctx, opts.keyContainersService, opts.twoFactorService, QString("%1 подпись (V3)").arg(type), cert);
+
+        auto signatureValue = signer->sign(ctx, dataToProcess, cert);
+
+        opts.auditLog->logAction(ctx, auditAction);
 
         QJsonObject o;
         o["signature"] = QString(signatureValue.toBase64());
@@ -193,16 +200,15 @@ HttpPromise verify(CryptoController* handler, const ContextPtr& ctx, const Crypt
                                              << ", data=" << dataToProcess.size() << " bytes";
         }
 
+        Crypto::addCertInfoAuditAttrs(ctx, opts.provider->getCertInfoFetcher(), cert);
+
         auto valid = signer->verify(ctx, dataToProcess, signature, cert);
 
         if (!ctx->skipAuditLog) {
             auto digest
                 = opts.provider->getDigest()->calc(ctx, Crypto::Digest::Algorithm::GOST_3411_2012_256, dataToProcess);
             addDigestAuditAttrs(ctx, digest);
-            opts.auditLog->logAction(ctx, auditAction,
-                {
-                    AUDIT_ATTR(CommonAttrs::CERT_NAME_ALIAS_ID_ATTR, cert),
-                });
+            opts.auditLog->logAction(ctx, auditAction);
         }
 
         QJsonObject o;
@@ -236,13 +242,14 @@ HttpPromise ApiV3::CryptoController::rawSignHash(HttpDataPtr data)
 
         auto hash = hashBase64.toUtf8() >> Core::Base64::decode();
 
+        Crypto::addCertInfoAuditAttrs(ctx, opts.provider->getCertInfoFetcher(), cert);
+
+        checkTwoFactor(ctx, opts.keyContainersService, opts.twoFactorService, "RAW подпись хэш документа (V3)", cert);
+
         auto signatureValue = opts.provider->getSigner()->signHash(ctx, hash, cert);
 
         addDigestAuditAttrs(ctx, hash);
-        opts.auditLog->logAction(ctx, V3_RAW_SIGN_HASH_DESCR,
-            {
-                AUDIT_ATTR(CommonAttrs::CERT_NAME_ALIAS_ID_ATTR, cert),
-            });
+        opts.auditLog->logAction(ctx, V3_RAW_SIGN_HASH_DESCR);
 
         QJsonObject o;
         o["signature"] = QString(signatureValue.toBase64());
@@ -279,11 +286,9 @@ HttpPromise ApiV3::CryptoController::rawSignHashVerify(HttpDataPtr data)
         auto hash = hashBase64.toUtf8() >> Core::Base64::decode();
         auto valid = opts.provider->getSigner()->verifyHash(ctx, hash, signature, cert);
 
+        Crypto::addCertInfoAuditAttrs(ctx, opts.provider->getCertInfoFetcher(), cert);
         addDigestAuditAttrs(ctx, hash);
-        opts.auditLog->logAction(ctx, V3_RAW_SIGN_HASH_VERIFY_DESCR,
-            {
-                AUDIT_ATTR(CommonAttrs::CERT_NAME_ALIAS_ID_ATTR, cert),
-            });
+        opts.auditLog->logAction(ctx, V3_RAW_SIGN_HASH_VERIFY_DESCR);
 
         QJsonObject o;
         o["valid"] = valid;
@@ -360,11 +365,14 @@ HttpPromise CryptoController::xmlSign(HttpDataPtr data)
                 << " bytes";
         }
 
+        Crypto::addCertInfoAuditAttrs(ctx, opts.provider->getCertInfoFetcher(), cert);
+
+        checkTwoFactor(ctx, opts.keyContainersService, opts.twoFactorService, "Подпись XML документа (V3)", cert);
+
         auto signedContent = opts.xmlSigner->sign(ctx, dataToProcess, references, target, cert, alg);
 
         opts.auditLog->logAction(ctx, V3_XML_SIGN_DESCR,
             {
-                AUDIT_ATTR(CommonAttrs::CERT_NAME_ALIAS_ID_ATTR, cert),
                 AUDIT_ATTR(CommonAttrs::REFERENCES_ATTR, references),
                 AUDIT_ATTR(CommonAttrs::TARGET_ATTR, target),
                 AUDIT_ATTR(CommonAttrs::SIGN_ALGORITHM_ATTR, algorithm),

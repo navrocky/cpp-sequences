@@ -1,8 +1,10 @@
 #pragma once
 
+#include <functional>
+#include <set>
+
 #include <QException>
 #include <QString>
-#include <set>
 
 namespace Core {
 
@@ -47,6 +49,11 @@ public:
     IllegalArgumentException(const QString& message);
 };
 
+class IllegalStateException : public Exception {
+public:
+    IllegalStateException(const QString& message);
+};
+
 class InvalidOperationException : public Exception {
 public:
     InvalidOperationException(const QString& message);
@@ -77,6 +84,10 @@ class TimeoutException : public Exception {
 public:
     TimeoutException(const QString& message);
 };
+
+void iterateInnerExceptions(
+    const std::exception& e, const std::function<void(const std::exception& e, int level)>& consumer);
+QString exceptionToString(const std::exception& e, int padding = 2);
 
 namespace StdError {
 extern const QString InternalError;

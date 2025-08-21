@@ -16,7 +16,7 @@ QVariant loadYamlConfig(const QString& fileName)
             throw Core::InternalErrorException("<717669a5> Root of config is not an object");
         return result;
     } catch (const std::exception& e) {
-        throw Core::InternalErrorException(
-            QString("<cc012d57> Cannot read config file \"%1\". Error: %2").arg(fileName, e.what()));
+        std::throw_with_nested(
+            Core::InternalErrorException(QString("<cc012d57> Cannot read config file \"%1\"").arg(fileName)));
     }
 }

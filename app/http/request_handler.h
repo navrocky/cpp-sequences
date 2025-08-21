@@ -8,10 +8,10 @@
 #include <lib/3rdparty/http-server/httpRequestRouter.h>
 #pragma GCC diagnostic pop
 
+#include <lib/core/definitions.h>
 #include <lib/telemetry/core/metrics/definitions.h>
 
 #include "definitions.h"
-#include "requests_watch_dog.h"
 
 namespace HTTP {
 
@@ -25,7 +25,7 @@ public:
         int logRequestsMaxSize = 2000;
         bool logResponses = false;
         int logResponsesMaxSize = 2000;
-        RequestsWatchDogNNPtr watchDog;
+        Core::RequestsWatchDogNNPtr watchDog;
     };
 
     RequestHandler(const Opts& opts);
@@ -41,7 +41,8 @@ public:
 
     void addMiddleware(const MiddlewareNNPtr& middleware);
 
-    static QJsonDocument renderErrorJson(const QString& code, const QString& message, const QString& uid);
+    static QJsonDocument renderErrorJson(
+        const QString& code, const QString& message, const QStringList& causedBy, const QString& uid);
 
     QString getBasePath() const;
 
@@ -73,7 +74,6 @@ private:
     std::atomic_int requestsInFlight;
     std::vector<MiddlewareNNPtr> middlewares;
     std::atomic_int heavyRequestsInFlight;
-    std::atomic_int64_t currentRequestId;
 };
 
 QString addTrailingSlashToPathRx(const QString& pathRx);

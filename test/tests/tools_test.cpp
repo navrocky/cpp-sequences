@@ -1,13 +1,15 @@
 // clazy:excludeall=non-pod-global-static
 
-#include <lib/3rdparty/catch/catch.hpp>
-
 #include <condition_variable>
 #include <mutex>
 
+#include <QCoreApplication>
 #include <QString>
+#include <QTimer>
 
+#include <lib/3rdparty/catch/catch.hpp>
 #include <lib/core/http_tools.h>
+#include <lib/core/promise.h>
 #include <lib/core/size_limited_cache.h>
 #include <lib/core/std_tools.h>
 #include <lib/core/thread_cache.h>
@@ -120,7 +122,7 @@ TEST_CASE("Thread cache", "[tools]")
 
         thread thread2([&]() {
             Value v1;
-            while (state!= ThreadState::FINISH) {
+            while (state != ThreadState::FINISH) {
                 unique_lock l(m);
                 switch (state) {
                     case ThreadState::THREAD2_STEP1: {
@@ -160,4 +162,21 @@ TEST_CASE("Convert route to RX", "[tools]")
     REQUIRE(Core::convertRouteToRx("/").toStdString() == QString("^\\/$").toStdString());
     REQUIRE(
         Core::convertRouteToRx("/v2/calc_digest").toStdString() == QString("^\\/v2\\/calc_digest\\/?$").toStdString());
+}
+
+TEST_CASE("Promise while", "[tools]")
+{
+    int argc = 0;
+    QCoreApplication app(argc, nullptr);
+    QEventLoop loop;
+
+    int counter = 0;
+    auto p = promiseWhile<bool>([&] {
+        counter++;
+        return counter < 10 ? promiseWhileContinue<bool>() : promiseWhileReturn(true);
+    }).then([&] { loop.exit(); });
+
+    loop.exec();
+
+    REQUIRE(counter == 10);
 }

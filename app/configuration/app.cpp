@@ -12,12 +12,12 @@
 #include <controllers/static_controller.h>
 #include <controllers/swagger_controller.h>
 #include <http/request_handler.h>
-#include <http/requests_watch_dog.h>
 #include <lib/audit/logger_log_backend.h>
 #include <lib/auth/config_roles_repository.h>
 #include <lib/auth/config_users_repository.h>
 #include <lib/auth/permissions_service.h>
 #include <lib/core/id_generator.h>
+#include <lib/core/requests_watch_dog.h>
 #include <lib/core/std_tools.h>
 #include <lib/crypto/key_containers.h>
 #include <lib/crypto/provider_factory.h>
@@ -61,6 +61,7 @@
 #include "../middlewares/client_info_middleware.h"
 #include "../middlewares/oauth2_middleware.h"
 #include "storages.h"
+#include "two_factor.h"
 
 using namespace std;
 
@@ -132,6 +133,14 @@ App::App(const Config::ConfigNode& config, Configuration::Logger& loggerConfigur
         .backends = auditLogBackends,
     });
 
+    TwoFactor twoFactor(TwoFactor::Opts {
+        .networkAccessManager = networkAccessManager,
+        .auditLog = auditLog,
+        .config = config,
+        .dbConnection = storages.getDbConnection(),
+        .konturUserMappingRepository = storages.getKonturUserMappingRepository(),
+    });
+
     auto cryptoKeyContainerAdapter = makeNNShared<CryptoKeyContainerAdapter>(CryptoKeyContainerAdapter::Opts {
         .dbConnection = storages.getDbConnection(),
         .kcFilesRepo = storages.getKeyContainerFilesRepo(),
@@ -153,7 +162,7 @@ App::App(const Config::ConfigNode& config, Configuration::Logger& loggerConfigur
     auto smev3XmlSigner = makeNNShared<XML::Smev3Signer>(provider);
     auto watchDogConfig = config["watchDog"];
     bool terminateOnHung = watchDogConfig["terminateOnHung"].getOrDefault(true);
-    auto requestsWatchDog = makeNNShared<HTTP::RequestsWatchDog>(HTTP::RequestsWatchDog::Opts {
+    auto requestsWatchDog = makeNNShared<Core::RequestsWatchDog>(Core::RequestsWatchDog::Opts {
         .checkIntervalInMsecs = watchDogConfig["checkIntervalInMsecs"].getOrDefault(1000),
         .timeLimitInMsecs = watchDogConfig["timeLimitInMsecs"].getOrDefault(20000),
         .onHung =
@@ -249,6 +258,8 @@ App::App(const Config::ConfigNode& config, Configuration::Logger& loggerConfigur
         .cryptoProvider = provider,
         .certMetaRepo = storages.getDssCertMetaRepo(),
         .dbConnection = storages.getDbConnection(),
+        .twoFactorService = twoFactor.service,
+        .keyContainersService = keyContainersService,
     });
 
     auto dssPolicyService = makeNNShared<CpDss::PolicyService>(CpDss::PolicyService::Opts {});
@@ -256,6 +267,7 @@ App::App(const Config::ConfigNode& config, Configuration::Logger& loggerConfigur
         .cryptoProvider = provider,
         .certMetaRepo = storages.getDssCertMetaRepo(),
         .dbConnection = storages.getDbConnection(),
+        .keyContainersService = keyContainersService,
     });
 #endif
 
@@ -266,18 +278,24 @@ App::App(const Config::ConfigNode& config, Configuration::Logger& loggerConfigur
             .provider = provider,
             .xmlSigner = smev3XmlSigner,
             .auditLog = auditLog,
+            .twoFactorService = twoFactor.service,
+            .keyContainersService = keyContainersService,
         }));
     controllers.push_back(make_shared<ApiV2Controller>(requestHandler,
         ApiV2Controller::Opts {
             .provider = provider,
             .xmlSigner = smev3XmlSigner,
             .auditLog = auditLog,
+            .twoFactorService = twoFactor.service,
+            .keyContainersService = keyContainersService,
         }));
     controllers.push_back(make_shared<ApiV3::CryptoController>(requestHandler,
         ApiV3::CryptoController::Opts {
             .provider = provider,
             .xmlSigner = smev3XmlSigner,
             .auditLog = auditLog,
+            .twoFactorService = twoFactor.service,
+            .keyContainersService = keyContainersService,
         }));
     controllers.push_back(make_shared<ApiV3::KeyContainersController>(requestHandler,
         ApiV3::KeyContainersController::Opts {

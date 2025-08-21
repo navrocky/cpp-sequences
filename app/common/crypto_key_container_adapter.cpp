@@ -26,9 +26,7 @@ std::optional<Crypto::KeyContainer> CryptoKeyContainerAdapter::provide(
     const ContextPtr& ctx, const QString& nameOrAliasOrId) const
 {
     auto service = kcService.lock();
-    auto list = service->findAll(
-        ctx, KeyContainers::KeyContainersFilter { .idOrNameOrAlias = nameOrAliasOrId }, { .limit = 1 });
-    auto kc = list >> firstOrNull();
+    auto kc = service->findByNameOrAliasOrId(ctx, nameOrAliasOrId);
     if (!kc)
         return std::nullopt;
 
@@ -173,6 +171,6 @@ void CryptoKeyContainerAdapter::removableContainersChanged(
 
     } catch (const std::exception& e) {
         qCCritical(log).noquote() << ctx << "<c85ae988> Error during processing removable key containers list change"
-                                  << e.what();
+                                  << Core::exceptionToString(e);
     }
 }

@@ -8,6 +8,7 @@
 #include <lib/core/exception.h>
 #include <lib/core/http_tools.h>
 #include <lib/core/logger.h>
+#include <lib/core/requests_watch_dog.h>
 #include <lib/telemetry/core/metrics/bucket_aggregation.h>
 #include <lib/telemetry/core/metrics/counter.h>
 #include <lib/telemetry/core/metrics/gauge.h>
@@ -21,7 +22,7 @@
 namespace HTTP {
 
 namespace {
-Q_LOGGING_CATEGORY(log, "RequestHandler");
+Q_LOGGING_CATEGORY(log, "HTTP::RequestHandler");
 
 HttpPromise handleMiddlewares(size_t index, const std::vector<MiddlewareNNPtr>& middlewares, const HttpDataPtr& data)
 {
@@ -53,7 +54,6 @@ RequestHandler::RequestHandler(const Opts& opts)
           tr("Current number declined requests with \"TOO_MANY_REQUESTS\" error"), tr("Unit")))
     , requestsInFlight(0)
     , heavyRequestsInFlight(0)
-    , currentRequestId(0)
 {
     if (log().isDebugEnabled()) {
         QTimer::singleShot(0, this, &RequestHandler::logRoutes);
@@ -81,9 +81,7 @@ void RequestHandler::addRoute(const QString& method, const QString& path, const 
                     data->state["protectedRoute"] = true;
                 }
 
-                auto ctx = std::make_shared<Context>();
-                ctx->requestId = Core::RequestId(data->requestId);
-                HTTP::setCtx(data, ctx);
+                auto ctx = HTTP::getCtx(data);
 
                 if (routeOpts.heavy) {
                     if (heavyRequestsInFlight >= opts.maxRequestsInFlight) {
@@ -99,7 +97,7 @@ void RequestHandler::addRoute(const QString& method, const QString& path, const 
                             renderErrorJson("TOO_MANY_REQUESTS",
                                 QString("The limit of incoming requests has been reached. Current limit is %1")
                                     .arg(opts.maxRequestsInFlight),
-                                "0a51b7e9"));
+                                QStringList(), "0a51b7e9"));
                         return HttpPromise::resolve(data);
                     }
                     ++heavyRequestsInFlight;
@@ -141,12 +139,20 @@ void RequestHandler::addRoute(const QString& method, const QString& path, const 
 
 void RequestHandler::addMiddleware(const MiddlewareNNPtr& middleware) { middlewares.push_back(middleware); }
 
-QJsonDocument RequestHandler::renderErrorJson(const QString& code, const QString& message, const QString& uid)
+QJsonDocument RequestHandler::renderErrorJson(
+    const QString& code, const QString& message, const QStringList& causedBy, const QString& uid)
 {
     QJsonObject o;
     if (!code.isEmpty())
         o["code"] = code;
     o["error"] = message;
+    if (!causedBy.empty()) {
+        QJsonArray causedByArr;
+        for (const auto& s : causedBy) {
+            causedByArr.push_back(s);
+        }
+        o["causedBy"] = causedByArr;
+    }
     if (!uid.isEmpty())
         o["uid"] = uid;
     return QJsonDocument(o);
@@ -156,12 +162,15 @@ QString RequestHandler::getBasePath() const { return opts.basePath; }
 
 HttpPromise RequestHandler::handle(HttpDataPtr data)
 {
+    auto ctx = std::make_shared<Context>();
+    ctx->requestId = Core::RequestId(data->requestId);
+    HTTP::setCtx(data, ctx);
+
     auto timer = std::make_shared<QElapsedTimer>();
     timer->start();
 
-    auto requestId = ++currentRequestId;
     if (opts.watchDog)
-        opts.watchDog->startRequest(requestId);
+        opts.watchDog->startRequest(ctx);
 
     auto current = ++requestsInFlight;
     emit requestsInFlightChanged(current);
@@ -172,7 +181,7 @@ HttpPromise RequestHandler::handle(HttpDataPtr data)
     });
 
     return handleImpl(data)
-        .then([this, timer, requestId](std::shared_ptr<HttpData> data) {
+        .then([this, timer, ctx](std::shared_ptr<HttpData> data) {
             int status = int(data->response->status());
             if (status < 200 || status > 299) {
                 failedRequestsCounter->inc({
@@ -192,11 +201,11 @@ HttpPromise RequestHandler::handle(HttpDataPtr data)
             emit requestsInFlightChanged(current);
 
             if (opts.watchDog)
-                opts.watchDog->stopRequest(requestId);
+                opts.watchDog->stopRequest(ctx);
 
             return data;
         })
-        .fail([requestId, this, data](const std::exception& err) {
+        .fail([ctx, this, data](const std::exception& err) {
             failedRequestsCounter->inc({
                 { "status", 0 },
                 { "method", data->request->method() },
@@ -206,7 +215,7 @@ HttpPromise RequestHandler::handle(HttpDataPtr data)
             auto current = --requestsInFlight;
             emit requestsInFlightChanged(current);
             if (opts.watchDog)
-                opts.watchDog->stopRequest(requestId);
+                opts.watchDog->stopRequest(ctx);
             return HttpPromise::reject(err);
         });
 }
@@ -221,19 +230,12 @@ QStringList headersToList(
     return sl;
 }
 
-QString limitStr(const QString& s, int limit = 2000)
-{
-    if (s.length() <= limit)
-        return s;
-    return QString("%1 ... (%2 of %3)").arg(s.left(limit)).arg(limit).arg(s.length());
-}
-
 HttpPromise RequestHandler::handleImpl(HttpDataPtr data)
 {
     if (opts.logRequests && log().isDebugEnabled()) {
         qCDebug(log).noquote().nospace() << Core::RequestId(data->requestId) << " <d65f5188> Request: \n"
                                          << headersToList(data->request->getHeaders()).join("\n") << "\n\n"
-                                         << limitStr(data->request->body(), opts.logRequestsMaxSize);
+                                         << Core::limitStr(data->request->body(), opts.logRequestsMaxSize);
     }
 
     bool foundRoute;
@@ -247,7 +249,7 @@ HttpPromise RequestHandler::handleImpl(HttpDataPtr data)
             qCDebug(log).noquote().nospace() << Core::RequestId(data->requestId) << " <fdbfb225> Response: \n"
                                              << "Status: " << (int)data->response->status() << "\n"
                                              << headersToList(data->response->getHeaders()).join("\n") << "\n\n"
-                                             << limitStr(data->response->body(), maxSize);
+                                             << Core::limitStr(data->response->body(), maxSize);
             return data;
         });
     } else
@@ -261,8 +263,9 @@ HttpPromise RequestHandler::handleNotFound(HttpDataPtr data)
 
     if (acceptedEncoding.split(",").contains("application/json")) {
         data->response->setStatus(HttpStatus::NotFound,
-            RequestHandler::renderErrorJson(
-                "NOT_FOUND", QString("Specified URL not found: %1").arg(data->request->uri().toString()), "761f29e2"));
+            RequestHandler::renderErrorJson("NOT_FOUND",
+                QString("Specified URL not found: %1").arg(data->request->uri().toString()), QStringList(),
+                "761f29e2"));
     } else {
         auto basePath = HTTP::getBasePath(data, opts.basePath);
         QStringList sl;

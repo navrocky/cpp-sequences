@@ -9,7 +9,7 @@
 namespace HTTP {
 
 namespace {
-Q_LOGGING_CATEGORY(log, "ApiController")
+Q_LOGGING_CATEGORY(log, "HTTP::ApiController")
 }
 
 ApiController::ApiController(const RequestHandlerPtr& requestHandler, const Opts& opts)
@@ -19,7 +19,8 @@ ApiController::ApiController(const RequestHandlerPtr& requestHandler, const Opts
 
 HttpPromise ApiController::handleError(HttpDataPtr data, const std::exception& e)
 {
-    qCCritical(log).noquote() << Core::RequestId(data->requestId) << "<6a58c526> Error handled:" << e.what();
+    qCCritical(log).noquote() << Core::RequestId(data->requestId)
+                              << "<6a58c526> Error handled:" << Core::exceptionToString(e);
 
     auto coreException = dynamic_cast<const Core::Exception*>(&e);
 
@@ -36,7 +37,13 @@ HttpPromise ApiController::handleError(HttpDataPtr data, const std::exception& e
         message = QString::fromUtf8(e.what());
     }
 
-    data->response->setStatus(codeToStatus(code), RequestHandler::renderErrorJson(code, message, uid));
+    QStringList causedBy;
+    Core::iterateInnerExceptions(e, [&](const auto& e, int level) {
+        if (level > 0)
+            causedBy.push_back(e.what());
+    });
+
+    data->response->setStatus(codeToStatus(code), RequestHandler::renderErrorJson(code, message, causedBy, uid));
     return HttpPromise::resolve(data);
 }
 

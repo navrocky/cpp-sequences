@@ -21,6 +21,8 @@ set(SOURCES
     exception.cpp
     exception.h
     finalize.h
+    http_client.cpp
+    http_client.h
     http_client_tools.cpp
     http_client_tools.h
     http_tools.cpp
@@ -45,11 +47,15 @@ set(SOURCES
     qvariant_walker.h
     request_id.cpp
     request_id.h
+    requests_watch_dog.cpp
+    requests_watch_dog.h
     required_ptr.h
     result.h
     size_limited_cache.h
     std_tools.cpp
     std_tools.h
+    sync_http_client.cpp
+    sync_http_client.h
     thread_cache.h
     types.h
     user.h

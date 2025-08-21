@@ -1,6 +1,10 @@
 #include "http_client_tools.h"
 
+#include <lib/core/std_tools.h>
+
+#include "context.h"
 #include "exception.h"
+#include "http_tools.h"
 #include "json_tools.h"
 
 namespace Core {
@@ -29,24 +33,78 @@ QString qNetworkOperationToString(QNetworkAccessManager::Operation op)
 Promise<ReplyPtr> promisify(QNetworkReply* reply)
 {
     return QtPromise::connect(reply, &QNetworkReply::finished).then([reply]() {
-        if (reply->error() != QNetworkReply::NetworkError::NoError) {
-            auto status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-            throw Core::InternalErrorException(QString("<944bca94> Network error: %1 (%2), request: %3 %4")
-                    .arg(reply->errorString(), QString::number(status), qNetworkOperationToString(reply->operation()),
-                        reply->request().url().toString()));
-        }
-        return QtPromise::resolve(ReplyPtr(reply, [](auto r) { r->deleteLater(); }));
+        checkReplyForError(reply);
+        return QtPromise::resolve(makeShared<HttpReply>(reply, nullptr));
     });
 }
 
-QVariant getJsonFromReply(QNetworkReply* reply)
+QVariant getJsonFromReply(HttpReply& reply)
 {
-    auto contentType = reply->header(QNetworkRequest::KnownHeaders::ContentTypeHeader).toString();
+    auto contentType = reply.header(QNetworkRequest::KnownHeaders::ContentTypeHeader).toString();
     if (!contentType.contains("application/json"))
         throw Core::InternalErrorException(QString("<55be56d2> Invalid content type: %1").arg(contentType));
-
-    auto data = reply->readAll();
-
+    auto data = reply.readAll();
     return Core::Json::parseDocument(data).toVariant();
+}
+
+template <typename T>
+QString httpHeadersToString(const T& requestOrReply, const QStringView& padding = u"  ")
+{
+    return requestOrReply.rawHeaderList() >> mapToVector([&](const QByteArray& name) {
+        auto value = QString::fromUtf8(requestOrReply.rawHeader(name));
+        return QString("%1%2: %3").arg(padding, QString::fromUtf8(name), value);
+    }) >> joinToString("\n");
+}
+
+void logHttpRequest(const Logger& logger, const ContextPtr& ctx, const QString& uid,
+    QNetworkAccessManager::Operation op, const QNetworkRequest& request)
+{
+    const auto& headers = httpHeadersToString(request);
+    qCDebug(logger).noquote().nospace() << ctx << " " << uid << " HTTP request: " << qNetworkOperationToString(op)
+                                        << " " << request.url().toString() << "\nHeaders:\n"
+                                        << headers;
+}
+
+void logHttpResponse(const Logger& logger, const ContextPtr& ctx, const QString& uid, HttpReply& reply)
+{
+    auto status = reply.attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+    const auto& headers = httpHeadersToString(reply);
+    const auto& body = reply.readAll();
+    qCDebug(logger).noquote().nospace() << ctx << " " << uid << " HTTP response:\nStatus: " << status << "\nHeaders:\n"
+                                        << headers << "\nBody (" << body.size() << "  bytes):\n"
+                                        << Core::limitStr(body);
+}
+
+void checkReplyForError(const QNetworkReply* reply)
+{
+    if (reply->error() != QNetworkReply::NetworkError::NoError) {
+        auto status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        throw Core::InternalErrorException(QString("<944bca94> Network error: %1 (%2), request: %3 %4")
+                .arg(reply->errorString(), QString::number(status), qNetworkOperationToString(reply->operation()),
+                    reply->request().url().toString()));
+    }
+}
+
+HttpReply::HttpReply(QNetworkReply* r, const QNetworkAccessManagerPtr& nam)
+    : reply(std::shared_ptr<QNetworkReply>(r, [](auto r) { r->deleteLater(); }))
+    , nam(nam)
+{
+}
+
+QVariant HttpReply::attribute(QNetworkRequest::Attribute code) const { return reply->attribute(code); }
+
+QList<QByteArray> HttpReply::rawHeaderList() const { return reply->rawHeaderList(); }
+
+QVariant HttpReply::header(QNetworkRequest::KnownHeaders header) const { return reply->header(header); }
+
+QByteArray HttpReply::rawHeader(const QByteArray& headerName) const { return reply->rawHeader(headerName); }
+
+QByteArray HttpReply::readAll()
+{
+    if (!bodyRead) {
+        body = reply->readAll();
+        bodyRead = true;
+    }
+    return body;
 }
 }
