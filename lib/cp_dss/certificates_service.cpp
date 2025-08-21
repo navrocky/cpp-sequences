@@ -3,6 +3,7 @@
 #include <QJsonObject>
 
 #include <lib/core/logger.h>
+#include <lib/core/requests_watch_dog.h>
 #include <lib/core/std_tools.h>
 #include <lib/crypto/asn1_parser.h>
 #include <lib/crypto/cert_info_fetcher.h>
@@ -169,24 +170,32 @@ std::vector<Certificate> CertificatesService::getList(const ContextPtr& ctx)
     auto cif = opts.cryptoProvider->getCertInfoFetcher();
     auto dgst = opts.cryptoProvider->getDigest();
 
+    qDebug(log) << ctx << "<532f5e08> Get cert info for" << keyContainers.size() << "containers";
+
     map<Id, Crypto::CertInfoFetcher::Info> certInfos;
     for (const auto& kc : keyContainers) {
         try {
             certInfos[kc.id] = cif->get(ctx, kc.id);
+            Core::RequestsWatchDog::requestHearthBeat(ctx);
         } catch (const std::exception& e) {
             qCCritical(log).noquote() << ctx << "<867c61ba>" << Core::exceptionToString(e);
         }
     }
 
+    qDebug(log) << ctx << "<b3e66070> Get cert meta for containers";
+
     DB::runWithRWTransaction(opts.dbConnection, [&](const DB::RWTransactionPtr& tx) {
         for (const auto& kc : keyContainers) {
             auto certInfoIt = certInfos.find(kc.id);
+            Core::RequestsWatchDog::requestHearthBeat(ctx);
             if (certInfoIt == certInfos.end())
                 continue;
             auto certMeta = getCertMetaByContainerId(ctx, tx, kc.id);
             res.push_back(makeCertificate(ctx, certMeta, certInfoIt->second, dgst, kc));
         }
     });
+
+    qDebug(log) << ctx << "<bcdd8cd8> Done";
 
     return res;
 }
