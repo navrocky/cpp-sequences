@@ -2,6 +2,7 @@
 
 #include <QTranslator>
 
+#include <lib/audit/log.h>
 #include <lib/crypto/cp_dss.h>
 #include <lib/crypto/provider.h>
 #include <lib/crypto/tools.h>
@@ -12,7 +13,13 @@
 #include "cert_meta_repository.h"
 #include "tools.h"
 
+using namespace Audit;
+
 namespace CpDss {
+
+AUDIT_DEFINE_ACTION(CP_DSS_KEY_AGREE, "Выработка ключа согласования (КриптоПро DSS v1)")
+AUDIT_DEFINE_ATTR(DSS_CERTIFICATE_ID, "DSS идентификатор сертификата", AttrType::INT)
+AUDIT_DEFINE_ATTR(SIGNATURE_PARAMS, "Параметры подписи", AttrType::OBJECT)
 
 KeysService::KeysService(Opts&& opts)
     : opts(std::move(opts))
@@ -32,6 +39,11 @@ Promise<QByteArray> KeysService::getAgreeKey(const ContextPtr& ctx, const IntID&
     Crypto::addCertInfoAuditAttrs(ctx, opts.cryptoProvider->getCertInfoFetcher(), containerId);
 
     checkTwoFactor(ctx, opts, "Выработка ключа согласования (CP DSS)", containerId);
+
+    opts.auditLog->logAction(ctx, CP_DSS_KEY_AGREE_DESCR,
+        {
+            AUDIT_ATTR(DSS_CERTIFICATE_ID_ATTR, certificateId),
+        });
 
     return opts.cryptoProvider->getCpDss()->generateAgreeKey(ctx, containerId, mask, publicKeyInfo, ukm);
 }
