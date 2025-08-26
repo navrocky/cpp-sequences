@@ -72,10 +72,10 @@ case ${COMMAND} in
             -e BUILD_DSS_SLAVE="${BUILD_DSS_SLAVE}" \
             -e BUILD_VARIANT="${BUILD_VARIANT}" \
             -e DEBUG="${DEBUG}" \
-            -v $PWD:/sources ${BUILD_IMAGE} tail -f /dev/null
+            -v $PWD:/sources ${BUILD_IMAGE}:${COMMIT_TAG} tail -f /dev/null
 
         # compile signer
-        docker exec signer-build /sources/ci/build.sh compile
+        docker exec ${CONTAINER_NAME} /sources/ci/build.sh compile
 
         log "Copy build results from container"
         BUILD_DIR="./build_result"
