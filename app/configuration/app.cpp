@@ -268,6 +268,7 @@ App::App(const Config::ConfigNode& config, Configuration::Logger& loggerConfigur
         .certMetaRepo = storages.getDssCertMetaRepo(),
         .dbConnection = storages.getDbConnection(),
         .keyContainersService = keyContainersService,
+        .auditLog = auditLog,
     });
 #endif
 
@@ -323,7 +324,6 @@ App::App(const Config::ConfigNode& config, Configuration::Logger& loggerConfigur
     controllers.push_back(make_shared<CpDss::KeysController>(requestHandler,
         CpDss::KeysController::Opts {
             .keysService = dssKeysService,
-            .auditLog = auditLog,
         }));
 #endif
 

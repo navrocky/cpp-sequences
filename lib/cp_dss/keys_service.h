@@ -1,5 +1,6 @@
 #pragma once
 
+#include <lib/audit/definitions.h>
 #include <lib/core/context.h>
 #include <lib/core/promise.h>
 #include <lib/crypto/definitions.h>
@@ -20,6 +21,7 @@ public:
         DB::ConnectionNNPtr dbConnection;
         TwoFactor::ServicePtr twoFactorService;
         KeyContainers::KeyContainersServiceNNPtr keyContainersService;
+        Audit::LogNNPtr auditLog;
     };
 
     KeysService(Opts&& opts);
