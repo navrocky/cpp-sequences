@@ -26,3 +26,17 @@ void checkTwoFactor(const ContextPtr& ctx, const KeyContainers::KeyContainersSer
             twoFactorService->verificationRequestAndThrow(ctx, kc->twoFactorMode, { .operation = operation });
     }
 }
+
+void addKeyInfoAuditAttrs(const ContextPtr& ctx, const KeyContainers::KeyContainersServiceNNPtr& keyContainersService,
+    const QString& certIdOrNameOrAlias)
+{
+    if (ctx->skipAuditLog)
+        return;
+    auto kc = keyContainersService->findByNameOrAliasOrId(ctx, certIdOrNameOrAlias);
+    if (kc)
+        Audit::addAttrsToContext(ctx,
+            {
+                AUDIT_ATTR(Audit::CommonAttrs::CERT_ID_ATTR, kc->id),
+                AUDIT_ATTR(Audit::CommonAttrs::CERT_NAME_ATTR, kc->name),
+            });
+}

@@ -77,6 +77,7 @@ HttpPromise sign(ApiV1Controller* handler, const ContextPtr& ctx, const ApiV1Con
                                              << ", data=" << content.size() << " bytes";
         }
 
+        addKeyInfoAuditAttrs(ctx, opts.keyContainersService, certAlias);
         Crypto::addCertInfoAuditAttrs(ctx, opts.provider->getCertInfoFetcher(), certAlias);
 
         checkTwoFactor(
@@ -130,6 +131,7 @@ HttpPromise ApiV1Controller::rawSignVerify(HttpDataPtr data)
                 << ", signature=" << signatureBase64 << ", content=" << content.size() << " bytes";
         }
 
+        addKeyInfoAuditAttrs(ctx, opts.keyContainersService, certAlias);
         Crypto::addCertInfoAuditAttrs(ctx, opts.provider->getCertInfoFetcher(), certAlias);
 
         auto valid = opts.provider->getSigner()->verify(ctx, content, signature, certAlias);
@@ -171,6 +173,7 @@ HttpPromise ApiV1Controller::calcCertDigest(HttpDataPtr data)
                 << ", algorithm=" << algorithm;
         }
 
+        addKeyInfoAuditAttrs(ctx, opts.keyContainersService, certAlias);
         Crypto::addCertInfoAuditAttrs(ctx, opts.provider->getCertInfoFetcher(), certAlias);
 
         auto certBody = opts.provider->getCertInfoFetcher()->get(ctx, certAlias).body;
@@ -201,6 +204,7 @@ HttpPromise ApiV1Controller::xmlDSig(HttpDataPtr data)
             { "cert", cert },
         });
 
+        addKeyInfoAuditAttrs(ctx, opts.keyContainersService, cert);
         Crypto::addCertInfoAuditAttrs(ctx, opts.provider->getCertInfoFetcher(), cert);
 
         checkTwoFactor(ctx, opts.keyContainersService, opts.twoFactorService, "Подпись XML документа (V1)", cert);
