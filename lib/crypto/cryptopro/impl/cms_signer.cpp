@@ -114,6 +114,19 @@ Data CMSSigner::sign(const ContextPtr& ctx, const Data& data, const QString& key
         return signature;
     });
 }
+struct GetSignerCertificateRequest {
+    const ContextPtr& ctx;
+    const CryptoContextProviderNNPtr& cryptoContextProvider;
+    const QString& keyName;
+};
+
+PCCERT_CONTEXT getSignerCertificate(
+    void* pvGetArg, DWORD dwCertEncodingType, PCERT_INFO pSignerId, HCERTSTORE hMsgCertStore)
+{
+    auto req = (GetSignerCertificateRequest*)pvGetArg;
+    auto certCtx = createCertContext(req->ctx, req->cryptoContextProvider, req->keyName);
+    return certCtx.take();
+}
 
 bool CMSSigner::verify(const ContextPtr& ctx, const Data& data, const Data& signature, const QString& keyName) const
 {
@@ -121,13 +134,19 @@ bool CMSSigner::verify(const ContextPtr& ctx, const Data& data, const Data& sign
     return handleCSPErrorAndResetCache(opts.cryptoContextProvider, keyName, [&]() {
         auto lock = opts.mutex->getLock();
 
+        auto req = GetSignerCertificateRequest {
+            .ctx = ctx,
+            .cryptoContextProvider = opts.cryptoContextProvider,
+            .keyName = keyName,
+        };
+
         // заполнение структуры проверки подписи
         CRYPT_VERIFY_MESSAGE_PARA stVerifyMessagePara;
         ZeroMemory(&stVerifyMessagePara, sizeof(CRYPT_VERIFY_MESSAGE_PARA));
         stVerifyMessagePara.cbSize = sizeof(CRYPT_VERIFY_MESSAGE_PARA);
         stVerifyMessagePara.dwMsgAndCertEncodingType = X509_ASN_ENCODING | PKCS_7_ASN_ENCODING;
-        stVerifyMessagePara.pfnGetSignerCertificate = nullptr;
-        stVerifyMessagePara.pvGetArg = nullptr;
+        stVerifyMessagePara.pfnGetSignerCertificate = &getSignerCertificate;
+        stVerifyMessagePara.pvGetArg = (void*)&req;
 
         DWORD messageSizeArray[1];
         const BYTE* messageArray[1];
