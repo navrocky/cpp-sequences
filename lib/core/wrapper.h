@@ -2,6 +2,7 @@
 
 #include <functional>
 #include <memory>
+#include <stdexcept>
 #include <utility>
 
 /// Данный класс обёртка позволяет вызвать код по автоматическому освобождению ресурса при выходе из зоны видимости и
@@ -27,6 +28,18 @@ public:
 
     bool isNotEmpty() const { return d.get() != nullptr; }
     bool isEmpty() const { return !isNotEmpty(); }
+
+    T take()
+    {
+        if (isEmpty())
+            return T();
+        if (d.use_count() > 1)
+            throw std::runtime_error("<3964f1c2> Wrapper is shared");
+        d->deleter = nullptr;
+        auto v = d->value;
+        d.reset();
+        return v;
+    }
 
 private:
     struct Holder {

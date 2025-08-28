@@ -33,15 +33,15 @@ namespace ApiV3 {
 namespace {
 Q_LOGGING_CATEGORY(log, "ApiV3Controller")
 
-AUDIT_DEFINE_ACTION(V3_CALC_DIGEST, "Вычисление хэш")
-AUDIT_DEFINE_ACTION(V3_RAW_SIGN, "RAW подпись")
-AUDIT_DEFINE_ACTION(V3_RAW_SIGN_VERIFY, "Проверка RAW подписи")
-AUDIT_DEFINE_ACTION(V3_RAW_SIGN_HASH, "RAW подпись хэш")
-AUDIT_DEFINE_ACTION(V3_RAW_SIGN_HASH_VERIFY, "Проверка RAW подписи хэш")
-AUDIT_DEFINE_ACTION(V3_CMS_SIGN, "CMS подпись")
-AUDIT_DEFINE_ACTION(V3_CMS_SIGN_VERIFY, "Проверка CMS подписи")
-AUDIT_DEFINE_ACTION(V3_XML_SIGN, "Подпись XML документа")
-AUDIT_DEFINE_ACTION(V3_XML_SIGN_VERIFY, "Проверка подписи XML документа")
+AUDIT_DEFINE_ACTION(V3_CALC_DIGEST, "Вычисление хэш (v3)")
+AUDIT_DEFINE_ACTION(V3_RAW_SIGN, "RAW подпись (v3)")
+AUDIT_DEFINE_ACTION(V3_RAW_SIGN_VERIFY, "Проверка RAW подписи (v3)")
+AUDIT_DEFINE_ACTION(V3_RAW_SIGN_HASH, "RAW подпись хэш (v3)")
+AUDIT_DEFINE_ACTION(V3_RAW_SIGN_HASH_VERIFY, "Проверка RAW подписи хэш (v3)")
+AUDIT_DEFINE_ACTION(V3_CMS_SIGN, "CMS подпись (v3)")
+AUDIT_DEFINE_ACTION(V3_CMS_SIGN_VERIFY, "Проверка CMS подписи (v3)")
+AUDIT_DEFINE_ACTION(V3_XML_SIGN, "Подпись XML документа (v3)")
+AUDIT_DEFINE_ACTION(V3_XML_SIGN_VERIFY, "Проверка подписи XML документа (v3)")
 
 XML::Signer::Algorithm algorithmFromStr(const QString& s)
 {
@@ -157,6 +157,7 @@ HttpPromise sign(CryptoController* handler, const ContextPtr& ctx, const CryptoC
                                              << ", data=" << dataToProcess.size() << " bytes";
         }
 
+        addKeyInfoAuditAttrs(ctx, opts.keyContainersService, cert);
         Crypto::addCertInfoAuditAttrs(ctx, opts.provider->getCertInfoFetcher(), cert);
 
         if (!ctx->skipAuditLog) {
@@ -200,6 +201,7 @@ HttpPromise verify(CryptoController* handler, const ContextPtr& ctx, const Crypt
                                              << ", data=" << dataToProcess.size() << " bytes";
         }
 
+        addKeyInfoAuditAttrs(ctx, opts.keyContainersService, cert);
         Crypto::addCertInfoAuditAttrs(ctx, opts.provider->getCertInfoFetcher(), cert);
 
         auto valid = signer->verify(ctx, dataToProcess, signature, cert);
@@ -242,6 +244,7 @@ HttpPromise ApiV3::CryptoController::rawSignHash(HttpDataPtr data)
 
         auto hash = hashBase64.toUtf8() >> Core::Base64::decode();
 
+        addKeyInfoAuditAttrs(ctx, opts.keyContainersService, cert);
         Crypto::addCertInfoAuditAttrs(ctx, opts.provider->getCertInfoFetcher(), cert);
 
         checkTwoFactor(ctx, opts.keyContainersService, opts.twoFactorService, "RAW подпись хэш документа (V3)", cert);
@@ -286,6 +289,7 @@ HttpPromise ApiV3::CryptoController::rawSignHashVerify(HttpDataPtr data)
         auto hash = hashBase64.toUtf8() >> Core::Base64::decode();
         auto valid = opts.provider->getSigner()->verifyHash(ctx, hash, signature, cert);
 
+        addKeyInfoAuditAttrs(ctx, opts.keyContainersService, cert);
         Crypto::addCertInfoAuditAttrs(ctx, opts.provider->getCertInfoFetcher(), cert);
         addDigestAuditAttrs(ctx, hash);
         opts.auditLog->logAction(ctx, V3_RAW_SIGN_HASH_VERIFY_DESCR);
@@ -365,6 +369,7 @@ HttpPromise CryptoController::xmlSign(HttpDataPtr data)
                 << " bytes";
         }
 
+        addKeyInfoAuditAttrs(ctx, opts.keyContainersService, cert);
         Crypto::addCertInfoAuditAttrs(ctx, opts.provider->getCertInfoFetcher(), cert);
 
         checkTwoFactor(ctx, opts.keyContainersService, opts.twoFactorService, "Подпись XML документа (V3)", cert);

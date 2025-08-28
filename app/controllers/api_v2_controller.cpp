@@ -35,7 +35,7 @@ AUDIT_DEFINE_ACTION(V2_CALC_DIGEST, "Вычисление хэш (API v2)")
 AUDIT_DEFINE_ACTION(V2_RAW_SIGN, "RAW подпись (API v2)")
 AUDIT_DEFINE_ACTION(V2_RAW_SIGN_VERIFY, "Проверка RAW подписи (API v2)")
 AUDIT_DEFINE_ACTION(V2_CMS_SIGN, "CMS подпись (API v2)")
-AUDIT_DEFINE_ACTION(V2_CMS_SIGN_VERIFY, "Проверка RAW подписи (API v2)")
+AUDIT_DEFINE_ACTION(V2_CMS_SIGN_VERIFY, "Проверка CMS подписи (API v2)")
 AUDIT_DEFINE_ACTION(V2_XML_SIGN, "Подпись XML документа (API v2)")
 AUDIT_DEFINE_ACTION(V2_XML_SIGN_VERIFY, "Проверка подписи XML документа (API v2)")
 
@@ -146,6 +146,7 @@ HttpPromise sign(ApiV2Controller* handler, const ContextPtr& ctx, const ApiV2Con
                                              << ", data=" << dataToProcess.size() << " bytes";
         }
 
+        addKeyInfoAuditAttrs(ctx, opts.keyContainersService, cert);
         Crypto::addCertInfoAuditAttrs(ctx, opts.provider->getCertInfoFetcher(), cert);
 
         checkTwoFactor(
@@ -187,6 +188,7 @@ HttpPromise verify(ApiV2Controller* handler, const ContextPtr& ctx, const ApiV2C
                                              << ", data=" << dataToProcess.size() << " bytes";
         }
 
+        addKeyInfoAuditAttrs(ctx, opts.keyContainersService, cert);
         Crypto::addCertInfoAuditAttrs(ctx, opts.provider->getCertInfoFetcher(), cert);
 
         auto valid = signer->verify(ctx, dataToProcess, signature, cert);
@@ -285,6 +287,7 @@ HttpPromise ApiV2Controller::xmlSign(HttpDataPtr data)
                 << " bytes";
         }
 
+        addKeyInfoAuditAttrs(ctx, opts.keyContainersService, cert);
         Crypto::addCertInfoAuditAttrs(ctx, opts.provider->getCertInfoFetcher(), cert);
 
         checkTwoFactor(ctx, opts.keyContainersService, opts.twoFactorService, "Подпись XML документа (V2)", cert);
