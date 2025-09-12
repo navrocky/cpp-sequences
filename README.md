@@ -1,4 +1,4 @@
-# Signer
+#Signer
 
 [![pipeline status](https://br.rnds.pro/smev/signer-cpp/badges/master/pipeline.svg)](https://br.rnds.pro/smev/signer-cpp/-/commits/master)
 
@@ -104,6 +104,43 @@ docker run -d --name signer \
 ```
 sudo cp -r scripts/keys/* /var/opt/cprocsp/keys/$USER/
 ```
+
+## Метрики
+
+Список существующих метрик:
+
+| Имя | Тип | Описание | 
+|-----|-----|----------|
+| api_v1_calc_cert_digest_requests | counter:uint64 | API V1: Number of calc cert digest requests |
+| api_v1_raw_sign_requests | counter:uint64 | API V1: Number of raw sign requests |
+| api_v1_raw_sign_verify_requests | counter:uint64 | API V1: Number of raw sign verify requests |
+| api_v1_smime_sign_requests | counter:uint64 | API V1: Number of smime (cms) sign requests |
+| api_v1_xml_dsig_requests | counter:uint64 | API V1: Number of xml dsig requests |
+| api_v2_calc_digest_requests | counter:uint64 | API V2: Number of calc digest requests |
+| api_v2_cert_info_requests | counter:uint64 | API V2: Number of get certificate requests |
+| api_v2_cms_sign_requests | counter:uint64 | API V2: Number of CMS sign requests |
+| api_v2_cms_sign_verify_requests | counter:uint64 | API V2: Number of CMS sign verify requests |
+| api_v2_raw_sign_requests | counter:uint64 | API V2: Number of raw sign requests |
+| api_v2_raw_sign_verify_requests | counter:uint64 | API V2: Number of raw sign verify requests |
+| api_v2_xml_sign_requests | counter:uint64 | API V2: Number of XML sign requests |
+| api_v2_xml_sign_verify_requests | counter:uint64 | API V2: Number of XML sign verify requests |
+| api_v3_calc_digest_requests | counter:uint64 | API V3: Number of calc digest requests |
+| api_v3_cert_info_requests | counter:uint64 | API V3: Number of get certificate requests |
+| api_v3_cms_sign_requests | counter:uint64 | API V3: Number of CMS sign requests |
+| api_v3_cms_sign_verify_requests | counter:uint64 | API V3: Number of CMS sign verify requests |
+| api_v3_key_containers_upload | counter:uint64 | API V3: Number of key containers upload requests |
+| api_v3_raw_sign_hash_requests | counter:uint64 | API V3: Number of raw sign hash requests |
+| api_v3_raw_sign_hash_verify_requests | counter:uint64 | API V3: Number of raw sign hash verify requests |
+| api_v3_raw_sign_requests | counter:uint64 | API V3: Number of raw sign requests |
+| api_v3_raw_sign_verify_requests | counter:uint64 | API V3: Number of raw sign verify requests |
+| api_v3_xml_sign_requests | counter:uint64 | API V3: Number of XML sign requests |
+| api_v3_xml_sign_verify_requests | counter:uint64 | API V3: Number of XML sign verify requests |
+| http_server_heavy_requests_in_flight | gauge:uint64 | Current number of heavy requests in incoming que |
+| http_server_request_duration_seconds | histogram:double | Histogram of request latencies |
+| http_server_requests_failed | counter:uint64 | Failed requests count |
+| http_server_requests_total | counter:uint64 | Total requests count |
+| http_server_too_many_requests | counter:uint64 | Current number declined requests with "TOO_MANY_REQUESTS" error |
+
 
 ### Полезная информация
 

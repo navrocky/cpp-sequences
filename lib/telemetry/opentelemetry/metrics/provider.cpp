@@ -50,41 +50,41 @@ Provider::~Provider() { MetricsApi::Provider::SetMeterProvider(std::shared_ptr<M
 
 PrometheusExporterPtr Provider::getPrometheusExporter() const { return d->prometheusExporter; }
 
-Telemetry::Metrics::CounterPtr<uint64_t> Provider::createUIntCounter(
+Telemetry::Metrics::CounterPtr<uint64_t> Provider::createUIntCounterImpl(
     const QString& name, const QString& description, const QString& unit) const
 {
     auto meter = d->getMeter();
 
-    return std::make_shared<OpenTelemetry::Metrics::Impl::Counter<uint64_t>>(
+    return std::make_shared<OpenTelemetry::Metrics::Impl::Counter<uint64_t>>(name, description,
         meter->CreateUInt64Counter(name.toStdString(), description.toStdString(), unit.toStdString()));
 }
 
-Telemetry::Metrics::HistogramPtr<double> Provider::createDoubleHistogram(const QString& name,
+Telemetry::Metrics::HistogramPtr<double> Provider::createDoubleHistogramImpl(const QString& name,
     const QString& description, const QString& unit, Telemetry::Metrics::BucketAggregationPtr<double> aggregation) const
 {
     if (aggregation) {
         configureAggregation(name, aggregation);
     }
 
-    return std::make_shared<OpenTelemetry::Metrics::Impl::Histogram<double>>(
+    return std::make_shared<OpenTelemetry::Metrics::Impl::Histogram<double>>(name, description,
         d->getMeter()->CreateDoubleHistogram(name.toStdString(), description.toStdString(), unit.toStdString()));
 }
 
-Telemetry::Metrics::HistogramPtr<uint64_t> Provider::createUIntHistogram(const QString& name,
+Telemetry::Metrics::HistogramPtr<uint64_t> Provider::createUIntHistogramImpl(const QString& name,
     const QString& description, const QString& unit, Telemetry::Metrics::BucketAggregationPtr<double> aggregation) const
 {
     if (aggregation) {
         configureAggregation(name, aggregation);
     }
 
-    return std::make_shared<OpenTelemetry::Metrics::Impl::Histogram<uint64_t>>(
+    return std::make_shared<OpenTelemetry::Metrics::Impl::Histogram<uint64_t>>(name, description,
         d->getMeter()->CreateUInt64Histogram(name.toStdString(), description.toStdString(), unit.toStdString()));
 }
 
-Telemetry::Metrics::GaugePtr<int64_t> Provider::createIntGauge(
+Telemetry::Metrics::GaugePtr<int64_t> Provider::createIntGaugeImpl(
     const QString& name, const QString& description, const QString& unit) const
 {
-    return std::make_shared<OpenTelemetry::Metrics::Impl::Gauge<int64_t>>(
+    return std::make_shared<OpenTelemetry::Metrics::Impl::Gauge<int64_t>>(name, description,
         d->getMeter()->CreateInt64ObservableGauge(name.toStdString(), description.toStdString(), unit.toStdString()));
 }
 

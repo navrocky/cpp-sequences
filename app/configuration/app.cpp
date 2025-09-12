@@ -29,6 +29,7 @@
 #include <lib/openid/client.h>
 #include <lib/openid/configuration_service.h>
 #include <lib/openid/jwt_token_validator.h>
+#include <lib/telemetry/core/metrics/provider.h>
 #include <lib/xml/smev3_signer.h>
 #ifdef USE_CRYPTOPRO_DSS
 #include <controllers/cp_dss/certs_controller.h>
@@ -384,6 +385,17 @@ App::App(const Config::ConfigNode& config, Configuration::Logger& loggerConfigur
             .hideApiOther = config["hideApiOther"].getOrDefault(false),
         }));
     controllers.push_back(make_shared<StaticController>(requestHandler));
+
+    // logging all registered metrics
+    if (log().isDebugEnabled()) {
+        auto metrics = ::Telemetry::Metrics::Provider::instance()->getMetricsInfo();
+        std::sort(metrics.begin(), metrics.end(), [](const auto& a, const auto& b) { return a.name < b.name; });
+        auto metricsString = metrics
+            >> mapToVector([](const auto& mi) { return QString("  %1 (%2): %3").arg(mi.name, mi.type, mi.description); })
+            >> joinToString("\n");
+
+        qCDebug(log).noquote().nospace() << "<b7f52f80> Registered metrics:\n" << metricsString;
+    }
 }
 
 void App::shutdown()

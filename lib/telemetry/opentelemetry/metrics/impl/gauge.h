@@ -15,8 +15,10 @@ namespace Impl {
 template <typename T>
 class Gauge : public Telemetry::Metrics::Gauge<T> {
 public:
-    Gauge(opentelemetry::nostd::shared_ptr<opentelemetry::metrics::ObservableInstrument>&& gauge)
-        : gauge(std::move(gauge))
+    Gauge(const QString& name, const QString& description,
+        opentelemetry::nostd::shared_ptr<opentelemetry::metrics::ObservableInstrument>&& gauge)
+        : Telemetry::Metrics::Gauge<T>(name, description)
+        , gauge(std::move(gauge))
     {
         this->gauge->AddCallback(collect, this);
     }
@@ -44,7 +46,6 @@ private:
     int64_t value = 0;
     QMutex mutex;
 };
-
 }
 }
 }
