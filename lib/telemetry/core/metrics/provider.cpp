@@ -51,24 +51,29 @@ GaugePtr<int64_t> Provider::createIntGauge(const QString& name, const QString& d
 
 std::vector<Provider::MetricInfo> Provider::getMetricsInfo() const
 {
-    std::vector<Provider::MetricInfo> res;
+    using namespace std;
+    vector<Provider::MetricInfo> res;
     for (const auto& m : getAllMetrics()) {
-        std::visit(
+        visit(
             [&](auto&& arg) {
                 MetricInfo mi;
                 mi.name = arg->getName();
                 mi.description = arg->getDescription();
-                using T = std::decay_t<decltype(arg)>;
-                if constexpr (std::is_same_v<T, CounterPtr<uint64_t>>)
+                using T = decay_t<decltype(arg)>;
+
+                static_assert(is_same_v<T, CounterPtr<uint64_t>> || is_same_v<T, HistogramPtr<double>>
+                        || is_same_v<T, HistogramPtr<uint64_t>> || is_same_v<T, GaugePtr<int64_t>>,
+                    "<00bf3df2>");
+
+                if constexpr (is_same_v<T, CounterPtr<uint64_t>>)
                     mi.type = "counter<uint64>";
-                else if constexpr (std::is_same_v<T, HistogramPtr<double>>)
+                else if constexpr (is_same_v<T, HistogramPtr<double>>)
                     mi.type = "histogram<double>";
-                else if constexpr (std::is_same_v<T, HistogramPtr<uint64_t>>)
+                else if constexpr (is_same_v<T, HistogramPtr<uint64_t>>)
                     mi.type = "histogram<uint64>";
-                else if constexpr (std::is_same_v<T, GaugePtr<int64_t>>)
-                    mi.type = "gauge<uint64>";
-                else
-                    static_assert(false, "<00bf3df2>");
+                else if constexpr (is_same_v<T, GaugePtr<int64_t>>)
+                    mi.type = "gauge<int64>";
+
                 res.push_back(mi);
             },
             m);

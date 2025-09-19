@@ -12,6 +12,7 @@
 #include <controllers/static_controller.h>
 #include <controllers/swagger_controller.h>
 #include <http/request_handler.h>
+#include <lib/app/services/key_container_metrics_service.h>
 #include <lib/audit/logger_log_backend.h>
 #include <lib/auth/config_roles_repository.h>
 #include <lib/auth/config_users_repository.h>
@@ -36,7 +37,6 @@
 #include <controllers/cp_dss/documents_controller.h>
 #include <controllers/cp_dss/keys_controller.h>
 #include <controllers/cp_dss/policy_controller.h>
-#include <lib/app/services/key_container_metrics_service.h>
 #include <lib/cp_dss/certificates_service.h>
 #include <lib/cp_dss/documents_service.h>
 #include <lib/cp_dss/keys_service.h>

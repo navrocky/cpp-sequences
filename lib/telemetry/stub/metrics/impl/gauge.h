@@ -10,7 +10,12 @@ namespace Impl {
 template <typename T>
 class Gauge : public Telemetry::Metrics::Gauge<T> {
 public:
-    void record(T value, const Telemetry::Metrics::Attrs& attrs = Telemetry::Metrics::Attrs()) override {};
+    Gauge(const QString& name, const QString& description)
+        : Telemetry::Metrics::Gauge<T>(name, description)
+    {
+    }
+
+    void record(T value, const Telemetry::Metrics::Attrs& attrs = Telemetry::Metrics::Attrs()) override { };
 };
 
 }

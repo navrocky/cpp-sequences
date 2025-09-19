@@ -10,6 +10,11 @@ namespace Impl {
 template <typename T>
 class Counter : public Telemetry::Metrics::Counter<T> {
 public:
+    Counter(const QString& name, const QString& description)
+        : Telemetry::Metrics::Counter<T>(name, description)
+    {
+    }
+
     void add(T d, const Telemetry::Metrics::Attrs& attrs) override { }
 };
 
