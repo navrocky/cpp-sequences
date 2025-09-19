@@ -38,6 +38,10 @@ HttpPromise OAuth2Middleware::process(HttpDataPtr data)
             auto payload = token->getPayload();
 
             auto it = payload.resourceAccess.find(clientId);
+            if (it == payload.resourceAccess.end()) {
+                // Если пришел маркер доступа от выданный для другого клиента, берем его роли
+                it = payload.resourceAccess.begin();
+            }
 
             std::set<QString> roles;
             if (it != payload.resourceAccess.end()) {
