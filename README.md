@@ -140,7 +140,7 @@ sudo cp -r scripts/keys/* /var/opt/cprocsp/keys/$USER/
 | http_server_requests_failed | counter:uint64 | Failed requests count |
 | http_server_requests_total | counter:uint64 | Total requests count |
 | http_server_too_many_requests | counter:uint64 | Current number declined requests with "TOO_MANY_REQUESTS" error |
-
+| valid_certificates | gauge:uint64 | Certificate validity with distribution by attribute 'alias_or_name_or_id' (1 - valid, 0 - invalid) |
 
 ### Полезная информация
 

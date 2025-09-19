@@ -36,6 +36,7 @@
 #include <controllers/cp_dss/documents_controller.h>
 #include <controllers/cp_dss/keys_controller.h>
 #include <controllers/cp_dss/policy_controller.h>
+#include <lib/app/services/key_container_metrics_service.h>
 #include <lib/cp_dss/certificates_service.h>
 #include <lib/cp_dss/documents_service.h>
 #include <lib/cp_dss/keys_service.h>
@@ -246,6 +247,12 @@ App::App(const Config::ConfigNode& config, Configuration::Logger& loggerConfigur
     cryptoKeyContainerAdapter->setCryptoProvider(provider.as_nullable());
     cryptoKeyContainerAdapter->setKcService(keyContainersService.as_nullable());
 
+    makeNNShared<::App::Services::KeyContainerMetricsService>(::App::Services::KeyContainerMetricsService::Opts {
+        .keyContainersService = keyContainersService,
+        .cryptoProvider = provider,
+        .checkIntervalInMsecs = config["checkCertificatesIntervalMsec"].getOrDefault(60 * 1000),
+    });
+
 #ifdef USE_CRYPTOPRO_DSS
     auto dssCertificatesService = makeNNShared<CpDss::CertificatesService>(CpDss::CertificatesService::Opts {
         .keyContainersService = keyContainersService,
@@ -390,9 +397,9 @@ App::App(const Config::ConfigNode& config, Configuration::Logger& loggerConfigur
     if (log().isDebugEnabled()) {
         auto metrics = ::Telemetry::Metrics::Provider::instance()->getMetricsInfo();
         std::sort(metrics.begin(), metrics.end(), [](const auto& a, const auto& b) { return a.name < b.name; });
-        auto metricsString = metrics
-            >> mapToVector([](const auto& mi) { return QString("  %1 (%2): %3").arg(mi.name, mi.type, mi.description); })
-            >> joinToString("\n");
+        auto metricsString = metrics >> mapToVector([](const auto& mi) {
+            return QString("  %1 (%2): %3").arg(mi.name, mi.type, mi.description);
+        }) >> joinToString("\n");
 
         qCDebug(log).noquote().nospace() << "<b7f52f80> Registered metrics:\n" << metricsString;
     }
