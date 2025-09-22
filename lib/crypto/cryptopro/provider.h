@@ -6,6 +6,9 @@ class QNetworkAccessManager;
 
 namespace Crypto {
 namespace CryptoPro {
+namespace Impl {
+class LicenseMetricsService;
+}
 
 /// Крипто-провайдер, использующий библиотеку КриптоПРО CSP 5
 class Provider : public Crypto::Provider {
@@ -44,6 +47,7 @@ private:
 #ifdef USE_CRYPTOPRO_DSS
     CpDssPtr cpDss;
 #endif
+    std::shared_ptr<Impl::LicenseMetricsService> licenseMetricsService;
 };
 }
 }

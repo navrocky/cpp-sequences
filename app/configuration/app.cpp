@@ -80,6 +80,8 @@ App::App(const Config::ConfigNode& config, Configuration::Logger& loggerConfigur
 
     bool exitAfterStart = config["exitAfterStart"].getOrDefault(false);
 
+    telemetryConf = make_shared<Configuration::Telemetry>();
+
     auto networkAccessManager = makeNNShared<QNetworkAccessManager>();
 
     Storages storages(config);
@@ -158,8 +160,6 @@ App::App(const Config::ConfigNode& config, Configuration::Logger& loggerConfigur
 
     auto provider = providers.build(providerName, providerOpts);
     qCInfo(log) << "<697f3598> Use crypto provider:" << providerName;
-
-    telemetryConf = make_shared<Configuration::Telemetry>();
 
     auto smev3XmlSigner = makeNNShared<XML::Smev3Signer>(provider);
     auto watchDogConfig = config["watchDog"];

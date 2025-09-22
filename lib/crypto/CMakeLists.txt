@@ -40,7 +40,8 @@ if(USE_CRYPTOPRO)
     add_subdirectory(cryptopro)
 endif()
 
-add_library(${TARGET} ${SOURCES})
+add_library(${TARGET} ${SOURCES}
+    cryptopro/impl/license_metrics_service.h cryptopro/impl/license_metrics_service.cpp)
 
 target_link_libraries(${TARGET}
     Qt5::Core

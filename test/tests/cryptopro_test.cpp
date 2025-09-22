@@ -16,6 +16,7 @@
 #include <lib/crypto/cryptopro/impl/key_containers.h>
 #include <lib/crypto/cryptopro/impl/key_containers_enumerator.h>
 #include <lib/crypto/cryptopro/impl/key_containers_file_store.h>
+#include <lib/crypto/cryptopro/impl/license_metrics_service.h>
 #include <lib/crypto/cryptopro/impl/mutex.h>
 #include <lib/crypto/cryptopro/impl/name_file.h>
 #include <lib/crypto/cryptopro/impl/tools.h>
@@ -392,4 +393,45 @@ TEST_CASE("Parse FQCN name", "[cryptopro]")
     auto parsed = parseFqcnName("\\\\.\\Aktiv Rutoken lite 00 00\\OOO-agg2025");
     REQUIRE(parsed.keyName.toStdString() == "OOO-agg2025");
     REQUIRE(parsed.storage.toStdString() == "Aktiv Rutoken lite 00 00");
+}
+
+TEST_CASE("Parse license", "[cryptopro]")
+{
+    using namespace Crypto::CryptoPro::Impl;
+
+    SECTION("Valid")
+    {
+        auto l = LicenseMetricsService::parseLicense(R"X(License validity:
+5050180007EZP59XXXXXXXXXX
+license  - permanent
+License type: TLS Server.
+Restrictions: 20000)X");
+        REQUIRE(l.type.toStdString() == "TLS Server");
+        REQUIRE(l.serial.toStdString() == "5050180007EZP59XXXXXXXXXX");
+        REQUIRE(l.valid == true);
+    }
+
+    SECTION("Demo")
+    {
+        auto l = LicenseMetricsService::parseLicense(R"X(License validity:
+5050N4003001BT72MXXXXXXXX
+Expires: 67 day(s)
+License type: Demo.)X");
+        REQUIRE(l.type.toStdString() == "Demo");
+        REQUIRE(l.serial.toStdString() == "5050N4003001BT72MXXXXXXXX");
+        REQUIRE(l.valid == true);
+        REQUIRE(l.expiresInDays.value() == 67);
+    }
+
+    SECTION("Expired")
+    {
+        auto l = LicenseMetricsService::parseLicense(R"X(License validity:
+5050N4003001BT72MA83QF3T0
+License is expired or not yet valid
+Error code:3)X");
+        REQUIRE(l.type.toStdString() == "");
+        REQUIRE(l.serial.toStdString() == "5050N4003001BT72MA83QF3T0");
+        REQUIRE(l.valid == false);
+        REQUIRE(l.expiresInDays.has_value() == false);
+    }
 }

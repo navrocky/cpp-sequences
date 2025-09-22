@@ -57,5 +57,6 @@ target_link_libraries(${TARGET}
     Qt5::Core
     signer-core
     signer-crypto
+    telemetry-core
     ${CAPILite_LIBRARIES}
 )

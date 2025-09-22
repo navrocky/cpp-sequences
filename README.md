@@ -135,12 +135,14 @@ sudo cp -r scripts/keys/* /var/opt/cprocsp/keys/$USER/
 | api_v3_raw_sign_verify_requests | counter:uint64 | API V3: Number of raw sign verify requests |
 | api_v3_xml_sign_requests | counter:uint64 | API V3: Number of XML sign requests |
 | api_v3_xml_sign_verify_requests | counter:uint64 | API V3: Number of XML sign verify requests |
-| http_server_heavy_requests_in_flight | gauge:uint64 | Current number of heavy requests in incoming que |
-| http_server_request_duration_seconds | histogram:double | Histogram of request latencies |
-| http_server_requests_failed | counter:uint64 | Failed requests count |
-| http_server_requests_total | counter:uint64 | Total requests count |
-| http_server_too_many_requests | counter:uint64 | Current number declined requests with "TOO_MANY_REQUESTS" error |
-| valid_certificates | gauge:uint64 | Certificate validity with distribution by attribute 'alias_or_name_or_id' (1 - valid, 0 - invalid) |
+| http_server_heavy_requests_in_flight | gauge:uint64 | Количество запросов в очереди на обработку |
+| http_server_request_duration_seconds | histogram:double | Гистограмма времени исполнения запросов |
+| http_server_requests_failed | counter:uint64 | Общее количество ошибочных запросов с распределением по сертификату |
+| http_server_requests_total | counter:uint64 | Общее количество обработанных запросов с распределением по сертификату |
+| http_server_too_many_requests | counter:uint64 | Количество отклонённых запросов с ошибкой "TOO_MANY_REQUESTS" |
+| valid_certificates | gauge:int64 | Валидность сертификатов с распределением по имени сертификата 'alias_or_name_or_id' (1 - валидный, 0 - не валидный) |
+| cp_license_is_valid | gauge:int64 | Валидность лицензии (1 - валидна, 0 - не валидна или истекла) |
+| cp_license_days_to_expire | gauge:int64 | Количество дней до истечения временной или демо лицензии. Этой метрики нет, если лицензия постоянная |
 
 ### Полезная информация
 
