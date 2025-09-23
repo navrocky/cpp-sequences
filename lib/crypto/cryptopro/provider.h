@@ -1,5 +1,7 @@
 #pragma once
 
+#include <lib/telemetry/core/metrics/definitions.h>
+
 #include "../provider.h"
 
 class QNetworkAccessManager;
@@ -15,6 +17,7 @@ class Provider : public Crypto::Provider {
 public:
     struct Opts {
         NotNullPtr<QNetworkAccessManager> networkAccessManager;
+        Telemetry::Metrics::ProviderNNPtr metricsProvider;
     };
 
     Provider(const ProviderOpts& opts, const Opts& cpOpts);

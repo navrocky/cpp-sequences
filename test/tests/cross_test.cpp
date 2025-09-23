@@ -14,8 +14,10 @@
 #include <lib/crypto/digest.h>
 #include <lib/crypto/openssl/provider.h>
 #include <lib/crypto/signer.h>
+#include <lib/telemetry/stub/metrics/provider.h>
 
 #include "../mocks/mocked_crypto.h"
+#include "../mocks/test_module.h"
 
 using namespace std;
 using namespace Catch;
@@ -57,6 +59,7 @@ TEST_CASE("OpenSSL vs CryptoPro", "[sslvscsp]")
     auto sslConfig = createSSLConfig();
     auto cpConfig = createCPConfig();
     auto data = readResource("smev3_data.xml");
+    auto metricsProvider = TestModule().metricsProvider();
 
     Crypto::ProviderOpts sslOpts = {
         .config = sslConfig,
@@ -69,6 +72,7 @@ TEST_CASE("OpenSSL vs CryptoPro", "[sslvscsp]")
     };
     Crypto::CryptoPro::Provider::Opts cpOwnOpts = {
         .networkAccessManager = makeNNShared<QNetworkAccessManager>(),
+        .metricsProvider = metricsProvider,
     };
 
     SECTION("Info")

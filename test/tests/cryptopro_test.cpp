@@ -23,9 +23,11 @@
 #include <lib/crypto/cryptopro/provider.h>
 #include <lib/crypto/digest.h>
 #include <lib/crypto/signer.h>
+#include <lib/telemetry/stub/metrics/provider.h>
 #include <test/tools.h>
 
 #include "../mocks/mocked_crypto.h"
+#include "../mocks/test_module.h"
 
 using namespace std;
 using namespace Catch;
@@ -92,6 +94,7 @@ Crypto::CryptoPro::Provider::Opts createCpOpts()
 {
     return {
         .networkAccessManager = makeNNShared<QNetworkAccessManager>(),
+        .metricsProvider = TestModule().metricsProvider(),
     };
 }
 

@@ -40,15 +40,15 @@ AUDIT_DEFINE_ACTION(V1_XML_DIGITAL_SIGN, "Цифровая подпись XML д
 ApiV1Controller::ApiV1Controller(const HTTP::RequestHandlerPtr& requestHandler, Opts&& opts)
     : ApiController(requestHandler)
     , opts(std::move(opts))
-    , rawSignRequests(Telemetry::Metrics::Provider::instance()->createUIntCounter(
+    , rawSignRequests(this->opts.metricsProvider->createUIntCounter(
           "api_v1_raw_sign_requests", tr("API V1: Number of raw sign requests")))
-    , smimeSignRequests(Telemetry::Metrics::Provider::instance()->createUIntCounter(
+    , smimeSignRequests(this->opts.metricsProvider->createUIntCounter(
           "api_v1_smime_sign_requests", tr("API V1: Number of smime (cms) sign requests")))
-    , rawSignVerifyRequests(Telemetry::Metrics::Provider::instance()->createUIntCounter(
+    , rawSignVerifyRequests(this->opts.metricsProvider->createUIntCounter(
           "api_v1_raw_sign_verify_requests", tr("API V1: Number of raw sign verify requests")))
-    , calcCertDigestRequests(Telemetry::Metrics::Provider::instance()->createUIntCounter(
+    , calcCertDigestRequests(this->opts.metricsProvider->createUIntCounter(
           "api_v1_calc_cert_digest_requests", tr("API V1: Number of calc cert digest requests")))
-    , xmlDsigRequests(Telemetry::Metrics::Provider::instance()->createUIntCounter(
+    , xmlDsigRequests(this->opts.metricsProvider->createUIntCounter(
           "api_v1_xml_dsig_requests", tr("API V1: Number of xml dsig requests")))
 {
     HTTP::RequestHandler::RouteOpts routeOpts = { .protectedMethod = true, .heavy = true };

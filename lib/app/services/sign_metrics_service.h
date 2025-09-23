@@ -10,7 +10,10 @@ namespace Services {
 
 class SignMetricsService {
 public:
-    SignMetricsService();
+    struct Opts {
+        Telemetry::Metrics::ProviderNNPtr metricsProvider;
+    };
+    SignMetricsService(const Opts& opts);
 
     void recordSignError(const ContextPtr& ctx, const QString& aliasOrNameOrId);
 

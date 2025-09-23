@@ -21,6 +21,7 @@ public:
         TwoFactor::ServicePtr twoFactorService;
         KeyContainers::KeyContainersServiceNNPtr keyContainersService;
         App::Services::SignMetricsServiceNNPtr signMetricsService;
+        Telemetry::Metrics::ProviderNNPtr metricsProvider;
     };
 
     CryptoController(const HTTP::RequestHandlerPtr& requestHandler, Opts&& opts);

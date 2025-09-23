@@ -4,6 +4,7 @@
 
 #include <lib/crypto/definitions.h>
 #include <lib/key_containers/definitions.h>
+#include <lib/telemetry/core/metrics/definitions.h>
 
 namespace App {
 namespace Services {
@@ -16,11 +17,12 @@ struct KeyContainerMetricsServiceImpl;
 class KeyContainerMetricsService {
 public:
     struct Opts {
+        Telemetry::Metrics::ProviderNNPtr metricsProvider;
         KeyContainers::KeyContainersServiceNNPtr keyContainersService;
         Crypto::ProviderNNPtr cryptoProvider;
         int checkIntervalInMsecs = 60 * 1000;
     };
-    KeyContainerMetricsService(Opts&& opts);
+    KeyContainerMetricsService(const Opts& opts);
 
 private:
     std::shared_ptr<KeyContainerMetricsServiceImpl> d;

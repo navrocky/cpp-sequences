@@ -100,6 +100,7 @@ Provider::Provider(const ProviderOpts& opts, const Opts& cpOpts)
 
     licenseMetricsService = makeShared<Impl::LicenseMetricsService>(Impl::LicenseMetricsService::Opts {
         .checkIntervalSecs = parsedConf->checkLicenseIntervalSec,
+        .metricsProvider = cpOpts.metricsProvider,
     });
 }
 

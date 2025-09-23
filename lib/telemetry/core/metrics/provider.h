@@ -15,8 +15,6 @@ public:
     using Metrics = std::vector<Metric>;
 
     virtual ~Provider() { }
-    static ProviderPtr instance();
-    static void setInstance(const ProviderPtr&);
 
     CounterPtr<uint64_t> createUIntCounter(
         const QString& name, const QString& description = "", const QString& unit = "");

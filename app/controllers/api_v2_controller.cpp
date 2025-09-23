@@ -67,21 +67,21 @@ QString validateContentType(HttpDataPtr data, const QStringList& validContentTyp
 ApiV2Controller::ApiV2Controller(const HTTP::RequestHandlerPtr& requestHandler, Opts&& opts)
     : ApiController(requestHandler, { .basePath = "/v2" })
     , opts(std::move(opts))
-    , calcDigestRequests(Telemetry::Metrics::Provider::instance()->createUIntCounter(
+    , calcDigestRequests(this->opts.metricsProvider->createUIntCounter(
           "api_v2_calc_digest_requests", tr("API V2: Number of calc digest requests")))
-    , rawSignRequests(Telemetry::Metrics::Provider::instance()->createUIntCounter(
+    , rawSignRequests(this->opts.metricsProvider->createUIntCounter(
           "api_v2_raw_sign_requests", tr("API V2: Number of raw sign requests")))
-    , rawSignVerifyRequests(Telemetry::Metrics::Provider::instance()->createUIntCounter(
+    , rawSignVerifyRequests(this->opts.metricsProvider->createUIntCounter(
           "api_v2_raw_sign_verify_requests", tr("API V2: Number of raw sign verify requests")))
-    , cmsSignRequests(Telemetry::Metrics::Provider::instance()->createUIntCounter(
+    , cmsSignRequests(this->opts.metricsProvider->createUIntCounter(
           "api_v2_cms_sign_requests", tr("API V2: Number of CMS sign requests")))
-    , cmsSignVerifyRequests(Telemetry::Metrics::Provider::instance()->createUIntCounter(
+    , cmsSignVerifyRequests(this->opts.metricsProvider->createUIntCounter(
           "api_v2_cms_sign_verify_requests", tr("API V2: Number of CMS sign verify requests")))
-    , xmlSignRequests(Telemetry::Metrics::Provider::instance()->createUIntCounter(
+    , xmlSignRequests(this->opts.metricsProvider->createUIntCounter(
           "api_v2_xml_sign_requests", tr("API V2: Number of XML sign requests")))
-    , xmlSignVerifyRequests(Telemetry::Metrics::Provider::instance()->createUIntCounter(
+    , xmlSignVerifyRequests(this->opts.metricsProvider->createUIntCounter(
           "api_v2_xml_sign_verify_requests", tr("API V2: Number of XML sign verify requests")))
-    , getCertRequests(Telemetry::Metrics::Provider::instance()->createUIntCounter(
+    , getCertRequests(this->opts.metricsProvider->createUIntCounter(
           "api_v2_cert_info_requests", tr("API V2: Number of get certificate requests")))
 {
     HTTP::RequestHandler::RouteOpts routeOpts = { .protectedMethod = true, .heavy = true };

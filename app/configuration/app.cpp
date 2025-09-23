@@ -101,6 +101,7 @@ App::App(const Config::ConfigNode& config, Configuration::Logger& loggerConfigur
         return makeNNShared<Crypto::CryptoPro::Provider>(opts,
             Crypto::CryptoPro::Provider::Opts {
                 .networkAccessManager = networkAccessManager,
+                .metricsProvider = telemetryConf->getProvider(),
             });
     });
 #endif
@@ -220,6 +221,7 @@ App::App(const Config::ConfigNode& config, Configuration::Logger& loggerConfigur
         .logResponses = logResponsesConfig["enabled"].getOrDefault(false),
         .logResponsesMaxSize = logResponsesConfig["maxSize"].getOrDefault(2000),
         .watchDog = requestsWatchDog,
+        .metricsProvider = telemetryConf->getProvider(),
     });
     requestHandler->addMiddleware(makeNNShared<BasicAuthMiddleware>(usersRepository));
     if (jwtValidator) {
@@ -249,12 +251,16 @@ App::App(const Config::ConfigNode& config, Configuration::Logger& loggerConfigur
     cryptoKeyContainerAdapter->setKcService(keyContainersService.as_nullable());
 
     makeNNShared<::App::Services::KeyContainerMetricsService>(::App::Services::KeyContainerMetricsService::Opts {
+        .metricsProvider = telemetryConf->getProvider(),
         .keyContainersService = keyContainersService,
         .cryptoProvider = provider,
         .checkIntervalInMsecs = config["checkCertificatesIntervalMsec"].getOrDefault(60 * 1000),
     });
 
-    auto signMetricsService = makeNNShared<::App::Services::SignMetricsService>();
+    auto signMetricsService
+        = makeNNShared<::App::Services::SignMetricsService>(::App::Services::SignMetricsService::Opts {
+            .metricsProvider = telemetryConf->getProvider(),
+        });
 
 #ifdef USE_CRYPTOPRO_DSS
     auto dssCertificatesService = makeNNShared<CpDss::CertificatesService>(CpDss::CertificatesService::Opts {
@@ -294,6 +300,7 @@ App::App(const Config::ConfigNode& config, Configuration::Logger& loggerConfigur
             .twoFactorService = twoFactor.service,
             .keyContainersService = keyContainersService,
             .signMetricsService = signMetricsService,
+            .metricsProvider = telemetryConf->getProvider(),
         }));
     controllers.push_back(make_shared<ApiV2Controller>(requestHandler,
         ApiV2Controller::Opts {
@@ -303,6 +310,7 @@ App::App(const Config::ConfigNode& config, Configuration::Logger& loggerConfigur
             .twoFactorService = twoFactor.service,
             .keyContainersService = keyContainersService,
             .signMetricsService = signMetricsService,
+            .metricsProvider = telemetryConf->getProvider(),
         }));
     controllers.push_back(make_shared<ApiV3::CryptoController>(requestHandler,
         ApiV3::CryptoController::Opts {
@@ -312,12 +320,14 @@ App::App(const Config::ConfigNode& config, Configuration::Logger& loggerConfigur
             .twoFactorService = twoFactor.service,
             .keyContainersService = keyContainersService,
             .signMetricsService = signMetricsService,
+            .metricsProvider = telemetryConf->getProvider(),
         }));
     controllers.push_back(make_shared<ApiV3::KeyContainersController>(requestHandler,
         ApiV3::KeyContainersController::Opts {
             .keyContainersService = keyContainersService,
             .cryptoProvider = provider,
             .auditLog = auditLog,
+            .metricsProvider = telemetryConf->getProvider(),
         }));
     controllers.push_back(make_shared<ApiV3::AuditController>(requestHandler));
 #ifdef USE_CRYPTOPRO_DSS
@@ -402,7 +412,7 @@ App::App(const Config::ConfigNode& config, Configuration::Logger& loggerConfigur
 
     // logging all registered metrics
     if (log().isDebugEnabled()) {
-        auto metrics = ::Telemetry::Metrics::Provider::instance()->getMetricsInfo();
+        auto metrics = telemetryConf->getProvider()->getMetricsInfo();
         std::sort(metrics.begin(), metrics.end(), [](const auto& a, const auto& b) { return a.name < b.name; });
         auto metricsString = metrics >> mapToVector([](const auto& mi) {
             return QString("  %1 (%2): %3").arg(mi.name, mi.type, mi.description);

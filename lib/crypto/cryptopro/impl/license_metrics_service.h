@@ -8,7 +8,6 @@
 
 #include <lib/telemetry/core/metrics/definitions.h>
 
-
 namespace Crypto {
 namespace CryptoPro {
 namespace Impl {
@@ -29,6 +28,7 @@ public:
     struct Opts {
         /// Интервал проверки в секундах (0 - выключено)
         int checkIntervalSecs = 0;
+        Telemetry::Metrics::ProviderNNPtr metricsProvider;
     };
     LicenseMetricsService(Opts&& opts);
 

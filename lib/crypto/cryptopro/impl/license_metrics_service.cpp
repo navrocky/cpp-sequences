@@ -18,10 +18,10 @@ namespace Impl {
 
 LicenseMetricsService::LicenseMetricsService(Opts&& opts)
     : opts(std::move(opts))
-    , cpLicenseIsValidGauge(Telemetry::Metrics::Provider::instance()->createIntGauge(
+    , cpLicenseIsValidGauge(this->opts.metricsProvider->createIntGauge(
           "cp_license_is_valid", "CP license: is valid (1 - valid, 0 - invalid/expired)"))
-    , cpLicenseDaysToExpireGauge(Telemetry::Metrics::Provider::instance()->createIntGauge(
-          "cp_license_days_to_expire", "CP license: days to expire"))
+    , cpLicenseDaysToExpireGauge(
+          this->opts.metricsProvider->createIntGauge("cp_license_days_to_expire", "CP license: days to expire"))
 {
     Core::logInit(log, "<7ea8491a>",
         {

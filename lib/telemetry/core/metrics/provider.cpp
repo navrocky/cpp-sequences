@@ -11,14 +11,6 @@
 namespace Telemetry {
 namespace Metrics {
 
-namespace {
-ProviderPtr currentInstance;
-}
-
-ProviderPtr Provider::instance() { return currentInstance; }
-
-void Provider::setInstance(const ProviderPtr& v) { currentInstance = v; }
-
 CounterPtr<uint64_t> Provider::createUIntCounter(const QString& name, const QString& description, const QString& unit)
 {
     auto c = createUIntCounterImpl(name, description, unit);

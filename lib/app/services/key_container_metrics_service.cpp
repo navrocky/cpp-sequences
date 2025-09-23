@@ -54,10 +54,10 @@ void checkImpl(const std::shared_ptr<KeyContainerMetricsServiceImpl>& d)
 }
 }
 
-KeyContainerMetricsService::KeyContainerMetricsService(Opts&& opts)
+KeyContainerMetricsService::KeyContainerMetricsService(const Opts& opts)
     : d(new KeyContainerMetricsServiceImpl {
-          .opts = std::move(opts),
-          .validCertGauge = Telemetry::Metrics::Provider::instance()->createIntGauge("valid_certificates",
+          .opts = opts,
+          .validCertGauge = opts.metricsProvider->createIntGauge("valid_certificates",
               "Certificate validity with distribution by attribute 'alias_or_name_or_id' (1 - valid, 0 - invalid)"),
       })
 {

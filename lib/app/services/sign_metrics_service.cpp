@@ -6,8 +6,8 @@
 namespace App {
 namespace Services {
 
-SignMetricsService::SignMetricsService()
-    : signErrorsCounter(Telemetry::Metrics::Provider::instance()->createUIntCounter(
+SignMetricsService::SignMetricsService(const Opts& opts)
+    : signErrorsCounter(opts.metricsProvider->createUIntCounter(
           "sign_errors", "Count of sign errors with distribution by attribute 'alias_or_name_or_id'"))
 {
 }

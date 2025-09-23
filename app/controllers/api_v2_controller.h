@@ -20,6 +20,7 @@ public:
         TwoFactor::ServicePtr twoFactorService;
         KeyContainers::KeyContainersServiceNNPtr keyContainersService;
         App::Services::SignMetricsServiceNNPtr signMetricsService;
+        Telemetry::Metrics::ProviderNNPtr metricsProvider;
     };
 
     ApiV2Controller(const HTTP::RequestHandlerPtr& requestHandler, Opts&& opts);

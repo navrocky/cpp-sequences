@@ -12,6 +12,11 @@
 #include <lib/key_containers/mem/key_container_files_repository.h>
 #include <lib/key_containers/mem/key_containers_repository.h>
 #include <lib/key_containers/mem/users_info_repository.h>
+#ifdef USE_OPENTELEMETRY
+#include <lib/telemetry/opentelemetry/metrics/provider.h>
+#else
+#include <lib/telemetry/stub/metrics/provider.h>
+#endif
 
 #ifdef USE_CRYPTOPRO_DSS
 #include <lib/cp_dss/mem/cert_meta_repository.h>
@@ -47,6 +52,14 @@ public:
     LAZY_FACTORY(Core::IdGeneratorNNPtr, idGenerator)([]() { return makeNNShared<Core::UuidIdGenerator>(); });
 
     LAZY_FACTORY(DB::ConnectionNNPtr, dbConnection)([]() { return makeNNShared<DB::Mem::Connection>(); });
+
+    LAZY_FACTORY(Telemetry::Metrics::ProviderNNPtr, metricsProvider)([]() {
+#ifdef USE_OPENTELEMETRY
+        return makeNNShared<OpenTelemetry::Metrics::Provider>("test", "1.0");
+#else
+        return makeNNShared<Telemetry::Stub::Metrics::Provider>();
+#endif
+    });
 
     LAZY_FACTORY(Auth::RolesRepositoryNNPtr, rolesRepository)
     ([]() { return makeNNShared<MockedRolesRepository>(std::vector<Auth::Role> {}); });

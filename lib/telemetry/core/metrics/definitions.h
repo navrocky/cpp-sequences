@@ -1,12 +1,11 @@
 #pragma once
 
-#include <memory>
+#include <lib/core/pointers.h>
 
 namespace Telemetry {
 namespace Metrics {
 
-class Provider;
-using ProviderPtr = std::shared_ptr<Provider>;
+DEFINE_CLASS_POINTER(Provider)
 
 template <typename T>
 class Counter;
