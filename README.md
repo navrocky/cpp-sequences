@@ -111,30 +111,30 @@ sudo cp -r scripts/keys/* /var/opt/cprocsp/keys/$USER/
 
 | Имя | Тип | Описание | 
 |-----|-----|----------|
-| api_v1_calc_cert_digest_requests | counter:uint64 | API V1: Number of calc cert digest requests |
-| api_v1_raw_sign_requests | counter:uint64 | API V1: Number of raw sign requests |
-| api_v1_raw_sign_verify_requests | counter:uint64 | API V1: Number of raw sign verify requests |
-| api_v1_smime_sign_requests | counter:uint64 | API V1: Number of smime (cms) sign requests |
-| api_v1_xml_dsig_requests | counter:uint64 | API V1: Number of xml dsig requests |
-| api_v2_calc_digest_requests | counter:uint64 | API V2: Number of calc digest requests |
-| api_v2_cert_info_requests | counter:uint64 | API V2: Number of get certificate requests |
-| api_v2_cms_sign_requests | counter:uint64 | API V2: Number of CMS sign requests |
-| api_v2_cms_sign_verify_requests | counter:uint64 | API V2: Number of CMS sign verify requests |
-| api_v2_raw_sign_requests | counter:uint64 | API V2: Number of raw sign requests |
-| api_v2_raw_sign_verify_requests | counter:uint64 | API V2: Number of raw sign verify requests |
-| api_v2_xml_sign_requests | counter:uint64 | API V2: Number of XML sign requests |
-| api_v2_xml_sign_verify_requests | counter:uint64 | API V2: Number of XML sign verify requests |
-| api_v3_calc_digest_requests | counter:uint64 | API V3: Number of calc digest requests |
-| api_v3_cert_info_requests | counter:uint64 | API V3: Number of get certificate requests |
-| api_v3_cms_sign_requests | counter:uint64 | API V3: Number of CMS sign requests |
-| api_v3_cms_sign_verify_requests | counter:uint64 | API V3: Number of CMS sign verify requests |
-| api_v3_key_containers_upload | counter:uint64 | API V3: Number of key containers upload requests |
-| api_v3_raw_sign_hash_requests | counter:uint64 | API V3: Number of raw sign hash requests |
-| api_v3_raw_sign_hash_verify_requests | counter:uint64 | API V3: Number of raw sign hash verify requests |
-| api_v3_raw_sign_requests | counter:uint64 | API V3: Number of raw sign requests |
-| api_v3_raw_sign_verify_requests | counter:uint64 | API V3: Number of raw sign verify requests |
-| api_v3_xml_sign_requests | counter:uint64 | API V3: Number of XML sign requests |
-| api_v3_xml_sign_verify_requests | counter:uint64 | API V3: Number of XML sign verify requests |
+| api_v1_calc_cert_digest_requests | counter:uint64 | API V1: Количество запросов вычисления ХЭШ |
+| api_v1_raw_sign_requests | counter:uint64 | API V1: Количество запросов сырой подписи |
+| api_v1_raw_sign_verify_requests | counter:uint64 | API V1: Количество запросов проверки сырой подписи |
+| api_v1_smime_sign_requests | counter:uint64 | API V1: Количество запросов CMS подписи |
+| api_v1_xml_dsig_requests | counter:uint64 | API V1: Количество запросов XML подписи |
+| api_v2_calc_digest_requests | counter:uint64 | API V2: Количество запросов вычисления ХЭШ |
+| api_v2_cert_info_requests | counter:uint64 | API V2: Количество запросов получения информации о сертификате |
+| api_v2_cms_sign_requests | counter:uint64 | API V2: Количество запросов CMS подписи |
+| api_v2_cms_sign_verify_requests | counter:uint64 | API V2: Количество запросов проверки CMS подписи |
+| api_v2_raw_sign_requests | counter:uint64 | API V2: Количество запросов сырой подписи |
+| api_v2_raw_sign_verify_requests | counter:uint64 | API V2: Количество запросов проверки сырой подписи |
+| api_v2_xml_sign_requests | counter:uint64 | API V2: Количество запросов XML подписи |
+| api_v2_xml_sign_verify_requests | counter:uint64 | API V2: Количество запросов проверки XML подписи |
+| api_v3_calc_digest_requests | counter:uint64 | API V3: Количество запросов вычисления ХЭШ |
+| api_v3_cert_info_requests | counter:uint64 | API V3: Количество запросов получения информации о сертификате |
+| api_v3_cms_sign_requests | counter:uint64 | API V3: Количество запросов CMS подписи |
+| api_v3_cms_sign_verify_requests | counter:uint64 | API V3: Количество запросов проверки CMS подписи |
+| api_v3_key_containers_upload | counter:uint64 | API V3: Количество запросов на загрузку ключевых контейнеров |
+| api_v3_raw_sign_hash_requests | counter:uint64 | API V3: Количество запросов на сырую подпись ХЭШ |
+| api_v3_raw_sign_hash_verify_requests | counter:uint64 | API V3: Количество запросов на проверки сырой подписи ХЭШ |
+| api_v3_raw_sign_requests | counter:uint64 | API V3: Количество запросов сырой подписи |
+| api_v3_raw_sign_verify_requests | counter:uint64 | API V3: Количество запросов проверки сырой подписи |
+| api_v3_xml_sign_requests | counter:uint64 | API V3: Количество запросов XML подписи |
+| api_v3_xml_sign_verify_requests | counter:uint64 | API V3: Количество запросов проверки XML подписи |
 | http_server_heavy_requests_in_flight | gauge:uint64 | Количество запросов в очереди на обработку |
 | http_server_request_duration_seconds | histogram:double | Гистограмма времени исполнения запросов |
 | http_server_requests_failed | counter:uint64 | Общее количество ошибочных запросов с распределением по сертификату |
