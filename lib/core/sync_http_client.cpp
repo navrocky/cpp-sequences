@@ -27,6 +27,7 @@ QNetworkReply* sendNetworkRequest(QNetworkAccessManager& nam, const QNetworkAcce
         case QNetworkAccessManager::UnknownOperation:
             throw Core::InternalErrorException("<5d649e84> Operation unsupported");
     }
+    throw Core::InternalErrorException("<bbd5c249>");
 }
 }
 

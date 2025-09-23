@@ -83,7 +83,7 @@ KeyContainerEx kcToKcEx(const KeyContainers::KeyContainer& kc, const std::set<QS
 KeyContainersController::KeyContainersController(const HTTP::RequestHandlerPtr& requestHandler, Opts&& opts)
     : ApiController(requestHandler, { .basePath = "/v3" })
     , opts(std::move(opts))
-    , uploadRequests(Telemetry::Metrics::Provider::instance()->createUIntCounter(
+    , uploadRequests(this->opts.metricsProvider->createUIntCounter(
           "api_v3_key_containers_upload", tr("API V3: Number of key containers upload requests")))
 {
     addRoute(Method::Post, "/key_containers", { .protectedMethod = true, .heavy = true }, this,

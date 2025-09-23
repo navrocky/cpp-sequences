@@ -13,6 +13,7 @@
 #include "impl/dss_slave_client.h"
 #include "impl/key_containers.h"
 #include "impl/key_containers_file_store.h"
+#include "impl/license_metrics_service.h"
 #include "impl/mutex.h"
 #include "impl/removable_key_containers.h"
 #include "impl/signer.h"
@@ -96,6 +97,11 @@ Provider::Provider(const ProviderOpts& opts, const Opts& cpOpts)
         .removableKeyContainers = removableKeyContainers,
     });
 #endif
+
+    licenseMetricsService = makeShared<Impl::LicenseMetricsService>(Impl::LicenseMetricsService::Opts {
+        .checkIntervalSecs = parsedConf->checkLicenseIntervalSec,
+        .metricsProvider = cpOpts.metricsProvider,
+    });
 }
 
 void Provider::start() { static_pointer_cast<Impl::RemovableKeyContainers>(removableKeyContainers)->start(); }

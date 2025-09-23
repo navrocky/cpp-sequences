@@ -12,8 +12,10 @@ namespace Impl {
 template <typename T>
 class Histogram : public Telemetry::Metrics::Histogram<T> {
 public:
-    Histogram(opentelemetry::nostd::unique_ptr<opentelemetry::metrics::Histogram<T>>&& histogram)
-        : histogram(std::move(histogram))
+    Histogram(const QString& name, const QString& description,
+        opentelemetry::nostd::unique_ptr<opentelemetry::metrics::Histogram<T>>&& histogram)
+        : Telemetry::Metrics::Histogram<T>(name, description)
+        , histogram(std::move(histogram))
     {
     }
 

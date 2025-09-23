@@ -40,17 +40,17 @@ namespace Metrics = Telemetry::Metrics;
 
 RequestHandler::RequestHandler(const Opts& opts)
     : opts(opts)
-    , totalRequestsCounter(Metrics::Provider::instance()->createUIntCounter(
+    , totalRequestsCounter(this->opts.metricsProvider->createUIntCounter(
           "http_server_requests_total", tr("Total requests count"), tr("Unit")))
-    , failedRequestsCounter(Metrics::Provider::instance()->createUIntCounter(
+    , failedRequestsCounter(this->opts.metricsProvider->createUIntCounter(
           "http_server_requests_failed", tr("Failed requests count"), tr("Unit")))
-    , requestDurationsHistogram(Metrics::Provider::instance()->createDoubleHistogram(
+    , requestDurationsHistogram(this->opts.metricsProvider->createDoubleHistogram(
           "http_server_request_duration_seconds", tr("Histogram of request latencies"), tr("Seconds"),
           std::make_shared<Metrics::ExplicitBucketAggregation<double>>(
               std::vector<double> { 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10 })))
-    , heavyRequestsInFlightGauge(Metrics::Provider::instance()->createIntGauge(
+    , heavyRequestsInFlightGauge(this->opts.metricsProvider->createIntGauge(
           "http_server_heavy_requests_in_flight", tr("Current number of heavy requests in incoming que"), tr("Number")))
-    , tooManyRequestsCounter(Metrics::Provider::instance()->createUIntCounter("http_server_too_many_requests",
+    , tooManyRequestsCounter(this->opts.metricsProvider->createUIntCounter("http_server_too_many_requests",
           tr("Current number declined requests with \"TOO_MANY_REQUESTS\" error"), tr("Unit")))
     , requestsInFlight(0)
     , heavyRequestsInFlight(0)

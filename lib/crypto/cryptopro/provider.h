@@ -1,17 +1,23 @@
 #pragma once
 
+#include <lib/telemetry/core/metrics/definitions.h>
+
 #include "../provider.h"
 
 class QNetworkAccessManager;
 
 namespace Crypto {
 namespace CryptoPro {
+namespace Impl {
+class LicenseMetricsService;
+}
 
 /// Крипто-провайдер, использующий библиотеку КриптоПРО CSP 5
 class Provider : public Crypto::Provider {
 public:
     struct Opts {
         NotNullPtr<QNetworkAccessManager> networkAccessManager;
+        Telemetry::Metrics::ProviderNNPtr metricsProvider;
     };
 
     Provider(const ProviderOpts& opts, const Opts& cpOpts);
@@ -44,6 +50,7 @@ private:
 #ifdef USE_CRYPTOPRO_DSS
     CpDssPtr cpDss;
 #endif
+    std::shared_ptr<Impl::LicenseMetricsService> licenseMetricsService;
 };
 }
 }

@@ -93,6 +93,9 @@ struct Config {
     /// интервал проверки на наличие извлекаемых ключевых контейнеров в миллисекундах
     int checkRemovableIntervalMsec;
 
+    /// интервал проверки лицензии КриптоПро
+    int checkLicenseIntervalSec = 0;
+
 #ifdef USE_CRYPTOPRO_DSS
     /// путь к бинарнику DSS Slave сервиса
     QString dssSlaveBinaryPath;

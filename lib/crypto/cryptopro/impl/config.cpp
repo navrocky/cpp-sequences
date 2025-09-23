@@ -53,6 +53,7 @@ Config::Config(const ::Config::ConfigNode& config)
 #endif
     validateCertChain = config["validateCertChain"].getOrDefault(false);
     checkCertKeyUsage = config["checkCertKeyUsage"].getOrDefault(false);
+    checkLicenseIntervalSec = config["checkLicenseIntervalSec"].getOrDefault(43200);
 }
 
 const Key* Config::findKeyByName(const QString& name) const

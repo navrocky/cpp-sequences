@@ -1,6 +1,7 @@
 #pragma once
 
 #include <http/definitions.h>
+#include <lib/telemetry/core/metrics/definitions.h>
 
 namespace Configuration {
 
@@ -10,6 +11,8 @@ public:
     ~Telemetry();
 
     void configureRequestHandler(const HTTP::RequestHandlerPtr& requestHandler);
+
+    ::Telemetry::Metrics::ProviderNNPtr getProvider();
 
 private:
     struct Impl;

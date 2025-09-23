@@ -14,6 +14,7 @@ public:
         KeyContainers::KeyContainersServiceNNPtr keyContainersService;
         Crypto::ProviderNNPtr cryptoProvider;
         Audit::LogNNPtr auditLog;
+        Telemetry::Metrics::ProviderNNPtr metricsProvider;
     };
 
     KeyContainersController(const HTTP::RequestHandlerPtr& requestHandler, Opts&& opts);

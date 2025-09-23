@@ -12,6 +12,8 @@
 #include <controllers/static_controller.h>
 #include <controllers/swagger_controller.h>
 #include <http/request_handler.h>
+#include <lib/app/services/key_container_metrics_service.h>
+#include <lib/app/services/sign_metrics_service.h>
 #include <lib/audit/logger_log_backend.h>
 #include <lib/auth/config_roles_repository.h>
 #include <lib/auth/config_users_repository.h>
@@ -29,6 +31,7 @@
 #include <lib/openid/client.h>
 #include <lib/openid/configuration_service.h>
 #include <lib/openid/jwt_token_validator.h>
+#include <lib/telemetry/core/metrics/provider.h>
 #include <lib/xml/smev3_signer.h>
 #ifdef USE_CRYPTOPRO_DSS
 #include <controllers/cp_dss/certs_controller.h>
@@ -78,6 +81,8 @@ App::App(const Config::ConfigNode& config, Configuration::Logger& loggerConfigur
 
     bool exitAfterStart = config["exitAfterStart"].getOrDefault(false);
 
+    telemetryConf = make_shared<Configuration::Telemetry>();
+
     auto networkAccessManager = makeNNShared<QNetworkAccessManager>();
 
     Storages storages(config);
@@ -96,6 +101,7 @@ App::App(const Config::ConfigNode& config, Configuration::Logger& loggerConfigur
         return makeNNShared<Crypto::CryptoPro::Provider>(opts,
             Crypto::CryptoPro::Provider::Opts {
                 .networkAccessManager = networkAccessManager,
+                .metricsProvider = telemetryConf->getProvider(),
             });
     });
 #endif
@@ -157,8 +163,6 @@ App::App(const Config::ConfigNode& config, Configuration::Logger& loggerConfigur
     auto provider = providers.build(providerName, providerOpts);
     qCInfo(log) << "<697f3598> Use crypto provider:" << providerName;
 
-    telemetryConf = make_shared<Configuration::Telemetry>();
-
     auto smev3XmlSigner = makeNNShared<XML::Smev3Signer>(provider);
     auto watchDogConfig = config["watchDog"];
     bool terminateOnHung = watchDogConfig["terminateOnHung"].getOrDefault(true);
@@ -217,6 +221,7 @@ App::App(const Config::ConfigNode& config, Configuration::Logger& loggerConfigur
         .logResponses = logResponsesConfig["enabled"].getOrDefault(false),
         .logResponsesMaxSize = logResponsesConfig["maxSize"].getOrDefault(2000),
         .watchDog = requestsWatchDog,
+        .metricsProvider = telemetryConf->getProvider(),
     });
     requestHandler->addMiddleware(makeNNShared<BasicAuthMiddleware>(usersRepository));
     if (jwtValidator) {
@@ -245,6 +250,18 @@ App::App(const Config::ConfigNode& config, Configuration::Logger& loggerConfigur
     cryptoKeyContainerAdapter->setCryptoProvider(provider.as_nullable());
     cryptoKeyContainerAdapter->setKcService(keyContainersService.as_nullable());
 
+    makeNNShared<::App::Services::KeyContainerMetricsService>(::App::Services::KeyContainerMetricsService::Opts {
+        .metricsProvider = telemetryConf->getProvider(),
+        .keyContainersService = keyContainersService,
+        .cryptoProvider = provider,
+        .checkIntervalInMsecs = config["checkCertificatesIntervalMsec"].getOrDefault(60 * 1000),
+    });
+
+    auto signMetricsService
+        = makeNNShared<::App::Services::SignMetricsService>(::App::Services::SignMetricsService::Opts {
+            .metricsProvider = telemetryConf->getProvider(),
+        });
+
 #ifdef USE_CRYPTOPRO_DSS
     auto dssCertificatesService = makeNNShared<CpDss::CertificatesService>(CpDss::CertificatesService::Opts {
         .keyContainersService = keyContainersService,
@@ -260,6 +277,7 @@ App::App(const Config::ConfigNode& config, Configuration::Logger& loggerConfigur
         .dbConnection = storages.getDbConnection(),
         .twoFactorService = twoFactor.service,
         .keyContainersService = keyContainersService,
+        .signMetricsService = signMetricsService,
     });
 
     auto dssPolicyService = makeNNShared<CpDss::PolicyService>(CpDss::PolicyService::Opts {});
@@ -281,6 +299,8 @@ App::App(const Config::ConfigNode& config, Configuration::Logger& loggerConfigur
             .auditLog = auditLog,
             .twoFactorService = twoFactor.service,
             .keyContainersService = keyContainersService,
+            .signMetricsService = signMetricsService,
+            .metricsProvider = telemetryConf->getProvider(),
         }));
     controllers.push_back(make_shared<ApiV2Controller>(requestHandler,
         ApiV2Controller::Opts {
@@ -289,6 +309,8 @@ App::App(const Config::ConfigNode& config, Configuration::Logger& loggerConfigur
             .auditLog = auditLog,
             .twoFactorService = twoFactor.service,
             .keyContainersService = keyContainersService,
+            .signMetricsService = signMetricsService,
+            .metricsProvider = telemetryConf->getProvider(),
         }));
     controllers.push_back(make_shared<ApiV3::CryptoController>(requestHandler,
         ApiV3::CryptoController::Opts {
@@ -297,12 +319,15 @@ App::App(const Config::ConfigNode& config, Configuration::Logger& loggerConfigur
             .auditLog = auditLog,
             .twoFactorService = twoFactor.service,
             .keyContainersService = keyContainersService,
+            .signMetricsService = signMetricsService,
+            .metricsProvider = telemetryConf->getProvider(),
         }));
     controllers.push_back(make_shared<ApiV3::KeyContainersController>(requestHandler,
         ApiV3::KeyContainersController::Opts {
             .keyContainersService = keyContainersService,
             .cryptoProvider = provider,
             .auditLog = auditLog,
+            .metricsProvider = telemetryConf->getProvider(),
         }));
     controllers.push_back(make_shared<ApiV3::AuditController>(requestHandler));
 #ifdef USE_CRYPTOPRO_DSS
@@ -384,6 +409,17 @@ App::App(const Config::ConfigNode& config, Configuration::Logger& loggerConfigur
             .hideApiOther = config["hideApiOther"].getOrDefault(false),
         }));
     controllers.push_back(make_shared<StaticController>(requestHandler));
+
+    // logging all registered metrics
+    if (log().isDebugEnabled()) {
+        auto metrics = telemetryConf->getProvider()->getMetricsInfo();
+        std::sort(metrics.begin(), metrics.end(), [](const auto& a, const auto& b) { return a.name < b.name; });
+        auto metricsString = metrics >> mapToVector([](const auto& mi) {
+            return QString("  %1 (%2): %3").arg(mi.name, mi.type, mi.description);
+        }) >> joinToString("\n");
+
+        qCDebug(log).noquote().nospace() << "<b7f52f80> Registered metrics:\n" << metricsString;
+    }
 }
 
 void App::shutdown()

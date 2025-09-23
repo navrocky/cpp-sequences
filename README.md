@@ -1,4 +1,4 @@
-# Signer
+#Signer
 
 [![pipeline status](https://br.rnds.pro/smev/signer-cpp/badges/master/pipeline.svg)](https://br.rnds.pro/smev/signer-cpp/-/commits/master)
 
@@ -104,6 +104,46 @@ docker run -d --name signer \
 ```
 sudo cp -r scripts/keys/* /var/opt/cprocsp/keys/$USER/
 ```
+
+## Метрики
+
+Список существующих метрик:
+
+| Имя | Тип | Описание | 
+|-----|-----|----------|
+| api_v1_calc_cert_digest_requests | counter:uint64 | API V1: Количество запросов вычисления ХЭШ |
+| api_v1_raw_sign_requests | counter:uint64 | API V1: Количество запросов сырой подписи |
+| api_v1_raw_sign_verify_requests | counter:uint64 | API V1: Количество запросов проверки сырой подписи |
+| api_v1_smime_sign_requests | counter:uint64 | API V1: Количество запросов CMS подписи |
+| api_v1_xml_dsig_requests | counter:uint64 | API V1: Количество запросов XML подписи |
+| api_v2_calc_digest_requests | counter:uint64 | API V2: Количество запросов вычисления ХЭШ |
+| api_v2_cert_info_requests | counter:uint64 | API V2: Количество запросов получения информации о сертификате |
+| api_v2_cms_sign_requests | counter:uint64 | API V2: Количество запросов CMS подписи |
+| api_v2_cms_sign_verify_requests | counter:uint64 | API V2: Количество запросов проверки CMS подписи |
+| api_v2_raw_sign_requests | counter:uint64 | API V2: Количество запросов сырой подписи |
+| api_v2_raw_sign_verify_requests | counter:uint64 | API V2: Количество запросов проверки сырой подписи |
+| api_v2_xml_sign_requests | counter:uint64 | API V2: Количество запросов XML подписи |
+| api_v2_xml_sign_verify_requests | counter:uint64 | API V2: Количество запросов проверки XML подписи |
+| api_v3_calc_digest_requests | counter:uint64 | API V3: Количество запросов вычисления ХЭШ |
+| api_v3_cert_info_requests | counter:uint64 | API V3: Количество запросов получения информации о сертификате |
+| api_v3_cms_sign_requests | counter:uint64 | API V3: Количество запросов CMS подписи |
+| api_v3_cms_sign_verify_requests | counter:uint64 | API V3: Количество запросов проверки CMS подписи |
+| api_v3_key_containers_upload | counter:uint64 | API V3: Количество запросов на загрузку ключевых контейнеров |
+| api_v3_raw_sign_hash_requests | counter:uint64 | API V3: Количество запросов на сырую подпись ХЭШ |
+| api_v3_raw_sign_hash_verify_requests | counter:uint64 | API V3: Количество запросов на проверки сырой подписи ХЭШ |
+| api_v3_raw_sign_requests | counter:uint64 | API V3: Количество запросов сырой подписи |
+| api_v3_raw_sign_verify_requests | counter:uint64 | API V3: Количество запросов проверки сырой подписи |
+| api_v3_xml_sign_requests | counter:uint64 | API V3: Количество запросов XML подписи |
+| api_v3_xml_sign_verify_requests | counter:uint64 | API V3: Количество запросов проверки XML подписи |
+| http_server_heavy_requests_in_flight | gauge:uint64 | Количество запросов в очереди на обработку |
+| http_server_request_duration_seconds | histogram:double | Гистограмма времени исполнения запросов |
+| http_server_requests_failed | counter:uint64 | Общее количество ошибочных запросов с распределением по сертификату |
+| http_server_requests_total | counter:uint64 | Общее количество обработанных запросов с распределением по сертификату |
+| http_server_too_many_requests | counter:uint64 | Количество отклонённых запросов с ошибкой "TOO_MANY_REQUESTS" |
+| sign_errors | counter:uint64 | Количество ошибок подписания с распределением по атрибуту 'alias_or_name_or_id' |
+| valid_certificates | gauge:int64 | Валидность сертификатов с распределением по имени сертификата 'alias_or_name_or_id' (1 - валидный, 0 - не валидный) |
+| cp_license_is_valid | gauge:int64 | Валидность лицензии (1 - валидна, 0 - не валидна или истекла) |
+| cp_license_days_to_expire | gauge:int64 | Количество дней до истечения временной или демо лицензии. Этой метрики нет, если лицензия постоянная |
 
 ### Полезная информация
 

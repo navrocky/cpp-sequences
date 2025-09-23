@@ -42,20 +42,29 @@ set(SOURCES
     provider.h
 )
 
+set(DEPS
+    Qt5::Core
+    signer-core
+    signer-crypto
+    telemetry-core
+    ${CAPILite_LIBRARIES}
+)
+
 if(USE_CRYPTOPRO_DSS)
-  set(SOURCES ${SOURCES}
-      impl/cp_dss.cpp
-      impl/cp_dss.h
-      impl/dss_slave_client.cpp
-      impl/dss_slave_client.h
-  )
+    set(SOURCES ${SOURCES}
+        impl/cp_dss.cpp
+        impl/cp_dss.h
+        impl/dss_slave_client.cpp
+        impl/dss_slave_client.h
+    )
+endif()
+
+if(USE_OPENTELEMETRY)
+    set(DEPS ${DEPS} telemetry-opentelemetry)
+else()
+    set(DEPS ${DEPS} telemetry-stub)
 endif()
 
 add_library(${TARGET} ${SOURCES})
 
-target_link_libraries(${TARGET}
-    Qt5::Core
-    signer-core
-    signer-crypto
-    ${CAPILite_LIBRARIES}
-)
+target_link_libraries(${TARGET} ${DEPS})

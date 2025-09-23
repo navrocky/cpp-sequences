@@ -5,6 +5,7 @@
 #include <QLoggingCategory>
 #include <QObject>
 
+#include <lib/app/services/sign_metrics_service.h>
 #include <lib/audit/common_attrs.h>
 #include <lib/audit/log.h>
 #include <lib/core/exception.h>
@@ -39,15 +40,15 @@ AUDIT_DEFINE_ACTION(V1_XML_DIGITAL_SIGN, "Цифровая подпись XML д
 ApiV1Controller::ApiV1Controller(const HTTP::RequestHandlerPtr& requestHandler, Opts&& opts)
     : ApiController(requestHandler)
     , opts(std::move(opts))
-    , rawSignRequests(Telemetry::Metrics::Provider::instance()->createUIntCounter(
+    , rawSignRequests(this->opts.metricsProvider->createUIntCounter(
           "api_v1_raw_sign_requests", tr("API V1: Number of raw sign requests")))
-    , smimeSignRequests(Telemetry::Metrics::Provider::instance()->createUIntCounter(
+    , smimeSignRequests(this->opts.metricsProvider->createUIntCounter(
           "api_v1_smime_sign_requests", tr("API V1: Number of smime (cms) sign requests")))
-    , rawSignVerifyRequests(Telemetry::Metrics::Provider::instance()->createUIntCounter(
+    , rawSignVerifyRequests(this->opts.metricsProvider->createUIntCounter(
           "api_v1_raw_sign_verify_requests", tr("API V1: Number of raw sign verify requests")))
-    , calcCertDigestRequests(Telemetry::Metrics::Provider::instance()->createUIntCounter(
+    , calcCertDigestRequests(this->opts.metricsProvider->createUIntCounter(
           "api_v1_calc_cert_digest_requests", tr("API V1: Number of calc cert digest requests")))
-    , xmlDsigRequests(Telemetry::Metrics::Provider::instance()->createUIntCounter(
+    , xmlDsigRequests(this->opts.metricsProvider->createUIntCounter(
           "api_v1_xml_dsig_requests", tr("API V1: Number of xml dsig requests")))
 {
     HTTP::RequestHandler::RouteOpts routeOpts = { .protectedMethod = true, .heavy = true };
@@ -83,7 +84,13 @@ HttpPromise sign(ApiV1Controller* handler, const ContextPtr& ctx, const ApiV1Con
         checkTwoFactor(
             ctx, opts.keyContainersService, opts.twoFactorService, QString("%1 подпись (V1)").arg(type), certAlias);
 
-        auto signatureValue = signer->sign(ctx, content, certAlias);
+        Crypto::Data signatureValue;
+        try {
+            signatureValue = signer->sign(ctx, content, certAlias);
+        } catch (const std::exception& e) {
+            opts.signMetricsService->recordSignError(ctx, certAlias);
+            throw;
+        }
 
         auto certInfo = opts.provider->getCertInfoFetcher()->get(ctx, certAlias);
         auto digest = opts.provider->getDigest()->calc(ctx, Crypto::Digest::Algorithm::GOST_3411_2012_256, content);
@@ -209,8 +216,14 @@ HttpPromise ApiV1Controller::xmlDSig(HttpDataPtr data)
 
         checkTwoFactor(ctx, opts.keyContainersService, opts.twoFactorService, "Подпись XML документа (V1)", cert);
 
-        auto signedContent
-            = opts.xmlSigner->sign(ctx, content, references, target, cert, XML::Signer::Algorithm::XMLDSigSmev);
+        QByteArray signedContent;
+        try {
+            signedContent
+                = opts.xmlSigner->sign(ctx, content, references, target, cert, XML::Signer::Algorithm::XMLDSigSmev);
+        } catch (const std::exception&) {
+            opts.signMetricsService->recordSignError(ctx, cert);
+            throw;
+        }
 
         opts.auditLog->logAction(ctx, V1_XML_DIGITAL_SIGN_DESCR,
             {

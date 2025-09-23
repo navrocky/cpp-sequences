@@ -105,6 +105,7 @@ set(DEPS
     signer-openid
     signer-templates
     signer-two-factor
+    signer-app
 )
 
 if(USE_CRYPTOPRO_DSS)

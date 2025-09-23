@@ -13,8 +13,10 @@ namespace Impl {
 template <typename T>
 class Counter : public Telemetry::Metrics::Counter<T> {
 public:
-    Counter(opentelemetry::nostd::unique_ptr<opentelemetry::metrics::Counter<T>>&& counter)
-        : counter(std::move(counter))
+    Counter(const QString& name, const QString& description,
+        opentelemetry::nostd::unique_ptr<opentelemetry::metrics::Counter<T>>&& counter)
+        : Telemetry::Metrics::Counter<T>(name, description)
+        , counter(std::move(counter))
     {
     }
 

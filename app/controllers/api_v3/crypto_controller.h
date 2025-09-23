@@ -1,6 +1,7 @@
 #pragma once
 
 #include <http/api_controller.h>
+#include <lib/app/services/definitions.h>
 #include <lib/audit/definitions.h>
 #include <lib/crypto/definitions.h>
 #include <lib/key_containers/definitions.h>
@@ -19,6 +20,8 @@ public:
         Audit::LogNNPtr auditLog;
         TwoFactor::ServicePtr twoFactorService;
         KeyContainers::KeyContainersServiceNNPtr keyContainersService;
+        App::Services::SignMetricsServiceNNPtr signMetricsService;
+        Telemetry::Metrics::ProviderNNPtr metricsProvider;
     };
 
     CryptoController(const HTTP::RequestHandlerPtr& requestHandler, Opts&& opts);

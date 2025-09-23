@@ -1,5 +1,6 @@
 #include "documents_service.h"
 
+#include <lib/app/services/sign_metrics_service.h>
 #include <lib/audit/common_attrs.h>
 #include <lib/audit/log.h>
 #include <lib/core/exception.h>
@@ -57,7 +58,16 @@ QByteArray DocumentsService::signDocument(const ContextPtr& ctx, const Document&
 
     auto signHash = w["Hash"].optional<QString>("false") >> toBool();
 
-    checkTwoFactor(ctx, opts, signHash ? "Подпись хэш документа (CP DSS)" : "Sign document (CP DSS)", containerId);
+    auto nameOrAliasOrId = containerId;
+    auto kc = opts.keyContainersService->findById(ctx, containerId);
+    if (kc) {
+        if (!kc->alias.isEmpty())
+            nameOrAliasOrId = kc->alias;
+        else if (!kc->name.isEmpty())
+            nameOrAliasOrId = kc->name;
+    }
+
+    checkTwoFactor(ctx, opts, signHash ? "Подпись хэш документа (CP DSS)" : "Sign document (CP DSS)", nameOrAliasOrId);
 
     QByteArray hash = signHash
         ? document.content
@@ -66,15 +76,21 @@ QByteArray DocumentsService::signDocument(const ContextPtr& ctx, const Document&
     Audit::addAttrsToContext(ctx,
         {
             AUDIT_ATTR(Audit::CommonAttrs::CERT_ID_ATTR, containerId),
+            AUDIT_ATTR(Audit::CommonAttrs::CERT_NAME_ALIAS_ID_ATTR, nameOrAliasOrId),
             AUDIT_ATTR(SIGN_HASH_ATTR, signHash),
             AUDIT_ATTR(Audit::CommonAttrs::DIGEST_ATTR, QString(hash.toBase64())),
             AUDIT_ATTR(Audit::CommonAttrs::DIGEST_HEX_ATTR, QString(hash.toHex())),
         });
 
-    if (signHash) {
-        return signer->signHash(ctx, document.content, containerId, { .reverseSignature = false });
-    } else {
-        return signer->sign(ctx, document.content, containerId, { .reverseSignature = false });
+    try {
+        if (signHash) {
+            return signer->signHash(ctx, document.content, containerId, { .reverseSignature = false });
+        } else {
+            return signer->sign(ctx, document.content, containerId, { .reverseSignature = false });
+        }
+    } catch (const std::exception&) {
+        opts.signMetricsService->recordSignError(ctx, nameOrAliasOrId);
+        throw;
     }
 }
 

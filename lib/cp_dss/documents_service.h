@@ -1,5 +1,6 @@
 #pragma once
 
+#include <lib/app/services/definitions.h>
 #include <lib/core/context.h>
 #include <lib/crypto/definitions.h>
 #include <lib/db/definitions.h>
@@ -19,6 +20,7 @@ public:
         DB::ConnectionNNPtr dbConnection;
         TwoFactor::ServicePtr twoFactorService;
         KeyContainers::KeyContainersServiceNNPtr keyContainersService;
+        App::Services::SignMetricsServiceNNPtr signMetricsService;
     };
     DocumentsService(Opts&& opts);
 

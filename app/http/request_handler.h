@@ -26,6 +26,7 @@ public:
         bool logResponses = false;
         int logResponsesMaxSize = 2000;
         Core::RequestsWatchDogNNPtr watchDog;
+        Telemetry::Metrics::ProviderNNPtr metricsProvider;
     };
 
     RequestHandler(const Opts& opts);

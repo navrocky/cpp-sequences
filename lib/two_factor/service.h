@@ -24,6 +24,8 @@ public:
 
     /**
      * Запросить подтверждение операции и кинуть исключение Forbidden если операция не разрешена
+     *
+     * @throws Core::ForbiddenException
      */
     void verificationRequestAndThrow(const ContextPtr& ctx, UsageMode mode, const RequestInfo& info = {});
 

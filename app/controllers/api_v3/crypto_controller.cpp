@@ -7,6 +7,7 @@
 #include <QStringList>
 #include <QtConcurrent>
 
+#include <lib/app/services/sign_metrics_service.h>
 #include <lib/audit/common_attrs.h>
 #include <lib/audit/log.h>
 #include <lib/core/base64_tools.h>
@@ -70,25 +71,25 @@ QString validateContentType(HttpDataPtr data, const QStringList& validContentTyp
 CryptoController::CryptoController(const HTTP::RequestHandlerPtr& requestHandler, Opts&& opts)
     : HTTP::ApiController(requestHandler, { .basePath = "/v3" })
     , opts(std::move(opts))
-    , calcDigestRequests(Telemetry::Metrics::Provider::instance()->createUIntCounter(
+    , calcDigestRequests(this->opts.metricsProvider->createUIntCounter(
           "api_v3_calc_digest_requests", tr("API V3: Number of calc digest requests")))
-    , rawSignRequests(Telemetry::Metrics::Provider::instance()->createUIntCounter(
+    , rawSignRequests(this->opts.metricsProvider->createUIntCounter(
           "api_v3_raw_sign_requests", tr("API V3: Number of raw sign requests")))
-    , rawSignVerifyRequests(Telemetry::Metrics::Provider::instance()->createUIntCounter(
+    , rawSignVerifyRequests(this->opts.metricsProvider->createUIntCounter(
           "api_v3_raw_sign_verify_requests", tr("API V3: Number of raw sign verify requests")))
-    , rawSignHashRequests(Telemetry::Metrics::Provider::instance()->createUIntCounter(
+    , rawSignHashRequests(this->opts.metricsProvider->createUIntCounter(
           "api_v3_raw_sign_hash_requests", tr("API V3: Number of raw sign hash requests")))
-    , rawSignHashVerifyRequests(Telemetry::Metrics::Provider::instance()->createUIntCounter(
+    , rawSignHashVerifyRequests(this->opts.metricsProvider->createUIntCounter(
           "api_v3_raw_sign_hash_verify_requests", tr("API V3: Number of raw sign hash verify requests")))
-    , cmsSignRequests(Telemetry::Metrics::Provider::instance()->createUIntCounter(
+    , cmsSignRequests(this->opts.metricsProvider->createUIntCounter(
           "api_v3_cms_sign_requests", tr("API V3: Number of CMS sign requests")))
-    , cmsSignVerifyRequests(Telemetry::Metrics::Provider::instance()->createUIntCounter(
+    , cmsSignVerifyRequests(this->opts.metricsProvider->createUIntCounter(
           "api_v3_cms_sign_verify_requests", tr("API V3: Number of CMS sign verify requests")))
-    , xmlSignRequests(Telemetry::Metrics::Provider::instance()->createUIntCounter(
+    , xmlSignRequests(this->opts.metricsProvider->createUIntCounter(
           "api_v3_xml_sign_requests", tr("API V3: Number of XML sign requests")))
-    , xmlSignVerifyRequests(Telemetry::Metrics::Provider::instance()->createUIntCounter(
+    , xmlSignVerifyRequests(this->opts.metricsProvider->createUIntCounter(
           "api_v3_xml_sign_verify_requests", tr("API V3: Number of XML sign verify requests")))
-    , getCertRequests(Telemetry::Metrics::Provider::instance()->createUIntCounter(
+    , getCertRequests(this->opts.metricsProvider->createUIntCounter(
           "api_v3_cert_info_requests", tr("API V3: Number of get certificate requests")))
 {
     HTTP::RequestHandler::RouteOpts routeOpts = { .protectedMethod = true, .heavy = true };
@@ -169,7 +170,13 @@ HttpPromise sign(CryptoController* handler, const ContextPtr& ctx, const CryptoC
         checkTwoFactor(
             ctx, opts.keyContainersService, opts.twoFactorService, QString("%1 подпись (V3)").arg(type), cert);
 
-        auto signatureValue = signer->sign(ctx, dataToProcess, cert);
+        QByteArray signatureValue;
+        try {
+            signatureValue = signer->sign(ctx, dataToProcess, cert);
+        } catch (const std::exception&) {
+            opts.signMetricsService->recordSignError(ctx, cert);
+            throw;
+        }
 
         opts.auditLog->logAction(ctx, auditAction);
 
@@ -249,7 +256,13 @@ HttpPromise ApiV3::CryptoController::rawSignHash(HttpDataPtr data)
 
         checkTwoFactor(ctx, opts.keyContainersService, opts.twoFactorService, "RAW подпись хэш документа (V3)", cert);
 
-        auto signatureValue = opts.provider->getSigner()->signHash(ctx, hash, cert);
+        QByteArray signatureValue;
+        try {
+            signatureValue = opts.provider->getSigner()->signHash(ctx, hash, cert);
+        } catch (const std::exception&) {
+            opts.signMetricsService->recordSignError(ctx, cert);
+            throw;
+        }
 
         addDigestAuditAttrs(ctx, hash);
         opts.auditLog->logAction(ctx, V3_RAW_SIGN_HASH_DESCR);
@@ -374,7 +387,13 @@ HttpPromise CryptoController::xmlSign(HttpDataPtr data)
 
         checkTwoFactor(ctx, opts.keyContainersService, opts.twoFactorService, "Подпись XML документа (V3)", cert);
 
-        auto signedContent = opts.xmlSigner->sign(ctx, dataToProcess, references, target, cert, alg);
+        QByteArray signedContent;
+        try {
+            signedContent = opts.xmlSigner->sign(ctx, dataToProcess, references, target, cert, alg);
+        } catch (const std::exception&) {
+            opts.signMetricsService->recordSignError(ctx, cert);
+            throw;
+        }
 
         opts.auditLog->logAction(ctx, V3_XML_SIGN_DESCR,
             {

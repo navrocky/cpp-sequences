@@ -3,14 +3,16 @@ set(TARGET telemetry-core)
 find_package(Qt5 REQUIRED COMPONENTS Core)
 
 set(SOURCES
-    metrics/definitions.h
     metrics/attrs.h
-    metrics/provider.h
-    metrics/provider.cpp
-    metrics/counter.h
-    metrics/histogram.h
+    metrics/base_metric.cpp
+    metrics/base_metric.h
     metrics/bucket_aggregation.h
+    metrics/counter.h
+    metrics/definitions.h
     metrics/gauge.h
+    metrics/histogram.h
+    metrics/provider.cpp
+    metrics/provider.h
 )
 
 set(DEPS
