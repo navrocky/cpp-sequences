@@ -8,6 +8,7 @@
 #include <QStringList>
 #include <QtConcurrent>
 
+#include <lib/app/services/sign_metrics_service.h>
 #include <lib/audit/common_attrs.h>
 #include <lib/audit/log.h>
 #include <lib/core/exception.h>
@@ -152,7 +153,13 @@ HttpPromise sign(ApiV2Controller* handler, const ContextPtr& ctx, const ApiV2Con
         checkTwoFactor(
             ctx, opts.keyContainersService, opts.twoFactorService, QString("%1 подпись (V2)").arg(type), cert);
 
-        auto signatureValue = signer->sign(ctx, dataToProcess, cert);
+        QByteArray signatureValue;
+        try {
+            signatureValue = signer->sign(ctx, dataToProcess, cert);
+        } catch (const std::exception&) {
+            opts.signMetricsService->recordSignError(ctx, cert);
+            throw;
+        }
 
         auto digest
             = opts.provider->getDigest()->calc(ctx, Crypto::Digest::Algorithm::GOST_3411_2012_256, dataToProcess);
@@ -292,7 +299,13 @@ HttpPromise ApiV2Controller::xmlSign(HttpDataPtr data)
 
         checkTwoFactor(ctx, opts.keyContainersService, opts.twoFactorService, "Подпись XML документа (V2)", cert);
 
-        auto signedContent = opts.xmlSigner->sign(ctx, dataToProcess, references, target, cert, alg);
+        QByteArray signedContent;
+        try {
+            signedContent = opts.xmlSigner->sign(ctx, dataToProcess, references, target, cert, alg);
+        } catch (const std::exception&) {
+            opts.signMetricsService->recordSignError(ctx, cert);
+            throw;
+        }
 
         opts.auditLog->logAction(ctx, V2_XML_SIGN_DESCR,
             {

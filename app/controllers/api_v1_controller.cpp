@@ -5,6 +5,7 @@
 #include <QLoggingCategory>
 #include <QObject>
 
+#include <lib/app/services/sign_metrics_service.h>
 #include <lib/audit/common_attrs.h>
 #include <lib/audit/log.h>
 #include <lib/core/exception.h>
@@ -83,7 +84,13 @@ HttpPromise sign(ApiV1Controller* handler, const ContextPtr& ctx, const ApiV1Con
         checkTwoFactor(
             ctx, opts.keyContainersService, opts.twoFactorService, QString("%1 подпись (V1)").arg(type), certAlias);
 
-        auto signatureValue = signer->sign(ctx, content, certAlias);
+        Crypto::Data signatureValue;
+        try {
+            signatureValue = signer->sign(ctx, content, certAlias);
+        } catch (const std::exception& e) {
+            opts.signMetricsService->recordSignError(ctx, certAlias);
+            throw;
+        }
 
         auto certInfo = opts.provider->getCertInfoFetcher()->get(ctx, certAlias);
         auto digest = opts.provider->getDigest()->calc(ctx, Crypto::Digest::Algorithm::GOST_3411_2012_256, content);
@@ -209,8 +216,14 @@ HttpPromise ApiV1Controller::xmlDSig(HttpDataPtr data)
 
         checkTwoFactor(ctx, opts.keyContainersService, opts.twoFactorService, "Подпись XML документа (V1)", cert);
 
-        auto signedContent
-            = opts.xmlSigner->sign(ctx, content, references, target, cert, XML::Signer::Algorithm::XMLDSigSmev);
+        QByteArray signedContent;
+        try {
+            signedContent
+                = opts.xmlSigner->sign(ctx, content, references, target, cert, XML::Signer::Algorithm::XMLDSigSmev);
+        } catch (const std::exception&) {
+            opts.signMetricsService->recordSignError(ctx, cert);
+            throw;
+        }
 
         opts.auditLog->logAction(ctx, V1_XML_DIGITAL_SIGN_DESCR,
             {

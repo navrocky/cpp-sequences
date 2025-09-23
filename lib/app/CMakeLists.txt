@@ -3,8 +3,11 @@ set(TARGET signer-app)
 set(QT5_COMPONENTS Core Concurrent)
 
 set(SOURCES
+  services/definitions.h
   services/key_container_metrics_service.cpp
   services/key_container_metrics_service.h
+  services/sign_metrics_service.cpp
+  services/sign_metrics_service.h
 )
 
 set(DEPS

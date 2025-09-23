@@ -7,6 +7,7 @@
 #include <QStringList>
 #include <QtConcurrent>
 
+#include <lib/app/services/sign_metrics_service.h>
 #include <lib/audit/common_attrs.h>
 #include <lib/audit/log.h>
 #include <lib/core/base64_tools.h>
@@ -169,7 +170,13 @@ HttpPromise sign(CryptoController* handler, const ContextPtr& ctx, const CryptoC
         checkTwoFactor(
             ctx, opts.keyContainersService, opts.twoFactorService, QString("%1 подпись (V3)").arg(type), cert);
 
-        auto signatureValue = signer->sign(ctx, dataToProcess, cert);
+        QByteArray signatureValue;
+        try {
+            signatureValue = signer->sign(ctx, dataToProcess, cert);
+        } catch (const std::exception&) {
+            opts.signMetricsService->recordSignError(ctx, cert);
+            throw;
+        }
 
         opts.auditLog->logAction(ctx, auditAction);
 
@@ -249,7 +256,13 @@ HttpPromise ApiV3::CryptoController::rawSignHash(HttpDataPtr data)
 
         checkTwoFactor(ctx, opts.keyContainersService, opts.twoFactorService, "RAW подпись хэш документа (V3)", cert);
 
-        auto signatureValue = opts.provider->getSigner()->signHash(ctx, hash, cert);
+        QByteArray signatureValue;
+        try {
+            signatureValue = opts.provider->getSigner()->signHash(ctx, hash, cert);
+        } catch (const std::exception&) {
+            opts.signMetricsService->recordSignError(ctx, cert);
+            throw;
+        }
 
         addDigestAuditAttrs(ctx, hash);
         opts.auditLog->logAction(ctx, V3_RAW_SIGN_HASH_DESCR);
@@ -374,7 +387,13 @@ HttpPromise CryptoController::xmlSign(HttpDataPtr data)
 
         checkTwoFactor(ctx, opts.keyContainersService, opts.twoFactorService, "Подпись XML документа (V3)", cert);
 
-        auto signedContent = opts.xmlSigner->sign(ctx, dataToProcess, references, target, cert, alg);
+        QByteArray signedContent;
+        try {
+            signedContent = opts.xmlSigner->sign(ctx, dataToProcess, references, target, cert, alg);
+        } catch (const std::exception&) {
+            opts.signMetricsService->recordSignError(ctx, cert);
+            throw;
+        }
 
         opts.auditLog->logAction(ctx, V3_XML_SIGN_DESCR,
             {

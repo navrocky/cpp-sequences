@@ -1,5 +1,6 @@
 #pragma once
 
+#include <lib/app/services/definitions.h>
 #include <lib/audit/definitions.h>
 #include <lib/crypto/definitions.h>
 #include <lib/key_containers/definitions.h>
@@ -18,6 +19,7 @@ public:
         Audit::LogNNPtr auditLog;
         TwoFactor::ServicePtr twoFactorService;
         KeyContainers::KeyContainersServiceNNPtr keyContainersService;
+        App::Services::SignMetricsServiceNNPtr signMetricsService;
     };
 
     ApiV2Controller(const HTTP::RequestHandlerPtr& requestHandler, Opts&& opts);

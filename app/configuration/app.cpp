@@ -13,6 +13,7 @@
 #include <controllers/swagger_controller.h>
 #include <http/request_handler.h>
 #include <lib/app/services/key_container_metrics_service.h>
+#include <lib/app/services/sign_metrics_service.h>
 #include <lib/audit/logger_log_backend.h>
 #include <lib/auth/config_roles_repository.h>
 #include <lib/auth/config_users_repository.h>
@@ -253,6 +254,8 @@ App::App(const Config::ConfigNode& config, Configuration::Logger& loggerConfigur
         .checkIntervalInMsecs = config["checkCertificatesIntervalMsec"].getOrDefault(60 * 1000),
     });
 
+    auto signMetricsService = makeNNShared<::App::Services::SignMetricsService>();
+
 #ifdef USE_CRYPTOPRO_DSS
     auto dssCertificatesService = makeNNShared<CpDss::CertificatesService>(CpDss::CertificatesService::Opts {
         .keyContainersService = keyContainersService,
@@ -268,6 +271,7 @@ App::App(const Config::ConfigNode& config, Configuration::Logger& loggerConfigur
         .dbConnection = storages.getDbConnection(),
         .twoFactorService = twoFactor.service,
         .keyContainersService = keyContainersService,
+        .signMetricsService = signMetricsService,
     });
 
     auto dssPolicyService = makeNNShared<CpDss::PolicyService>(CpDss::PolicyService::Opts {});
@@ -289,6 +293,7 @@ App::App(const Config::ConfigNode& config, Configuration::Logger& loggerConfigur
             .auditLog = auditLog,
             .twoFactorService = twoFactor.service,
             .keyContainersService = keyContainersService,
+            .signMetricsService = signMetricsService,
         }));
     controllers.push_back(make_shared<ApiV2Controller>(requestHandler,
         ApiV2Controller::Opts {
@@ -297,6 +302,7 @@ App::App(const Config::ConfigNode& config, Configuration::Logger& loggerConfigur
             .auditLog = auditLog,
             .twoFactorService = twoFactor.service,
             .keyContainersService = keyContainersService,
+            .signMetricsService = signMetricsService,
         }));
     controllers.push_back(make_shared<ApiV3::CryptoController>(requestHandler,
         ApiV3::CryptoController::Opts {
@@ -305,6 +311,7 @@ App::App(const Config::ConfigNode& config, Configuration::Logger& loggerConfigur
             .auditLog = auditLog,
             .twoFactorService = twoFactor.service,
             .keyContainersService = keyContainersService,
+            .signMetricsService = signMetricsService,
         }));
     controllers.push_back(make_shared<ApiV3::KeyContainersController>(requestHandler,
         ApiV3::KeyContainersController::Opts {

@@ -140,6 +140,7 @@ sudo cp -r scripts/keys/* /var/opt/cprocsp/keys/$USER/
 | http_server_requests_failed | counter:uint64 | Общее количество ошибочных запросов с распределением по сертификату |
 | http_server_requests_total | counter:uint64 | Общее количество обработанных запросов с распределением по сертификату |
 | http_server_too_many_requests | counter:uint64 | Количество отклонённых запросов с ошибкой "TOO_MANY_REQUESTS" |
+| sign_errors | counter:uint64 | Количество ошибок подписания с распределением по атрибуту 'alias_or_name_or_id' |
 | valid_certificates | gauge:int64 | Валидность сертификатов с распределением по имени сертификата 'alias_or_name_or_id' (1 - валидный, 0 - не валидный) |
 | cp_license_is_valid | gauge:int64 | Валидность лицензии (1 - валидна, 0 - не валидна или истекла) |
 | cp_license_days_to_expire | gauge:int64 | Количество дней до истечения временной или демо лицензии. Этой метрики нет, если лицензия постоянная |
