@@ -14,22 +14,22 @@ CLASS_LOGGER(Audit::SqlLogBackend)
 namespace Audit {
 
 SqlLogBackend::SqlLogBackend(Opts&& opts)
-    : opts(std::move(opts))
+    : opts_(std::move(opts))
 {
     Core::logInit(log, "<390f91ee>",
         {
-            LOG_VAR(opts.tableName),
+            LOG_VAR(opts_.tableName),
         });
 }
 
 void SqlLogBackend::logAction(const ContextPtr& ctx, const Action& action)
 {
-    DB::runWithRWTransaction(opts.dbConnection, [&](auto tx) {
+    DB::runWithRWTransaction(opts_.dbConnection, [&](auto tx) {
         QByteArray dataJson;
         if (!action.data.isEmpty()) {
             dataJson = QJsonDocument::fromVariant(action.data).toJson(QJsonDocument::JsonFormat::Compact);
         }
-        auto b = insertInto(opts.tableName)
+        auto b = insertInto(opts_.tableName)
                      ->set("id", action.id)
                      ->set("kind", action.name)
                      ->set("user_uid", action.userId)

@@ -18,6 +18,6 @@ public:
     void logAction(const ContextPtr& ctx, const Action& action) override;
 
 private:
-    Opts opts;
+    Opts opts_;
 };
 }
