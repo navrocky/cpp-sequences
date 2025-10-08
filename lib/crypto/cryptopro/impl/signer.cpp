@@ -162,11 +162,12 @@ Data normalizeSignature(const Data& signature, bool reverse)
 
 void checkCertificate(const ConfigPtr& config, PCCERT_CONTEXT certCtx)
 {
-    // проверяем валидность сертификата
-    checkCertificateValidityPeriod(certCtx);
-
     if (!config)
         return;
+
+    // проверяем валидность сертификата
+    if (config->checkCertValidity)
+        checkCertificateValidityPeriod(certCtx);
     // проверяем валидность сертификата
     if (config->validateCertChain)
         verifyCertificateChain(certCtx);

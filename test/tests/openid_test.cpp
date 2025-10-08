@@ -20,6 +20,7 @@
 
 #include "../mocks/mocked_crypto.h"
 #include "../mocks/mocked_http_server.h"
+#include "../mocks/test_module.h"
 #include "../tools.h"
 
 using namespace std;
@@ -139,6 +140,7 @@ TEST_CASE("JWT validator", "[openid]")
     MockedHttpServer m({ .port = port });
     configureOpenIdMocks(m);
     m.listen();
+    TestModule testModule;
 
     auto client = makeNNShared<OpenId::HttpClient>(
         OpenId::HttpClient::Opts { .networkAccessManager = makeNNShared<QNetworkAccessManager>() });
@@ -154,6 +156,7 @@ TEST_CASE("JWT validator", "[openid]")
     auto provider = makeNNShared<Crypto::CryptoPro::Provider>(createProviderOpts(),
         Crypto::CryptoPro::Provider::Opts {
             .networkAccessManager = makeNNShared<QNetworkAccessManager>(),
+            .metricsProvider = testModule.metricsProvider(),
         });
 #endif
 

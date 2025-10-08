@@ -84,6 +84,9 @@ struct Config {
     /// включение использования кэширования открытых крипто-контекстов для ускорения выполнения запросов
     bool useContextCache = true;
 
+    /// включение проверки валидности сертификатов
+    bool checkCertValidity = true;
+
     /// включение валидации цепочки сертификатов
     bool validateCertChain = false;
 

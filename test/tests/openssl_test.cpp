@@ -114,7 +114,7 @@ TEST_CASE("OpenSSL: Sign CMS", "[openssl]")
         }
     };
 
-    test("GOST 2012-256", 1031, KEY_ALIAS_GOST_256);
+    test("GOST 2012-256", 905, KEY_ALIAS_GOST_256);
     test("GOST 2012-512", 1262, KEY_ALIAS_GOST_512);
     test("RSA-2048", 1610, KEY_ALIAS_RSA_2048);
     test("RSA-4096", 2378, KEY_ALIAS_RSA_4096);
@@ -125,8 +125,8 @@ TEST_CASE("OpenSSL: Get certificate info", "[openssl]")
     auto opts = createProviderOpts();
     auto infoFetcher = Crypto::OpenSSL::Provider(opts).getCertInfoFetcher();
     auto certInfo = infoFetcher->get(ctx, KEY_ALIAS_GOST_256);
-    REQUIRE(certInfo.body.size() == 493);
+    REQUIRE(certInfo.body.size() == 409);
     REQUIRE(certInfo.signatureAlgOid.toStdString() == "1.2.643.7.1.1.3.2");
-    REQUIRE(certInfo.subject.toStdString() == "C=AU, ST=Some-State, O=Internet Widgits Pty Ltd");
-    REQUIRE(certInfo.issuer.toStdString() == "C=AU, ST=Some-State, O=Internet Widgits Pty Ltd");
+    REQUIRE(certInfo.subject.toStdString() == "CN=Test GOST 12 256");
+    REQUIRE(certInfo.issuer.toStdString() == "CN=Test GOST 12 256");
 }

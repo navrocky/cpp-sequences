@@ -19,6 +19,7 @@
 #endif
 
 #include "../mocks/mocked_crypto.h"
+#include "../mocks/test_module.h"
 
 using namespace std;
 using namespace Catch;
@@ -59,6 +60,7 @@ Crypto::ProviderNNPtr createProvider()
     createKey("test_gost12_256");
 
     config["keys"] = keys;
+    config["checkCertValidity"] = false;
 
     Crypto::ProviderOpts providerOpts = {
         .config = createConfigNode(config),
@@ -68,6 +70,7 @@ Crypto::ProviderNNPtr createProvider()
     return makeNNShared<Crypto::CryptoPro::Provider>(providerOpts,
         Crypto::CryptoPro::Provider::Opts {
             .networkAccessManager = makeNNShared<QNetworkAccessManager>(),
+            .metricsProvider = TestModule().metricsProvider(),
         });
 
 #endif

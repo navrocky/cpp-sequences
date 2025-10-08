@@ -51,6 +51,12 @@ set(DEPS
     signer-two-factor
 )
 
+if(USE_OPENTELEMETRY)
+    set(DEPS ${DEPS} telemetry-opentelemetry)
+else()
+    set(DEPS ${DEPS} telemetry-stub)
+endif()
+
 if(USE_CRYPTOPRO_DSS)
     set(DEPS ${DEPS}
         signer-cp-dss
