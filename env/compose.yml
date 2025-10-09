@@ -1,9 +1,9 @@
 version: "3"
 
 x-admin-base: &admin-base
-  image: harbor.rnds.pro/klyuchnik/admin:1.0.0
+  image: harbor.rnds.pro/klyuchnik/admin:1.0.6
   environment:
-    SIGNER_URL: "http://signer:8505"
+    SIGNER_URL: "http://host:8505"
     SIGNER_SWAGGER_URL: "http://localhost:8505/swagger/"
     SIGNER_CREDENTIALS: "admin:123456"
     CREATE_DATABASE: "false"
@@ -17,7 +17,7 @@ x-admin-base: &admin-base
     QUEUE_DATABASE_PASS: "admin_que"
     FORCE_SSL: "false"
     ASSUME_SSL: "false"
-    RAILS_LOG_LEVEL: "info"
+    RAILS_LOG_LEVEL: "debug"
     RAILS_HOSTS: "admin:3000 localhost localhost:8505"
     FORGERY_PROTECTION_ORIGIN_CHECK: false
     SETTINGS_SERVICE_URL: "http://host:3000"
@@ -27,13 +27,14 @@ x-admin-base: &admin-base
     LOAD_SEED: "true"
     RECOVERY_MODE: "false"
     ADMIN_UID: "116c2e9994044877acc311f621ef954e"
-    KONTUR_ID_ENABLED: true
+    KONTUR_ID_ENABLED: false
     KONTUR_ID_URL: "https://kid.kontur.ru"
     KONTUR_ID_API_KEY: "cac57d45-5250-ae88-3bbe-a044b8ce3b35"
     OAUTH_CLIENTS_SETTINGS_ENABLED: "true"
     ENABLED_ADVANCED_SETTINGS: "true"
     SIDEBAR_LINKS_0_URL: "http://localhost:8505/swagger/"
     SIDEBAR_LINKS_0_DESCRIPTION: "API"
+    OAUTH_PRIMARY_REDIRECT_URL_LIST: "http://localhost:8505/*"
 
 services:
   db:
@@ -81,7 +82,9 @@ services:
 
   admin-worker:
     <<: *admin-base
-    command: ["/bin/sh", "./docker/start_worker.sh"]
+    extra_hosts:
+      - "host:host-gateway"
+    command: ["/bin/bash", "./docker/start_worker.sh"]
 
 volumes:
   db_data:

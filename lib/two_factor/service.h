@@ -12,7 +12,7 @@ namespace TwoFactor {
 class Service {
 public:
     Service(bool enabledByDefault);
-    ~Service();
+    virtual ~Service();
 
     /// Информация о запросе на верификацию
     struct RequestInfo {
