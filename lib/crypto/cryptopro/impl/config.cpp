@@ -52,6 +52,7 @@ Config::Config(const ::Config::ConfigNode& config)
     dssSlaveLogLevel = dssSlaveConfig["logLevel"].getOrDefault<QString>("INFO");
 #endif
     validateCertChain = config["validateCertChain"].getOrDefault(false);
+    checkCertValidity = config["checkCertValidity"].getOrDefault(true);
     checkCertKeyUsage = config["checkCertKeyUsage"].getOrDefault(false);
     checkLicenseIntervalSec = config["checkLicenseIntervalSec"].getOrDefault(43200);
 }

@@ -12,6 +12,7 @@ set(SOURCES
 
 set(DEPS
     Qt5::Core
+    telemetry-core
 )
 
 add_library(${TARGET} ${SOURCES})

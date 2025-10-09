@@ -69,7 +69,7 @@ Config::ConfigNode createConfig()
 
     QMap<QString, QVariant> cert;
     cert["name"] = CERT_ALIAS_GOST_256_IN_STORE;
-    cert["serial"] = "53B5ED338333039A777C239A3BE4A42873B72273";
+    cert["serial"] = "7AA3239AE162F6F47F179D4D36CDD4BFE7188602";
     certs.append(cert);
 
     QMap<QString, QVariant> certStore;
@@ -191,10 +191,10 @@ TEST_CASE("CPCSP: Sign CMS", "[cryptopro]")
         }
     };
 
-    test("GOST 2012-256", 1072, KEY_ALIAS_GOST_256);
-    test("GOST 2012-512", 1334, KEY_ALIAS_GOST_512);
-    test("RSA-2048", 1356, KEY_ALIAS_RSA_2048);
-    test("RSA-4096", 2124, KEY_ALIAS_RSA_4096);
+    test("GOST 2012-256", 897, KEY_ALIAS_GOST_256);
+    test("GOST 2012-512", 1166, KEY_ALIAS_GOST_512);
+    test("RSA-2048", 1220, KEY_ALIAS_RSA_2048);
+    test("RSA-4096", 1988, KEY_ALIAS_RSA_4096);
 }
 
 TEST_CASE("CPCSP: Get certificate body", "[cryptopro]")
@@ -202,9 +202,9 @@ TEST_CASE("CPCSP: Get certificate body", "[cryptopro]")
     auto config = createProviderOpts();
     auto infoFetcher = Crypto::CryptoPro::Provider(config, createCpOpts()).getCertInfoFetcher();
     auto certInfo = infoFetcher->get(ctx, KEY_ALIAS_GOST_256);
-    REQUIRE(certInfo.body.size() == 493);
-    REQUIRE(certInfo.subject.toStdString() == "C=AU, S=Some-State, O=Internet Widgits Pty Ltd");
-    REQUIRE(certInfo.issuer.toStdString() == "C=AU, S=Some-State, O=Internet Widgits Pty Ltd");
+    REQUIRE(certInfo.body.size() == 409);
+    REQUIRE(certInfo.subject.toStdString() == "CN=Test GOST 12 256");
+    REQUIRE(certInfo.issuer.toStdString() == "CN=Test GOST 12 256");
     REQUIRE(certInfo.signatureAlgOid == "1.2.643.7.1.1.3.2");
 
     auto certInfo2 = infoFetcher->get(ctx, CERT_ALIAS_GOST_256_IN_STORE);
@@ -411,6 +411,16 @@ License type: TLS Server.
 Restrictions: 20000)X");
         REQUIRE(l.type.toStdString() == "TLS Server");
         REQUIRE(l.serial.toStdString() == "5050180007EZP59XXXXXXXXXX");
+        REQUIRE(l.valid == true);
+    }
+    SECTION("Valid")
+    {
+        auto l = LicenseMetricsService::parseLicense(R"X(License validity:
+5050C60000019WMZ6XXXXXXXX
+license  - permanent
+License type: Client.)X");
+        REQUIRE(l.type.toStdString() == "Client");
+        REQUIRE(l.serial.toStdString() == "5050C60000019WMZ6XXXXXXXX");
         REQUIRE(l.valid == true);
     }
 

@@ -204,6 +204,9 @@ csp:
     # Уровень логирования
     # logLevel: INFO
 
+  # Проверка валидности дат сертификата
+  # checkCertValidity: true
+
   # Включение валидации цепочки сертификатов
   # validateCertChain: false
 

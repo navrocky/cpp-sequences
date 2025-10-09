@@ -28,11 +28,11 @@ TEST_CASE("Get cert info", "[crypto]")
             auto md5 = QCryptographicHash::hash(data, QCryptographicHash::Md5);
 
             REQUIRE(o["signatureAlgOid"].toString().toStdString() == "1.2.643.7.1.1.3.2");
-            REQUIRE(o["subject"].toString().toStdString() == "C=AU, S=Some-State, O=Internet Widgits Pty Ltd");
-            REQUIRE(o["issuer"].toString().toStdString() == "C=AU, S=Some-State, O=Internet Widgits Pty Ltd");
-            REQUIRE(o["serial"].toString().toStdString() == "53b5ed338333039a777c239a3be4a42873b72273");
-            REQUIRE(o["notBefore"].toString().toStdString() == "2024-06-25T08:47:48Z");
-            REQUIRE(o["notAfter"].toString().toStdString() == "2034-06-23T08:47:48Z");
+            REQUIRE(o["subject"].toString().toStdString() == "CN=Test GOST 12 256");
+            REQUIRE(o["issuer"].toString().toStdString() == "CN=Test GOST 12 256");
+            REQUIRE(o["serial"].toString().toStdString() == "7aa3239ae162f6f47f179d4d36cdd4bfe7188602");
+            REQUIRE(o["notBefore"].toString().toStdString() == "2025-10-03T14:20:49Z");
+            REQUIRE(o["notAfter"].toString().toStdString() == "2028-10-02T14:20:49Z");
 
             QFile f(getResourceFilePath("test_gost12_256.der"));
             REQUIRE(f.open(QFile::ReadOnly));

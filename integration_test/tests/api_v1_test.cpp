@@ -43,7 +43,7 @@ void testRAWSign(const std::function<QNetworkReply*(QNetworkRequest&, QNetworkAc
             auto o = QJsonDocument::fromJson(reply->readAll()).object();
             REQUIRE(o["signature"].toString().size() == 88);
             REQUIRE(o["certificate_algorithm"].toString() == "1.2.643.7.1.1.3.2");
-            REQUIRE(o["certificate"].toString().size() == 660);
+            REQUIRE(o["certificate"].toString().size() == 548);
         });
     }());
 }
@@ -110,9 +110,9 @@ TEST_CASE("SMIME sign", "[api_v1]")
     REQUIRE_NOTHROW([]() {
         runWithSigner("config_csp.yml", [](const SignerRunContextPtr& ctx, QNetworkAccessManager& manager) {
             auto o = postUrlEncodedRequest(ctx, manager, "/smime", Params { { "cert", cert }, { "content", content } });
-            REQUIRE(o["signature"].toString().size() == 1432);
+            REQUIRE(o["signature"].toString().size() == 1196);
             REQUIRE(o["certificate_algorithm"].toString() == "1.2.643.7.1.1.3.2");
-            REQUIRE(o["certificate"].toString().size() == 660);
+            REQUIRE(o["certificate"].toString().size() == 548);
         });
     }());
 }
