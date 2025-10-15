@@ -233,9 +233,11 @@ QStringList headersToList(
 HttpPromise RequestHandler::handleImpl(HttpDataPtr data)
 {
     if (opts.logRequests && log().isDebugEnabled()) {
-        qCDebug(log).noquote().nospace() << Core::RequestId(data->requestId) << " <d65f5188> Request: \n"
-                                         << headersToList(data->request->getHeaders()).join("\n") << "\n\n"
-                                         << Core::limitStr(data->request->body(), opts.logRequestsMaxSize);
+        auto req = data->request;
+        qCDebug(log).noquote().nospace() << Core::RequestId(
+            data->requestId) << QString(" <d65f5188> Request: %1 %2\n").arg(req->method(), req->uri().toString())
+                                         << headersToList(req->getHeaders()).join("\n") << "\n\n"
+                                         << Core::limitStr(req->body(), opts.logRequestsMaxSize);
     }
 
     bool foundRoute;
