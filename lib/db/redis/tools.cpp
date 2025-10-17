@@ -93,7 +93,7 @@ std::set<QString> getIdFromIndexFindResult(const QVariant& findResult)
 void joinIds(std::optional<IdSet>& targetIds, const IdSet& ids)
 {
     if (targetIds)
-        *targetIds &= ids;
+        *targetIds |= ids;
     else
         targetIds = ids;
 }
