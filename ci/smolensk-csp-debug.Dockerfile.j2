@@ -1,6 +1,9 @@
-## set ADDITIONAL_PACKAGES = "lldb-15 valgrind"
+## set ADDITIONAL_PACKAGES = "lldb-15 python3-lldb-15 valgrind"
 
 ## include "smolensk-csp-common.Dockerfile.j2"
 
 # Fix LLDB 15 installation
 RUN ln -s /usr/lib/llvm-15/lib/ /usr/lib/lib
+
+COPY ./ci/lldb_formatters/.lldbinit /root/.lldbinit
+COPY ./ci/lldb_formatters/qt_formatters/ /qt_formatters/
