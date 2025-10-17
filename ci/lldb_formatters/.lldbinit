@@ -1,1 +1,1 @@
-command script import /qt_formatters
+command script import /lldb_qt_formatters
