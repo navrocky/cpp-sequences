@@ -11,7 +11,9 @@
 #include <lib/crypto/cms_signer.h>
 #include <lib/crypto/cryptopro/impl/cert_info_fetcher.h>
 #include <lib/crypto/cryptopro/impl/config.h>
+#ifdef USE_CRYPTOPRO_DSS
 #include <lib/crypto/cryptopro/impl/cp_dss.h>
+#endif
 #include <lib/crypto/cryptopro/impl/crypto_context_provider.h>
 #include <lib/crypto/cryptopro/impl/key_containers.h>
 #include <lib/crypto/cryptopro/impl/key_containers_enumerator.h>

@@ -165,6 +165,10 @@ sudo cp -r scripts/keys/* /var/opt/cprocsp/keys/$USER/
 Хорошая статья по изготовлению тестового контейнера с ключом для подписи:
 http://blog.pws.ru/2014/05/15/crypto-pro-test-cert/
 
+### Отладка
+
+Подробно описана [здесь](DEBUGGING.md).
+
 ### Криптоконтейнеры
 
 Просмотр контейнеров:
@@ -251,3 +255,4 @@ docker run -d --name signer \
    ```
    /opt/cprocsp/bin/amd64/certmgr -install -store uMy -file integration_tests/resources/test_gost12_256.der
    ```
+

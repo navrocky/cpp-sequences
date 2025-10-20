@@ -133,6 +133,8 @@ TEMPLATE_TEST_CASE("Key containers repository", "[key_containers_repository]",
                 == std::vector<KeyContainer> { kc1 });
             REQUIRE(c.contRepo->findAll(ctx, tx, KeyContainers::KeyContainersFilter { .groups = { "org1" } })
                 == std::vector<KeyContainer> { kc1 });
+            REQUIRE(c.contRepo->findAll(ctx, tx, KeyContainers::KeyContainersFilter { .groups = { "org1", "org2" } })
+                == std::vector<KeyContainer> { kc1, kc2, kc3 });
             REQUIRE(c.contRepo->findAll(ctx, tx, KeyContainers::KeyContainersFilter { .idOrNameOrAlias = "esia" })
                 == std::vector<KeyContainer> { kc1 });
             REQUIRE(c.contRepo->findAll(
