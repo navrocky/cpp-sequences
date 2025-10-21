@@ -16,6 +16,7 @@ public:
     struct Opts {
         bool logRequests = false;
         bool logResponses = false;
+        int logMaxBodySize = 2048;
     };
 
     SyncHttpClient(Opts&& opts);
@@ -24,9 +25,7 @@ public:
     ReplyPtr post(const ContextPtr& ctx, const QNetworkRequest& request, const QByteArray& data) const;
 
     ReplyPtr sendRequest(const ContextPtr& ctx, const QNetworkAccessManager::Operation& operation,
-        const QNetworkRequest& request, QIODevice* data = nullptr) const;
-    ReplyPtr sendRequest(const ContextPtr& ctx, const QNetworkAccessManager::Operation& operation,
-        const QNetworkRequest& request, const QByteArray& data) const;
+        const QNetworkRequest& request, const QByteArray& data = QByteArray()) const;
 
 private:
     Opts opts;

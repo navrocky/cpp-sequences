@@ -10,6 +10,7 @@
 
 #include "../tools.h"
 #include <lib/3rdparty/catch/catch.hpp>
+#include <lib/core/http_client_tools.h>
 #include <lib/test/await.h>
 
 TEST_CASE("Handle exception in API controller", "[errors]")
@@ -73,7 +74,7 @@ TEST_CASE("Handle authorization", "[errors]")
         }
         SECTION("Call protected method with wrong password")
         {
-            auto status = callProtected([](QNetworkRequest& r) { setBasicAuth(r, "signer", "1234567"); });
+            auto status = callProtected([](QNetworkRequest& r) { Core::setBasicAuth(r, "signer", "1234567"); });
             REQUIRE(status == 403);
         }
     });

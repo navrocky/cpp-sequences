@@ -57,12 +57,19 @@ QString httpHeadersToString(const T& requestOrReply, const QStringView& padding 
 }
 
 void logHttpRequest(const Logger& logger, const ContextPtr& ctx, const QString& uid,
-    QNetworkAccessManager::Operation op, const QNetworkRequest& request)
+    QNetworkAccessManager::Operation op, const QNetworkRequest& request, const QByteArray& data, int bodyMaxSize)
 {
     const auto& headers = httpHeadersToString(request);
+
+    QStringList body;
+    if (!data.isEmpty()) {
+        body.append(QString("\nBody (%1 bytes):").arg(data.size()));
+        body.append(Core::limitStr(data, bodyMaxSize));
+    }
+
     qCDebug(logger).noquote().nospace() << ctx << " " << uid << " HTTP request: " << qNetworkOperationToString(op)
                                         << " " << request.url().toString() << "\nHeaders:\n"
-                                        << headers;
+                                        << headers << body.join("\n");
 }
 
 void logHttpResponse(const Logger& logger, const ContextPtr& ctx, const QString& uid, HttpReply& reply)
@@ -106,5 +113,12 @@ QByteArray HttpReply::readAll()
         bodyRead = true;
     }
     return body;
+}
+
+void setBasicAuth(QNetworkRequest& r, const QString& username, const QString& password)
+{
+    auto value
+        = QString("Basic %1").arg(QString::fromUtf8(QString("%1:%2").arg(username, password).toUtf8().toBase64()));
+    r.setRawHeader("Authorization", value.toUtf8());
 }
 }

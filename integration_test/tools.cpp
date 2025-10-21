@@ -8,6 +8,7 @@
 #include <QRegularExpression>
 
 #include <lib/3rdparty/catch/catch.hpp>
+#include <lib/core/http_client_tools.h>
 #include <lib/test/await.h>
 
 using namespace std;
@@ -216,14 +217,7 @@ void runWithSigner(
     });
 }
 
-void setBasicAuth(QNetworkRequest& r, const QString& username, const QString& password)
-{
-    auto value
-        = QString("Basic %1").arg(QString::fromUtf8(QString("%1:%2").arg(username, password).toUtf8().toBase64()));
-    r.setRawHeader("Authorization", value.toUtf8());
-}
-
-void setDefaultBasicAuth(QNetworkRequest& r) { setBasicAuth(r, "admin", "123456"); }
+void setDefaultBasicAuth(QNetworkRequest& r) { Core::setBasicAuth(r, "admin", "123456"); }
 
 void waitForTrue(const std::function<bool()>& block, int timeout)
 {

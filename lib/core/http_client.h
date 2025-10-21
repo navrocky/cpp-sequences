@@ -1,7 +1,6 @@
 #pragma once
 
-#include <optional>
-
+#include <QNetworkAccessManager>
 #include <QString>
 #include <QUrl>
 

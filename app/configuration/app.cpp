@@ -14,6 +14,7 @@
 #include <http/request_handler.h>
 #include <lib/app/services/key_container_metrics_service.h>
 #include <lib/app/services/sign_metrics_service.h>
+#include <lib/audit/api_log_backend.h>
 #include <lib/audit/logger_log_backend.h>
 #include <lib/auth/config_roles_repository.h>
 #include <lib/auth/config_users_repository.h>
@@ -117,7 +118,6 @@ App::App(const Config::ConfigNode& config, Configuration::Logger& loggerConfigur
 #ifdef USE_SQL_STORAGE
     auto auditSqlConfig = auditConfig["sql"];
     if (auditSqlConfig["enabled"].getOrDefault(false)) {
-
         auto dbConnection = makeNNShared<DB::Sql::Connection>(DB::Sql::Connection::Opts {
             .driver = auditSqlConfig["driver"].getOrDefault<QString>("QPSQL").toUpper(),
             .hostName = auditSqlConfig["host"].getOrDefault<QString>(""),
@@ -134,6 +134,18 @@ App::App(const Config::ConfigNode& config, Configuration::Logger& loggerConfigur
     }
 
 #endif
+
+    auto auditApiConfig = auditConfig["api"];
+    if (auditApiConfig["enabled"].getOrDefault(false)) {
+        auditLogBackends.push_back(std::make_shared<Audit::ApiLogBackend>(Audit::ApiLogBackend::Opts {
+            .baseUrl = auditApiConfig["baseUrl"].getRequired<QString>(),
+            .basicAuthLogin = auditApiConfig["basicAuthLogin"].getOrDefault<QString>(),
+            .basicAuthPassword = auditApiConfig["basicAuthPassword"].getOrDefault<QString>(),
+            .logRequests = auditApiConfig["logRequests"].getOrDefault(false),
+            .logResponses = auditApiConfig["logResponses"].getOrDefault(false),
+        }));
+    }
+
     auto auditLog = makeNNShared<Audit::Log>(Audit::Log::Opts {
         .idGenerator = idGenerator,
         .backends = auditLogBackends,

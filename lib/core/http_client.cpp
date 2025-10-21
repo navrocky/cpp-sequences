@@ -28,7 +28,7 @@ Promise<ReplyPtr> HttpClient::sendRequest(const ContextPtr& ctx, const QNetworkA
     const QNetworkRequest& request, QIODevice* data) const
 {
     if (opts.logRequests)
-        logHttpRequest(log, ctx, "<580e9ff4>", operation, request);
+        logHttpRequest(log, ctx, "<580e9ff4>", operation, request, QByteArray(), 2048);
     auto logResponses = opts.logResponses;
     QByteArray verb = qNetworkOperationToString(operation).toUtf8();
     return promisify(opts.networkAccessManager->sendCustomRequest(request, verb, data))

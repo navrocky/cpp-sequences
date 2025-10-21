@@ -1,10 +1,12 @@
 set(TARGET signer-audit)
 
-set(QT5_COMPONENTS Core)
+set(QT5_COMPONENTS Core Network Concurrent)
 
 set(SOURCES
   action_descriptor.cpp
   action_descriptor.h
+  api_log_backend.cpp
+  api_log_backend.h
   common_attrs.cpp
   common_attrs.h
   definitions.h
@@ -16,6 +18,8 @@ set(SOURCES
 
 set(DEPS
     Qt5::Core
+    Qt5::Network
+    Qt5::Concurrent
 )
 
 if(USE_SQL_STORAGE)
