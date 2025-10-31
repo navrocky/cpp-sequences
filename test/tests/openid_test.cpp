@@ -155,7 +155,7 @@ TEST_CASE("JWT validator", "[openid]")
 #else
     auto provider = makeNNShared<Crypto::CryptoPro::Provider>(createProviderOpts(),
         Crypto::CryptoPro::Provider::Opts {
-            .networkAccessManager = makeNNShared<QNetworkAccessManager>(),
+            .networkAccessManager = testModule.networkAccessManager(),
             .metricsProvider = testModule.metricsProvider(),
         });
 #endif

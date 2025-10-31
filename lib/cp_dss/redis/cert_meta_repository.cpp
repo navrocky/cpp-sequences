@@ -55,7 +55,7 @@ bool CertMetaRepository::existsByDssID(const ContextPtr& ctx, const DB::ROTransa
 {
     auto executor = Connection::getExecutor(tx);
     optional<IdSet> ids;
-    joinIdsByIndexValue(ctx, executor, ids, COLLECTION_NAME, FIELD_DSS_ID, QString::number(id));
+    intersectIdsByIndexValue(ctx, executor, ids, COLLECTION_NAME, FIELD_DSS_ID, QString::number(id));
     return ids.has_value() && !ids.value().empty();
 }
 
@@ -64,7 +64,7 @@ std::optional<CertMeta> CertMetaRepository::findByDssID(
 {
     auto executor = Connection::getExecutor(tx);
     optional<IdSet> ids;
-    joinIdsByIndexValue(ctx, executor, ids, COLLECTION_NAME, FIELD_DSS_ID, QString::number(id));
+    intersectIdsByIndexValue(ctx, executor, ids, COLLECTION_NAME, FIELD_DSS_ID, QString::number(id));
     if (!ids.has_value() || ids.value().empty())
         return nullopt;
     return loadEntity<CertMeta>(ctx, executor, COLLECTION_NAME, &cmdGetCertMeta, &rowToCertMeta, ids.value() >> first());

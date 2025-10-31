@@ -25,6 +25,7 @@ set(SOURCES
     tests/audit_log_test.cpp
     tests/config_test.cpp
     tests/crypto_test.cpp
+    tests/integration_test.cpp
     tests/key_container_files_repo_test.cpp
     tests/key_containers_repo_test.cpp
     tests/key_containers_test.cpp
@@ -49,6 +50,8 @@ set(DEPS
     signer-key-containers
     signer-openid
     signer-two-factor
+    signer-app
+    signer-logger
 )
 
 if(USE_OPENTELEMETRY)

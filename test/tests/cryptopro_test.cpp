@@ -94,9 +94,10 @@ Crypto::ProviderOpts createProviderOpts()
 
 Crypto::CryptoPro::Provider::Opts createCpOpts()
 {
+    TestModule m;
     return {
-        .networkAccessManager = makeNNShared<QNetworkAccessManager>(),
-        .metricsProvider = TestModule().metricsProvider(),
+        .networkAccessManager = m.networkAccessManager(),
+        .metricsProvider = m.metricsProvider(),
     };
 }
 

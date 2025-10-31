@@ -68,17 +68,17 @@ std::optional<UserInfo> UsersInfoRepository::findOne(
 
     if (!filter.ids.empty()) {
         auto ids = filterExistingIds(ctx, executor, COLLECTION_NAME, filter.ids);
-        joinIds(idsToSelect, ids);
+        intersectIds(idsToSelect, ids);
     }
 
     if (!filter.externalId.isEmpty())
-        joinIdsByIndexValue(ctx, executor, idsToSelect, COLLECTION_NAME, FIELD_EXTERNAL_ID, filter.externalId);
+        intersectIdsByIndexValue(ctx, executor, idsToSelect, COLLECTION_NAME, FIELD_EXTERNAL_ID, filter.externalId);
 
     if (!filter.name.isEmpty())
-        joinIdsByIndexValue(ctx, executor, idsToSelect, COLLECTION_NAME, FIELD_NAME, filter.name);
+        intersectIdsByIndexValue(ctx, executor, idsToSelect, COLLECTION_NAME, FIELD_NAME, filter.name);
 
     if (!filter.email.isEmpty())
-        joinIdsByIndexValue(ctx, executor, idsToSelect, COLLECTION_NAME, FIELD_EMAIL, filter.email);
+        intersectIdsByIndexValue(ctx, executor, idsToSelect, COLLECTION_NAME, FIELD_EMAIL, filter.email);
 
     return loadEntities<UserInfo>(
                ctx, executor, COLLECTION_NAME, &cmdGetUserInfo, &rowToUserInfo, idsToSelect, Paging { .limit = 1 })

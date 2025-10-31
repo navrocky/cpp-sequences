@@ -5,6 +5,9 @@
 #include <lib/db/definitions.h>
 #include <lib/key_containers/key_containers.h>
 
+namespace App {
+namespace Common {
+
 // Links crypto provider and key containers service together
 class CryptoKeyContainerAdapter : public QObject,
                                   public Crypto::KeyContainerProvider,
@@ -40,3 +43,6 @@ private:
     Crypto::ProviderWeakPtr cryptoProvider;
     KeyContainers::KeyContainersServiceWeakPtr kcService;
 };
+
+}
+}

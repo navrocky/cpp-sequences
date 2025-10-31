@@ -49,10 +49,10 @@ CommandPtr cmdFindInIndex(const QString& collection, const QString& fieldName, c
 std::set<Id> getIdFromIndexFindResult(const QVariant& findResult);
 
 /// Объединение списков ID по AND. Если targetIds пустой, то инициализируется списком ids.
-void joinIds(std::optional<IdSet>& targetIds, const IdSet& ids);
+void intersectIds(std::optional<IdSet>& targetIds, const IdSet& ids);
 
-/// Загружает из указанного индекса по значению поля список ID и объединяет его с переданным targetIds
-void joinIdsByIndexValue(const ContextPtr& ctx, const ExecutorPtr& executor, std::optional<IdSet>& targetIds,
+/// Загружает из указанного индекса по значению поля список ID и пересекает его с переданным targetIds
+void intersectIdsByIndexValue(const ContextPtr& ctx, const ExecutorPtr& executor, std::optional<IdSet>& targetIds,
     const QString& collection, const QString& fieldName, const QString& fieldValue);
 
 template <typename T>

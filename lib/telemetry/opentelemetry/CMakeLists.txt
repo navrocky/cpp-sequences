@@ -24,6 +24,7 @@ set(DEPS
     Qt5::Core
     ${OPENTELEMETRY_CPP_LIBRARIES}
     ${PROMETHEUS_CPP_LIBRARIES}
+    telemetry-core
 )
 
 add_library(${TARGET} ${SOURCES})

@@ -4,6 +4,8 @@
 #include <memory>
 #include <optional>
 
+#include <QNetworkAccessManager>
+
 #include <lib/auth/permissions_service.h>
 #include <lib/core/exception.h>
 #include <lib/core/id_generator.h>
@@ -62,34 +64,34 @@ public:
     });
 
     LAZY_FACTORY(Auth::RolesRepositoryNNPtr, rolesRepository)
-    ([]() { return makeNNShared<MockedRolesRepository>(std::vector<Auth::Role> {}); });
+    ([] { return makeNNShared<MockedRolesRepository>(std::vector<Auth::Role> {}); });
 
     LAZY_FACTORY(Auth::PermissionsServiceNNPtr, permissionsService)
-    ([this]() {
+    ([this] {
         return makeNNShared<Auth::PermissionsService>(
             Auth::PermissionsService::Opts { .rolesRepository = rolesRepository() });
     });
 
     LAZY_FACTORY(KeyContainers::KeyContainersRepositoryNNPtr, keyContainersRepository)
-    ([&]() {
+    ([&] {
         return makeNNShared<KeyContainers::Mem::KeyContainersRepository>(
             usersInfoRepository().as_nullable(), keyContainerFilesRepository().as_nullable());
     });
 
     LAZY_FACTORY(KeyContainers::KeyContainerFilesRepositoryNNPtr, keyContainerFilesRepository)
-    ([]() { return makeNNShared<KeyContainers::Mem::KeyContainerFilesRepository>(); });
+    ([] { return makeNNShared<KeyContainers::Mem::KeyContainerFilesRepository>(); });
 
     LAZY_FACTORY(KeyContainers::UsersInfoRepositoryNNPtr, usersInfoRepository)
-    ([]() { return makeNNShared<KeyContainers::Mem::UsersInfoRepository>(); });
+    ([] { return makeNNShared<KeyContainers::Mem::UsersInfoRepository>(); });
 
     LAZY_FACTORY(Crypto::ProviderPtr, cryptoProvider)
-    ([]() { return Crypto::ProviderPtr(std::make_shared<MockedCryptoProvider>()); });
+    ([] { return Crypto::ProviderPtr(std::make_shared<MockedCryptoProvider>()); });
 
     LAZY_FACTORY(KeyContainers::CryptoProviderNNPtr, keyContainerFilesValidator)
-    ([]() { return KeyContainers::CryptoProviderNNPtr(makeNNShared<MockedKeyContainersCryptoProvider>()); });
+    ([] { return KeyContainers::CryptoProviderNNPtr(makeNNShared<MockedKeyContainersCryptoProvider>()); });
 
     LAZY_FACTORY(Audit::LogNNPtr, auditLog)
-    ([this]() {
+    ([this] {
         return makeNNShared<Audit::Log>(Audit::Log::Opts {
             .idGenerator = idGenerator(),
             .backends = {},
@@ -97,7 +99,7 @@ public:
     });
 
     LAZY_FACTORY(KeyContainers::KeyContainersServiceNNPtr, keyContainersService)
-    ([this]() {
+    ([this] {
         return makeNNShared<KeyContainers::KeyContainersService>(KeyContainers::KeyContainersService::Opts {
             .dbConnection = dbConnection(),
             .idGenerator = idGenerator(),
@@ -109,8 +111,11 @@ public:
         });
     });
 
+    LAZY_FACTORY(NotNullPtr<QNetworkAccessManager>, networkAccessManager)
+    ([] { return makeNNShared<QNetworkAccessManager>(); });
+
 #ifdef USE_CRYPTOPRO_DSS
-    LAZY_FACTORY(CpDss::CertMetaRepositoryNNPtr, certMetaRepository)
-    ([]() { return makeNNShared<CpDss::Mem::CertMetaRepository>(); });
+    LAZY_FACTORY(CpDss::CertMetaRepositoryNNPtr, certMetaRepository)(
+        []() { return makeNNShared<CpDss::Mem::CertMetaRepository>(); });
 #endif
 };

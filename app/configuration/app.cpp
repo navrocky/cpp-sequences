@@ -12,6 +12,7 @@
 #include <controllers/static_controller.h>
 #include <controllers/swagger_controller.h>
 #include <http/request_handler.h>
+#include <lib/app/common/crypto_key_container_adapter.h>
 #include <lib/app/services/key_container_metrics_service.h>
 #include <lib/app/services/sign_metrics_service.h>
 #include <lib/audit/api_log_backend.h>
@@ -58,7 +59,6 @@
 #include <lib/audit/sql_log_backend.h>
 #endif
 
-#include "../common/crypto_key_container_adapter.h"
 #include "../middlewares/audit_middleware.h"
 #include "../middlewares/basic_auth_middleware.h"
 #include "../middlewares/check_protected_middleware.h"
@@ -159,11 +159,12 @@ App::App(const Config::ConfigNode& config, Configuration::Logger& loggerConfigur
         .konturUserMappingRepository = storages.getKonturUserMappingRepository(),
     });
 
-    auto cryptoKeyContainerAdapter = makeNNShared<CryptoKeyContainerAdapter>(CryptoKeyContainerAdapter::Opts {
-        .dbConnection = storages.getDbConnection(),
-        .kcFilesRepo = storages.getKeyContainerFilesRepo(),
-        .auditLog = auditLog,
-    });
+    auto cryptoKeyContainerAdapter
+        = makeNNShared<::App::Common::CryptoKeyContainerAdapter>(::App::Common::CryptoKeyContainerAdapter::Opts {
+            .dbConnection = storages.getDbConnection(),
+            .kcFilesRepo = storages.getKeyContainerFilesRepo(),
+            .auditLog = auditLog,
+        });
 
     auto providerName = config["provider"].getRequired<QString>();
 

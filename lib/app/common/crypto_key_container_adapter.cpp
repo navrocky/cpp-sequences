@@ -10,7 +10,10 @@
 
 using namespace std;
 
-CLASS_LOGGER(CryptoKeyContainerAdapter)
+CLASS_LOGGER(App::Common::CryptoKeyContainerAdapter)
+
+namespace App {
+namespace Common {
 
 namespace {
 AUDIT_DEFINE_ACTION(KEY_CONTAINER_INSERTED, "Вставлен ключевой носитель")
@@ -173,4 +176,7 @@ void CryptoKeyContainerAdapter::removableContainersChanged(
         qCCritical(log).noquote() << ctx << "<c85ae988> Error during processing removable key containers list change"
                                   << Core::exceptionToString(e);
     }
+}
+
+}
 }
