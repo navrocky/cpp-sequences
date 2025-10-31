@@ -47,14 +47,17 @@ ReplyPtr SyncHttpClient::post(const ContextPtr& ctx, const QNetworkRequest& requ
 }
 
 ReplyPtr SyncHttpClient::sendRequest(const ContextPtr& ctx, const QNetworkAccessManager::Operation& operation,
-    const QNetworkRequest& request, QIODevice* data) const
+    const QNetworkRequest& request, const QByteArray& data) const
 {
     if (opts.logRequests)
-        logHttpRequest(log, ctx, "<c9f92d1c>", operation, request);
+        logHttpRequest(log, ctx, "<c9f92d1c>", operation, request, data, opts.logMaxBodySize);
 
     auto nam = QNetworkAccessManagerPtr(new QNetworkAccessManager(), [](auto p) { p->deleteLater(); });
 
-    auto reply = sendNetworkRequest(*nam, operation, request, data);
+    auto dataCopy = data;
+    QBuffer buf(&dataCopy);
+
+    auto reply = sendNetworkRequest(*nam, operation, request, &buf);
     auto replyPtr = makeShared<HttpReply>(reply, nam);
 
     // Ждем окончания выполнения запроса
@@ -68,13 +71,5 @@ ReplyPtr SyncHttpClient::sendRequest(const ContextPtr& ctx, const QNetworkAccess
     checkReplyForError(reply);
 
     return replyPtr;
-}
-
-ReplyPtr SyncHttpClient::sendRequest(const ContextPtr& ctx, const QNetworkAccessManager::Operation& operation,
-    const QNetworkRequest& request, const QByteArray& data) const
-{
-    auto dataCopy = data;
-    QBuffer buf(&dataCopy);
-    return sendRequest(ctx, operation, request, &buf);
 }
 }

@@ -103,29 +103,35 @@ std::vector<Id> getFilterIds(
         IdSet idIds = filterExistingIds(ctx, executor, COLLECTION_NAME, { filter.idOrNameOrAlias });
 
         optional<IdSet> nameIds;
-        joinIdsByIndexValue(ctx, executor, nameIds, COLLECTION_NAME, FIELD_NAME, filter.idOrNameOrAlias);
+        intersectIdsByIndexValue(ctx, executor, nameIds, COLLECTION_NAME, FIELD_NAME, filter.idOrNameOrAlias);
 
         optional<IdSet> aliasIds;
-        joinIdsByIndexValue(ctx, executor, aliasIds, COLLECTION_NAME, FIELD_ALIAS, filter.idOrNameOrAlias);
+        intersectIdsByIndexValue(ctx, executor, aliasIds, COLLECTION_NAME, FIELD_ALIAS, filter.idOrNameOrAlias);
 
         if (nameIds)
-            idIds |= (*nameIds);
+            idIds |= *nameIds;
         if (aliasIds)
             idIds |= *aliasIds;
 
-        joinIds(ids, idIds);
+        intersectIds(ids, idIds);
     }
     if (!filter.name.isEmpty())
-        joinIdsByIndexValue(ctx, executor, ids, COLLECTION_NAME, FIELD_NAME, filter.name);
+        intersectIdsByIndexValue(ctx, executor, ids, COLLECTION_NAME, FIELD_NAME, filter.name);
     if (!filter.alias.isEmpty())
-        joinIdsByIndexValue(ctx, executor, ids, COLLECTION_NAME, FIELD_ALIAS, filter.alias);
+        intersectIdsByIndexValue(ctx, executor, ids, COLLECTION_NAME, FIELD_ALIAS, filter.alias);
     if (!filter.groups.empty()) {
+        IdSet groupsIds;
         for (const auto& group : filter.groups) {
-            joinIdsByIndexValue(ctx, executor, ids, COLLECTION_NAME, FIELD_GROUP, group);
+            optional<IdSet> groupIds;
+            intersectIdsByIndexValue(ctx, executor, groupIds, COLLECTION_NAME, FIELD_GROUP, group);
+            if (groupIds)
+                groupsIds |= *groupIds;
         }
+        intersectIds(ids, groupsIds);
     }
     if (!filter.ownerExternalId.isEmpty())
-        joinIdsByIndexValue(ctx, executor, ids, COLLECTION_NAME, INDEX_FIELD_OWNER_EXTERNAL_ID, filter.ownerExternalId);
+        intersectIdsByIndexValue(
+            ctx, executor, ids, COLLECTION_NAME, INDEX_FIELD_OWNER_EXTERNAL_ID, filter.ownerExternalId);
 
     if (ids) {
         return getPage(*ids >> toVector(), paging);

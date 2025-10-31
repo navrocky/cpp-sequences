@@ -36,12 +36,20 @@ using ReplyPtr = std::shared_ptr<HttpReply>;
 
 QString qNetworkOperationToString(QNetworkAccessManager::Operation op);
 
-void logHttpRequest(const Logger& logger, const ContextPtr& ctx, const QString& uid,
-    QNetworkAccessManager::Operation op, const QNetworkRequest& request);
+void logHttpRequest(const Logger& logger,
+                    const ContextPtr& ctx,
+                    const QString& uid,
+                    QNetworkAccessManager::Operation op,
+                    const QNetworkRequest& request,
+                    const QByteArray& data,
+                    int bodyMaxSize);
 void logHttpResponse(const Logger& logger, const ContextPtr& ctx, const QString& uid, HttpReply& reply);
 
 void checkReplyForError(const QNetworkReply* reply);
 Promise<ReplyPtr> promisify(QNetworkReply* reply);
 
 QVariant getJsonFromReply(HttpReply& reply);
+
+void setBasicAuth(QNetworkRequest& r, const QString& username, const QString& password);
+
 }

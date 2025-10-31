@@ -6,6 +6,7 @@
 #include <QNetworkReply>
 
 #include <lib/3rdparty/catch/catch.hpp>
+#include <lib/core/http_client_tools.h>
 #include <lib/core/id_generator.h>
 #include <lib/key_containers/key_containers.h>
 #include <lib/test/await.h>
@@ -43,7 +44,7 @@ QNetworkReply* execUploadRequest(const QString& baseUrl, QNetworkAccessManager& 
     QNetworkRequest request(QUrl(baseUrl + "/v3/key_containers"));
 
     if (!opts.username.isEmpty()) {
-        setBasicAuth(request, opts.username, opts.password);
+        Core::setBasicAuth(request, opts.username, opts.password);
     } else {
         setDefaultBasicAuth(request);
     }

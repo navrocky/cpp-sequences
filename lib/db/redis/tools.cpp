@@ -90,10 +90,10 @@ std::set<QString> getIdFromIndexFindResult(const QVariant& findResult)
         >> toSet();
 }
 
-void joinIds(std::optional<IdSet>& targetIds, const IdSet& ids)
+void intersectIds(std::optional<IdSet>& targetIds, const IdSet& ids)
 {
     if (targetIds)
-        *targetIds |= ids;
+        *targetIds &= ids;
     else
         targetIds = ids;
 }
@@ -116,12 +116,12 @@ IdSet filterExistingIds(const ContextPtr& ctx, const ExecutorPtr& executor, cons
     return result;
 }
 
-void joinIdsByIndexValue(const ContextPtr& ctx, const ExecutorPtr& executor, std::optional<IdSet>& targetIds,
+void intersectIdsByIndexValue(const ContextPtr& ctx, const ExecutorPtr& executor, std::optional<IdSet>& targetIds,
     const QString& collection, const QString& fieldName, const QString& fieldValue)
 {
     auto ids = executor->execCommand(ctx, cmdFindInIndex(collection, fieldName, fieldValue)).checkForError().getValue()
         >> as<QVariantList>() >> mapToVector([](auto v) { return v >> as<Id>(); }) >> toSet();
-    joinIds(targetIds, ids);
+    intersectIds(targetIds, ids);
 }
 
 void scan(const ContextPtr& ctx, const ExecutorPtr& executor, const std::string& pattern, const ScanConsumer& consumer)

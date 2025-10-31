@@ -27,8 +27,6 @@ set(SOURCES
     common/config_change_detector.h
     common/config_loader.cpp
     common/config_loader.h
-    common/crypto_key_container_adapter.cpp
-    common/crypto_key_container_adapter.h
     common/graceful_shutdown.cpp
     common/graceful_shutdown.h
     common/system_signal_handler.cpp

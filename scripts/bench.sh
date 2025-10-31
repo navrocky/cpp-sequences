@@ -62,7 +62,7 @@ case ${OPERATION} in
 esac
 
 function use_curl() {
-  time curl -v -u ${SIGNER_USER}:${SIGNER_PASSWORD} "${ADDITIONAL_CURL_PARAMS[@]}" ${SIGNER_HOST}:${PORT}/${REQUEST_PATH}
+  time curl -v -u ${SIGNER_USER}:${SIGNER_PASSWORD} "${ADDITIONAL_CURL_PARAMS[@]}" ${SIGNER_HOST}/${REQUEST_PATH}
 }
 
 function use_bench() {
@@ -72,7 +72,7 @@ function use_bench() {
   -c $PARALLEL \
   -v 2 \
   "${ADDITIONAL_AB_PARAMS[@]}" \
-  ${SIGNER_HOST}:${PORT}/${REQUEST_PATH}
+  ${SIGNER_HOST}/${REQUEST_PATH}
 }
 
 case $1 in

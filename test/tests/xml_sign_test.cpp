@@ -67,10 +67,11 @@ Crypto::ProviderNNPtr createProvider()
         .keyContainerProvider = keyContainerProvider,
     };
 
+    TestModule m;
     return makeNNShared<Crypto::CryptoPro::Provider>(providerOpts,
         Crypto::CryptoPro::Provider::Opts {
-            .networkAccessManager = makeNNShared<QNetworkAccessManager>(),
-            .metricsProvider = TestModule().metricsProvider(),
+            .networkAccessManager = m.networkAccessManager(),
+            .metricsProvider = m.metricsProvider(),
         });
 
 #endif

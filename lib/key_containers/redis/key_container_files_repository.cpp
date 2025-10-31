@@ -76,7 +76,7 @@ std::vector<KeyContainerFile> KeyContainerFilesRepository::findByContainerId(
 {
     auto executor = Connection::getExecutor(tx);
     optional<IdSet> ids;
-    joinIdsByIndexValue(ctx, executor, ids, COLLECTION_NAME, FIELD_KEY_CONTAINER_ID, keyContainerId);
+    intersectIdsByIndexValue(ctx, executor, ids, COLLECTION_NAME, FIELD_KEY_CONTAINER_ID, keyContainerId);
     return loadEntities<KeyContainerFile>(ctx, executor, COLLECTION_NAME, &cmdGetFile, &rowToFile, ids);
 }
 
@@ -85,7 +85,7 @@ void KeyContainerFilesRepository::deleteByContainerId(
 {
     auto executor = Connection::getExecutor(tx);
     optional<IdSet> ids;
-    joinIdsByIndexValue(ctx, executor, ids, COLLECTION_NAME, FIELD_KEY_CONTAINER_ID, containerId);
+    intersectIdsByIndexValue(ctx, executor, ids, COLLECTION_NAME, FIELD_KEY_CONTAINER_ID, containerId);
 
     auto files = loadEntities<KeyContainerFile>(ctx, executor, COLLECTION_NAME, &cmdGetFile, &rowToFile, ids);
 

@@ -5,7 +5,6 @@
 
 #include <QCoreApplication>
 #include <QString>
-#include <QTimer>
 
 #include <lib/3rdparty/catch/catch.hpp>
 #include <lib/core/http_tools.h>
