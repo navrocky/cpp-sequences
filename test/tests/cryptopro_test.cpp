@@ -365,6 +365,13 @@ TEST_CASE("Parse X500 name", "[cryptopro]")
         REQUIRE(res == expected);
     }
 
+    SECTION("Hard")
+    {
+        auto res = Crypto::CryptoPro::Impl::parseX500Name("2.5.4.6=RU, 2.5.4.8=77 г. Москва, 2.5.4.7=г. Москва, 2.5.4.9=\"ул. Неглинная, д. 12\", 2.5.4.10=Банк России, 2.5.4.3=Центральный банк Российской Федерации, 1.2.643.100.1=1037700013020, 1.2.643.100.4=7702235133\"");
+        vector<pair<QString, QString>> expected = { pair("O", "LLC \"РНД Софт\"") };
+        REQUIRE(res == expected);
+    }
+
     SECTION("Many without quotes")
     {
         auto s = "E=ivan@example.ru, C=RU, S=61 Ростовская область, L=Г. РОСТОВ-НА-ДОНУ, G=ИВАН ИВАНОВИЧ, SN=ИВАНОВ, "

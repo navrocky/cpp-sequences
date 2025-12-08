@@ -80,3 +80,8 @@ finish
 ```
 thread step-out
 ```
+
+```
+thread list
+thread select 
+```
