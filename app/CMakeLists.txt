@@ -107,22 +107,32 @@ set(DEPS
 )
 
 if(USE_CRYPTOPRO_DSS)
-  set(DEPS ${DEPS}
-    signer-cp-dss
-  )
-  set(SOURCES ${SOURCES}
-    controllers/cp_dss/certs_controller.cpp
-    controllers/cp_dss/certs_controller.h
-    controllers/cp_dss/common.h
-    controllers/cp_dss/documents_controller.cpp
-    controllers/cp_dss/documents_controller.h
-    controllers/cp_dss/keys_controller.cpp
-    controllers/cp_dss/keys_controller.h
-    controllers/cp_dss/policy_controller.cpp
-    controllers/cp_dss/policy_controller.h
-    controllers/cp_dss/serialization.cpp
-    controllers/cp_dss/serialization.h
-  )
+    set(DEPS ${DEPS}
+        signer-cp-dss
+    )
+    set(SOURCES ${SOURCES}
+        controllers/cp_dss/certs_controller.cpp
+        controllers/cp_dss/certs_controller.h
+        controllers/cp_dss/common.h
+        controllers/cp_dss/documents_controller.cpp
+        controllers/cp_dss/documents_controller.h
+        controllers/cp_dss/keys_controller.cpp
+        controllers/cp_dss/keys_controller.h
+        controllers/cp_dss/policy_controller.cpp
+        controllers/cp_dss/policy_controller.h
+        controllers/cp_dss/serialization.cpp
+        controllers/cp_dss/serialization.h
+    )
+endif()
+
+if(USE_NOTARIUS)
+    set(SOURCES ${SOURCES}
+        controllers/notarius_controller.cpp
+        controllers/notarius_controller.h
+    )
+    set(DEPS ${DEPS}
+        signer-notarius
+    )
 endif()
 
 if(USE_OPENSSL)

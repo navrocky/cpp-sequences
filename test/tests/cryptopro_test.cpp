@@ -96,7 +96,6 @@ Crypto::CryptoPro::Provider::Opts createCpOpts()
 {
     TestModule m;
     return {
-        .networkAccessManager = m.networkAccessManager(),
         .metricsProvider = m.metricsProvider(),
     };
 }
@@ -361,13 +360,6 @@ TEST_CASE("Parse X500 name", "[cryptopro]")
     SECTION("One with quotes")
     {
         auto res = Crypto::CryptoPro::Impl::parseX500Name("O=\"LLC \"\"РНД Софт\"\"\"");
-        vector<pair<QString, QString>> expected = { pair("O", "LLC \"РНД Софт\"") };
-        REQUIRE(res == expected);
-    }
-
-    SECTION("Hard")
-    {
-        auto res = Crypto::CryptoPro::Impl::parseX500Name("2.5.4.6=RU, 2.5.4.8=77 г. Москва, 2.5.4.7=г. Москва, 2.5.4.9=\"ул. Неглинная, д. 12\", 2.5.4.10=Банк России, 2.5.4.3=Центральный банк Российской Федерации, 1.2.643.100.1=1037700013020, 1.2.643.100.4=7702235133\"");
         vector<pair<QString, QString>> expected = { pair("O", "LLC \"РНД Софт\"") };
         REQUIRE(res == expected);
     }

@@ -4,8 +4,6 @@
 
 #include "../provider.h"
 
-class QNetworkAccessManager;
-
 namespace Crypto {
 namespace CryptoPro {
 namespace Impl {
@@ -16,7 +14,6 @@ class LicenseMetricsService;
 class Provider : public Crypto::Provider {
 public:
     struct Opts {
-        NotNullPtr<QNetworkAccessManager> networkAccessManager;
         Telemetry::Metrics::ProviderNNPtr metricsProvider;
     };
 

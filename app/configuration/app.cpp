@@ -54,6 +54,10 @@
 #ifdef USE_DEBUG_TOOLS
 #include <controllers/debug_controller.h>
 #endif
+#ifdef USE_NOTARIUS
+#include <controllers/notarius_controller.h>
+#include <lib/notarius/service.h>
+#endif
 
 #ifdef USE_SQL_STORAGE
 #include <lib/audit/sql_log_backend.h>
@@ -101,7 +105,6 @@ App::App(const Config::ConfigNode& config, Configuration::Logger& loggerConfigur
     providers.reg(Crypto::CryptoPro::Provider::name(), [&](const auto& opts) {
         return makeNNShared<Crypto::CryptoPro::Provider>(opts,
             Crypto::CryptoPro::Provider::Opts {
-                .networkAccessManager = networkAccessManager,
                 .metricsProvider = telemetryConf->getProvider(),
             });
     });
@@ -271,7 +274,7 @@ App::App(const Config::ConfigNode& config, Configuration::Logger& loggerConfigur
     });
 
     auto signMetricsService
-        = makeNNShared<::App::Services::SignMetricsService>(::App::Services::SignMetricsService::Opts {
+        = makeNNShared<::App::Services::SignMetricsServiceImpl>(::App::Services::SignMetricsServiceImpl::Opts {
             .metricsProvider = telemetryConf->getProvider(),
         });
 
@@ -363,6 +366,19 @@ App::App(const Config::ConfigNode& config, Configuration::Logger& loggerConfigur
         CpDss::KeysController::Opts {
             .keysService = dssKeysService,
         }));
+#endif
+#ifdef USE_NOTARIUS
+    auto notariusService = makeNNShared<Notarius::Service>(Notarius::Service::Opts {
+        .cryptoProvider = provider,
+        .auditLog = auditLog,
+        .twoFactorService = twoFactor.service,
+        .keyContainersService = keyContainersService,
+        .signMetricsService = signMetricsService,
+    });
+    controllers.push_back(make_shared<NotariusController>(NotariusController::Opts {
+        .requestHandler = cpp::assume_not_null(requestHandler),
+        .notariusService = notariusService,
+    }));
 #endif
 
 #ifdef USE_DEBUG_TOOLS

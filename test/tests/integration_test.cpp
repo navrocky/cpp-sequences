@@ -56,7 +56,6 @@ TEST_CASE("SIGNER-431: CP and Redis get cert info", "[integration]")
             .keyContainerProvider = cryptoKeyContainerAdapter,
         },
         Crypto::CryptoPro::Provider::Opts {
-            .networkAccessManager = m.networkAccessManager(),
             .metricsProvider = m.metricsProvider(),
         });
 

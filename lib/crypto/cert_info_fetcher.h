@@ -51,6 +51,8 @@ public:
 
     /// Получить информацию о сертификате
     virtual Info get(const ContextPtr& ctx, const QString& certAlias) const = 0;
+    /// Получить информацию из переданного сертификата
+    virtual Info getByData(const ContextPtr& ctx, const QByteArray& cert) const = 0;
 };
 
 }

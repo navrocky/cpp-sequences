@@ -24,3 +24,5 @@ csp:
     certs:
       - name: test_gost12_256_from_store
         serial: 7C05304740FF3C170AFC9B108D62BDC16F624AD0
+log:
+  level: debug
