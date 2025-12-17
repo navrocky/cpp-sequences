@@ -135,7 +135,9 @@ compile:smolensk-csp-dss:
   variables:
     BUILD_VARIANT: smolensk-csp-dss
     BUILD_DSS_SLAVE: yes
-    ADDITIONAL_DEFINITIONS: -DUSE_CRYPTOPRO=yes -DUSE_CRYPTOPRO_DSS=yes -DUSE_REDIS_STORAGE=yes -DCMAKE_BUILD_TYPE=Release
+    ADDITIONAL_DEFINITIONS: >
+      -DUSE_CRYPTOPRO=yes -DUSE_CRYPTOPRO_DSS=yes -DUSE_REDIS_STORAGE=yes -DUSE_NOTARIUS=yes
+      -DCMAKE_BUILD_TYPE=Release
     BUILD_IMAGE_WITH_TAG: ${BUILD_IMAGE}:${BASE_TAG}-smolensk
     USE_BSIGN: yes
 
@@ -154,7 +156,9 @@ compile:smolensk-csp-dss-debug:
   variables:
     BUILD_VARIANT: smolensk-csp-dss-debug
     BUILD_DSS_SLAVE: yes
-    ADDITIONAL_DEFINITIONS: -DUSE_CRYPTOPRO=yes -DUSE_CRYPTOPRO_DSS=yes -DUSE_REDIS_STORAGE=yes -DCMAKE_BUILD_TYPE=Debug -DUSE_DEBUG_TOOLS=yes
+    ADDITIONAL_DEFINITIONS: >
+      -DUSE_CRYPTOPRO=yes -DUSE_CRYPTOPRO_DSS=yes -DUSE_REDIS_STORAGE=yes -DUSE_NOTARIUS=yes
+      -DCMAKE_BUILD_TYPE=Debug -DUSE_DEBUG_TOOLS=yes
     BUILD_IMAGE_WITH_TAG: ${BUILD_IMAGE}:${BASE_TAG}-smolensk
     USE_BSIGN: yes
 
@@ -238,14 +242,14 @@ tests:units:smolensk-csp:
   extends: .test-unit
   needs: ["prepare:smolensk"]
   variables:
-    ADDITIONAL_DEFINITIONS: -DUSE_CRYPTOPRO=yes -DUSE_CRYPTOPRO_DSS=yes
+    ADDITIONAL_DEFINITIONS: -DUSE_CRYPTOPRO=yes -DUSE_CRYPTOPRO_DSS=yes -DUSE_NOTARIUS=yes
     BUILD_IMAGE_WITH_TAG: ${BUILD_IMAGE}:${BASE_TAG}-smolensk
 
 tests:integration:smolensk-csp:
  extends: .test-integration
  needs: ["prepare:smolensk"]
  variables:
-   ADDITIONAL_DEFINITIONS: -DUSE_CRYPTOPRO=yes -DUSE_CRYPTOPRO_DSS=yes -DUSE_DEBUG_TOOLS=yes
+   ADDITIONAL_DEFINITIONS: -DUSE_CRYPTOPRO=yes -DUSE_CRYPTOPRO_DSS=yes -DUSE_NOTARIUS=yes -DUSE_DEBUG_TOOLS=yes
    BUILD_IMAGE_WITH_TAG: ${BUILD_IMAGE}:${BASE_TAG}-smolensk
 
 # BUILD STAGE

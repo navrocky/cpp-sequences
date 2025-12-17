@@ -15,6 +15,14 @@ set(DEPS
     yaml-cpp
 )
 
+if(USE_PROTOBUF_OPENSUSE_TWEAKS)
+    set(DEPS ${DEPS}
+        absl_log_internal_message
+        absl_log_internal_check_op
+        absl_log_internal_nullguard
+    )
+endif()
+
 include_directories(${CMAKE_RUN})
 
 set(QT5_COMPONENTS Core)
@@ -30,9 +38,6 @@ add_library(${TARGET} STATIC ${PROTO_SRCS} ${SOURCES})
 target_link_libraries(${TARGET}
     PUBLIC
         protobuf::libprotobuf
-        absl_log_internal_message
-        absl_log_internal_check_op
-        absl_log_internal_nullguard
         ${DEPS}
 )
 target_include_directories(${TARGET} PUBLIC ${CMAKE_BINARY_DIR})
