@@ -127,7 +127,7 @@ int main(int argc, char* argv[], char* envp[])
             configReloadingInterval, initialConfig, [&]() { return loadYamlConfig(configFile); });
 
         AppReloader appReloader(initialConfig, [&](const QVariant& config) {
-            return std::make_shared<Configuration::App>(createConfigNode(config), loggerConfiguration);
+            return std::make_shared<Configuration::App>(config, createConfigNode(config), loggerConfiguration);
         });
         QObject::connect(&configChangeDetector, &ConfigChangeDetector::changed, &appReloader,
             [&appReloader](const QVariant& c) { appReloader.reload(c); });

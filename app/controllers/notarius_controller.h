@@ -17,6 +17,8 @@ private:
     HttpPromise certificate(HttpDataPtr data);
     HttpPromise sign(HttpDataPtr data);
     HttpPromise verify(HttpDataPtr data);
+    HttpPromise componentInfo(HttpDataPtr data);
+    HttpPromise healthCheck(HttpDataPtr data);
 
     Opts opts;
 };

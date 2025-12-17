@@ -5,7 +5,10 @@
 
 #include <lib/audit/common_attrs.h>
 #include <lib/core/exception.h>
+#include <lib/core/logger.h>
+#include <lib/core/yaml_tools.h>
 #include <lib/crypto/cert_info_fetcher.h>
+#include <lib/crypto/digest.h>
 #include <lib/crypto/provider.h>
 #include <lib/crypto/signer.h>
 #include <lib/crypto/tools.h>
@@ -14,6 +17,8 @@
 
 #include <proto/api.pb.h>
 
+#include <config.h>
+
 using namespace Audit;
 
 namespace {
@@ -21,6 +26,43 @@ Q_LOGGING_CATEGORY(log, "Notarius::Service")
 
 AUDIT_DEFINE_ACTION(SIGN, "Подпись (Notarius)")
 AUDIT_DEFINE_ACTION(VERIFY, "Проверка подписи (Notarius)")
+
+QVariant hideSecretsInConfig(const QVariant& node);
+
+QVariantList processList(const QVariantList& list)
+{
+    QVariantList res;
+    for (const auto& v : list) {
+        res.push_back(hideSecretsInConfig(v));
+    }
+    return res;
+}
+
+QVariantMap processMap(const QVariantMap& map)
+{
+    QVariantMap res;
+    for (const auto& key : map.keys()) {
+        const auto& v = map.value(key);
+        if (key.contains("password", Qt::CaseInsensitive) || key.contains("secret", Qt::CaseInsensitive)
+            || key.contains("pin", Qt::CaseInsensitive))
+            res[key] = "***";
+        else
+            res[key] = hideSecretsInConfig(v);
+    }
+    return res;
+}
+
+QVariant hideSecretsInConfig(const QVariant& node)
+{
+    if (node.type() == QVariant::Map) {
+        return processMap(node.toMap());
+    } else if (node.type() == QVariant::List) {
+        return processList(node.toList());
+    } else {
+        return node;
+    }
+}
+
 }
 
 namespace Notarius {
@@ -46,6 +88,23 @@ std::string signAlgOidToAlg(const std::string& algOid)
 Service::Service(Opts&& opts)
     : opts(std::move(opts))
 {
+    auto processedConfig = hideSecretsInConfig(this->opts.configuration);
+    auto yaml = Core::convertQVariantToYamlNode(processedConfig);
+    configuration = QString::fromStdString(YAML::Dump(yaml));
+
+    auto infoHashAlgorithm = Crypto::Digest::algorithmToString(opts.infoHashAlgorithm);
+
+    Core::logInit(log, "<d5758735>",
+        {
+            LOG_VAR(this->opts.infoExpiresInSec),
+            LOG_VAR(this->opts.healthCheckExpiresInSec),
+            LOG_VAR(this->opts.instanceId),
+            LOG_VAR(this->opts.gitCommit),
+            LOG_VAR(this->opts.name),
+            LOG_VAR(this->opts.group),
+            LOG_VAR(this->opts.version),
+            LOG_VAR(infoHashAlgorithm),
+        });
 }
 
 QByteArray Service::getCertificate(const ContextPtr& ctx, const QByteArray& request)
@@ -144,4 +203,35 @@ QByteArray Service::verify(const ContextPtr& ctx, const QByteArray& request)
         throw Core::InternalErrorException("<14187383> Cannot serialize verify response Protobuf message");
     return res;
 }
+
+ComponentInfoResponse Service::getComponentInfo(const ContextPtr& ctx)
+{
+    auto now = QDateTime::currentDateTime();
+    ComponentInfoResponse res;
+    fillBaseInfoResponse(ctx, res, now, opts.infoExpiresInSec);
+    auto& info = res.info;
+    info.configuration = configuration;
+    info.createdAt = now;
+    info.gitCommit = opts.gitCommit;
+    info.group = opts.group;
+    info.name = opts.name;
+    info.version = opts.version;
+    return res;
+}
+
+HealthCheckResponse Service::healthCheck(const ContextPtr& ctx)
+{
+    HealthCheckResponse res;
+    fillBaseInfoResponse(ctx, res, QDateTime::currentDateTime(), opts.healthCheckExpiresInSec);
+    return res;
+}
+
+void Service::fillBaseInfoResponse(const ContextPtr& ctx, BaseInfoResponse& res, const QDateTime& now, int expiresInSec)
+{
+    auto digest = opts.cryptoProvider->getDigest()->calc(ctx, opts.infoHashAlgorithm, configuration.toUtf8());
+    res.hash = digest.toBase64(QByteArray::Base64UrlEncoding);
+    res.instanceId = opts.instanceId;
+    res.expireAt = now.addSecs(expiresInSec);
+}
+
 }

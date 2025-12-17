@@ -7,6 +7,7 @@
 #include <QStringList>
 
 #include <lib/core/exception.h>
+#include <lib/core/unreacheable.h>
 
 namespace Crypto {
 
@@ -31,4 +32,16 @@ Digest::Algorithm Digest::stringToAlgorithm(const QString& s)
         QString("<c5cb61e4> Unsupported algorithm: %1. Valid is: %2").arg(s, sl.join(", ")));
 }
 
+QString Digest::algorithmToString(Algorithm alg)
+{
+    switch (alg) {
+        case Crypto::Digest::Algorithm::GOST_3411_2012_256:
+            return "GOST_3411_2012_256";
+        case Crypto::Digest::Algorithm::GOST_3411_2012_512:
+            return "GOST_3411_2012_512";
+        case Crypto::Digest::Algorithm::SHA1:
+            return "SHA1";
+    }
+    std::unreachable();
+}
 }

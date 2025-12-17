@@ -12,6 +12,7 @@ set(PROTO_FILES
 
 set(DEPS
     Qt5::Core
+    yaml-cpp
 )
 
 include_directories(${CMAKE_RUN})
