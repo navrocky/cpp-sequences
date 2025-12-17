@@ -21,7 +21,6 @@ TEST_CASE("Get certificate", "[notarius]")
         auto url = QUrl(ctx->baseUrl);
         url.setPath("/CERTIFICATE");
         QNetworkRequest networkRequest(url);
-        setDefaultBasicAuth(networkRequest);
         auto reply = awaitAndCheckForSuccess(manager.post(networkRequest, requestData));
         auto responseData = reply->readAll();
         REQUIRE(
@@ -52,7 +51,6 @@ TEST_CASE("Sign and verify", "[notarius]")
             auto url = QUrl(ctx->baseUrl);
             url.setPath("/SIGN");
             QNetworkRequest networkRequest(url);
-            setDefaultBasicAuth(networkRequest);
             auto reply = awaitAndCheckForSuccess(manager.post(networkRequest, requestData));
             auto res = reply->readAll();
             REQUIRE(reply->header(QNetworkRequest::ContentTypeHeader).toString().toStdString()
@@ -77,7 +75,6 @@ TEST_CASE("Sign and verify", "[notarius]")
             auto url = QUrl(ctx->baseUrl);
             url.setPath("/VERIFY");
             QNetworkRequest networkRequest(url);
-            setDefaultBasicAuth(networkRequest);
             auto reply = awaitAndCheckForSuccess(manager.post(networkRequest, requestData));
             auto res = reply->readAll();
             REQUIRE(reply->header(QNetworkRequest::ContentTypeHeader).toString().toStdString()

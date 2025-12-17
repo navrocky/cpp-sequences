@@ -41,7 +41,7 @@ NotariusController::NotariusController(Opts&& opts)
     : HTTP::Controller(opts.requestHandler.as_nullable())
     , opts(std::move(opts))
 {
-    HTTP::RequestHandler::RouteOpts routeOpts = { .protectedMethod = true, .heavy = true };
+    HTTP::RequestHandler::RouteOpts routeOpts = { .protectedMethod = false, .heavy = true };
 
     addRoute(Method::Get, "/component-info/info", {}, this, &NotariusController::componentInfo);
     addRoute(Method::Get, "/component-info/health-check", {}, this, &NotariusController::healthCheck);
@@ -54,6 +54,7 @@ HttpPromise NotariusController::certificate(HttpDataPtr data)
 {
     return handleAsync([data, this]() {
         auto ctx = HTTP::getCtx(data);
+        ctx->internalCall = true;
         auto response = opts.notariusService->getCertificate(ctx, data->request->body());
         data->response->setStatus(HttpStatus::Ok, response, "application/octet-stream");
         return data;
@@ -64,6 +65,7 @@ HttpPromise NotariusController::sign(HttpDataPtr data)
 {
     return handleAsync([data, this]() {
         auto ctx = HTTP::getCtx(data);
+        ctx->internalCall = true;
         auto response = opts.notariusService->sign(ctx, data->request->body());
         data->response->setStatus(HttpStatus::Ok, response, "application/octet-stream");
         return data;
@@ -74,6 +76,7 @@ HttpPromise NotariusController::verify(HttpDataPtr data)
 {
     return handleAsync([data, this]() {
         auto ctx = HTTP::getCtx(data);
+        ctx->internalCall = true;
         auto response = opts.notariusService->verify(ctx, data->request->body());
         data->response->setStatus(HttpStatus::Ok, response, "application/octet-stream");
         return data;
