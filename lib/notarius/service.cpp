@@ -116,8 +116,8 @@ QByteArray Service::getCertificate(const ContextPtr& ctx, const QByteArray& requ
     auto info = opts.cryptoProvider->getCertInfoFetcher()->get(ctx, certId);
 
     CertificateResponse response;
-    response.set_certificate(info.body.toStdString());
-    response.set_serial(info.serial.toHex().toStdString());
+    response.mutable_data()->set_certificate(info.body.toStdString());
+    response.mutable_data()->set_serial(info.serial.toHex().toStdString());
 
     QByteArray res(response.ByteSizeLong(), 0);
     if (!response.SerializeToArray(res.data(), res.size()))
@@ -166,9 +166,9 @@ QByteArray Service::sign(const ContextPtr& ctx, const QByteArray& request)
         });
 
     SignResponse response;
-    response.set_algorithm(signAlgorithm.toStdString());
-    response.set_certificate(info.body.toStdString());
-    response.set_signature(signature.toStdString());
+    response.mutable_data()->set_algorithm(signAlgorithm.toStdString());
+    response.mutable_data()->set_certificate(info.body.toStdString());
+    response.mutable_data()->set_signature(signature.toStdString());
 
     QByteArray res(response.ByteSizeLong(), 0);
     if (!response.SerializeToArray(res.data(), res.size()))

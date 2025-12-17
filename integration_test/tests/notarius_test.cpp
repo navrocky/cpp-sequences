@@ -28,8 +28,8 @@ TEST_CASE("Get certificate", "[notarius]")
         REQUIRE(!responseData.isEmpty());
         CertificateResponse certRes;
         REQUIRE(certRes.ParseFromArray(responseData.data(), responseData.size()));
-        REQUIRE(!certRes.certificate().empty());
-        REQUIRE(certRes.serial() == "7aa3239ae162f6f47f179d4d36cdd4bfe7188602");
+        REQUIRE(!certRes.data().certificate().empty());
+        REQUIRE(certRes.data().serial() == "7aa3239ae162f6f47f179d4d36cdd4bfe7188602");
     });
 }
 
@@ -58,11 +58,11 @@ TEST_CASE("Sign and verify", "[notarius]")
             REQUIRE(!res.isEmpty());
             SignResponse signRes;
             REQUIRE(signRes.ParseFromArray(res.data(), res.size()));
-            REQUIRE(signRes.algorithm() == algorithm);
-            REQUIRE(!signRes.certificate().empty());
-            REQUIRE(!signRes.signature().empty());
-            certificate = signRes.certificate();
-            signature = signRes.signature();
+            REQUIRE(signRes.data().algorithm() == algorithm);
+            REQUIRE(!signRes.data().certificate().empty());
+            REQUIRE(!signRes.data().signature().empty());
+            certificate = signRes.data().certificate();
+            signature = signRes.data().signature();
         }
 
         // Verify

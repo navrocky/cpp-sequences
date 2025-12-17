@@ -9,12 +9,17 @@ message CertificateRequest
     string certificateId = 1;
 }
 
-message CertificateResponse
+message CertificateResponseData
 {
     // Тело сертификата
     bytes certificate = 1;
     // Серийный номер сертификата
     string serial = 2;
+}
+
+message CertificateResponse
+{
+    CertificateResponseData data = 1;
 }
 
 message SignRequest
@@ -27,7 +32,7 @@ message SignRequest
     string data = 4;
 }
 
-message SignResponse
+message SignResponseData
 {
     // Алгоритм подписи
     string algorithm = 1;
@@ -35,6 +40,11 @@ message SignResponse
     bytes signature = 2;
     // Тело сертификата
     bytes certificate = 3;
+}
+
+message SignResponse
+{
+    SignResponseData data = 1;
 }
 
 message VerifyRequest
@@ -47,14 +57,13 @@ message VerifyRequest
     bytes certificate = 3;
 }
 
-message Result
+message VerifyResponseData
 {
     bool isValid = 1;
 }
 
-// 0a 02 08 01
 message VerifyResponse
 {
     // Результат проверки
-    Result res = 1;
+    VerifyResponseData res = 1;
 }
