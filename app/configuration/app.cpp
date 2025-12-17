@@ -369,28 +369,31 @@ App::App(const QVariant& rawConfig, const Config::ConfigNode& config, Configurat
 #endif
 #ifdef USE_NOTARIUS
     auto notariusConfig = config["notarius"];
-    auto notariusService = makeNNShared<Notarius::Service>(Notarius::Service::Opts {
-        .cryptoProvider = provider,
-        .auditLog = auditLog,
-        .twoFactorService = twoFactor.service,
-        .keyContainersService = keyContainersService,
-        .signMetricsService = signMetricsService,
-        .infoExpiresInSec = notariusConfig["infoExpiresInSec"].getOrDefault(5 * 60),
-        .healthCheckExpiresInSec = notariusConfig["healthCheckExpiresInSec"].getOrDefault(1 * 60),
-        .instanceId = notariusConfig["instanceId"].getRequired<QString>(),
-        .configuration = rawConfig,
-        .gitCommit = notariusConfig["gitCommit"].getOrDefault<QString>(GIT_REVISION),
-        .name = notariusConfig["name"].getOrDefault<QString>("signer-notarius"),
-        .group = notariusConfig["group"].getOrDefault<QString>("pro.rnds"),
-        .version = notariusConfig["version"].getOrDefault<QString>(APP_VERSION),
-        .infoHashAlgorithm = Crypto::Digest::stringToAlgorithm(
-            notariusConfig["infoHashAlgorithm"].getOrDefault<QString>("GOST_3411_2012_256")),
+    auto notariusEnabled = notariusConfig["enabled"].getOrDefault(false);
+    if (notariusEnabled) {
+        auto notariusService = makeNNShared<Notarius::Service>(Notarius::Service::Opts {
+            .cryptoProvider = provider,
+            .auditLog = auditLog,
+            .twoFactorService = twoFactor.service,
+            .keyContainersService = keyContainersService,
+            .signMetricsService = signMetricsService,
+            .infoExpiresInSec = notariusConfig["infoExpiresInSec"].getOrDefault(5 * 60),
+            .healthCheckExpiresInSec = notariusConfig["healthCheckExpiresInSec"].getOrDefault(1 * 60),
+            .instanceId = notariusConfig["instanceId"].getRequired<QString>(),
+            .configuration = rawConfig,
+            .gitCommit = notariusConfig["gitCommit"].getOrDefault<QString>(GIT_REVISION),
+            .name = notariusConfig["name"].getOrDefault<QString>("signer-notarius"),
+            .group = notariusConfig["group"].getOrDefault<QString>("pro.rnds"),
+            .version = notariusConfig["version"].getOrDefault<QString>(APP_VERSION),
+            .infoHashAlgorithm = Crypto::Digest::stringToAlgorithm(
+                notariusConfig["infoHashAlgorithm"].getOrDefault<QString>("GOST_3411_2012_256")),
 
-    });
-    controllers.push_back(make_shared<NotariusController>(NotariusController::Opts {
-        .requestHandler = cpp::assume_not_null(requestHandler),
-        .notariusService = notariusService,
-    }));
+        });
+        controllers.push_back(make_shared<NotariusController>(NotariusController::Opts {
+            .requestHandler = cpp::assume_not_null(requestHandler),
+            .notariusService = notariusService,
+        }));
+    }
 #endif
 
 #ifdef USE_DEBUG_TOOLS
@@ -452,7 +455,7 @@ App::App(const QVariant& rawConfig, const Config::ConfigNode& config, Configurat
             .hideApiDss = true,
 #endif
 #ifdef USE_NOTARIUS
-            .hideApiNotarius = config["hideApiNotarius"].getOrDefault(false),
+            .hideApiNotarius = !notariusEnabled || config["hideApiNotarius"].getOrDefault(false),
 #else
             .hideApiNotarius = true,
 #endif
