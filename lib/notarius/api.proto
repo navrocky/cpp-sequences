@@ -1,0 +1,69 @@
+syntax = "proto3";
+
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+
+message CertificateRequest
+{
+    // Идентификатор сертификата
+    string certificateId = 1;
+}
+
+message CertificateResponseData
+{
+    // Тело сертификата
+    bytes certificate = 1;
+    // Серийный номер сертификата
+    string serial = 2;
+}
+
+message CertificateResponse
+{
+    CertificateResponseData data = 1;
+}
+
+message SignRequest
+{
+    // Идентификатор сертификата
+    string certificateId = 1;
+    // Алгоритм подписи
+    string algorithm = 3;
+    // Данные для подписи
+    bytes data = 4;
+}
+
+message SignResponseData
+{
+    // Алгоритм подписи
+    string algorithm = 1;
+    // Подпись
+    bytes signature = 2;
+    // Тело сертификата
+    bytes certificate = 3;
+}
+
+message SignResponse
+{
+    SignResponseData data = 1;
+}
+
+message VerifyRequest
+{
+    // Данные для проверки подписи
+    bytes data = 1;
+    // Подпись
+    bytes signature = 2;
+    // Тело сертификата
+    bytes certificate = 3;
+}
+
+message VerifyResponseData
+{
+    bool isValid = 1;
+}
+
+message VerifyResponse
+{
+    // Результат проверки
+    VerifyResponseData res = 1;
+}

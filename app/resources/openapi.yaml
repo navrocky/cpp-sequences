@@ -55,6 +55,10 @@ tags:
   - name: dss
     description: API совместимости с КриптоПро DSS
 #{{/hideApiDss}}
+#{{^hideApiNotarius}}
+  - name: notarius
+    description: API совместимости с сервисом подписания Notarius (СМЭВ4)
+#{{/hideApiNotarius}}
 paths:
 
 #{{^hideApiV1}}
@@ -1490,6 +1494,278 @@ paths:
               schema:
                 type: string
 #{{/hideApiDss}}
+
+#{{^hideApiNotarius}}
+  /CERTIFICATE:
+    post:
+      tags:
+        - notarius
+      security:
+        - BasicAuth: []
+        #{{#oAuth2.enabled}}
+        - OAuth2: [dss]
+        #{{/oAuth2.enabled}}
+      summary: Получение сертификата по ID
+      requestBody:
+        required: true
+        description: |
+          Бинарное представление protobuf сообщения.
+          Структура: 
+            ```
+            message CertificateRequest
+            {
+                // Идентификатор сертификата
+                string certificateId = 1;
+            }
+            ```
+        content:
+          application/x-protobuf:
+            schema:
+              type: string
+              format: binary
+      responses:
+        '200':
+          description: |
+            Protobuf сообщение с сертификатом.
+            Структура: 
+              ```protobuf
+              message CertificateResponse
+              {
+                  // Тело сертификата
+                  bytes certificate = 1;
+                  // Серийный номер сертификата
+                  string serial = 2;
+              }
+              ```
+          content:
+            application/x-protobuf:
+              schema:
+                type: string
+                format: binary
+  /SIGN:
+    post:
+      tags:
+        - notarius
+      security:
+        - BasicAuth: []
+        #{{#oAuth2.enabled}}
+        - OAuth2: [dss]
+        #{{/oAuth2.enabled}}
+      summary: Подпись переданных данных указанным сертификатом
+      requestBody:
+        required: true
+        description: |
+          Бинарное представление protobuf сообщения.
+          Структура: 
+            ```protobuf
+            message SignRequest
+            {
+                // Идентификатор сертификата
+                string certificateId = 1;
+                // Алгоритм подписи
+                string algorithm = 3;
+                // Данные для подписи
+                string data = 4;
+            }
+
+            ```
+        content:
+          application/x-protobuf:
+            schema:
+              type: string
+              format: binary
+      responses:
+        '200':
+          description: |
+            Protobuf сообщение с сертификатом.
+            Структура: 
+              ```protobuf
+              message SignResponse
+              {
+                  // Алгоритм подписи
+                  string algorithm = 1;
+                  // Подпись
+                  bytes signature = 2;
+                  // Тело сертификата
+                  bytes certificate = 3;
+              }
+
+              ```
+          content:
+            application/x-protobuf:
+              schema:
+                type: string
+                format: binary
+  /VERIFY:
+    post:
+      tags:
+        - notarius
+      security:
+        - BasicAuth: []
+        #{{#oAuth2.enabled}}
+        - OAuth2: [dss]
+        #{{/oAuth2.enabled}}
+      summary: Проверка подписи данных указанным сертификатом
+      requestBody:
+        required: true
+        description: |
+          Бинарное представление protobuf сообщения.
+          Структура: 
+            ```protobuf
+            message VerifyRequest
+            {
+                // Данные для проверки подписи
+                bytes data = 1;
+                // Подпись
+                bytes signature = 2;
+                // Тело сертификата
+                bytes certificate = 3;
+            }
+
+            ```
+        content:
+          application/x-protobuf:
+            schema:
+              type: string
+              format: binary
+      responses:
+        '200':
+          description: |
+            Protobuf сообщение с сертификатом.
+            Структура: 
+              ```protobuf
+              message Result
+              {
+                  bool isValid = 1;
+              }
+              message VerifyResponse
+              {
+                  // Результат проверки
+                  Result res = 1;
+              }
+
+              ```
+          content:
+            application/x-protobuf:
+              schema:
+                type: string
+                format: binary
+  /component-info/info:
+    get:
+      tags:
+        - notarius
+      summary: Получение информации о конфигурации сервиса
+      responses:
+        '200':
+          description: Информация о конфигурации сервиса
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - expireAt
+                  - hash
+                  - info
+                  - instanceId
+                properties:
+                  expireAt:
+                    type: integer
+                    format: int64
+                    description: Время истечения актуальности данных в формате Unix timestamp (milliseconds)
+                    example: 1764941991019
+
+                  hash:
+                    type: string
+                    description: Хэш конфигурации или состояния компонента
+                    example: tQjMYVDt8q663nG16_jXlJMbvqK_Pt51LFWIMW76TM8=
+
+                  instanceId:
+                    type: string
+                    format: uuid
+                    description: Уникальный идентификатор инстанса сервиса
+                    example: 1f0d1df2-975b-6d55-a4b5-475d114f8c0a
+
+                  info:
+                    type: object
+                    required:
+                      - configuration
+                      - createdAt
+                      - gitCommit
+                      - group
+                      - name
+                      - version
+                    properties:
+                      configuration:
+                        type: string
+                        description: |
+                          Конфигурация сервиса в формате YAML, сериализованная в строку.
+                          Может содержать секреты (маскированные).
+                        example: |
+                          ---
+                          service-name: "SERVICE_NAME"
+                          http:
+                            port: 8696
+
+                      createdAt:
+                        type: integer
+                        format: int64
+                        description: Время формирования информации (Unix timestamp, milliseconds)
+                        example: 1764941685269
+
+                      gitCommit:
+                        type: string
+                        description: Git commit hash сборки сервиса
+                        example: 3e9d61f9156a781befc003712a59462f00ad23c7
+
+                      group:
+                        type: string
+                        description: Группа (groupId) компонента
+                        example: ru.rtlabs.nsud
+
+                      name:
+                        type: string
+                        description: Имя компонента
+                        example: notarius-ng-server
+
+                      version:
+                        type: string
+                        description: Версия компонента
+                        example: 3.24.0-SNAPSHOT
+  /component-info/health-check:
+    get:
+      tags:
+        - notarius
+      summary: Проверка работоспособности сервиса
+      responses:
+        '200':
+          description: Информация о работоспособности сервиса
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - expireAt
+                  - hash
+                  - instanceId
+                properties:
+                  expireAt:
+                    type: integer
+                    format: int64
+                    description: Время истечения актуальности данных в формате Unix timestamp (milliseconds)
+                    example: 1764941991019
+
+                  hash:
+                    type: string
+                    description: Хэш конфигурации или состояния компонента
+                    example: tQjMYVDt8q663nG16_jXlJMbvqK_Pt51LFWIMW76TM8=
+
+                  instanceId:
+                    type: string
+                    format: uuid
+                    description: Уникальный идентификатор инстанса сервиса
+                    example: 1f0d1df2-975b-6d55-a4b5-475d114f8c0a
+#{{/hideApiNotarius}}
+
 #{{^hideApiOther}}
   /healthcheck:
     get:

@@ -23,5 +23,14 @@ set(DEPS
     signer-core
 )
 
+if(USE_NOTARIUS)
+    set(SOURCES ${SOURCES}
+        tests/notarius_test.cpp
+    )
+    set(DEPS ${DEPS}
+        signer-notarius
+    )
+endif()
+
 add_executable(${TARGET} ${SOURCES})
 target_link_libraries(${TARGET} Qt5::Core Qt5::Network ${DEPS})

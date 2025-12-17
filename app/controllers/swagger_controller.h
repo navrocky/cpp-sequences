@@ -11,11 +11,12 @@ public:
         OpenId::ConfigurationServicePtr openIdConfService;
         QString appName;
         QString productInfoUrl;
-        bool hideApiV1;
-        bool hideApiV2;
-        bool hideApiV3;
-        bool hideApiDss;
-        bool hideApiOther;
+        bool hideApiV1 = false;
+        bool hideApiV2 = false;
+        bool hideApiV3 = false;
+        bool hideApiDss = false;
+        bool hideApiNotarius = false;
+        bool hideApiOther = false;
     };
 
     SwaggerController(const HTTP::RequestHandlerPtr& requestHandler, const Opts& opts);

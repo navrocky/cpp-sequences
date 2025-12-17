@@ -24,11 +24,11 @@ public:
     CertInfoFetcher(const Opts& opts);
 
     Info get(const ContextPtr& ctx, const QString& certAlias) const override;
+    Info getByData(const ContextPtr& ctx, const QByteArray& cert) const override;
 
 private:
     Opts opts;
 };
-
 }
 }
 }

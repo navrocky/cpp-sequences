@@ -14,7 +14,7 @@ namespace Configuration {
 class App : public ReloadedApplication {
     Q_OBJECT
 public:
-    App(const Config::ConfigNode& config, Logger& loggerConfiguration);
+    App(const QVariant& rawConfig, const Config::ConfigNode& config, Logger& loggerConfiguration);
 
     void shutdown() override;
 

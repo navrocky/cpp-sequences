@@ -51,7 +51,7 @@ services:
     volumes:
       - db_data:/var/lib/postgresql/data
   db-test:
-    image: postgres:15-alpine
+    image: harbor.rnds.pro/dockerhub/postgres:15-alpine
     ports:
       - '25432:5432'
     environment:
@@ -60,7 +60,7 @@ services:
       POSTGRES_PASSWORD: signer
 
   redis:
-    image: redis:7-alpine
+    image: harbor.rnds.pro/dockerhub/redis:7-alpine
     ports:
       - '6379:6379/tcp'
     command: ['redis-server', '/usr/local/etc/redis/redis.conf', '--save', '10', '1']
@@ -72,6 +72,15 @@ services:
     image: redis:7-alpine
     ports:
       - '26379:6379/tcp'
+
+  redis_gui:
+    image: harbor.rnds.pro/dockerhub/redis/redisinsight:latest
+    ports:
+      - "5540:5540"
+    volumes:
+      - redisinsight_data:/data
+    depends_on:
+      - redis
 
   admin:
     <<: *admin-base
@@ -90,3 +99,4 @@ volumes:
   db_data:
   admin_db_data:
   redis_data:
+  redisinsight_data:

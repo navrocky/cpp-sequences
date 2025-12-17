@@ -46,6 +46,9 @@ logResponses:
 # Скрыть в Swagger информацию о API DSS
 # hideApiDss: false
 
+# Скрыть в Swagger информацию о API Notarius
+# hideApiNotarius: false
+
 ssl:
   # Путь к сертификату SSL
   # certPath: ""
@@ -283,6 +286,27 @@ twoFactor:
     checkStatusDelayMsec: 1000
     # Таймаут операции подтверждения в миллисекундах
     checkTimeoutMsec: 60000
+
+# # Эмуляция API Notarius (СМЭВ4)
+# notarius:
+#   # Включить поддержку API
+#   enabled: false
+#   # Время жизни информации о сервисе в секундах
+#   infoExpiresInSec: 300
+#   # Вермя жизни информации о состоянии здоровья сервиса
+#   healthCheckExpiresInSec: 60
+#   # Уникальный идентификатор инстанса. Обязательное значение
+#   instanceId: "7618045c-4ee1-4953-b884-8d4bfa7488bf"
+#   # Явное указание ID коммита. По умолчанию берется ID коммита при сборке
+#   gitCommit: "3e9d61f9156a781befc003712a59462f00ad23c7"
+#   # Явное указание имени сервиса, по умолчанию берется имя Сайнера
+#   name: "notarius-ng-server"
+#   # Явное указание группы сервиса
+#   group: "ru.rtlabs.nsud"
+#   # Явное указание версии сервиса, по умолчанию берется версия Сайнера
+#   version: "3.24.0-SNAPSHOT"
+#   # Алгоритм хэширования для info методов
+#   infoHashAlgorithm: "GOST_3411_2012_256"
 
 log:
   # Поддерживаемые уровни логирования: debug, info, warn, error. По умолчанию: debug

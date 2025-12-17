@@ -54,6 +54,10 @@
 #ifdef USE_DEBUG_TOOLS
 #include <controllers/debug_controller.h>
 #endif
+#ifdef USE_NOTARIUS
+#include <controllers/notarius_controller.h>
+#include <lib/notarius/service.h>
+#endif
 
 #ifdef USE_SQL_STORAGE
 #include <lib/audit/sql_log_backend.h>
@@ -75,7 +79,7 @@ namespace {
 Q_LOGGING_CATEGORY(log, "App")
 }
 
-App::App(const Config::ConfigNode& config, Configuration::Logger& loggerConfiguration)
+App::App(const QVariant& rawConfig, const Config::ConfigNode& config, Configuration::Logger& loggerConfiguration)
     : shutdownForReload(false)
 {
     loggerConfiguration.applyConfig(config);
@@ -101,7 +105,6 @@ App::App(const Config::ConfigNode& config, Configuration::Logger& loggerConfigur
     providers.reg(Crypto::CryptoPro::Provider::name(), [&](const auto& opts) {
         return makeNNShared<Crypto::CryptoPro::Provider>(opts,
             Crypto::CryptoPro::Provider::Opts {
-                .networkAccessManager = networkAccessManager,
                 .metricsProvider = telemetryConf->getProvider(),
             });
     });
@@ -271,7 +274,7 @@ App::App(const Config::ConfigNode& config, Configuration::Logger& loggerConfigur
     });
 
     auto signMetricsService
-        = makeNNShared<::App::Services::SignMetricsService>(::App::Services::SignMetricsService::Opts {
+        = makeNNShared<::App::Services::SignMetricsServiceImpl>(::App::Services::SignMetricsServiceImpl::Opts {
             .metricsProvider = telemetryConf->getProvider(),
         });
 
@@ -364,6 +367,34 @@ App::App(const Config::ConfigNode& config, Configuration::Logger& loggerConfigur
             .keysService = dssKeysService,
         }));
 #endif
+#ifdef USE_NOTARIUS
+    auto notariusConfig = config["notarius"];
+    auto notariusEnabled = notariusConfig["enabled"].getOrDefault(false);
+    if (notariusEnabled) {
+        auto notariusService = makeNNShared<Notarius::Service>(Notarius::Service::Opts {
+            .cryptoProvider = provider,
+            .auditLog = auditLog,
+            .twoFactorService = twoFactor.service,
+            .keyContainersService = keyContainersService,
+            .signMetricsService = signMetricsService,
+            .infoExpiresInSec = notariusConfig["infoExpiresInSec"].getOrDefault(5 * 60),
+            .healthCheckExpiresInSec = notariusConfig["healthCheckExpiresInSec"].getOrDefault(1 * 60),
+            .instanceId = notariusConfig["instanceId"].getRequired<QString>(),
+            .configuration = rawConfig,
+            .gitCommit = notariusConfig["gitCommit"].getOrDefault<QString>(GIT_REVISION),
+            .name = notariusConfig["name"].getOrDefault<QString>("signer-notarius"),
+            .group = notariusConfig["group"].getOrDefault<QString>("pro.rnds"),
+            .version = notariusConfig["version"].getOrDefault<QString>(APP_VERSION),
+            .infoHashAlgorithm = Crypto::Digest::stringToAlgorithm(
+                notariusConfig["infoHashAlgorithm"].getOrDefault<QString>("GOST_3411_2012_256")),
+
+        });
+        controllers.push_back(make_shared<NotariusController>(NotariusController::Opts {
+            .requestHandler = cpp::assume_not_null(requestHandler),
+            .notariusService = notariusService,
+        }));
+    }
+#endif
 
 #ifdef USE_DEBUG_TOOLS
     controllers.push_back(make_shared<DebugController>(requestHandler));
@@ -418,7 +449,16 @@ App::App(const Config::ConfigNode& config, Configuration::Logger& loggerConfigur
             .hideApiV1 = config["hideApiV1"].getOrDefault(false),
             .hideApiV2 = config["hideApiV2"].getOrDefault(false),
             .hideApiV3 = config["hideApiV3"].getOrDefault(false),
+#ifdef USE_CRYPTOPRO_DSS
             .hideApiDss = config["hideApiDss"].getOrDefault(false),
+#else
+            .hideApiDss = true,
+#endif
+#ifdef USE_NOTARIUS
+            .hideApiNotarius = !notariusEnabled || config["hideApiNotarius"].getOrDefault(false),
+#else
+            .hideApiNotarius = true,
+#endif
             .hideApiOther = config["hideApiOther"].getOrDefault(false),
         }));
     controllers.push_back(make_shared<StaticController>(requestHandler));

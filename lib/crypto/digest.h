@@ -28,6 +28,7 @@ public:
     };
 
     static Algorithm stringToAlgorithm(const QString&);
+    static QString algorithmToString(Algorithm);
 
     /// @brief Вычисление хэш от данных по указанному алгоритму
     /// @param algorithm алгоритм хэширования

@@ -71,7 +71,6 @@ TEST_CASE("OpenSSL vs CryptoPro", "[sslvscsp]")
         .keyContainerProvider = makeNNShared<MockedKeyContainerProvider>(),
     };
     Crypto::CryptoPro::Provider::Opts cpOwnOpts = {
-        .networkAccessManager = makeNNShared<QNetworkAccessManager>(),
         .metricsProvider = metricsProvider,
     };
 

@@ -100,6 +100,11 @@ if(USE_CRYPTOPRO)
     include_directories(${CAPILite_INCLUDE_DIR})
 endif()
 
+if(USE_NOTARIUS)
+    set(SOURCES ${SOURCES} tests/notarius_test.cpp)
+    set(DEPS ${DEPS} signer-notarius)
+endif()
+
 if(USE_OPENSSL AND USE_CRYPTOPRO)
     set(SOURCES ${SOURCES} tests/cross_test.cpp)
 endif()
@@ -111,6 +116,8 @@ if(USE_SQL_STORAGE)
 endif()
 
 find_package(Qt5 REQUIRED COMPONENTS ${QT5_COMPONENTS})
-add_executable(${TARGET} ${SOURCES})
+add_executable(${TARGET} ${SOURCES}
+    mocks/mocked_two_factor_service.h mocks/mocked_two_factor_service.cpp
+    mocks/mocked_sign_metrics_service.h mocks/mocked_sign_metrics_service.cpp)
 target_link_libraries(${TARGET} ${DEPS})
 add_coverage(${TARGET})

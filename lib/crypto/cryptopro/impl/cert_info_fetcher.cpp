@@ -55,23 +55,7 @@ bool hasPin(CryptoContext cryptoCtx)
     return pinInfo.type != CRYPT_PIN_CLEAR;
 }
 
-}
-
-CertInfoFetcher::CertInfoFetcher(const Opts& opts)
-    : opts(opts)
-{
-}
-
 QByteArray blobToBytes(const CRYPT_INTEGER_BLOB& b) { return QByteArray((const char*)b.pbData, b.cbData); }
-
-QString getName(PCCERT_CONTEXT ctx, DWORD flags)
-{
-    const auto type = CERT_NAME_RDN_TYPE;
-    auto size = CertGetNameString(ctx, type, flags, nullptr, nullptr, 0);
-    QByteArray ba(size, 0);
-    CertGetNameString(ctx, type, flags, nullptr, ba.data(), size);
-    return QString::fromUtf8(ba);
-}
 
 // Парсинг бинарной строки блоба в объект X500Name
 X500Name getX500Name(DWORD certEncodingType, CERT_NAME_BLOB& name)
@@ -91,6 +75,47 @@ X500Name getX500Name(DWORD certEncodingType, CERT_NAME_BLOB& name)
     return res;
 }
 
+CertInfoFetcher::Info getCertInfo(PCCERT_CONTEXT cert, bool hasPin)
+{
+    auto ci = cert->pCertInfo;
+    // переворачиваем серийный номер для отображения, в соответствии с правилами отображения в КриптоПРО
+    auto serial = blobToBytes(ci->SerialNumber);
+    std::reverse(serial.begin(), serial.end());
+
+    // формируем ответ
+    return CertInfoFetcher::Info {
+        .signatureAlgOid = ci->SignatureAlgorithm.pszObjId,
+        .notBefore = fileTimeToDateTime(ci->NotBefore),
+        .notAfter = fileTimeToDateTime(ci->NotAfter),
+        .subject = getCertName(cert->dwCertEncodingType, ci->Subject, CERT_X500_NAME_STR),
+        .subjectName = getX500Name(cert->dwCertEncodingType, ci->Subject),
+        .issuer = getCertName(cert->dwCertEncodingType, ci->Issuer, CERT_X500_NAME_STR),
+        .issuerName = getX500Name(cert->dwCertEncodingType, ci->Issuer),
+        .serial = serial,
+        .body = QByteArray((const char*)cert->pbCertEncoded, cert->cbCertEncoded),
+        .hasPin = hasPin,
+    };
+}
+
+}
+
+CertInfoFetcher::CertInfoFetcher(const Opts& opts)
+    : opts(opts)
+{
+}
+
+CertInfoFetcher::Info CertInfoFetcher::getByData(const ContextPtr& ctx, const QByteArray& cert) const
+{
+    // открываем контекст сертификата по данным сертификата
+    auto certCtx = CertCreateCertificateContext(Encoding, (const BYTE*)cert.data(), cert.size());
+    finalize
+    {
+        if (!CertFreeCertificateContext(certCtx))
+            throw CPCSPException("<13b1d910>");
+    };
+    return getCertInfo(certCtx, false);
+}
+
 CertInfoFetcher::Info CertInfoFetcher::get(const ContextPtr& ctx, const QString& certAlias) const
 {
     return handleCSPErrorAndResetCache(opts.cryptoContextProvider, certAlias, [&]() {
@@ -101,25 +126,8 @@ CertInfoFetcher::Info CertInfoFetcher::get(const ContextPtr& ctx, const QString&
 
         auto prov = certCtxResult.cryptoCtx;
         auto cert = certCtxResult.certCtx;
-        auto ci = (*cert)->pCertInfo;
 
-        // переворачиваем серийный номер для отображения, в соответствии с правилами отображения в КриптоПРО
-        auto serial = blobToBytes(ci->SerialNumber);
-        std::reverse(serial.begin(), serial.end());
-
-        // формируем ответ
-        return Info {
-            .signatureAlgOid = ci->SignatureAlgorithm.pszObjId,
-            .notBefore = fileTimeToDateTime(ci->NotBefore),
-            .notAfter = fileTimeToDateTime(ci->NotAfter),
-            .subject = getCertName((*cert)->dwCertEncodingType, ci->Subject, CERT_X500_NAME_STR),
-            .subjectName = getX500Name((*cert)->dwCertEncodingType, ci->Subject),
-            .issuer = getCertName((*cert)->dwCertEncodingType, ci->Issuer, CERT_X500_NAME_STR),
-            .issuerName = getX500Name((*cert)->dwCertEncodingType, ci->Issuer),
-            .serial = serial,
-            .body = QByteArray((const char*)(*cert)->pbCertEncoded, (*cert)->cbCertEncoded),
-            .hasPin = hasPin(prov),
-        };
+        return getCertInfo(*cert, hasPin(prov));
     });
 }
 

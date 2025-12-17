@@ -5,6 +5,7 @@
 #include <optional>
 #include <set>
 #include <tuple>
+#include <type_traits>
 
 #include <QString>
 #include <QStringList>
@@ -295,9 +296,9 @@ inline std::vector<T> operator>>(const Iterable& iterable, const IterableToVecto
 
 ///////////////////////////////////////////////////////////////////////////////
 // vector += vector
-template <typename DstIterable, typename SrcIterable/*,
-    typename std::enable_if<std::is_member_function_pointer<decltype(&DstIterable::insert)>::value, bool> = false*/>
-void operator+=(DstIterable& dst, const SrcIterable& src)
+template <typename DstIterable, typename SrcIterable>
+auto operator+=(DstIterable& dst, const SrcIterable& src)
+    -> decltype(dst.insert(dst.end(), src.begin(), src.end()), void())
 {
     dst.insert(dst.end(), src.begin(), src.end());
 }

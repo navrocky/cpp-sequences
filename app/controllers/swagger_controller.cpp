@@ -65,6 +65,7 @@ HttpPromise SwaggerController::handleOpenApi(HttpDataPtr data)
                 { "hideApiV3", optsCopy.hideApiV3 },
                 { "hideApiV2AndV3", optsCopy.hideApiV2 && optsCopy.hideApiV3 },
                 { "hideApiDss", optsCopy.hideApiDss },
+                { "hideApiNotarius", optsCopy.hideApiNotarius },
                 { "hideApiOther", optsCopy.hideApiOther },
                 {
                     "oAuth2",

@@ -70,7 +70,6 @@ Crypto::ProviderNNPtr createProvider()
     TestModule m;
     return makeNNShared<Crypto::CryptoPro::Provider>(providerOpts,
         Crypto::CryptoPro::Provider::Opts {
-            .networkAccessManager = m.networkAccessManager(),
             .metricsProvider = m.metricsProvider(),
         });
 

@@ -6,6 +6,7 @@
 
 #include <QNetworkAccessManager>
 
+#include <lib/app/services/definitions.h>
 #include <lib/auth/permissions_service.h>
 #include <lib/core/exception.h>
 #include <lib/core/id_generator.h>
@@ -27,6 +28,8 @@
 #include "mocked_crypto.h"
 #include "mocked_key_container_files_validator.h"
 #include "mocked_roles_repository.h"
+#include "mocked_sign_metrics_service.h"
+#include "mocked_two_factor_service.h"
 
 template <typename T>
 using Factory = std::function<T()>;
@@ -84,8 +87,8 @@ public:
     LAZY_FACTORY(KeyContainers::UsersInfoRepositoryNNPtr, usersInfoRepository)
     ([] { return makeNNShared<KeyContainers::Mem::UsersInfoRepository>(); });
 
-    LAZY_FACTORY(Crypto::ProviderPtr, cryptoProvider)
-    ([] { return Crypto::ProviderPtr(std::make_shared<MockedCryptoProvider>()); });
+    LAZY_FACTORY(Crypto::ProviderNNPtr, cryptoProvider)
+    ([] { return makeNNShared<MockedCryptoProvider>(); });
 
     LAZY_FACTORY(KeyContainers::CryptoProviderNNPtr, keyContainerFilesValidator)
     ([] { return KeyContainers::CryptoProviderNNPtr(makeNNShared<MockedKeyContainersCryptoProvider>()); });
@@ -113,6 +116,11 @@ public:
 
     LAZY_FACTORY(NotNullPtr<QNetworkAccessManager>, networkAccessManager)
     ([] { return makeNNShared<QNetworkAccessManager>(); });
+
+    LAZY_FACTORY(TwoFactor::ServiceNNPtr, twoFactorService)([] { return makeNNShared<MockedTwoFactorService>(); });
+
+    LAZY_FACTORY(App::Services::SignMetricsServiceNNPtr, signMetricService)(
+        [] { return makeNNShared<MockedSignMetricsService>(); });
 
 #ifdef USE_CRYPTOPRO_DSS
     LAZY_FACTORY(CpDss::CertMetaRepositoryNNPtr, certMetaRepository)(

@@ -16,7 +16,7 @@ case ${COMMAND} in
         export BUILD_DSS_SLAVE="${BUILD_DSS_SLAVE:-yes}"
         export APP_NAME="${APP_NAME:-signer-cpp}"
         export REGISTRY="${REGISTRY:-harbor.rnds.pro/rnds/}"
-        BUILD_IMAGE="${APP_NAME}-build"
+        BUILD_IMAGE="rnds.harbor.rnds.pro/build-cache/${APP_NAME}"
         export BUILD_VARIANT=${BUILD_VARIANT:-smolensk-csp-dss}
         export BUILD_IMAGE_VARIANT=${BUILD_IMAGE_VARIANT:-smolensk}
 
@@ -66,7 +66,7 @@ case ${COMMAND} in
 
         # run build container
         log "Run assembly container"
-        docker run --rm -d --name signer-build \
+        docker run --rm -d --name ${CONTAINER_NAME} \
             -e GPG_SIGNING_PRIVKEY="${GPG_SIGNING_PRIVKEY}" \
             -e GPG_SIGNING_PRIVKEY_PASSWORD="${GPG_SIGNING_PRIVKEY_PASSWORD}" \
             -e BUILD_DSS_SLAVE="${BUILD_DSS_SLAVE}" \
@@ -80,10 +80,10 @@ case ${COMMAND} in
         log "Copy build results from container"
         BUILD_DIR="./build_result"
         mkdir -p ${BUILD_DIR}
-        docker cp signer-build:/build/packages/signer-${APP_VERSION}-${BUILD_VARIANT}.deb ${BUILD_DIR}/
-        docker cp signer-build:/build/packages/signer-${APP_VERSION}-${BUILD_VARIANT}.gost12sum ${BUILD_DIR}/
-        docker cp signer-build:/build/app/signer ${BUILD_DIR}/
-        docker cp signer-build:/build/distributions/dss-slave-1.0.tar ${BUILD_DIR}/
+        docker cp ${CONTAINER_NAME}:/build/packages/signer-${APP_VERSION}-${BUILD_VARIANT}.deb ${BUILD_DIR}/
+        docker cp ${CONTAINER_NAME}:/build/packages/signer-${APP_VERSION}-${BUILD_VARIANT}.gost12sum ${BUILD_DIR}/
+        docker cp ${CONTAINER_NAME}:/build/app/signer ${BUILD_DIR}/
+        docker cp ${CONTAINER_NAME}:/build/distributions/dss-slave-1.0.tar ${BUILD_DIR}/
 
         log "Build app image"
         BUILD_IMAGE_WITH_TAG=${BUILD_IMAGE}:${CI_COMMIT_SHORT_SHA}-${BUILD_IMAGE_VARIANT} \
@@ -117,6 +117,7 @@ case ${COMMAND} in
           -DUSE_CRYPTOPRO=yes \
           -DUSE_CRYPTOPRO_DSS=yes \
           -DUSE_REDIS_STORAGE=yes \
+          -DUSE_NOTARIUS=yes \
         " \
         compile_signer
     ;;

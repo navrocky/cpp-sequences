@@ -6,13 +6,15 @@
 namespace App {
 namespace Services {
 
-SignMetricsService::SignMetricsService(const Opts& opts)
+SignMetricsService::~SignMetricsService() { }
+
+SignMetricsServiceImpl::SignMetricsServiceImpl(const Opts& opts)
     : signErrorsCounter(opts.metricsProvider->createUIntCounter(
           "sign_errors", "Count of sign errors with distribution by attribute 'alias_or_name_or_id'"))
 {
 }
 
-void SignMetricsService::recordSignError(const ContextPtr& ctx, const QString& aliasOrNameOrId)
+void SignMetricsServiceImpl::recordSignError(const ContextPtr& ctx, const QString& aliasOrNameOrId)
 {
     signErrorsCounter->inc({ { "alias_or_name_or_id", aliasOrNameOrId } });
 }

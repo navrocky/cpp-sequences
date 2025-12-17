@@ -10,12 +10,18 @@ namespace Services {
 
 class SignMetricsService {
 public:
+    virtual ~SignMetricsService();
+    virtual void recordSignError(const ContextPtr& ctx, const QString& aliasOrNameOrId) = 0;
+};
+
+class SignMetricsServiceImpl : public SignMetricsService {
+public:
     struct Opts {
         Telemetry::Metrics::ProviderNNPtr metricsProvider;
     };
-    SignMetricsService(const Opts& opts);
+    SignMetricsServiceImpl(const Opts& opts);
 
-    void recordSignError(const ContextPtr& ctx, const QString& aliasOrNameOrId);
+    void recordSignError(const ContextPtr& ctx, const QString& aliasOrNameOrId) override;
 
 private:
     Telemetry::Metrics::CounterPtr<uint64_t> signErrorsCounter;

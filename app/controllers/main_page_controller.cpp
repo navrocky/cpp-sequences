@@ -36,6 +36,9 @@ HttpPromise MainPageController::mainPage(HttpDataPtr data)
 #ifdef USE_REDIS_STORAGE
        << "<li>" << tr("REDIS storage support") << "</li>"
 #endif
+#ifdef USE_NOTARIUS
+       << "<li>" << tr("Notarius emulation support") << "</li>"
+#endif
        << "</ul>" << QString("<p><a href=\"%1\">").arg(Core::joinPath(basePath, "swagger/")) << tr("Open API")
        << "</a></p>";
 

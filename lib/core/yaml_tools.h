@@ -7,5 +7,6 @@
 namespace Core {
 
 QVariant convertYamlNodeToQVariant(const YAML::Node& node);
+YAML::Node convertQVariantToYamlNode(const QVariant& node);
 
 }

@@ -36,6 +36,8 @@ option(USE_REDIS_STORAGE "Compile with Redis like storages support" FALSE)
 option(USE_BSIGN "Sign packaged binary with bsign" FALSE)
 option(ENABLE_COVERAGE "Enable coverage" FALSE)
 option(USE_CRYPTOPRO_DSS "Compile with CryptoPro DSS emulation" FALSE)
+option(USE_NOTARIUS "Compile with Notarius API" FALSE)
+option(USE_PROTOBUF_OPENSUSE_TWEAKS "Compile with protobuf code with tweaks for OpenSuse" FALSE)
 
 if(USE_CRYPTOPRO_DSS)
     add_definitions(-DUSE_CRYPTOPRO_DSS)
@@ -55,6 +57,10 @@ endif()
 
 if(USE_REDIS_STORAGE)
     add_definitions(-DUSE_REDIS_STORAGE)
+endif()
+
+if(USE_NOTARIUS)
+    add_definitions(-DUSE_NOTARIUS)
 endif()
 
 # enable code coverage
