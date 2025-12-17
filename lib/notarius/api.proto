@@ -29,7 +29,7 @@ message SignRequest
     // Алгоритм подписи
     string algorithm = 3;
     // Данные для подписи
-    string data = 4;
+    bytes data = 4;
 }
 
 message SignResponseData
