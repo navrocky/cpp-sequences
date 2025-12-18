@@ -1778,7 +1778,7 @@ paths:
           description: Сервис в порядке
         '5XX':
           description: Есть проблемы
-
+#{{^hideMetrics}}
   /metrics:
     get:
       tags:
@@ -1792,7 +1792,9 @@ paths:
             text/plain:
               schema:
                 type: string
+#{{/hideMetrics}}
 #{{/hideApiOther}}
+
 components:
   schemas:
 #{{^hideApiV1}}

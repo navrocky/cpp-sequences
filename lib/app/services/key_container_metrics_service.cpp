@@ -6,6 +6,7 @@
 #include <lib/core/class_logger.h>
 #include <lib/core/logger.h>
 #include <lib/crypto/cert_info_fetcher.h>
+#include <lib/crypto/key_containers.h>
 #include <lib/crypto/provider.h>
 #include <lib/key_containers/key_containers.h>
 #include <lib/telemetry/core/metrics/definitions.h>
@@ -33,9 +34,16 @@ void checkImpl(const std::shared_ptr<KeyContainerMetricsServiceImpl>& d)
     auto kcs = d->opts.keyContainersService->findAll(ctx);
     auto certInfoFetcher = d->opts.cryptoProvider->getCertInfoFetcher();
 
+    auto kc = d->opts.cryptoProvider->getRemovableKeyContainers();
+    auto removableContainers = kc->getList() >> mapToSet([](const auto& kc) { return kc.name; });
+
     auto now = QDateTime::currentDateTimeUtc();
 
     for (const auto& kc : kcs) {
+        auto isOnline = removableContainers.find(kc.name) != removableContainers.end();
+        if (!isOnline)
+            continue;
+
         auto info = certInfoFetcher->get(ctx, kc.id);
 
         bool valid = now >= info.notBefore && now < info.notAfter;

@@ -67,6 +67,11 @@ HttpPromise SwaggerController::handleOpenApi(HttpDataPtr data)
                 { "hideApiDss", optsCopy.hideApiDss },
                 { "hideApiNotarius", optsCopy.hideApiNotarius },
                 { "hideApiOther", optsCopy.hideApiOther },
+#ifdef USE_OPENTELEMETRY
+                { "hideMetrics", false },
+#else
+                { "hideMetrics", true },
+#endif
                 {
                     "oAuth2",
                     QVariantMap {
